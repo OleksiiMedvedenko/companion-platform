@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:companion:contracts:v1:personality-response",
+  "title": "Read-only personality snapshot v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "provider",
+    "profile"
+  ],
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "provider": {
+      "const": "fake"
+    },
+    "profile": {
+      "type": "object",
+      "required": [
+        "defaultLocale",
+        "friendliness",
+        "care",
+        "humor",
+        "sarcasm",
+        "grumpiness",
+        "selfIrony",
+        "curiosity",
+        "initiative",
+        "talkativeness",
+        "playfulness"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "defaultLocale": {
+          "enum": [
+            "uk-UA",
+            "pl-PL",
+            "en-US"
+          ]
+        },
+        "friendliness": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "care": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "humor": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "sarcasm": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "grumpiness": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "selfIrony": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "curiosity": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "initiative": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "talkativeness": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "playfulness": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    }
+  }
+}

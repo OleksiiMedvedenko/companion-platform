@@ -98,3 +98,10 @@
 - Clarify manual idle probe eligibility and distinguish suppression from an eligible no-action roll.
 - Track playful repeated-touch responses and idle diagnostics (BEH-001/002).
 - Documentation only; I-005.5 remains next.
+
+### I-005.5 — Dialogue and personality UI
+
+- Connect the existing v1 chat endpoint to Studio with localized per-turn language, tutor and humor controls.
+- Validate reply identity, language continuity and policy; bound transient session history and cancel stale requests.
+- Add read-only host personality snapshot and proxy smoke checks.
+- Preserve the live face command boundary and document the idle no-action observation.

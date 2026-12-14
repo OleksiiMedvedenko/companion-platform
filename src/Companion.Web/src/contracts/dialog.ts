@@ -1,0 +1,73 @@
+import type { Locale } from "../localization/messages.ts";
+
+export const locales = ["uk-UA", "pl-PL", "en-US"] as const;
+export const modes = ["auto", "ukrainian", "polish", "english"] as const;
+export const traits = [
+    "friendliness", "care", "humor", "sarcasm", "grumpiness", "selfIrony",
+    "curiosity", "initiative", "talkativeness", "playfulness",
+] as const;
+export type LanguageMode = (typeof modes)[number];
+export type Trait = (typeof traits)[number];
+export type LanguageSource = "explicit" | "tutor" | "detected" | "previous" | "default";
+export type DialogSettings = {
+    mode: LanguageMode;
+    tutorLocale: Locale | null;
+    allowHumor: boolean;
+};
+export type DialogRequest = DialogSettings & {
+    v: 1;
+    correlationId: string;
+    text: string;
+    lastReliableLocale: Locale | null;
+};
+export type DialogResponse = {
+    v: 1;
+    correlationId: string;
+    provider: "fake";
+    privacyMode: "guest";
+    language: { locale: Locale; source: LanguageSource; lastReliableLocale: Locale | null };
+} & (
+    | { outcome: "completed" | "fallback"; text: string; emotion: "neutral" | "happy" }
+    | { outcome: "suppressed" | "busy"; text: null; emotion: null }
+);
+export type Personality = { defaultLocale: Locale } & Record<Trait, number>;
+
+const record = (value: unknown): value is Record<string, unknown> =>
+    typeof value === "object" && value !== null && !Array.isArray(value);
+export const isLocale = (value: unknown): value is Locale =>
+    locales.some((locale) => locale === value);
+export const isMode = (value: unknown): value is LanguageMode =>
+    modes.some((mode) => mode === value);
+export const validText = (value: unknown): value is string =>
+    typeof value === "string" && value.trim().length > 0 && value.length <= 600;
+
+export function isDialogResponse(value: unknown, request: DialogRequest): value is DialogResponse {
+    if (!record(value) || value.v !== 1 || value.correlationId !== request.correlationId ||
+        value.provider !== "fake" || value.privacyMode !== "guest" || !record(value.language)) return false;
+    const language = value.language;
+    if (!isLocale(language.locale) || !["explicit", "tutor", "detected", "previous", "default"].some((source) => source === language.source) ||
+        (language.lastReliableLocale !== null && !isLocale(language.lastReliableLocale))) return false;
+    const explicit = { ukrainian: "uk-UA", polish: "pl-PL", english: "en-US" } as const;
+    if (request.mode !== "auto" && (language.source !== "explicit" || language.locale !== explicit[request.mode])) return false;
+    if (request.mode === "auto" && request.tutorLocale &&
+        (language.source !== "tutor" || language.locale !== request.tutorLocale)) return false;
+    if (request.mode === "auto" && !request.tutorLocale &&
+        !["detected", "previous", "default"].some((source) => source === language.source)) return false;
+    if (language.source === "detected" ? language.lastReliableLocale !== language.locale :
+        language.lastReliableLocale !== request.lastReliableLocale) return false;
+    if (language.source === "previous" && language.locale !== request.lastReliableLocale) return false;
+    if (language.source === "default" && request.lastReliableLocale !== null) return false;
+    if (value.outcome === "completed" || value.outcome === "fallback") {
+        return validText(value.text) && (value.emotion === "neutral" || value.emotion === "happy");
+    }
+    return (value.outcome === "suppressed" || value.outcome === "busy") && value.text === null && value.emotion === null;
+}
+
+export function isPersonalityResponse(value: unknown): value is { v: 1; provider: "fake"; profile: Personality } {
+    if (!record(value) || value.v !== 1 || value.provider !== "fake" || !record(value.profile)) return false;
+    const profile = value.profile;
+    return isLocale(profile.defaultLocale) && traits.every((trait) => {
+        const score = profile[trait];
+        return typeof score === "number" && Number.isInteger(score) && score >= 0 && score <= 100;
+    });
+}

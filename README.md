@@ -128,3 +128,9 @@ Dependency direction: Host → Application → Domain. The test project referenc
 Read [AGENTS.md](AGENTS.md), the [roadmap](docs/ROADMAP.md), [status](docs/STATUS.md) and [ADRs](docs/adr) before implementing. See [verification](docs/VERIFICATION.md) for recorded commands and [hardware readiness](docs/HARDWARE-SETUP.md) for the later device checklist. Update status and changelog in every increment. Keep development English, localized product content separate, and secrets/private inputs outside Git.
 
 Future provider routing and the developer PC profile are documented in [AI architecture](docs/AI-ARCHITECTURE.md); no local model runtime is required for v0.1.
+
+### Studio dialogue (I-005.5)
+
+Run the Development host and Vite. In Live Simulation, scroll to Conversation. Chat uses the existing local fake provider; language, tutor and humor are per-turn controls. `GET /api/personality` shows the validated immutable host profile. No model credentials, voice or persistent memory are needed.
+
+From the repository root, run `Unblock-File -Path .\scripts\smoke-i0055.ps1` after reviewing the downloaded script if PowerShell RemoteSigned blocks it, then `powershell -NoProfile -File .\scripts\smoke-i0055.ps1`. Do not change company-managed execution policy. The host must be unmuted and resumed; do not interact with the live simulator during the script. See `docs/VERIFICATION.md`.

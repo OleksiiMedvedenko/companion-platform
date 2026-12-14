@@ -97,3 +97,9 @@ All references map to AC-020/021/024 (v0.3). No upstream code, recordings, model
 - REF-010/011: **Adapt** existing Vite loopback proxy and lifecycle cleanup. Use exact Development-only Studio origins, no CORS wildcard or origin rewriting; validate response identity and expire commands before presentation. See ADR-0011.
 
 Review date: 2026-12-14. No upstream source, models, packages or media imported.
+
+## I-005.5 — Dialogue UI
+
+- REF-005/008/009: **Adapt** existing separation of persona configuration, application-owned dialogue and presentation. No new provider or persona pack.
+- REF-011: [React effect lifecycle](https://react.dev/reference/react/useEffect). **Adapt** cleanup and discard late results; keep network orchestration in a separate testable session.
+- REF-022: [ASP.NET Core Minimal APIs (.NET 10)](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/minimal-apis?view=aspnetcore-10.0). **Adapt** typed dependency injection and existing Development-only route composition for the read-only profile. No upstream source copied.

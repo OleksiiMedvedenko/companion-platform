@@ -2,6 +2,10 @@ import { useEffect, useState } from "react";
 import { ExpressionLab } from "../features/face/ExpressionLab";
 import { useHostState } from "../features/host/useHostState";
 import { HostStatus } from "../features/host/HostStatus";
+import { DialogPanel } from "../features/dialog/DialogPanel";
+import { useDialog } from "../features/dialog/useDialog";
+import { dialogGeneration } from "../features/dialog/dialogSession";
+import { dialogMessages } from "../localization/dialogMessages";
 import { messages } from "../localization/messages";
 import type { Locale } from "../localization/messages";
 
@@ -10,6 +14,17 @@ export function App() {
     const [view, setView] = useState<"live" | "lab">("live");
     const host = useHostState(view === "live");
     const t = messages[locale];
+    const online = host.status === "online" && host.state !== null;
+    const generation = view === "live" && online && !host.localHold
+        ? dialogGeneration(host.state) : null;
+    const dialog = useDialog(generation);
+    const liveHost: typeof host = {
+        ...host,
+        submit: (type, zone) => {
+            if (type.startsWith("control.")) dialog.cancel();
+            return host.submit(type, zone);
+        },
+    };
     useEffect(() => {
         document.documentElement.lang = locale;
     }, [locale]);
@@ -40,15 +55,21 @@ export function App() {
             </header>
             <main>
                 <div className="intro">
-                    <p className="eyebrow">I-005.4 / LIVE SIMULATION</p>
+                    <p className="eyebrow">I-005.5 / DIALOGUE</p>
                     <h1>{t.title}</h1>
                     <p>{t.subtitle}</p>
                 </div>
                 <nav className="studio-views" aria-label={t.views}>
                     <button aria-pressed={view === "live"} onClick={() => setView("live")}>{t.live}</button>
-                    <button aria-pressed={view === "lab"} onClick={() => setView("lab")}>{t.lab}</button>
+                    <button aria-pressed={view === "lab"} onClick={() => { dialog.clear(); setView("lab"); }}>{t.lab}</button>
                 </nav>
-                {view === "live" ? <HostStatus t={t} host={host} /> : <ExpressionLab t={t} />}
+                {view === "live" ? (
+                    <>
+                        <HostStatus t={t} host={liveHost} />
+                        <DialogPanel t={dialogMessages[locale]} dialog={dialog}
+                            allowed={generation !== null && !host.pending} online={online} />
+                    </>
+                ) : <ExpressionLab t={t} />}
             </main>
             <footer>
                 <span>COMPANION PLATFORM / DEVELOPMENT</span>

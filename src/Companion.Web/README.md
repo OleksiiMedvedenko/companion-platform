@@ -1,6 +1,6 @@
 # Companion Studio
 
-I-005.4 — Live simulation and independent expression lab.
+I-005.5 — Live simulation, independent expression lab and text conversation.
 
 ## Development
 
@@ -23,7 +23,7 @@ npm.cmd run dev
 
 Open http://127.0.0.1:5173. For the first install, `npm install` generates `package-lock.json`; review and commit it with the web files. Subsequent installs use `npm ci`. Do not commit `node_modules` or `dist`. The `npm.cmd` form avoids PowerShell script execution-policy issues on Windows. On macOS/Linux use `npm`.
 
-Live Simulation reads `/api/state` and posts `/api/sim/events` through the local Vite proxy. It shows real guest/simulation status, command receipts and short-lived visual reactions. Expression Lab is independent and works offline; switching views discards in-flight live output and releases preview audio. Chat is not connected yet. The backend remains on port 5080. ECONNREFUSED in Vite indicates the host cannot be reached; retries back off from 5 to 30 seconds and return to 2.5 seconds after recovery. No dependency changes in I-005.4; use the existing lockfile. Node 26 passed I-005.1 on the developer machine but is outside the declared support range; Node 24 LTS remains recommended. Keep both servers loopback-only; do not use `--host 0.0.0.0`.
+Live Simulation reads `/api/state` and posts `/api/sim/events` through the local Vite proxy. It shows real guest/simulation status, command receipts and short-lived visual reactions. Expression Lab is independent and works offline; switching views discards in-flight live output and releases preview audio. Conversation connects to the existing fake provider through the same local proxy. The backend remains on port 5080. ECONNREFUSED in Vite indicates the host cannot be reached; retries back off from 5 to 30 seconds and return to 2.5 seconds after recovery. No dependency changes in I-005.4; use the existing lockfile. Node 26 passed I-005.1 on the developer machine but is outside the declared support range; Node 24 LTS remains recommended. Keep both servers loopback-only; do not use `--host 0.0.0.0`.
 
 ## Structure
 
@@ -48,3 +48,7 @@ Formatting: four spaces, double quotes, semicolons and readable JSX. The optiona
 Open Live Simulation with the Development host running. Touch the face (choose zone 1–3), simulate PC login, or request an idle evaluation. Host cooldowns and context determine the outcome; idle evaluation can intentionally produce no command. Mute permits visual reactions; Stop clears the face and blocks new events until Resume. The command deadline is at most 2 s; the persistent host emotion remains visible in metrics, not replayed as an old animation. Stop may supersede a pending normal event; Resume waits for requests to settle. If confirmation fails, check host status, do not automatically retry. No physical commands or automatic speech.
 
 From the repository root with both processes running against a fresh host: `powershell -NoProfile -File .\scripts\smoke-i0054.ps1`. Restart the host afterward before UI testing. Exact local origins 5173/4173 are allowed only by the Development host; do not broaden them. Run lint, tests and build with the existing lockfile. See ADR-0011.
+
+## Dialogue (I-005.5)
+
+The Live view includes a localized Conversation panel, automatic or explicit response language, optional tutor locale, humor toggle and a read-only personality profile. Up to 30 confirmed turns stay in browser memory; clear or switch to Expression Lab to reset. No transcript is sent or persisted. Mute, Stop, Cancel and connection loss prevent new or stale replies. The face remains host-command driven. Full voice and mutable profile settings are deferred. Run the existing npm checks and the I-005.5 smoke script before committing.

@@ -36,3 +36,5 @@ Replay cache: last 1024 unique accepted IDs per process, FIFO eviction; reset on
 - Explicit mode > tutor target > reliable markers > previous reliable locale > configured default. A caller retains `language.lastReliableLocale` from a successful turn and resets it for a new session. No server-side history.
 - A reply is not a device command. Mute/stop suppress dialogue; no playback, state mutation or physical action occurs. `correlationId` is tracing metadata, not a deduplication key.
 - UTF-8 examples: `examples/dialog-uk.json`, `examples/dialog-pl.json`, `examples/dialog-en.json`. The provider is `fake` in this release.
+
+`GET /api/personality` returns the [v1 read-only personality snapshot](personality-response.schema.json) in Development only, with the current validated configuration and provider name. No profile write route is exposed.

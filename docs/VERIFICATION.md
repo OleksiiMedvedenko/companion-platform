@@ -194,3 +194,17 @@ Developer reported the manual UI checks passed, except uncertainty about idle be
 Current policy: a prior interaction is required; minimum inactivity 60 s; minimum interval between eligible checks 30 s; spontaneous reaction cooldown 15 min; mute/stop prevent evaluation. Eligible probability is `0.05 + 0.15 * Boredom / 100`. An eligible unsuccessful roll updates revision and last-check timestamp (`Applied`, no command); successful roll emits `LookAround`, mapped to `curious` by Studio. A blocked probe produces `Suppressed` with no command. Existing deterministic domain tests cover eligible success/no action and cooldown boundaries; execution of the current full xUnit suite is not recorded here.
 
 Exact current Release build/xUnit, web lint/test/build and Production route isolation results remain pending evidence. No hardware verification. BEH-001 and BEH-002 are recorded in ROADMAP.md.
+
+## I-005.5 — Dialogue and personality UI
+
+Developer subsequently observed `simulation.idle_check` / `Applied` with no visible expression change and confirmed the I-005.4 commit. The policy increments revision on an eligible unsuccessful roll; absence of a command is valid. The receipt alone does not establish whether a command was emitted. No positive live idle animation has been confirmed; retain BEH-002.
+
+| Check | Result |
+|---|---|
+| `npm test` (Node 22.16.0) | 49 passed, 0 failed (38 previous + 11 dialogue cases). |
+| Standalone strict TypeScript check of dialogue contracts, session, API and locale catalogs (tsc 5.8.3) | Passed. |
+| Isolated App/imported module typecheck with minimal React/JSX declarations | Passed; not a full React dependency check. |
+| Release build, xUnit, full frontend lint/typecheck/Vite build | Pending verification. |
+| `scripts/smoke-i0055.ps1` and manual browser checks | Pending verification. |
+
+Manual acceptance: start Development host and Studio. In Live, scroll to Conversation; verify actual profile values. Send Ukrainian, Polish and English greetings; send OK after English; check previous locale. Select Polish override and Ukrainian tutor concurrently; explicit wins. Select Auto with Ukrainian tutor; tutor wins and neutral reply. Disable humor; confirm neutral metadata. Clear session and verify locale resets. Verify mute/stop block sending, resume/unmute restores availability, switching to Lab clears transcript, cancellation/hidden tabs do not show late responses, offline recovery and all three UI locales work. Check keyboard navigation and narrow layout. No real voice, memory or face command is produced by chat.

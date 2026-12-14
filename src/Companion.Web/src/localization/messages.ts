@@ -76,7 +76,7 @@ const en = {
     wink: "Wink",
     skeptical: "Skeptical",
     thinking: "Thinking",
-    next: "Dialogue and personality controls come next.",
+    next: "Quality and integration checks come next.",
     reduced: "Reduced motion preference is active."
 };
 type Messages = typeof en;
@@ -157,7 +157,7 @@ const pl: Messages = {
     wink: "Oczko",
     skeptical: "Sceptycyzm",
     thinking: "Zamyślenie",
-    next: "Następnie dodamy dialog i ustawienia osobowości.",
+    next: "Następnie testy jakości i integracji.",
     reduced: "Aktywna preferencja ograniczonego ruchu."
 };
 const uk: Messages = {
@@ -237,7 +237,7 @@ const uk: Messages = {
     wink: "Підморгування",
     skeptical: "Скепсис",
     thinking: "Задумливість",
-    next: "Далі додамо діалог і налаштування особистості.",
+    next: "Далі — перевірка якості та інтеграції.",
     reduced: "Увімкнено обмеження руху."
 };
 export const messages: Record<Locale, Messages> = { "en-US": en, "pl-PL": pl, "uk-UA": uk };

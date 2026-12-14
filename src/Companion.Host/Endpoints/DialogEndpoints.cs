@@ -1,11 +1,22 @@
 using Companion.Application.Dialog;
 using Companion.Host.Contracts;
+using Companion.Domain.Dialog;
 
 namespace Companion.Host.Endpoints;
 
 public static class DialogEndpoints
 {
-    public static void MapDialogEndpoints(this WebApplication app) => app.MapPost("/api/chat", Reply);
+    public static void MapDialogEndpoints(this WebApplication app)
+    {
+        app.MapPost("/api/chat", Reply);
+        app.MapGet("/api/personality", GetPersonality);
+    }
+
+    private static IResult GetPersonality(PersonalityProfile profile, IAiProvider provider, HttpContext context)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        return Results.Ok(new { v = 1, provider = provider.Name, profile });
+    }
 
     private static async Task<IResult> Reply(DialogRequest request, DialogService service,
         HttpContext context, ILogger<DialogService> logger, CancellationToken cancellationToken)
