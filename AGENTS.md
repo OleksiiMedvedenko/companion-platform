@@ -28,3 +28,7 @@ Keep visual preview state separate from host-owned state. Face motion uses rando
 Frontend formatting follows the developer convention: four-space indentation, double quotes, semicolons, expanded JSX and readable imports. Use the Studio Prettier configuration if available. Do not mix unrelated reformatting with feature changes. Speech preview is local and explicitly started; preserve expression independence and motion accessibility. See ADR-0010.
 
 Live Studio remains a transport/presentation client: no authoritative behavior logic, no replay of stale commands, no broad CORS or LAN exposure. Keep local preview and live output ownership separate. Document FACE-001 and AI-001–008 against their existing milestones; do not let cosmetic or model research displace the active roadmap increment. Local AI is preferred; cloud dispatch requires explicit authorization and filtered context.
+
+## Foundation gate
+
+Run the browser and Production isolation checks in `docs/QUALITY-GATE.md` before tagging v0.1. Use real loopback processes and retain evidence; source-only checks do not substitute for running the applications. Keep the two original synthetic EN/PL preview WAVs tracked; do not commit other recordings.

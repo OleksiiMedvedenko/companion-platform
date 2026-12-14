@@ -452,3 +452,23 @@ footer {
 .request-error {
     color: #ffd1a3;
 }
+
+/* Keep translated labels and diagnostic IDs within narrow grid tracks. */
+.face-column, .controls, .metrics > div, .brand, .section-heading > div {
+    min-width: 0;
+}
+.choice-grid button, .segmented button, .metrics > div {
+    overflow-wrap: anywhere;
+}
+.brand-mark {
+    flex-shrink: 0;
+}
+@media (max-width: 360px) {
+    .topbar {
+        flex-wrap: wrap;
+        padding: 12px 0;
+    }
+    .choice-grid {
+        grid-template-columns: 1fr;
+    }
+}

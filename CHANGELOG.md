@@ -2,6 +2,13 @@
 
 ## Unreleased — v0.1 foundation
 
+### I-006 — Foundation release review (2026-12-14)
+
+- Record Windows Release build, 117 passing backend tests, 50 passing web tests, lint and production build.
+- Record successful full browser and Production isolation checks (25 PASS lines; no browser page errors).
+- Retain outstanding supported-toolchain, dependency, smoke, accessibility and CI evidence before tagging v0.1.0.
+- Documentation only; no application or dependency changes.
+
 ### I-005.3.1 — Speech articulation and optical tear polish (2026-12-14)
 
 - Vary mouth spread and asymmetry with waveform activity, smoothed bounded random offsets and silence reset.
@@ -105,3 +112,19 @@
 - Validate reply identity, language continuity and policy; bound transient session history and cancel stale requests.
 - Add read-only host personality snapshot and proxy smoke checks.
 - Preserve the live face command boundary and document the idle no-action observation.
+
+### I-005.6 — Quality and integration
+
+- Record the nine passing I-005.5 manual acceptance scenarios, including offline session clearing.
+- Distinguish blocked idle checks, eligible quiet results and commands accepted or declined for display; preserve existing behavior policy.
+- Add deterministic idle outcome regression cases, narrow-layout safeguards and transcript focus styling.
+- Add isolated browser and Production route checks, a dedicated CI workflow and an explicit release evidence checklist.
+- Preserve runtime dependency versions and the existing npm lockfile; explicitly allow the two synthetic WAV fixtures in Git while keeping all other WAV files ignored. Automated integration and release verification remain pending.
+
+
+### I-005.6.1 — Browser gate diagnostics
+
+- Record the passing Windows Release build and all 117 xUnit cases.
+- Detect an outdated Studio preview before running integration scenarios.
+- Verify the idle HTTP response, event identity, suppression and absence of a command before asserting the localized receipt.
+- Print event outcome and receipt details on failure. Preserve the existing behavior and release gate; full browser verification remains open.

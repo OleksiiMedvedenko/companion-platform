@@ -1,0 +1,292 @@
+from contextlib import contextmanager
+from pathlib import Path
+import os
+import socket
+import subprocess
+import time
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, build_opener, ProxyHandler
+
+ROOT = Path(__file__).resolve().parents[1]
+WEB = ROOT / "src/Companion.Web"
+HOST = ROOT / "src/Companion.Host"
+DLL = HOST / "bin/Release/net10.0/Companion.Host.dll"
+VITE = WEB / "node_modules/vite/bin/vite.js"
+ARTIFACTS = ROOT / "artifacts/i0056"
+HOST_URL = "http://127.0.0.1:5080"
+STUDIO_URL = "http://127.0.0.1:4173"
+HTTP = build_opener(ProxyHandler({}))
+
+
+def require(condition, message):
+    if not condition:
+        raise AssertionError(message)
+    print(f"PASS: {message}", flush=True)
+
+
+def status(url, method="GET", origin=None):
+    headers = {"Content-Type": "application/json"} if method == "POST" else {}
+    if origin:
+        headers["Origin"] = origin
+    request = Request(url, data=b"{}" if method == "POST" else None,
+                      headers=headers, method=method)
+    try:
+        with HTTP.open(request, timeout=2) as response:
+            return response.status
+    except HTTPError as error:
+        return error.code
+
+
+def ensure_free(port):
+    with socket.socket() as sock:
+        sock.settimeout(0.5)
+        if sock.connect_ex(("127.0.0.1", port)) == 0:
+            raise RuntimeError(f"Port {port} is already in use. Stop the local app first.")
+
+
+@contextmanager
+def running(command, cwd, name, url, env=None):
+    with (ARTIFACTS / f"{name}.log").open("w", encoding="utf-8") as log:
+        process = subprocess.Popen(command, cwd=cwd, env=env, stdout=log,
+                                   stderr=subprocess.STDOUT)
+        try:
+            deadline = time.monotonic() + 30
+            while time.monotonic() < deadline:
+                if process.poll() is not None:
+                    raise RuntimeError(f"{name} exited; inspect {log.name}")
+                try:
+                    if status(url) == 200:
+                        break
+                except (URLError, TimeoutError, OSError):
+                    pass
+                time.sleep(0.2)
+            else:
+                raise RuntimeError(f"{name} failed to become ready; inspect {log.name}")
+            yield process
+        finally:
+            stop(process)
+
+
+def stop(process):
+    if process.poll() is None:
+        process.terminate()
+        try:
+            process.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait(timeout=10)
+
+
+def host_environment(name):
+    return {**os.environ, "ASPNETCORE_ENVIRONMENT": name,
+            "DOTNET_ENVIRONMENT": name}
+
+
+def start_host(name, log_name):
+    ensure_free(5080)
+    return running(["dotnet", str(DLL)], HOST, log_name,
+                   f"{HOST_URL}/health", host_environment(name))
+
+
+def verify_studio_build(page, expect):
+    expect(
+        page.get_by_text("I-005.6 / QUALITY", exact=True),
+        "Studio preview is not the I-005.6 build. Run npm run build in src/Companion.Web.",
+    ).to_be_visible(timeout=10000)
+
+
+def verify_idle_suppression(page, expect):
+    with page.expect_response(
+        lambda response: response.url == f"{STUDIO_URL}/api/sim/events"
+        and response.request.method == "POST"
+    ) as pending:
+        page.get_by_role("button", name="Check idle behavior", exact=True).click()
+    response = pending.value
+    require(response.status == 200, "Immediate idle probe returned HTTP 200")
+    event = response.request.post_data_json
+    result = response.json()
+    outcome = result.get("outcome")
+    command_present = result.get("command") is not None
+    print(f"Idle probe: outcome={outcome}, command_present={command_present}, "
+          f"event_id={result.get('eventId')}", flush=True)
+    require(event.get("type") == "simulation.idle_check"
+            and result.get("eventId") == event.get("id")
+            and result.get("correlationId") == event.get("correlationId"),
+            "Idle response matches the submitted event")
+    require(outcome == "suppressed" and "command" in result and not command_present,
+            "Immediate idle probe is suppressed without a command")
+    receipt = page.locator(".event-receipt")
+    expect(receipt.get_by_text(event["id"], exact=True)).to_be_visible()
+    expect(
+        receipt.get_by_text("Idle check blocked by policy or timing.", exact=True),
+        "Host suppressed the idle probe, but Studio did not render the expected diagnostic.",
+    ).to_be_visible()
+
+
+def browser_checks(playwright):
+    from playwright.sync_api import expect
+
+    browser = playwright.chromium.launch()
+    context = browser.new_context(viewport={"width": 1280, "height": 900},
+                                  reduced_motion="reduce")
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    try:
+        with start_host("Development", "development") as host:
+            page.goto(STUDIO_URL, wait_until="domcontentloaded")
+            verify_studio_build(page, expect)
+            expect(page.get_by_text("Connected", exact=True)).to_be_visible(timeout=15000)
+            expect(page.get_by_role("meter", name="Mood")).to_have_attribute("value", "50")
+            expect(page.locator("#profile-title")).to_have_text("Personality profile")
+            expect(page.locator(".trait-list meter")).to_have_count(10)
+            print("PASS: Built Studio connects to Development and reads actual personality")
+
+            touch = page.get_by_role("button", name="Pet the companion", exact=True)
+            touch.click()
+            expect(page.get_by_role("meter", name="Mood")).to_have_attribute("value", "58")
+            expect(page.locator("canvas")).to_have_attribute("aria-label", "Simulated face: Affection")
+            expect(page.locator("canvas")).to_have_attribute("aria-label", "Simulated face: Calm", timeout=6000)
+            verify_idle_suppression(page, expect)
+            print("PASS: Touch, command expiry and immediate idle suppression in real browser")
+
+            draft = page.get_by_role("textbox", name="Write a message…")
+            send = page.get_by_role("button", name="Send", exact=True)
+            for text, locale in [("Привіт, як справи?", "uk-UA"),
+                                 ("Cześć, jak się masz?", "pl-PL"),
+                                 ("Hello, how are you?", "en-US"), ("OK", "en-US")]:
+                draft.fill(text)
+                send.click()
+                expect(page.locator(".dialog-reply").last).to_have_attribute("lang", locale)
+                expect(draft).to_have_value("")
+            expect(page.locator(".dialog-reply")).to_have_count(4)
+            page.get_by_label("Reply language").select_option("polish")
+            page.get_by_label("Practice language").select_option("uk-UA")
+            draft.fill("Hello, how are you?")
+            send.click()
+            expect(page.locator(".dialog-reply")).to_have_count(5)
+            expect(page.locator(".dialog-reply").last).to_have_attribute("lang", "pl-PL")
+            print("PASS: UK/PL/EN dialogue, continuity and explicit override")
+
+            page.get_by_role("button", name="Mute", exact=True).click()
+            expect(page.get_by_role("button", name="Unmute", exact=True)).to_be_visible()
+            draft.fill("Hello")
+            expect(send).to_be_disabled()
+            page.get_by_role("button", name="Stop output", exact=True).click()
+            expect(page.get_by_role("button", name="Resume output", exact=True)).to_be_enabled()
+            expect(touch).to_be_disabled()
+            page.get_by_role("button", name="Unmute", exact=True).click()
+            expect(page.get_by_role("button", name="Mute", exact=True)).to_be_visible()
+            expect(send).to_be_disabled()
+            page.get_by_role("button", name="Resume output", exact=True).click()
+            expect(send).to_be_enabled()
+            print("PASS: Mute, Stop, Unmute and Resume retain host policy")
+
+            page.set_viewport_size({"width": 320, "height": 780})
+            language = page.get_by_label("Interface language")
+            # Keep the locator stable when its accessible name changes.
+            language.select_option("pl-PL")
+            expect(page.locator("html")).to_have_attribute("lang", "pl-PL")
+            require(page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "Polish live layout fits 320 px")
+            page.locator(".locale select").select_option("uk-UA")
+            expect(page.locator("html")).to_have_attribute("lang", "uk-UA")
+            require(page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "Ukrainian live layout fits 320 px")
+            page.locator(".locale select").select_option("en-US")
+            expect(page.locator("html")).to_have_attribute("lang", "en-US")
+            require(page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "English live layout fits 320 px")
+            page.set_viewport_size({"width": 1280, "height": 900})
+            page.get_by_role("button", name="Expression lab", exact=True).focus()
+            page.keyboard.press("Enter")
+            expect(page.get_by_role("heading", name="Simulated face")).to_be_visible()
+            page.get_by_role("button", name="Sad", exact=True).click()
+            canvas = page.locator("canvas")
+            expect(canvas).to_have_attribute("aria-label", "Simulated face: Sad")
+            before = canvas.evaluate("node => node.toDataURL()")
+            page.wait_for_timeout(300)
+            require(before == canvas.evaluate("node => node.toDataURL()"), "Reduced-motion canvas stays static")
+            for locale in ("en-US", "pl-PL"):
+                page.get_by_label("Sample language").select_option(locale)
+                page.get_by_role("button", name="Play voice sample", exact=True).click()
+                expect(page.get_by_text("Playing local sample…", exact=True)).to_be_visible(timeout=5000)
+                page.get_by_role("button", name="Stop", exact=True).click()
+                expect(page.get_by_role("button", name="Play voice sample", exact=True)).to_be_enabled()
+            print("PASS: Both checked-in synthetic audio fixtures play and stop")
+            page.set_viewport_size({"width": 320, "height": 780})
+            require(page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "Expression lab fits 320 px")
+            page.set_viewport_size({"width": 1280, "height": 900})
+            page.get_by_role("button", name="Live simulation", exact=True).click()
+            expect(page.get_by_text("Connected", exact=True)).to_be_visible()
+            expect(page.locator(".dialog-reply")).to_have_count(0)
+            expect(page.locator("canvas")).to_have_attribute("aria-label", "Simulated face: Calm")
+            print("PASS: Keyboard activation, local lab isolation and session reset")
+
+            draft.fill("Hello, how are you?")
+            send.click()
+            expect(page.locator(".dialog-reply")).to_have_count(1)
+            draft.fill("Offline draft")
+            expect(send).to_be_enabled()
+            stop(host)
+            expect(page.get_by_text("Host unavailable", exact=True).first).to_be_visible(timeout=15000)
+            expect(send).to_be_disabled()
+            clear = page.get_by_role("button", name="Clear session")
+            expect(clear).to_be_enabled()
+            clear.click()
+            expect(page.locator(".dialog-reply")).to_have_count(0)
+            expect(draft).to_have_value("")
+            with start_host("Development", "recovery"):
+                expect(page.get_by_text("Connected", exact=True)).to_be_visible(timeout=40000)
+                draft.fill("Hello")
+                expect(send).to_be_enabled()
+                expect(page.locator("canvas")).to_have_attribute("aria-label", "Simulated face: Calm")
+                expect(page.locator(".dialog-reply")).to_have_count(0)
+                page.screenshot(path=str(ARTIFACTS / "studio.png"), full_page=True)
+            print("PASS: Offline Clear Session and automatic reconnect")
+        require(not errors, f"No browser page errors: {errors}")
+    except Exception:
+        try:
+            receipt = page.locator(".event-receipt")
+            if receipt.count() == 1:
+                print(f"Last event receipt:\n{receipt.inner_text(timeout=1000)}", flush=True)
+        except Exception:
+            pass
+        try:
+            page.screenshot(path=str(ARTIFACTS / "failure.png"), full_page=True, timeout=5000)
+        except Exception:
+            pass
+        raise
+    finally:
+        context.close()
+        browser.close()
+
+
+def production_checks():
+    with start_host("Production", "production"):
+        require(status(f"{HOST_URL}/health") == 200, "Production health responds")
+        for path, method in [("/api/state", "GET"), ("/api/personality", "GET"),
+                             ("/api/sim/events", "POST"), ("/api/chat", "POST")]:
+            require(status(f"{HOST_URL}{path}", method) == 404,
+                    f"Production does not expose {method} {path}")
+            require(status(f"{HOST_URL}{path}", method, STUDIO_URL) == 403,
+                    f"Production rejects Studio origin for {path}")
+
+
+def main():
+    from playwright.sync_api import sync_playwright
+
+    for path in (DLL, VITE, WEB / "dist/index.html",
+                 WEB / "src/assets/speech/en-US.wav",
+                 WEB / "src/assets/speech/pl-PL.wav"):
+        if not path.is_file():
+            raise RuntimeError(f"Missing {path}. Check the fixtures and build Release host and Studio first.")
+    ensure_free(5080)
+    ensure_free(4173)
+    ARTIFACTS.mkdir(parents=True, exist_ok=True)
+    with running(["node", str(VITE), "preview"], WEB, "studio", STUDIO_URL):
+        with sync_playwright() as playwright:
+            browser_checks(playwright)
+    production_checks()
+    print("I-005.6 browser and Production isolation checks passed.", flush=True)
+
+
+if __name__ == "__main__":
+    main()

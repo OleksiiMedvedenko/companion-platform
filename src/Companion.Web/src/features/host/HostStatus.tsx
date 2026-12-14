@@ -146,6 +146,7 @@ export function HostStatus({ t, host }: Props) {
                 {host.failed && <p className="request-error">{t.eventError}</p>}
                 {host.last && <>
                     <p><code>{host.last.event.type}</code> · {t[host.last.outcome]}</p>
+                    {host.last.idle && <p>{t[host.last.idle]}</p>}
                     <p className="muted small">ID: <code>{host.last.event.id}</code></p>
                     <p className="muted small">Correlation ID: <code>{host.last.event.correlationId}</code></p>
                 </>}

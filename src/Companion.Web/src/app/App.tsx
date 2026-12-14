@@ -55,7 +55,7 @@ export function App() {
             </header>
             <main>
                 <div className="intro">
-                    <p className="eyebrow">I-005.5 / DIALOGUE</p>
+                    <p className="eyebrow">I-005.6 / QUALITY</p>
                     <h1>{t.title}</h1>
                     <p>{t.subtitle}</p>
                 </div>

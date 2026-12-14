@@ -88,7 +88,7 @@ npm.cmd run build
 npm.cmd run dev
 ```
 
-Open http://127.0.0.1:5173. Node.js 24 LTS is recommended. Review and commit the npm-generated `package-lock.json`; subsequent installs use `npm ci`. The expression lab works without the backend. Live Simulation is the default view. It sends versioned simulated events through the loopback proxy and displays validated host state and fresh reaction commands; the Expression Lab is an independent preview. Choose Soft or Dot matrix in the face lab; disable motion for a static preview. When the host is not running, Vite may report ECONNREFUSED; retries back off to 30 seconds. Start Companion.Host on port 5080 to restore the state connection. Dialogue UI remains the next AC-004 slice. See [Studio README](src/Companion.Web/README.md) and [face design](docs/FACE-DESIGN.md).
+Open http://127.0.0.1:5173. Node.js 24 LTS is recommended. Review and commit the npm-generated `package-lock.json`; subsequent installs use `npm ci`. The expression lab works without the backend. Live Simulation is the default view. It sends versioned simulated events through the loopback proxy and displays validated host state and fresh reaction commands; the Expression Lab is an independent preview. Choose Soft or Dot matrix in the face lab; disable motion for a static preview. When the host is not running, Vite may report ECONNREFUSED; retries back off to 30 seconds. Start Companion.Host on port 5080 to restore the state connection. The local text Conversation and read-only personality panel are available in Live Simulation. See [Studio README](src/Companion.Web/README.md) and [face design](docs/FACE-DESIGN.md).
 
 With both servers running against a fresh Development host, run `powershell -NoProfile -File .\scripts\smoke-i0054.ps1` from the repository root. Restart the host before manual UI testing. If Windows blocks a trusted smoke script extracted from an archive, review the script and run `Unblock-File -Path .\scripts\smoke-i003.ps1` (or `smoke-i004.ps1` / `smoke-i0054.ps1`). Do not change machine-wide policy or override organization-managed settings.
 
@@ -134,3 +134,8 @@ Future provider routing and the developer PC profile are documented in [AI archi
 Run the Development host and Vite. In Live Simulation, scroll to Conversation. Chat uses the existing local fake provider; language, tutor and humor are per-turn controls. `GET /api/personality` shows the validated immutable host profile. No model credentials, voice or persistent memory are needed.
 
 From the repository root, run `Unblock-File -Path .\scripts\smoke-i0055.ps1` after reviewing the downloaded script if PowerShell RemoteSigned blocks it, then `powershell -NoProfile -File .\scripts\smoke-i0055.ps1`. Do not change company-managed execution policy. The host must be unmuted and resumed; do not interact with the live simulator during the script. See `docs/VERIFICATION.md`.
+
+
+### Integration verification (I-005.6)
+
+See [Quality gate](docs/QUALITY-GATE.md) for the full check sequence, optional local Playwright setup, expected evidence and release blockers. Stop the running host and Studio preview before executing the integration runner; it starts fresh local processes on 5080/4173 and cleans them up. Clear Session works offline; idle receipts distinguish quiet checks from emitted commands. No real voice or hardware is required for this gate.

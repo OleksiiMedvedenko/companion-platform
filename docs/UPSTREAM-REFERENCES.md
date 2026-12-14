@@ -103,3 +103,10 @@ Review date: 2026-12-14. No upstream source, models, packages or media imported.
 - REF-005/008/009: **Adapt** existing separation of persona configuration, application-owned dialogue and presentation. No new provider or persona pack.
 - REF-011: [React effect lifecycle](https://react.dev/reference/react/useEffect). **Adapt** cleanup and discard late results; keep network orchestration in a separate testable session.
 - REF-022: [ASP.NET Core Minimal APIs (.NET 10)](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/minimal-apis?view=aspnetcore-10.0). **Adapt** typed dependency injection and existing Development-only route composition for the read-only profile. No upstream source copied.
+
+
+## I-005.6 — Integration evidence
+
+- REF-023: [Playwright Python locators](https://playwright.dev/python/docs/locators) and [browser context](https://playwright.dev/python/docs/api/class-browser): **Integrate** a pinned test-only runner using accessible roles, auto-waiting assertions and reduced motion. No runtime package or copied upstream code; browser checks are limited, not a full accessibility audit.
+- REF-024: [ASP.NET Core environments (.NET 10)](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/environments?view=aspnetcore-10.0): **Adapt** explicit Development and Production environment startup and route checks on the real server rather than adding an in-memory server package.
+- REF-025: [GitHub setup-node lockfile guidance](https://github.com/actions/setup-node/blob/main/docs/advanced-usage.md): **Adapt** committed lockfile and `npm ci` for integration CI. Keep supported Node 24 LTS; review existing package versions and audit before release. No external runtime code imported.

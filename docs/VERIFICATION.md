@@ -208,3 +208,53 @@ Developer subsequently observed `simulation.idle_check` / `Applied` with no visi
 | `scripts/smoke-i0055.ps1` and manual browser checks | Pending verification. |
 
 Manual acceptance: start Development host and Studio. In Live, scroll to Conversation; verify actual profile values. Send Ukrainian, Polish and English greetings; send OK after English; check previous locale. Select Polish override and Ukrainian tutor concurrently; explicit wins. Select Auto with Ukrainian tutor; tutor wins and neutral reply. Disable humor; confirm neutral metadata. Clear session and verify locale resets. Verify mute/stop block sending, resume/unmute restores availability, switching to Lab clears transcript, cancellation/hidden tabs do not show late responses, offline recovery and all three UI locales work. Check keyboard navigation and narrow layout. No real voice, memory or face command is produced by chat.
+
+
+### I-005.5 developer acceptance — 2026-12-14
+
+All nine manual scenarios passed: language detection, continuity, explicit override, tutor, humor, personality, output policy, session reset and offline recovery. Clear Session remains available when the backend is offline; it only clears browser-owned data and does not issue a host request. Exact current Release/xUnit, web lint/build and I-005.5 proxy smoke logs are not yet recorded.
+
+## I-005.6 — Quality and integration
+
+| Check | Result |
+|---|---|
+| `npm test` (Node 22.16.0) | 50 passed, 0 failed. New live-session scenario checks suppressed, quiet, accepted and stale idle commands plus non-idle receipt reset. |
+| `tsc --noEmit --strict --noUncheckedIndexedAccess --noUnusedLocals --noUnusedParameters --allowImportingTsExtensions --target es2022 --module esnext --moduleResolution bundler src/features/host/{idleDiagnostic,liveSession}.ts` | Passed (standalone modules). |
+| `python -m py_compile scripts/verify-i0056.py` | Passed. |
+| Runner helper smoke (local Python HTTP server) | Passed: startup, HTTP 200/404, busy-port rejection and owned-process cleanup. |
+| Standalone Chromium native-role locator checks | Passed for meter and exact pet button. Not an application browser run. |
+| TypeScript parser | All 28 Studio TS/TSX modules parsed without diagnostics. |
+| `dotnet build Companion.slnx -c Release` / `dotnet test Companion.slnx -c Release --no-build --no-restore` | Pending; 117 declared cases expected. |
+| Full Studio lint/typecheck/build, dependency audit and lockfile review | Pending. |
+| `python scripts/verify-i0056.py` / Integration CI | Pending actual application execution. |
+
+New deterministic xUnit theory covers both eligible roll outcomes and suppression with injected clock/random. No behavior probability or timing changes. Browser runner starts a fresh Release host in Development with the built Studio preview, exercises UI and offline recovery, then starts Production and verifies health, absent simulation/chat/personality routes and forbidden Studio origins. The script owns and stops only the processes it starts; no hardware or network service credentials are required. The Playwright pin is test-only. Review logs and screenshots under `artifacts/i0056/`. The browser runner is not evidence of a passing run until it completes successfully. The limited focus, language and viewport checks are not a WCAG conformance audit. See QUALITY-GATE.md.
+
+Repository review identified the broad `*.wav` ignore rule excluding the two synthetic preview fixtures on a clean clone. Explicit path exceptions were added; other WAV recordings remain ignored. Stage and verify both fixtures and the existing npm lockfile before pushing. The runner exercises playback and explicit stop for both fixtures.
+
+
+### I-005.6.1 — Windows verification and browser diagnostics
+
+Developer results (2026-12-14): Release build passed (3.8 s); xUnit passed 117/117, zero failures or skips. Python 3.12 environment, Playwright 1.57.0 and Chromium installed successfully. The actual browser runner passed the initial connection/personality scenario, then failed the idle diagnostic text assertion. No subsequent browser or Production scenarios were verified by this run.
+
+The I-005.6 source renders the expected diagnostic for a suppressed idle response. The runner serves `dist` via Vite preview, not current TypeScript sources. A stale Studio build is a plausible cause, not a confirmed diagnosis. The next run must use a fresh web build. The runner now checks the I-005.6 screen marker, asserts the correlated HTTP response and suppression without a command, then checks the specific receipt. It prints the event ID, outcome and command presence, plus the receipt on failure. No application behavior or probability changed.
+
+Rebuild Studio (`npm.cmd run build`), stop local app processes and rerun `scripts/verify-i0056.py`. Review `artifacts/i0056/failure.png`, `development.log`, `studio.log` and the console if any check fails. Browser and Production isolation remain pending.
+
+Patch checks: Python syntax compilation passed; 50/50 web logic tests passed on Node 22.16.0; the new build-marker and receipt assertions passed in isolated Chromium with a stubbed response object. Full HTTP/browser integration remains pending.
+
+
+## I-006 — Local quality evidence and release review (2026-12-14)
+
+| Check | Result |
+|---|---|
+| `dotnet build Companion.slnx -c Release` | Passed on Windows (3.8 s). |
+| `dotnet test Companion.slnx -c Release --no-build --no-restore` | 117 passed, 0 failed, 0 skipped. |
+| `npm.cmd run lint` | Passed. |
+| `npm.cmd test` | 50 passed, 0 failed, 0 skipped. |
+| `npm.cmd run build` | Typecheck and Vite 8.4.3 production build passed; both synthetic WAV assets emitted. |
+| `python scripts/verify-i0056.py` | Passed on Windows with Python 3.12 and Playwright 1.57.0: 25 PASS lines and successful completion. |
+
+Browser coverage includes actual profile, correlated suppressed idle probe (HTTP 200, no command), touch and expiry, three-language dialogue, output policy, Polish/Ukrainian/English 320 px layouts, reduced motion, both audio fixtures, keyboard activation, local lab isolation, session reset, offline clearing and reconnect. Browser page errors: none. Production health passed; all four Development endpoints were unavailable and requests with Studio origin were rejected. The developer stopped the existing backend to resolve the runner's busy-port guard. The original idle assertion failure did not recur after a fresh web build and diagnostics update; its root cause is not confirmed.
+
+Remaining evidence: supported Node 24 clean install and current audit, tracked lockfile and fixtures, I-005.5 dedicated proxy smoke, remaining manual accessibility/presentation review, and all three CI workflows on the candidate commit. The supplied logs do not establish these results. No physical device or real TTS/LLM verification is claimed. Release tag pending.

@@ -1,6 +1,6 @@
 # Companion Studio
 
-I-005.5 — Live simulation, independent expression lab and text conversation.
+I-005.6 — Live simulation, independent expression lab and text conversation.
 
 ## Development
 
@@ -52,3 +52,8 @@ From the repository root with both processes running against a fresh host: `powe
 ## Dialogue (I-005.5)
 
 The Live view includes a localized Conversation panel, automatic or explicit response language, optional tutor locale, humor toggle and a read-only personality profile. Up to 30 confirmed turns stay in browser memory; clear or switch to Expression Lab to reset. No transcript is sent or persisted. Mute, Stop, Cancel and connection loss prevent new or stale replies. The face remains host-command driven. Full voice and mutable profile settings are deferred. Run the existing npm checks and the I-005.5 smoke script before committing.
+
+
+## Quality and integration (I-005.6)
+
+Idle receipts retain the outcome of the last probe after any transient animation expires. `Applied` without a command is a successful evaluation that chose no action. A command accepted for display is not a hardware acknowledgement. See `../../docs/QUALITY-GATE.md` for automated browser checks and the narrow-layout/keyboard review. The browser test dependency is isolated in `tests/browser/requirements.txt`; runtime npm dependencies are unchanged.

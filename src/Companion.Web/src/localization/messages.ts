@@ -19,6 +19,10 @@ const en = {
     eventError: "Request failed or was not confirmed. Check the host before sending again.",
     activeCommand: "Active command",
     noEvents: "No events sent in this session.",
+    idleBlocked: "Idle check blocked by policy or timing.",
+    idleQuiet: "Idle check completed: no spontaneous reaction.",
+    idleAccepted: "Host command accepted for display.",
+    idleNotDisplayed: "Host issued a command, but it was not eligible for display.",
     applied: "Applied",
     suppressed: "Suppressed",
     duplicate: "Duplicate",
@@ -76,7 +80,7 @@ const en = {
     wink: "Wink",
     skeptical: "Skeptical",
     thinking: "Thinking",
-    next: "Quality and integration checks come next.",
+    next: "Foundation release review comes next.",
     reduced: "Reduced motion preference is active."
 };
 type Messages = typeof en;
@@ -100,6 +104,10 @@ const pl: Messages = {
     eventError: "Żądanie nie powiodło się lub nie zostało potwierdzone. Sprawdź host przed ponowieniem.",
     activeCommand: "Aktywna komenda",
     noEvents: "Nie wysłano jeszcze zdarzeń w tej sesji.",
+    idleBlocked: "Sprawdzenie spoczynku zablokowane przez reguły lub ograniczenia czasowe.",
+    idleQuiet: "Sprawdzenie zakończone: brak spontanicznej reakcji.",
+    idleAccepted: "Komenda hosta przyjęta do wyświetlenia.",
+    idleNotDisplayed: "Host wydał komendę, ale nie została dopuszczona do wyświetlenia.",
     applied: "Zastosowano",
     suppressed: "Pominięto",
     duplicate: "Duplikat",
@@ -157,7 +165,7 @@ const pl: Messages = {
     wink: "Oczko",
     skeptical: "Sceptycyzm",
     thinking: "Zamyślenie",
-    next: "Następnie testy jakości i integracji.",
+    next: "Następnie przegląd wydania podstawowego.",
     reduced: "Aktywna preferencja ograniczonego ruchu."
 };
 const uk: Messages = {
@@ -180,6 +188,10 @@ const uk: Messages = {
     eventError: "Запит не виконано або не підтверджено. Перевірте хост перед повтором.",
     activeCommand: "Активна команда",
     noEvents: "У цій сесії ще не було подій.",
+    idleBlocked: "Перевірку спокою заблоковано правилами або часовими обмеженнями.",
+    idleQuiet: "Перевірку завершено: спонтанної реакції немає.",
+    idleAccepted: "Команду хоста прийнято для відображення.",
+    idleNotDisplayed: "Хост видав команду, але її не допущено до відображення.",
     applied: "Застосовано",
     suppressed: "Пропущено",
     duplicate: "Дублікат",
@@ -237,7 +249,7 @@ const uk: Messages = {
     wink: "Підморгування",
     skeptical: "Скепсис",
     thinking: "Задумливість",
-    next: "Далі — перевірка якості та інтеграції.",
+    next: "Далі — перевірка базового випуску.",
     reduced: "Увімкнено обмеження руху."
 };
 export const messages: Record<Locale, Messages> = { "en-US": en, "pl-PL": pl, "uk-UA": uk };

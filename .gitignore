@@ -20,6 +20,8 @@ artifacts/
 *.bin
 *.hex
 *.wav
+!/src/Companion.Web/src/assets/speech/en-US.wav
+!/src/Companion.Web/src/assets/speech/pl-PL.wav
 *.pcm
 *.mp4
 node_modules/

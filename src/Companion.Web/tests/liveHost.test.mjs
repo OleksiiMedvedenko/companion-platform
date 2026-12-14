@@ -227,3 +227,42 @@ test("HTTP client accepts a conflict receipt but does not retry failures", async
     fetchMock.mock.mockImplementation(async () => new Response(JSON.stringify({ ...happy, mood: 999 }), { status: 200 }));
     await assert.rejects(getPetState(new AbortController().signal), /Invalid state response/);
 });
+
+test("idle receipts distinguish suppression, quiet and a command without replay", async (t) => {
+    const look = { emotion: "neutral", animation: "lookAround" };
+    let mode = "suppressed";
+    let state = baseline;
+    const h = harness({
+        read: async () => state,
+        send: async (input) => {
+            if (mode === "suppressed") {
+                return { ...reply(input, state), outcome: "suppressed" };
+            }
+            state = { ...state, revision: state.revision + 1 };
+            const response = reply(input, state, mode === "quiet" ? null : look);
+            if (mode === "stale") {
+                state = { ...state, revision: state.revision + 1 };
+            }
+            return response;
+        },
+    });
+    t.after(() => h.session.dispose());
+    await h.session.refresh();
+    await h.session.submit("simulation.idle_check");
+    assert.equal(h.snapshot.last.idle, "idleBlocked");
+    assert.equal(h.snapshot.active, null);
+    mode = "quiet";
+    await h.session.submit("simulation.idle_check");
+    assert.equal(h.snapshot.last.idle, "idleQuiet");
+    assert.equal(h.snapshot.active, null);
+    mode = "command";
+    await h.session.submit("simulation.idle_check");
+    assert.equal(h.snapshot.last.idle, "idleAccepted");
+    assert.equal(reactionExpression(h.snapshot.active), "curious");
+    mode = "stale";
+    await h.session.submit("simulation.idle_check");
+    assert.equal(h.snapshot.last.idle, "idleNotDisplayed");
+    assert.equal(h.snapshot.active, null);
+    await h.session.submit("desktop.login");
+    assert.equal(h.snapshot.last.idle, null);
+});

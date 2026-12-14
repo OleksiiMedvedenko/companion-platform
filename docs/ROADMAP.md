@@ -96,8 +96,8 @@ Wake-word model, full duplex, phoneme scoring, uniform multilingual voice, preci
 | I-005.3 | Speech mouth layer, local audio envelope preview, hollow mouth in both styles, tear impact rings, Dot Matrix default. Full Studio layout review moves to I-005.4/6. |
 | I-005.3.1 | One bounded speech/tear polish pass and voice candidate review; no provider integration. |
 | I-005.4 | Live host-driven event controls, command TTL/generation and stop/mute handling (implemented; verification in STATUS.md). |
-| I-005.5 | Multilingual dialogue UI, client-owned continuity and persona presentation. |
-| I-005.6 | Component/browser tests, dependency review, lockfile, CI and acceptance evidence. |
+| I-005.5 | Multilingual dialogue UI, client-owned continuity and persona presentation (9/9 developer manual acceptance checks). |
+| I-005.6 | Component/browser tests, idle diagnostics, dependency review, lockfile, CI and acceptance evidence (implemented; verification pending). |
 
 The local expression lab is intentionally separate from live mode. Host state remains authoritative; the visual prototype does not expand the v1 emotion enum or implement autonomous behavior. Review REF-005 and FACE-DESIGN.md during face refinement. I-005.2 prioritizes the expression system based on the design review; see ADR-0009.
 
@@ -119,9 +119,16 @@ I-005.3.1 is the final planned preview polish before I-005.4. Further cosmetic t
 
 - **BEH-001 — Playful repeated-touch response (AC-031/032, v0.4):** distinguish normal affection from rapid repeated touches and sustained interaction. Occasionally respond with a playful squint, skeptical expression or localized witty remark. Example (PL): “Ej, głaszczesz mnie czy próbujesz zresetować?” (illustrative, not a fixed response). Select from varied responses and allow no reaction; do not make every burst trigger sarcasm. Use a separate rate limit and context/trait gating, respect humor opt-out, mute/stop and privacy, and do not award extra mood points for suppressed touches. Distinguish teasing from genuine rejection; avoid guilt or insults. Voice requires the approved v0.3 speech path. Add deterministic tests for thresholds, random choice, cooldown and controls.
 - **BEH-002 — Idle probe diagnostics (AC-006, I-005.6):** distinguish policy suppression, eligible no-action roll and emitted command in development diagnostics; test positive and negative outcomes without real-time waiting using injected clock/random. Keep manual probes separate from autonomous behavior. Do not expose private context or change production behavior merely to make a demo react.
-- Autonomous, context-weighted behavior remains AC-031/032 (v0.4). No fixed schedule or mandatory output after cooldown; quiet is a valid outcome. I-005.5 implements the text UI; I-005.6 remains the next implementation increment after acceptance.
+- Autonomous, context-weighted behavior remains AC-031/032 (v0.4). No fixed schedule or mandatory output after cooldown; quiet is a valid outcome. I-005.5 text UI manual acceptance passed; I-005.6 adds diagnostic receipts without changing probabilities.
 
 ### I-005.5 checkpoint
 
-- AC-004/005: local text dialogue UI and actual read-only personality snapshot implemented; per-turn language/tutor/humor controls and bounded client continuity. Full verification pending.
-- AC-006: next I-005.6 quality and integration, then I-006 v0.1 acceptance. FACE-001, BEH-001/002 and AI-001–008 retain their existing milestones.
+- AC-004/005: local text dialogue UI and actual read-only personality snapshot implemented; 9/9 developer manual acceptance checks passed. Full automated verification pending.
+- AC-006: I-005.6 quality and integration implementation complete; run QUALITY-GATE.md checks, then I-006 v0.1 acceptance. FACE-001, BEH-001 and AI-001–008 retain their existing milestones. BEH-002 diagnostics implemented, verification pending.
+
+
+### I-006 release review checkpoint (2026-12-14)
+
+- AC-004/005/006: Windows Release build, 117 backend tests, 50 web tests, lint/typecheck/build and full browser/Production isolation runner passed. See VERIFICATION.md and QUALITY-GATE.md.
+- v0.1 remains in release review until supported Node 24/dependency and lockfile evidence, I-005.5 proxy smoke, remaining manual review and CI evidence are recorded.
+- Preserve the existing milestone order and deferred FACE-001, BEH-001 and AI-001–008 tasks. Hardware delivery remains a prerequisite for physical validation.

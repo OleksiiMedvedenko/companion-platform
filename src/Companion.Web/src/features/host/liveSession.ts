@@ -4,6 +4,8 @@ import type { EventType, SimulationEvent, SimulationResult } from "../../contrac
 import { retainReaction, selectReaction } from "./livePolicy.ts";
 import type { ActiveReaction } from "./livePolicy.ts";
 import { pollDelay } from "./pollTiming.ts";
+import { idleDiagnostic } from "./idleDiagnostic.ts";
+import type { IdleDiagnostic } from "./idleDiagnostic.ts";
 
 export type LiveSnapshot = {
     status: "checking" | "offline" | "online";
@@ -12,7 +14,11 @@ export type LiveSnapshot = {
     pending: boolean;
     stopping: boolean;
     localHold: boolean;
-    last: { event: SimulationEvent; outcome: SimulationResult["outcome"] } | null;
+    last: {
+        event: SimulationEvent;
+        outcome: SimulationResult["outcome"];
+        idle: IdleDiagnostic | null;
+    } | null;
     failed: boolean;
 };
 export type LiveTransport = {
@@ -129,7 +135,12 @@ export class LiveSession {
                 event, result, confirmed, sentAt, performance.now(), Date.now(),
             );
             this.update({ status: "online", state: confirmed, localHold, active,
-                last: { event, outcome: result.outcome }, failed: controlFailed || result.outcome === "conflict",
+                last: {
+                    event,
+                    outcome: result.outcome,
+                    idle: idleDiagnostic(event.type, result, active !== null),
+                },
+                failed: controlFailed || result.outcome === "conflict",
             });
             if (active) {
                 this.expiryTimer = setTimeout(() => this.clearReaction(),
