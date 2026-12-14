@@ -1,14 +1,9 @@
-import type { FaceFrame } from "./faceAnimation.ts";
+import { defaultColor, display, isColor, matrixDots, transformContour } from "./faceModel.ts";
 import type { Contour, FaceStyle, Point } from "./faceModel.ts";
-import {
-  clamp,
-  defaultColor,
-  display,
-  isColor,
-  matrixDots,
-  transformContour,
-} from "./faceModel.ts";
-
+import type { FaceFrame } from "./faceAnimation.ts";
+import { hollowDots, silentSpeech, speechContours } from "./speechModel.ts";
+import type { SpeechFrame } from "./speechModel.ts";
+import { sampleTear } from "./tearAnimation.ts";
 type Context = CanvasRenderingContext2D;
 const pink = "#ff99c6";
 const red = "#ff6178";
@@ -19,7 +14,7 @@ const glyphs = {
     bang: ["11", "11", "11", "11", "00", "11"],
     z: ["11111", "00010", "00100", "01000", "11111"],
     anger: ["0100010", "0110110", "0000000", "1100011", "0100010", "1000001"],
-    blush: ["10101", "10101"],
+    blush: ["10101", "10101"]
 } as const;
 function path(ctx: Context, shape: Contour): void {
     ctx.beginPath();
@@ -28,54 +23,33 @@ function path(ctx: Context, shape: Contour): void {
         ctx.bezierCurveTo(...shape[i]!, ...shape[i + 1]!, ...shape[i + 2]!);
     ctx.closePath();
 }
-function dot(
-    ctx: Context,
-    x: number,
-    y: number,
-    radius: number = display.dotRadius,
-): void {
+function dot(ctx: Context, x: number, y: number, radius: number = display.dotRadius): void {
     ctx.moveTo(x + radius, y);
     ctx.arc(x, y, radius, 0, Math.PI * 2);
 }
-function dots(
-    ctx: Context,
-    points: readonly Point[],
-    color: string | CanvasGradient,
-    radius: number = display.dotRadius,
-): void {
+function dots(ctx: Context, points: readonly Point[], color: string | CanvasGradient, radius: number = display.dotRadius): void {
     ctx.beginPath();
-    for (const [x, y] of points) dot(ctx, x, y, radius);
+    for (const [x, y] of points)
+        dot(ctx, x, y, radius);
     ctx.fillStyle = color;
     ctx.fill();
 }
 function tint(color: string, towards: string, ratio: number): string {
-    const rgb = (hex: string) =>
-        [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const rgb = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
     const end = rgb(towards);
-    return `#${rgb(color)
-        .map((v, i) =>
-            Math.round(v + (end[i]! - v) * ratio)
-                .toString(16)
-                .padStart(2, "0"),
-        )
-        .join("")}`;
+    return `#${rgb(color).map((v, i) => Math.round(v + (end[i]! - v) * ratio).toString(16).padStart(2, "0")).join("")}`;
 }
 function faceGradient(ctx: Context, color: string): CanvasGradient {
     const gradient = ctx.createLinearGradient(0, 56, 0, 179);
-    gradient.addColorStop(0, tint(color, "#ffffff", 0.46));
-    gradient.addColorStop(0.48, color);
-    gradient.addColorStop(1, tint(color, "#2545b0", 0.32));
+    gradient.addColorStop(0, tint(color, "#ffffff", .46));
+    gradient.addColorStop(.48, color);
+    gradient.addColorStop(1, tint(color, "#2545b0", .32));
     return gradient;
 }
-function fillContour(
-    ctx: Context,
-    shape: Contour,
-    style: FaceStyle,
-    color: string,
-    fill: CanvasGradient,
-): void {
+function fillContour(ctx: Context, shape: Contour, style: FaceStyle, color: string, fill: CanvasGradient): void {
     ctx.save();
-    if (style === "pixel") dots(ctx, matrixDots(shape), fill);
+    if (style === "pixel")
+        dots(ctx, matrixDots(shape), fill);
     else {
         path(ctx, shape);
         ctx.shadowColor = color;
@@ -83,40 +57,22 @@ function fillContour(
         ctx.fillStyle = fill;
         ctx.fill();
         ctx.shadowBlur = 0;
-        ctx.strokeStyle = tint(color, "#ffffff", 0.2);
-        ctx.lineWidth = 0.55;
+        ctx.strokeStyle = tint(color, "#ffffff", .2);
+        ctx.lineWidth = .55;
         ctx.stroke();
     }
     ctx.restore();
 }
-function bitmap(
-    ctx: Context,
-    name: keyof typeof glyphs,
-    x: number,
-    y: number,
-    color: string,
-    pitch = 4,
-): void {
+function bitmap(ctx: Context, name: keyof typeof glyphs, x: number, y: number, color: string, pitch = 4): void {
     const rows = glyphs[name];
     const points: Point[] = [];
-    rows.forEach((row, i) =>
-        Array.from(row).forEach((value, j) => {
-            if (value === "1")
-                points.push([
-                    x + (j - (row.length - 1) / 2) * pitch,
-                    y + (i - (rows.length - 1) / 2) * pitch,
-                ]);
-        }),
-    );
-    dots(ctx, points, color, pitch * 0.37);
+    rows.forEach((row, i) => Array.from(row).forEach((value, j) => {
+        if (value === "1")
+            points.push([x + (j - (row.length - 1) / 2) * pitch, y + (i - (rows.length - 1) / 2) * pitch]);
+    }));
+    dots(ctx, points, color, pitch * .37);
 }
-function heart(
-    ctx: Context,
-    x: number,
-    y: number,
-    size: number,
-    style: FaceStyle,
-): void {
+function heart(ctx: Context, x: number, y: number, size: number, style: FaceStyle): void {
     if (style === "pixel") {
         bitmap(ctx, "heart", x, y, pink, Math.max(3.5, size / 3.5));
         return;
@@ -140,38 +96,65 @@ function heart(
     ctx.fill();
     ctx.restore();
 }
-function droplet(
-    ctx: Context,
-    x: number,
-    y: number,
-    size: number,
-    color: string,
-    style: FaceStyle,
-): void {
+function droplet(ctx: Context, x: number, y: number, size: number, color: string, style: FaceStyle): void {
     if (style === "pixel") {
-        bitmap(ctx, "tear", x, y, color, Math.max(3, size / 4));
+        bitmap(ctx, "tear", x, y, color, Math.max(2, size / 3));
         return;
     }
     ctx.save();
     ctx.translate(x, y);
-    ctx.scale(size / 9, size / 9);
+    ctx.scale(size / 8, size / 8);
     ctx.beginPath();
-    ctx.moveTo(0, -12);
-    ctx.bezierCurveTo(-2, -4, -10, 2, -8, 8);
-    ctx.bezierCurveTo(-6, 15, 6, 15, 8, 8);
-    ctx.bezierCurveTo(10, 2, 2, -4, 0, -12);
+    ctx.moveTo(0, -11);
+    ctx.bezierCurveTo(-1, -6, -7, 0, -7, 5);
+    ctx.bezierCurveTo(-7, 15, 7, 15, 7, 5);
+    ctx.bezierCurveTo(7, 0, 1, -6, 0, -11);
     ctx.closePath();
-    const gradient = ctx.createLinearGradient(-7, -9, 8, 13);
-    gradient.addColorStop(0, "#e1faff");
-    gradient.addColorStop(0.42, color);
-    gradient.addColorStop(1, "#286ac8");
-    ctx.fillStyle = gradient;
+    const glass = ctx.createRadialGradient(-3, 0, 0, 1, 4, 12);
+    glass.addColorStop(0, "#e5faffc4");
+    glass.addColorStop(0.35, tint(color, "#ffffff", 0.22) + "b0");
+    glass.addColorStop(0.8, "#357bd68a");
+    glass.addColorStop(1, "#133b7760");
+    ctx.fillStyle = glass;
     ctx.fill();
+    ctx.strokeStyle = "#b0e9ff80";
+    ctx.lineWidth = 0.65;
+    ctx.stroke();
     ctx.beginPath();
-    ctx.ellipse(-3, 3, 1.7, 4, 0.25, 0, Math.PI * 2);
-    ctx.fillStyle = "#e8ffffb0";
+    ctx.ellipse(-2.8, 2, 1.15, 3.1, 0.32, 0, Math.PI * 2);
+    ctx.fillStyle = "#f0ffffc0";
     ctx.fill();
     ctx.restore();
+}
+function ripple(ctx: Context, x: number, y: number, progress: number, color: string, style: FaceStyle): void {
+    for (let i = 0; i < 3; i++) {
+        const p = (progress - i * 0.15) / (1 - i * 0.15);
+        if (p < 0 || p >= 1)
+            continue;
+        const radius = 5 + p * 30;
+        ctx.save();
+        ctx.globalAlpha = (1 - p) * 0.82;
+        if (style === "pixel") {
+            const points: Point[] = [];
+            const pitch = 3.5;
+            for (let j = 0; j < 20; j++) {
+                const angle = j * Math.PI / 10;
+                const px = Math.round((x + Math.cos(angle) * radius) / pitch) * pitch;
+                const py = Math.round((y + Math.sin(angle) * radius * 0.26) / pitch) * pitch;
+                if (!points.some(([dx, dy]) => dx === px && dy === py))
+                    points.push([px, py]);
+            }
+            dots(ctx, points, color, 1.1);
+        }
+        else {
+            ctx.beginPath();
+            ctx.ellipse(x, y, radius, Math.max(1, radius * 0.26), 0, 0, Math.PI * 2);
+            ctx.lineWidth = 1.1;
+            ctx.strokeStyle = color;
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
 }
 function blush(ctx: Context, x: number, y: number, style: FaceStyle): void {
     if (style === "pixel") {
@@ -193,38 +176,25 @@ function blush(ctx: Context, x: number, y: number, style: FaceStyle): void {
     }
     ctx.stroke();
 }
-function bang(
-    ctx: Context,
-    x: number,
-    y: number,
-    size: number,
-    color: string,
-    style: FaceStyle,
-): void {
+function bang(ctx: Context, x: number, y: number, size: number, color: string, style: FaceStyle): void {
     if (style === "pixel") {
         bitmap(ctx, "bang", x, y, color, Math.max(3, size / 6));
         return;
     }
     ctx.save();
     ctx.translate(x, y);
-    ctx.rotate(0.14);
+    ctx.rotate(.14);
     ctx.lineCap = "round";
     ctx.strokeStyle = color;
-    ctx.lineWidth = size * 0.2;
+    ctx.lineWidth = size * .20;
     ctx.beginPath();
-    ctx.moveTo(0, -size * 0.4);
-    ctx.lineTo(0, size * 0.11);
+    ctx.moveTo(0, -size * .40);
+    ctx.lineTo(0, size * .11);
     ctx.stroke();
-    dots(ctx, [[0, size * 0.36]], color, size * 0.105);
+    dots(ctx, [[0, size * .36]], color, size * .105);
     ctx.restore();
 }
-function anger(
-    ctx: Context,
-    x: number,
-    y: number,
-    scale: number,
-    style: FaceStyle,
-): void {
+function anger(ctx: Context, x: number, y: number, scale: number, style: FaceStyle): void {
     if (style === "pixel") {
         bitmap(ctx, "anger", x, y, red, 4 * scale);
         return;
@@ -254,145 +224,86 @@ function anger(
     ctx.stroke();
     ctx.restore();
 }
-function sleepGlyph(
-    ctx: Context,
-    x: number,
-    y: number,
-    size: number,
-    color: string,
-    style: FaceStyle,
-): void {
+function sleepGlyph(ctx: Context, x: number, y: number, size: number, color: string, style: FaceStyle): void {
     if (style === "pixel") {
         bitmap(ctx, "z", x, y, color, Math.max(3, size / 5));
         return;
     }
     ctx.save();
     ctx.translate(x, y);
-    ctx.rotate(-0.16);
+    ctx.rotate(-.16);
     ctx.strokeStyle = color;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-    ctx.lineWidth = size * 0.15;
+    ctx.lineWidth = size * .15;
     ctx.beginPath();
-    ctx.moveTo(-size * 0.32, -size * 0.4);
-    ctx.lineTo(size * 0.32, -size * 0.4);
-    ctx.lineTo(-size * 0.32, size * 0.4);
-    ctx.lineTo(size * 0.32, size * 0.4);
+    ctx.moveTo(-size * .32, -size * .40);
+    ctx.lineTo(size * .32, -size * .40);
+    ctx.lineTo(-size * .32, size * .40);
+    ctx.lineTo(size * .32, size * .40);
     ctx.stroke();
     ctx.restore();
 }
-function effects(
-    ctx: Context,
-    frame: FaceFrame,
-    color: string,
-    style: FaceStyle,
-): void {
+function effects(ctx: Context, frame: FaceFrame, color: string, style: FaceStyle): void {
     const { expression, age, moving, gaze } = frame;
-    const time = moving ? age : 0.65;
+    const time = moving ? age : .65;
     const pulse = moving ? Math.sin(time * 5) : 0;
-    if (
-        expression === "happy" ||
-        expression === "affection" ||
-        expression === "shy"
-    ) {
-        blush(ctx, 71 + gaze.x * 0.4, 136 + gaze.y, style);
-        blush(ctx, 249 + gaze.x * 0.4, 136 + gaze.y, style);
+    if (expression === "happy" || expression === "affection" || expression === "shy") {
+        blush(ctx, 71 + gaze.x * .4, 136 + gaze.y, style);
+        blush(ctx, 249 + gaze.x * .4, 136 + gaze.y, style);
     }
     if (expression === "affection") {
-        for (const [x, y, size, offset] of [
-            [48, 47, 12, 0],
-            [160, 37, 10, 0.45],
-            [270, 47, 16, 0.95],
-        ] as const) {
-            const p = moving ? ((time + offset) % 2.3) / 2.3 : 0.5;
+        for (const [x, y, size, offset] of [[48, 47, 12, 0], [160, 37, 10, .45], [270, 47, 16, .95]] as const) {
+            const p = moving ? ((time + offset) % 2.3) / 2.3 : .5;
             ctx.save();
-            ctx.globalAlpha = moving
-                ? Math.min(1, p * 6 + 0.2, (1 - p) * 5)
-                : 1;
-            heart(
-                ctx,
-                x + (moving ? Math.sin(p * 4 + offset) * 4 : 0),
-                y - p * 19,
-                size * (0.88 + Math.sin(p * Math.PI) * 0.19),
-                style,
-            );
+            ctx.globalAlpha = moving ? Math.min(1, p * 6 + .2, (1 - p) * 5) : 1;
+            heart(ctx, x + (moving ? Math.sin(p * 4 + offset) * 4 : 0), y - p * 19, size * (.88 + Math.sin(p * Math.PI) * .19), style);
             ctx.restore();
         }
     }
     if (expression === "sad") {
-        const p = moving ? (time % 2.6) / 2.6 : 0.4;
-        const grow = clamp(p / 0.23);
-        const fall = clamp((p - 0.23) / 0.77);
-        ctx.save();
-        ctx.globalAlpha = moving ? Math.min(1, (1 - p) * 8, grow + 0.15) : 1;
-        droplet(
-            ctx,
-            243 + gaze.x * 0.6 + fall * 3,
-            137 + gaze.y + fall * fall * 70,
-            5 + grow * 4,
-            tint(color, "#c6efff", 0.35),
-            style,
-        );
-        ctx.restore();
+        const tear = sampleTear(time, gaze.x, gaze.y, moving);
+        const water = tint(color, "#c6efff", 0.35);
+        if (tear.size > 0) {
+            ctx.save();
+            ctx.globalAlpha = tear.opacity;
+            droplet(ctx, tear.x, tear.y, tear.size, water, style);
+            ctx.restore();
+        }
+        if (tear.ripple !== null)
+            ripple(ctx, tear.x, tear.y, tear.ripple, water, style);
     }
-    if (expression === "angry") anger(ctx, 277, 36, 1 + pulse * 0.1, style);
+    if (expression === "angry")
+        anger(ctx, 277, 36, 1 + pulse * .10, style);
     if (expression === "surprised") {
         ctx.save();
-        ctx.globalAlpha = moving ? 0.72 + (0.28 * (pulse + 1)) / 2 : 1;
+        ctx.globalAlpha = moving ? .72 + .28 * (pulse + 1) / 2 : 1;
         bang(ctx, 270, 40 - pulse * 2, 25 + pulse * 2, "#ffd68c", style);
         bang(ctx, 289, 33 + pulse * 2, 16, "#ffd68c", style);
         ctx.restore();
     }
     if (expression === "sleepy") {
-        for (const [i, offset] of [0, 0.35, 0.7].entries()) {
-            const p = moving ? (time / 3 + offset) % 1 : 0.25 + i * 0.24;
+        for (const [i, offset] of [0, .35, .7].entries()) {
+            const p = moving ? (time / 3 + offset) % 1 : .25 + i * .24;
             ctx.save();
-            ctx.globalAlpha = moving
-                ? 0.16 + 0.84 * Math.sin(p * Math.PI)
-                : 0.85;
-            sleepGlyph(
-                ctx,
-                226 + p * 64,
-                55 - p * 35,
-                10 + p * 13,
-                tint(color, "#ffffff", 0.22),
-                style,
-            );
+            ctx.globalAlpha = moving ? .16 + .84 * Math.sin(p * Math.PI) : .85;
+            sleepGlyph(ctx, 226 + p * 64, 55 - p * 35, 10 + p * 13, tint(color, "#ffffff", .22), style);
             ctx.restore();
         }
     }
     if (expression === "thinking") {
         for (let i = 0; i < 3; i++) {
             ctx.save();
-            ctx.globalAlpha = moving
-                ? 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(time * 5 - i * 1.6))
-                : 0.85;
-            dots(
-                ctx,
-                [[145 + i * 15, 34]],
-                color,
-                style === "pixel" ? 2.25 : 3.4,
-            );
+            ctx.globalAlpha = moving ? .25 + .75 * (.5 + .5 * Math.sin(time * 5 - i * 1.6)) : .85;
+            dots(ctx, [[145 + i * 15, 34]], color, style === "pixel" ? 2.25 : 3.4);
             ctx.restore();
         }
     }
 }
-export function renderFace(
-    ctx: Context,
-    frame: FaceFrame,
-    requestedColor: string,
-    style: FaceStyle,
-): void {
+export function renderFace(ctx: Context, frame: FaceFrame, requestedColor: string, style: FaceStyle, speech: SpeechFrame = silentSpeech): void {
     const color = isColor(requestedColor) ? requestedColor : defaultColor;
     ctx.save();
-    ctx.setTransform(
-        ctx.canvas.width / display.width,
-        0,
-        0,
-        ctx.canvas.height / display.height,
-        0,
-        0,
-    );
+    ctx.setTransform(ctx.canvas.width / display.width, 0, 0, ctx.canvas.height / display.height, 0, 0);
     ctx.fillStyle = background;
     ctx.fillRect(0, 0, display.width, display.height);
     if (style === "soft") {
@@ -404,43 +315,34 @@ export function renderFace(
     }
     const gradient = faceGradient(ctx, color);
     const { pose, gaze, breath, openness, expression } = frame;
-    const settle = 1 + breath * 0.022;
-    const expressionBounce =
-        frame.moving &&
-        (expression === "happy" ||
-            expression === "affection" ||
-            expression === "surprised")
-            ? Math.sin(frame.age * 20) * Math.exp(-frame.age * 5) * 4
-            : 0;
+    const settle = 1 + breath * .022;
+    const expressionBounce = frame.moving && (expression === "happy" || expression === "affection" || expression === "surprised") ? Math.sin(frame.age * 20) * Math.exp(-frame.age * 5) * 4 : 0;
     const y = 100 + gaze.y + breath * 1.3 - expressionBounce;
-    const eyeOpen = style === "pixel" ? Math.max(0.19, openness) : openness;
-    fillContour(
-        ctx,
-        transformContour(pose.left, 101 + gaze.x, y, settle, eyeOpen * settle),
-        style,
-        color,
-        gradient,
-    );
-    fillContour(
-        ctx,
-        transformContour(pose.right, 219 + gaze.x, y, settle, eyeOpen * settle),
-        style,
-        color,
-        gradient,
-    );
-    fillContour(
-        ctx,
-        transformContour(
-            pose.mouth,
-            160 + gaze.x * 0.4,
-            159 + gaze.y * 0.55 + breath * 0.7 - expressionBounce * 0.4,
-            1 + breath * 0.025,
-            1,
-        ),
-        style,
-        color,
-        gradient,
-    );
+    const eyeOpen = style === "pixel" ? Math.max(.19, openness) : openness;
+    fillContour(ctx, transformContour(pose.left, 101 + gaze.x, y, settle, eyeOpen * settle), style, color, gradient);
+    fillContour(ctx, transformContour(pose.right, 219 + gaze.x, y, settle, eyeOpen * settle), style, color, gradient);
+    const mouthX = 160 + gaze.x * 0.4;
+    const mouthY = 159 + gaze.y * 0.55 + breath * 0.7 - expressionBounce * 0.4;
+    const smile = expression === "happy" || expression === "affection" ? 3 : 0;
+    const talking = speechContours(speech, mouthX, mouthY, smile, style === "pixel" ? 7 : 5);
+    if (talking) {
+        if (style === "pixel") {
+            dots(ctx, hollowDots(talking.outer, talking.inner), gradient);
+        }
+        else {
+            path(ctx, talking.outer);
+            ctx.moveTo(...talking.inner[0]!);
+            for (let i = 1; i < talking.inner.length; i += 3) {
+                ctx.bezierCurveTo(...talking.inner[i]!, ...talking.inner[i + 1]!, ...talking.inner[i + 2]!);
+            }
+            ctx.closePath();
+            ctx.fillStyle = gradient;
+            ctx.fill("evenodd");
+        }
+    }
+    else {
+        fillContour(ctx, transformContour(pose.mouth, mouthX, mouthY, 1 + breath * 0.025, 1), style, color, gradient);
+    }
     effects(ctx, frame, color, style);
     ctx.restore();
 }

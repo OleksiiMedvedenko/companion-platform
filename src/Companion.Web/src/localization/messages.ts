@@ -1,6 +1,13 @@
 export type Locale = "en-US" | "pl-PL" | "uk-UA";
-
 const en = {
+    speechPreview: "Speech preview",
+    sampleLanguage: "Sample language",
+    playSample: "Play voice sample",
+    stopSample: "Stop",
+    speechLoading: "Loading local sample…",
+    speechPlaying: "Playing local sample…",
+    speechError: "Could not play audio. Try again.",
+    speechHint: "Synthetic EN/PL test audio, not the final voice. Motion off keeps the face static.",
     title: "Companion Studio",
     subtitle: "A little character in every expression.",
     lab: "Expression lab",
@@ -15,8 +22,7 @@ const en = {
     soft: "Soft",
     pixel: "Dot matrix",
     motion: "Natural idle motion",
-    motionHint:
-        "Random blinks, subtle breathing and glances. Turn off to pause all motion.",
+    motionHint: "Random blinks, subtle breathing and glances. Turn off to pause all motion.",
     reset: "Reset preview",
     host: "Host connection",
     hostHint: "Read-only state · separate from the expression lab",
@@ -48,10 +54,18 @@ const en = {
     skeptical: "Skeptical",
     thinking: "Thinking",
     next: "Live event controls and dialogue come next.",
-    reduced: "Reduced motion preference is active.",
+    reduced: "Reduced motion preference is active."
 };
 type Messages = typeof en;
 const pl: Messages = {
+    speechPreview: "Próbka mowy",
+    sampleLanguage: "Język próbki",
+    playSample: "Odtwórz głos",
+    stopSample: "Zatrzymaj",
+    speechLoading: "Wczytywanie próbki…",
+    speechPlaying: "Odtwarzanie próbki…",
+    speechError: "Nie udało się odtworzyć dźwięku. Spróbuj ponownie.",
+    speechHint: "Syntetyczna próbka EN/PL, nie docelowy głos. Wyłączenie ruchu zatrzymuje mimikę.",
     title: "Companion Studio",
     subtitle: "Odrobina charakteru w każdej minie.",
     lab: "Laboratorium ekspresji",
@@ -66,8 +80,7 @@ const pl: Messages = {
     soft: "Miękki",
     pixel: "Matryca punktowa",
     motion: "Naturalne ruchy w spoczynku",
-    motionHint:
-        "Losowe mrugnięcia, oddech i spojrzenia. Wyłącz, aby zatrzymać animacje.",
+    motionHint: "Losowe mrugnięcia, oddech i spojrzenia. Wyłącz, aby zatrzymać animacje.",
     reset: "Resetuj podgląd",
     host: "Połączenie z hostem",
     hostHint: "Odczyt stanu · niezależny od laboratorium",
@@ -99,9 +112,17 @@ const pl: Messages = {
     skeptical: "Sceptycyzm",
     thinking: "Zamyślenie",
     next: "Następnie dodamy sterowanie zdarzeniami i dialog.",
-    reduced: "Aktywna preferencja ograniczonego ruchu.",
+    reduced: "Aktywna preferencja ograniczonego ruchu."
 };
 const uk: Messages = {
+    speechPreview: "Перевірка мовлення",
+    sampleLanguage: "Мова зразка",
+    playSample: "Відтворити голос",
+    stopSample: "Зупинити",
+    speechLoading: "Завантаження зразка…",
+    speechPlaying: "Відтворення зразка…",
+    speechError: "Не вдалося відтворити звук. Спробуйте ще раз.",
+    speechHint: "Синтетичний зразок EN/PL, не фінальний голос. Вимкнення руху зупиняє міміку.",
     title: "Companion Studio",
     subtitle: "Трохи характеру в кожному виразі.",
     lab: "Лабораторія міміки",
@@ -116,8 +137,7 @@ const uk: Messages = {
     soft: "М’який",
     pixel: "Точкова матриця",
     motion: "Природні рухи в спокої",
-    motionHint:
-        "Випадкове моргання, дихання та погляди. Вимкніть, щоб зупинити анімації.",
+    motionHint: "Випадкове моргання, дихання та погляди. Вимкніть, щоб зупинити анімації.",
     reset: "Скинути перегляд",
     host: "З’єднання з хостом",
     hostHint: "Лише читання стану · окремо від лабораторії",
@@ -149,11 +169,7 @@ const uk: Messages = {
     skeptical: "Скепсис",
     thinking: "Задумливість",
     next: "Далі додамо керування подіями та діалог.",
-    reduced: "Увімкнено обмеження руху.",
+    reduced: "Увімкнено обмеження руху."
 };
-export const messages: Record<Locale, Messages> = {
-    "en-US": en,
-    "pl-PL": pl,
-    "uk-UA": uk,
-};
+export const messages: Record<Locale, Messages> = { "en-US": en, "pl-PL": pl, "uk-UA": uk };
 export type { Messages };

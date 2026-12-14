@@ -2,6 +2,15 @@
 
 ## Unreleased — v0.1 foundation
 
+### I-005.3 — Speech preview and face refinement (2026-12-14)
+
+- Default to Dot Matrix and preserve Soft as an alternative.
+- Add local synthetic EN/PL playback, waveform-driven mouth motion, hollow contours and independent emotion effects.
+- Refine the glass tear and add animated water impact rings in both renderers.
+- Release playback resources on stop, reset, tab hiding and unmount.
+- Record six new logic tests, ADR-0010, formatting preferences and voice acceptance checkpoints.
+- No backend or package dependency changes.
+
 ### I-005.2 — Expressive Face (2026-12-14)
 
 - Replace abrupt face changes with a shared cubic pose model and eased transitions.

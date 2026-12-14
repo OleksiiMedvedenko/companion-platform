@@ -36,3 +36,9 @@ The expression lab works independently of the host. The state panel reads `/api/
 - `tests`: deterministic model/contract/catalog tests.
 
 See `../../docs/FACE-DESIGN.md` and `../../docs/STATUS.md` for design and next steps.
+
+## Speech preview (I-005.3)
+
+Choose EN or PL, then Play voice sample. The bundled audio is synthetic test material, not the final voice. Both styles use the same live waveform envelope; Dot Matrix is the default. Stop or reset to end playback; hiding the tab also stops it. Motion-off and reduced motion keep a static face. No host or API key is needed. Observe Sad for the tear and water rings. The final UK/PL/EN voice and timed visemes remain v0.3.
+
+Formatting: four spaces, double quotes, semicolons and readable JSX. The optional `.prettierrc.json` matches the Studio convention; no formatter dependency is required to build.

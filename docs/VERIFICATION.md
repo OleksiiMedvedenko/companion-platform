@@ -139,3 +139,16 @@ I-005.1 developer evidence: `npm.cmd install` completed with 171 packages added 
 | React interaction, accessibility and host reconnect | Pending verification. |
 
 Nine new pure tests cover contour compatibility, fixed dot grid, all pairwise blends, interrupted transitions, blink and gaze envelopes, seeded idle bounds, static/sleep policy, repeated affection and retry backoff. The isolated browser check exercises the actual transpiled Canvas renderer without the React wrapper. Full application acceptance remains separate; no device claims. Run `npm.cmd run lint`, `npm.cmd test`, `npm.cmd run build` and review `FACE-DESIGN.md` in the browser before committing the increment.
+
+## I-005.3 — Speech preview and face refinement
+
+| Check | Result |
+|---|---|
+| `node --experimental-strip-types --test` (Node 22.16.0) | 23/23 passed, including six new speech and tear cases. |
+| `tsc --noEmit --strict --noUncheckedIndexedAccess --noUnusedLocals --noUnusedParameters --allowImportingTsExtensions --target es2022 --module esnext --moduleResolution bundler src/features/face/{speechModel,tearAnimation,faceRenderer}.ts` (TypeScript 5.8.3) | Passed for renderer and pure models. |
+| TS/TSX parser | Zero syntax diagnostics in changed face/UI/catalog modules. |
+| Isolated Chromium renderer + Web Audio | Six frame cases; open centers checked; both EN and PL samples decoded and played in separate 2.5-second windows; 151 frames each, normalized envelopes 0–0.758 and 0–0.885; no page errors. Isolated renderer pass; full React lifecycle and final visual review remain pending. |
+| Full Studio lint/typecheck/Vite build and browser acceptance | Pending developer verification. |
+| I-005.2 acceptance | Developer reported positive visual review and preference for Dot Matrix; full lint/build/test logs not supplied. |
+
+Use the existing lockfile. Run `npm.cmd run lint`, `npm.cmd test`, `npm.cmd run build` and `npm.cmd run dev` in `src/Companion.Web`. In each style, choose Happy, play the EN and PL samples, switch expression and color during speech, test Stop and Reset, wait for natural completion and hide/reopen the tab. Inspect the Sad tear cycle. Verify reduced motion, motion-off and offline host status. Check no audio autoplays. No firmware or real voice gate is claimed.

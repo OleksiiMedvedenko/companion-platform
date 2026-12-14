@@ -24,3 +24,5 @@ Add positive and negative tests; fake I/O. Use nullable types, CancellationToken
 ## Studio
 
 Keep visual preview state separate from host-owned state. Face motion uses randomized presentation intervals and supports reduced motion; the live renderer must honor host stop/mute, command TTL and output generation. Keep the 320 × 240 face design and source geometry independent of the Studio layout. Use typed and validated API boundaries, cancellable effects and locale catalogs. Run web lint, tests, typecheck and build; commit the generated npm lockfile, not node_modules or dist. See `docs/FACE-DESIGN.md`.
+
+Frontend formatting follows the developer convention: four-space indentation, double quotes, semicolons, expanded JSX and readable imports. Use the Studio Prettier configuration if available. Do not mix unrelated reformatting with feature changes. Speech preview is local and explicitly started; preserve expression independence and motion accessibility. See ADR-0010.

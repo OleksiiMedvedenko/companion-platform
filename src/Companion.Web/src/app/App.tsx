@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { ExpressionLab } from "../features/face/ExpressionLab";
 import { HostStatus } from "../features/host/HostStatus";
-import type { Locale } from "../localization/messages";
 import { messages } from "../localization/messages";
+import type { Locale } from "../localization/messages";
 
 export function App() {
     const [locale, setLocale] = useState<Locale>("en-US");
@@ -14,14 +14,9 @@ export function App() {
         <div className="shell">
             <header className="topbar">
                 <div className="brand">
-                    <div className="brand-mark" aria-hidden="true">
-                        <i />
-                        <i />
-                    </div>
+                    <div className="brand-mark" aria-hidden="true"><i /><i /></div>
                     <div>
-                        <strong>
-                            Companion<span> Studio</span>
-                        </strong>
+                        <strong>Companion<span> Studio</span></strong>
                         <small>LOCAL FIRST / v0.1</small>
                     </div>
                 </div>
@@ -31,12 +26,7 @@ export function App() {
                         value={locale}
                         onChange={(event) => {
                             const value = event.target.value;
-                            if (
-                                value === "en-US" ||
-                                value === "pl-PL" ||
-                                value === "uk-UA"
-                            )
-                                setLocale(value);
+                            if (value === "en-US" || value === "pl-PL" || value === "uk-UA") setLocale(value);
                         }}
                     >
                         <option value="en-US">English</option>
@@ -47,7 +37,7 @@ export function App() {
             </header>
             <main>
                 <div className="intro">
-                    <p className="eyebrow">I-005.2 / EXPRESSIVE FACE</p>
+                    <p className="eyebrow">I-005.3 / SPEECH & FACE</p>
                     <h1>{t.title}</h1>
                     <p>{t.subtitle}</p>
                 </div>

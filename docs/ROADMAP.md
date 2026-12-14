@@ -93,9 +93,15 @@ Wake-word model, full duplex, phoneme scoring, uniform multilingual voice, preci
 |---|---|
 | I-005.1 | React/Vite foundation, typed read client, localized shell and first original face lab (implemented; verification in STATUS.md). |
 | I-005.2 | Expressive Face: blended poses, gradient and dot-matrix renderers, twelve expressions, animated markers and natural idle motion (implemented; frontend checks pending). |
-| I-005.3 | Studio layout, responsive/accessibility review and face tuning from developer feedback. |
+| I-005.3 | Speech mouth layer, local audio envelope preview, hollow mouth in both styles, tear impact rings, Dot Matrix default. Full Studio layout review moves to I-005.4/6. |
 | I-005.4 | Live host-driven event controls, command TTL/generation and stop/mute handling. |
 | I-005.5 | Multilingual dialogue UI, client-owned continuity and persona presentation. |
 | I-005.6 | Component/browser tests, dependency review, lockfile, CI and acceptance evidence. |
 
 The local expression lab is intentionally separate from live mode. Host state remains authoritative; the visual prototype does not expand the v1 emotion enum or implement autonomous behavior. Review REF-005 and FACE-DESIGN.md during face refinement. I-005.2 prioritizes the expression system based on the design review; see ADR-0009.
+
+### Speech acceptance checkpoints
+
+- AC-004 / I-005.3: verify local audio-driven mouth animation, pauses, preserved expression, hollow center, cleanup and reduced motion. REF-005/013.
+- AC-004 / I-005.4: connect the host-driven simulation with explicit local-preview versus live-output ownership.
+- AC-020/021/024 / v0.3: evaluate UK/PL/EN voice quality, playback timing, interruption and provider-supplied visemes. Use audio envelope as fallback; no fixed speech schedule.

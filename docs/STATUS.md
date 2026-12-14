@@ -1,6 +1,6 @@
 # Engineering status
 
-Last update: 2026-12-14 | Release: v0.1 Foundation + languages | Increment: I-005.2
+Last update: 2026-12-14 | Release: v0.1 Foundation + languages | Increment: I-005.3
 
 ## Active backlog
 
@@ -26,6 +26,8 @@ Last update: 2026-12-14 | Release: v0.1 Foundation + languages | Increment: I-00
 | I-005.1 | Developer confirmed npm install, lint, 8/8 tests, Vite build and browser startup on 2026-12-14. Node 26 ran outside the supported engine range; host was offline during preview. |
 | I-005.2 | Expressive Face renderer, dot matrix, animated emotion markers, randomized micro-motion, retry backoff. 17/17 pure tests and isolated browser renderer checks passed; full frontend acceptance pending. |
 
+| I-005.3 | Audio-driven speech preview, hollow mouth, glass tear and impact rings, Dot Matrix default and formatting convention. 23/23 logic tests passed; full frontend acceptance pending. |
+
 ## Current decisions
 
 - Normal events use a bounded FIFO with 64 pending slots and a two-second queue age. Control events bypass normal admission and share the state lock. Stop/resume invalidate earlier generations; mute permits reactive display only. These are local simulation policies, not physical resource guarantees.
@@ -40,9 +42,9 @@ Last update: 2026-12-14 | Release: v0.1 Foundation + languages | Increment: I-00
 
 ## Next steps
 
-1. Apply I-005.2; run web lint, 17 tests and production build. Review both skins, all expressions, emotion animations, reduced motion and reconnect behavior. Preserve and commit the developer-generated npm lockfile. Node 24 LTS remains the CI baseline.
+1. Apply I-005.3; run web lint, 23 tests and production build. Review speech, tear impact, both skins, reduced motion and reconnect behavior. Preserve the developer-generated npm lockfile. Node 24 LTS remains the CI baseline.
 2. Record the exact Release build and 104-case xUnit summary; verify Production route isolation. The 24 backend smoke checks passed on 2026-12-14.
-3. I-005.3: refine Studio layout and accessibility, tune the face after developer review; evaluate dependency support warnings separately.
+3. Record I-005.2 visual acceptance (developer preferred Dot Matrix); I-005.3 audio/visual acceptance and full frontend checks remain open. Review layout/accessibility in I-005.4/6; evaluate dependency support warnings separately.
 4. I-005.4: connect event injection, command TTL and generation, stop/mute controls, stale output suppression and live state. Preserve the loopback origin boundary.
 5. I-005.5/6: connect chat and per-client language continuity, add component/browser tests, accessibility checks, dependency review and CI evidence.
 6. Close AC-006 and review the v0.1 gate before hardware or real providers.

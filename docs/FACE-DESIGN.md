@@ -45,3 +45,13 @@ Petting starts a 3.2-second affection preview. Repeated touches renew the effect
 REF-005 (Stackchan: Alive) informs layered poses, blinking, gaze, breathing and independent presentation. The implementation uses original Canvas 2D geometry; no upstream code or assets were imported. See ADR-0009 and UPSTREAM-REFERENCES.md.
 
 Review all twelve expressions in both styles at native 320 × 240 and scaled desktop/mobile sizes. Check smooth rapid changes, the full tear cycle, rising hearts, pulsing anger/surprise, drifting Z symbols, repeated petting, reset, keyboard controls, custom colors and all three locales. Check motion-off and OS reduced motion, tab visibility, host offline/recovery and layout. Listening/speaking layers, hardware rendering and automatic host-driven emotion selection remain future slices.
+
+## I-005.3 — Speech and water impact
+
+Dot Matrix is the initial and reset style. Soft remains selectable. The selected face color is shared by the speech outline; the mouth center stays dark in both styles. Speech overlays the mouth only, preserving the selected eye pose, expression effects and idle motion. The existing expression mouth returns during pauses and after playback.
+
+The local Speech Preview plays an EN or PL synthetic fixture, analyzes the actual waveform and maps RMS to a normalized mouth opening with 38 ms attack and 82 ms release. The current preview varies the wide mouth geometry with amplitude; round and small geometry are available in the model for future timed viseme frames. No phoneme accuracy is claimed. Stop, reset, tab hiding and unmount release audio; motion-off and reduced-motion preserve the static pose even when the sample is audible. The preview has no host or microphone integration.
+
+Sadness uses a 3.2-second cycle: tear growth (0–0.65 s), accelerated fall (0.65–1.65 s), water impact and spreading rings (1.65–2.75 s), quiet interval. Soft tears use translucent glass shading; matrix tears and rings use dots. The impact is within the 320 × 240 display. A static tear is used for reduced motion.
+
+Acceptance: play both samples in both styles; change emotion, color and style during playback; verify a dark mouth cavity, pauses, stop/reset, natural completion, hidden-tab cleanup, motion-off and reduced motion. Observe an entire tear cycle in each style. The final voice, UK speech, viseme timing and host-controlled playback remain v0.3 work. See ADR-0010.

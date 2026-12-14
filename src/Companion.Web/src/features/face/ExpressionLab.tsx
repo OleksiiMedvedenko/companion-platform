@@ -3,15 +3,21 @@ import type { Messages } from "../../localization/messages";
 import type { Expression, FaceStyle } from "./faceModel";
 import { defaultColor, expressions, isColor, palette } from "./faceModel";
 import { RobotFace } from "./RobotFace";
+import { useSpeechPreview } from "./useSpeechPreview";
+import type { SampleLanguage } from "./useSpeechPreview";
 
 export function ExpressionLab({ t }: { t: Messages }) {
     const [expression, setExpression] = useState<Expression>("neutral");
-    const [style, setStyle] = useState<FaceStyle>("soft");
+    const [style, setStyle] = useState<FaceStyle>("pixel");
     const [color, setColor] = useState(defaultColor);
     const [motion, setMotion] = useState(true);
     const [petting, setPetting] = useState(false);
     const [reactionId, setReactionId] = useState(0);
+    const [sampleLanguage, setSampleLanguage] = useState<SampleLanguage>("en-US");
     const timer = useRef<number | undefined>(undefined);
+    const speech = useSpeechPreview();
+    const busy = speech.status === "loading" || speech.status === "playing";
+
     useEffect(() => () => window.clearTimeout(timer.current), []);
     const clearPetting = () => {
         window.clearTimeout(timer.current);
@@ -24,13 +30,16 @@ export function ExpressionLab({ t }: { t: Messages }) {
         timer.current = window.setTimeout(() => setPetting(false), 3200);
     };
     const reset = () => {
+        speech.stop();
         clearPetting();
         setExpression("neutral");
-        setStyle("soft");
+        setStyle("pixel");
         setColor(defaultColor);
         setMotion(true);
+        setSampleLanguage("en-US");
     };
     const visibleExpression = petting ? "affection" : expression;
+
     return (
         <section className="panel lab" aria-labelledby="lab-title">
             <div className="section-heading">
@@ -43,17 +52,14 @@ export function ExpressionLab({ t }: { t: Messages }) {
             </div>
             <div className="lab-grid">
                 <div className="face-column">
-                    <button
-                        className="face-frame"
-                        onClick={pet}
-                        aria-label={t.touch}
-                    >
+                    <button className="face-frame" onClick={pet} aria-label={t.touch}>
                         <RobotFace
                             expression={visibleExpression}
                             color={color}
                             style={style}
                             motion={motion}
                             reactionId={reactionId}
+                            readSpeech={speech.readSpeech}
                             label={`${t.face}: ${t[visibleExpression]}`}
                         />
                     </button>
@@ -67,6 +73,34 @@ export function ExpressionLab({ t }: { t: Messages }) {
                         </button>
                     </div>
                     <p className="muted small">{t.touchHint}</p>
+                    <fieldset className="speech-preview">
+                        <legend>{t.speechPreview}</legend>
+                        <label className="sample-language">
+                            {t.sampleLanguage}
+                            <select
+                                value={sampleLanguage}
+                                disabled={busy}
+                                onChange={(event) => {
+                                    const value = event.target.value;
+                                    if (value === "en-US" || value === "pl-PL") setSampleLanguage(value);
+                                }}
+                            >
+                                <option value="en-US">English</option>
+                                <option value="pl-PL">Polski</option>
+                            </select>
+                        </label>
+                        <div className="segmented">
+                            <button disabled={busy} onClick={() => void speech.play(sampleLanguage)}>
+                                {t.playSample}
+                            </button>
+                            <button disabled={!busy} onClick={speech.stop}>
+                                {t.stopSample}
+                            </button>
+                        </div>
+                        <p role="status" className="muted small">
+                            {speech.status === "loading" ? t.speechLoading : speech.status === "playing" ? t.speechPlaying : speech.status === "error" ? t.speechError : t.speechHint}
+                        </p>
+                    </fieldset>
                 </div>
                 <div className="controls">
                     <fieldset>
@@ -75,9 +109,7 @@ export function ExpressionLab({ t }: { t: Messages }) {
                             {expressions.map((item) => (
                                 <button
                                     key={item}
-                                    aria-pressed={
-                                        expression === item && !petting
-                                    }
+                                    aria-pressed={expression === item && !petting}
                                     onClick={() => {
                                         clearPetting();
                                         setExpression(item);
@@ -91,16 +123,10 @@ export function ExpressionLab({ t }: { t: Messages }) {
                     <fieldset>
                         <legend>{t.style}</legend>
                         <div className="segmented">
-                            <button
-                                aria-pressed={style === "soft"}
-                                onClick={() => setStyle("soft")}
-                            >
+                            <button aria-pressed={style === "soft"} onClick={() => setStyle("soft")}>
                                 {t.soft}
                             </button>
-                            <button
-                                aria-pressed={style === "pixel"}
-                                onClick={() => setStyle("pixel")}
-                            >
+                            <button aria-pressed={style === "pixel"} onClick={() => setStyle("pixel")}>
                                 {t.pixel}
                             </button>
                         </div>
@@ -123,27 +149,18 @@ export function ExpressionLab({ t }: { t: Messages }) {
                                 aria-label={t.color}
                                 value={color}
                                 onChange={(event) => {
-                                    if (isColor(event.target.value))
-                                        setColor(event.target.value);
+                                    if (isColor(event.target.value)) setColor(event.target.value);
                                 }}
                             />
                             <code>{color.toUpperCase()}</code>
                         </div>
                     </fieldset>
                     <label className="toggle">
-                        <input
-                            type="checkbox"
-                            checked={motion}
-                            onChange={(event) =>
-                                setMotion(event.target.checked)
-                            }
-                        />
+                        <input type="checkbox" checked={motion} onChange={(event) => setMotion(event.target.checked)} />
                         {t.motion}
                     </label>
                     <p className="muted small">{t.motionHint}</p>
-                    <button className="reset" onClick={reset}>
-                        {t.reset}
-                    </button>
+                    <button className="reset" onClick={reset}>{t.reset}</button>
                 </div>
             </div>
         </section>

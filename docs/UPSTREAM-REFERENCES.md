@@ -72,3 +72,9 @@ For each adopted component, record the upstream URL, exact commit/release, selec
 - REF-005: [Stackchan: Alive](https://github.com/RobVanProd/stackchan_alive/blob/main/README.md) documents layered procedural expressions, breathing, saccades, blinking and speech-driven mouth motion. **Adapt** the separation of a pose, idle animation and emotion effects; use original cubic contours and independent Canvas drawing. Defer speech-driven layers and device-specific optimization. No source or assets imported.
 - REF-012: [MDN reduced-motion preference](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/%40media/prefers-reduced-motion). **Adapt** the accessibility policy: stop the browser animation loop when motion is disabled or reduced motion is requested; keep a readable static face.
 - The developer's visual references guide the separate LED dot style, cartoon anger mark, animated tear, hearts and sleep/surprise glyphs. Do not copy proprietary assets.
+
+## I-005.3 — Speech presentation
+
+- REF-005: [Stackchan: Alive](https://github.com/RobVanProd/stackchan_alive/blob/main/README.md) and [bridge protocol](https://github.com/RobVanProd/stackchan_alive/blob/main/docs/BRIDGE_PROTOCOL.md). **Adapt** speech-reactive presentation separated from the expression layer; defer device audio framing to AC-014/024. No source or assets copied.
+- REF-013: [MDN AnalyserNode](https://developer.mozilla.org/en-US/docs/Web/API/AnalyserNode) and [getFloatTimeDomainData](https://developer.mozilla.org/en-US/docs/Web/API/AnalyserNode/getFloatTimeDomainData). **Integrate** the native browser waveform API for the local preview. No library dependency. Review streaming, media clocks and provider timing during AC-020/021/024.
+- Original synthetic speech fixtures generated with eSpeak 1.48.15; see `src/Companion.Web/src/assets/speech/README.md` for text and regeneration. The engine is not bundled or adopted as the product voice.
