@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Companion reaction command v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "id",
+    "type",
+    "correlationId",
+    "issuedAt",
+    "ttlMs",
+    "outputGeneration",
+    "payload"
+  ],
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "id": {
+      "$ref": "#/$defs/uuid"
+    },
+    "type": {
+      "const": "device.reaction"
+    },
+    "correlationId": {
+      "$ref": "#/$defs/uuid"
+    },
+    "issuedAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "(Z|\\+00:00)$"
+    },
+    "ttlMs": {
+      "const": 2000
+    },
+    "outputGeneration": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9223372036854775807
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "emotion",
+        "animation"
+      ],
+      "properties": {
+        "emotion": {
+          "enum": [
+            "happy",
+            "neutral"
+          ]
+        },
+        "animation": {
+          "enum": [
+            "blush",
+            "greeting",
+            "lookAround"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "animation": {
+                "const": "lookAround"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "emotion": {
+                "const": "neutral"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "emotion": {
+                "const": "happy"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "format": "uuid",
+      "not": {
+        "const": "00000000-0000-0000-0000-000000000000"
+      }
+    }
+  }
+}

@@ -1,0 +1,110 @@
+# Verification log — I-001
+
+Date: 2026-12-13. Static checks completed; runtime verification pending.
+
+## Baseline checks
+
+| Command | Observed result |
+|---|---|
+| `git --version` | Git 2.47.3. |
+| `node --version` | v22.16.0. |
+| `npm --version` | 10.9.2. |
+| `python --version` | Python 3.13.5 (static checks only; not a runtime dependency). |
+| .NET restore, build and test | Pending verification; no successful execution recorded. |
+| Python JSON/JSON Schema validation (Draft 2020-12 + format checker) | Schema valid; head-touch and desktop-login examples accepted; invalid-touch example rejected as expected. All JSON files parsed. |
+| Python XML/YAML structural checks | Four project XML files and central props parsed; all project references resolve; solution contains exactly four projects; Domain has no project references; workflow YAML parses with push/PR triggers. Static checks only. |
+
+CI is configured; remote execution pending. Compilation and test results remain open.
+
+## Test source inventory
+
+| Area | Declared cases | Scope |
+|---|---:|---|
+| Domain | 6 | Initial guest/sim state, touch, cooldown, separate greeting, score clamp, unknown event. |
+| Application | 7 | Replay, conflict, host clock, suppressed replay, concurrency, FIFO eviction, cancellation. |
+| Host validator | 16 | Valid touch/login, seven invalid payload rows, invalid envelope, six timestamp rows. |
+| Host JSON options | 4 | Duplicate, numeric string, unknown and wrong-case properties. |
+| Total | 33 | Not executed. |
+
+## Reproduction on a developer machine
+
+Follow the README. First `dotnet restore Companion.slnx`, then build and test. Generate dependency lockfiles with `dotnet restore Companion.slnx --use-lock-file`; review and commit the files before changing CI to `dotnet restore Companion.slnx --locked-mode`. Review `dotnet list Companion.slnx package --vulnerable --include-transitive` and applicable licenses. CI action tags are versioned but not immutable SHA-pinned in this first increment; review and pin before release.
+
+Run the README smoke requests on a fresh Development instance. Also send a valid event with the same ID but a changed payload and expect 409 without a reaction; send a request with an untrusted Origin and expect 403. Verify unknown/duplicate fields, body-size limit and error responses. Stop the instance. For a Production check, use `dotnet run --project src/Companion.Host/Companion.Host.csproj --no-launch-profile -- --environment Production`; health should remain 200, state and simulation routes should return 404. Ensure the port is not exposed outside loopback. These are acceptance expectations, not observed results.
+
+No npm, Python media, firmware, physical safety, hardware, cloud, latency, UI or language-gate tests were run. They are outside this increment's implementation scope.
+
+## I-002 — Package restore configuration
+
+| Check | Result |
+|---|---|
+| Initial Visual Studio restore | NU1507: multiple package sources configured. |
+| Repository NuGet configuration | XML and source mapping checked statically. |
+| `dotnet nuget list source` | Pending; expect only nuget.org enabled. |
+| `dotnet restore Companion.slnx --force` | Pending. |
+| `dotnet build Companion.slnx -c Release --no-restore` | Pending. |
+| `dotnet test Companion.slnx -c Release --no-build --no-restore` | Pending. |
+
+Set `Companion.Host` as the startup project after a successful build. If the project XML diagnostic persists, compare `Companion.Host.csproj` with the baseline file and reload the solution.
+
+## I-002 — Local API evidence (2026-12-13)
+
+Developer-reported successful request: `POST /api/sim/events` with `contracts/v1/examples/head-touch.json` against `127.0.0.1:5080`.
+
+Observed response: `applied`, mood 58, boredom 45, emotion `happy`, revision 1, guest/simulated modes, reaction `happy` / `blush`. Host startup and the initial touch slice are verified. Full restore/build commands and xUnit result counts are not recorded; full-suite verification remains pending.
+
+## I-003 — Verification (2026-12-14)
+
+| Check | Result |
+|---|---|
+| JSON Schema fixtures, XML/project references and whitespace | Passed: 8 valid fixtures accepted, invalid touch rejected, mismatched idle emotion rejected, project references resolved and `git diff --check` clean. |
+| `dotnet restore Companion.slnx` | Pending. |
+| `dotnet build Companion.slnx -c Release --no-restore` | Pending. |
+| `dotnet test Companion.slnx -c Release --no-build --no-restore` | Pending. |
+| `powershell -NoProfile -File .\\scripts\\smoke-i003.ps1` | Pending; fresh Development host required. |
+| Production route isolation | Pending. |
+
+Unit cases cover admission pressure, FIFO, cancellation, expiry, generation invalidation, stop/mute precedence, command TTL, idle eligibility, weighted probability and duplicate suppression. Random-policy cases use controlled samples rather than statistical assertions or sleeps. An eligible idle probe may legitimately produce no reaction. No physical device or autonomous scheduler is part of this verification scope.
+
+Test inventory: 32 facts and 27 inline theory rows (59 declared cases). Execution pending.
+
+## I-003.1 — Test cancellation compliance (2026-12-14)
+
+Windows build and test commands on I-003 restored successfully and compiled Domain, Application and Host. The test project reported 20 xUnit1051 diagnostics; test execution did not start.
+
+| Test file | Reported diagnostics | Corrected call sites |
+|---|---:|---:|
+| `ReactionCommandTests.cs` | 17 | 17 |
+| `SpontaneousEventTests.cs` | 3 | 3 |
+
+All affected calls now pass `TestContext.Current.CancellationToken` in accordance with [xUnit1051](https://xunit.net/xunit.analyzers/rules/xUnit1051). No suppressions, assertion changes or package changes. Static comparison confirms that removing the added token arguments restores both original test files exactly. The declared test inventory remains 59 cases.
+
+| Verification | Result |
+|---|---|
+| Call-site coverage and unchanged test assertions | Passed (static comparison). |
+| `git diff --check` | Passed. |
+| `dotnet build Companion.slnx -c Release` | Developer reports success after applying the fix; exact output not recorded. |
+| `dotnet test Companion.slnx -c Release --no-build --no-restore` | Developer reports the fix worked; exact test totals not recorded. |
+| `scripts/smoke-i003.ps1` | Pending verification. |
+
+I-003 smoke and exact test output remain outstanding. I-004 proceeds on the developer-reported build-fix success; both smoke scripts must be run before the v0.1 gate. Production route isolation remains a v0.1 acceptance check.
+
+## I-003.2 — Documentation maintenance (2026-12-14)
+
+The developer confirmed I-003.1 worked on the local machine. No additional build or test results were supplied. The upstream register and roadmap checkpoints are documentation-only changes; no runtime behavior or dependencies changed. I-003 smoke evidence and Production route isolation remain open.
+
+## I-004 — Local dialogue (2026-12-14)
+
+| Check | Result |
+|---|---|
+| Dialogue request schemas | Passed: 3 valid fixtures and 8 invalid sample objects. |
+| Dialogue response schema | Passed: 4 valid outcome samples and 4 invalid sample objects. |
+| Repository JSON parsing and staged whitespace check | Passed. |
+| `dotnet build Companion.slnx -c Release` | Pending verification. |
+| `dotnet test Companion.slnx -c Release --no-build --no-restore` | Pending verification. |
+| `scripts/smoke-i003.ps1` and `scripts/smoke-i004.ps1` | Pending verification. |
+| Production route isolation (`/api/chat` and simulation endpoints) | Pending verification. |
+
+Declared suite: 104 cases (59 existing + 45 new). New cases: 18 domain language/profile, 17 application dialog and provider-policy, 10 HTTP contract/validator cases. Cancellable test calls use the active xUnit token or a linked token. Schema samples validate contract documents, not live HTTP output. The language marker cases are functional fixtures, not a measured language identification benchmark. The current provider is fake and does not issue audio, device commands or external requests.
+
+Run both smoke scripts in order against a fresh Development host with default personality settings; verify the exact test summary before I-005. For the Production check, use a separate Production launch as described above; `/health` should return 200 and `/api/chat` should return 404 on POST with a valid body.

@@ -1,0 +1,9 @@
+{
+  "v": 1,
+  "id": "3d5fd5fc-5f6c-4d40-a19a-8e84abb98366",
+  "type": "simulation.idle_check",
+  "source": "simulator",
+  "ts": "2026-12-14T12:00:00Z",
+  "correlationId": "a77e9fb0-29fb-40c6-9e8c-6077999bc9fc",
+  "payload": {}
+}

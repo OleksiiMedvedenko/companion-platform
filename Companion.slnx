@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Companion.Domain/Companion.Domain.csproj" />
+    <Project Path="src/Companion.Application/Companion.Application.csproj" />
+    <Project Path="src/Companion.Host/Companion.Host.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Companion.Tests/Companion.Tests.csproj" />
+  </Folder>
+</Solution>

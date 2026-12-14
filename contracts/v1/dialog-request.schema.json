@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:companion:contracts:v1:dialog-request",
+  "title": "Dialog request v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "correlationId",
+    "text"
+  ],
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "correlationId": {
+      "type": "string",
+      "format": "uuid",
+      "not": {
+        "const": "00000000-0000-0000-0000-000000000000"
+      }
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 600,
+      "pattern": "\\S"
+    },
+    "mode": {
+      "enum": [
+        "auto",
+        "ukrainian",
+        "polish",
+        "english"
+      ],
+      "default": "auto"
+    },
+    "tutorLocale": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "uk-UA",
+            "pl-PL",
+            "en-US"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "lastReliableLocale": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "uk-UA",
+            "pl-PL",
+            "en-US"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "allowHumor": {
+      "type": "boolean",
+      "default": true
+    }
+  }
+}

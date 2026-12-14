@@ -1,0 +1,9 @@
+{
+  "v": 1,
+  "id": "167cc338-5af0-4aa4-b387-fdf3a1c9db9a",
+  "type": "control.resume",
+  "source": "simulator",
+  "ts": "2026-12-14T12:00:00Z",
+  "correlationId": "a32b6d6c-10dd-4682-9d19-fc24a2dac098",
+  "payload": {}
+}

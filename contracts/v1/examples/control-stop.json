@@ -1,0 +1,9 @@
+{
+  "v": 1,
+  "id": "7535be54-4634-4255-a274-b871e5959020",
+  "type": "control.stop",
+  "source": "simulator",
+  "ts": "2026-12-14T12:00:00Z",
+  "correlationId": "4588e4d4-7134-43ff-9b75-771e4fe6ec03",
+  "payload": {}
+}

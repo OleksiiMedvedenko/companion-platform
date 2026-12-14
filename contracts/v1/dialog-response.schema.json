@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:companion:contracts:v1:dialog-response",
+  "title": "Dialog response v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "correlationId",
+    "outcome",
+    "provider",
+    "language",
+    "text",
+    "emotion",
+    "privacyMode"
+  ],
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "correlationId": {
+      "type": "string",
+      "format": "uuid",
+      "not": {
+        "const": "00000000-0000-0000-0000-000000000000"
+      }
+    },
+    "outcome": {
+      "enum": [
+        "completed",
+        "fallback",
+        "suppressed",
+        "busy"
+      ]
+    },
+    "provider": {
+      "const": "fake"
+    },
+    "language": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "locale",
+        "source",
+        "lastReliableLocale"
+      ],
+      "properties": {
+        "locale": {
+          "type": "string",
+          "enum": [
+            "uk-UA",
+            "pl-PL",
+            "en-US"
+          ]
+        },
+        "source": {
+          "enum": [
+            "explicit",
+            "tutor",
+            "detected",
+            "previous",
+            "default"
+          ]
+        },
+        "lastReliableLocale": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "uk-UA",
+                "pl-PL",
+                "en-US"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "text": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 600
+    },
+    "emotion": {
+      "enum": [
+        "neutral",
+        "happy",
+        null
+      ]
+    },
+    "privacyMode": {
+      "const": "guest"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "enum": [
+              "completed",
+              "fallback"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "emotion": {
+            "enum": [
+              "neutral",
+              "happy"
+            ]
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "text": {
+            "type": "null"
+          },
+          "emotion": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ]
+}

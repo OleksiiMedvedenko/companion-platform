@@ -1,0 +1,9 @@
+{
+  "v": 1,
+  "id": "4bcafea5-a8a6-4bd3-ad74-483007d75344",
+  "type": "control.mute",
+  "source": "simulator",
+  "ts": "2026-12-14T12:00:00Z",
+  "correlationId": "07caa491-c65a-48d1-9f17-8f4d668fefcd",
+  "payload": {}
+}

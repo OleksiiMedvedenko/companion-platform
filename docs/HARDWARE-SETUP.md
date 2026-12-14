@@ -1,0 +1,32 @@
+# Hardware readiness and verification checklist
+
+Status: Documentation review only; device not received, no firmware built or flashed. Target K151 (not K151-R), EAN 6972934176455. Do not use any of these notes as permission to alter the device.
+
+## Verified upstream references (reviewed 2026-12-13)
+
+- [Official StackChan product and factory firmware guide](https://docs.m5stack.com/en/StackChan/): first-time setup through StackChan World, 2.4 GHz Wi-Fi without captive portal, on-device settings, M5Burner recovery, account unbinding and motor warnings.
+- [Official firmware](https://github.com/m5stack/StackChan/tree/main/firmware): the opened README currently lists ESP-IDF v6.1 and `fetch_repos.py` before `idf.py build`, plus host-side CMake motion tests. Search indexing showed a different SDK version; treat the README as a moving branch and verify a pinned commit before selecting a toolchain.
+- [StackChan-BSP](https://github.com/m5stack/StackChan-BSP): Arduino-oriented board support package. It is not automatically a drop-in ESP-IDF component. Compare it with the firmware code and actual headers.
+- [StackChan Local](https://github.com/xuruiray/stackchan-local) and [upstream issue #70](https://github.com/m5stack/StackChan/issues/70): references from the source roadmap for the later feasibility spike; compatibility, license and resource risk remain unverified in this increment.
+
+## Before arrival (now)
+
+- [x] Identify target device and official documentation.
+- [x] Keep software behavior independent of hardware.
+- [ ] Record PC OS, CPU, GPU, RAM, audio devices and network capability before voice/hardware work.
+- [ ] Review upstream license, exact revision and build instructions when the board is identified.
+- [ ] Prepare data-capable USB-C cable and a private 2.4 GHz test network; avoid guest Wi-Fi client isolation if LAN pairing is required. No credentials in Git.
+
+## AC-010: First boot and inventory (after delivery)
+
+1. Record model/SKU, hardware revision, factory firmware version and serial/USB identifiers locally (redact identifiers from Git). Photograph board labels only if needed; avoid personal details.
+2. Power the unmodified device, follow the current factory guide, install StackChan World from an official source if using factory pairing. Grant only necessary permissions; configure 2.4 GHz Wi-Fi. Factory services are optional for our eventual local-first architecture; avoid private conversations during the factory test.
+3. Check display, touch zones, RGB, IMU, mic/speaker, camera, Wi-Fi and both servo axes. Record pass/fail, actual range and observed issues. Do not force a powered motor; follow the vendor calibration procedure.
+4. Identify M5Burner and the official StackChan factory image. Confirm exact board, USB port, recovery procedure and supported backup method. Backup files may contain secrets; store outside Git. Do not unbind or flash yet.
+5. If switching XiaoZhi-based firmware, the vendor requires unpairing the current ecosystem first; unbinding clears factory agent settings and conversation history. Obtain explicit owner approval after explaining consequences.
+
+## AC-011–015: Firmware evaluation (not authorized yet)
+
+Pin upstream commit, dependencies, licenses and matching SDK. Reproduce build before touching hardware; run upstream host tests if supported. Compare Arduino BSP, official ESP-IDF firmware and local approaches. Use actual exported headers; do not invent hardware function names. Only with approval and recovery readiness, flash a minimal adapter. Verify authenticated pairing, capability handshake, touch→face, RGB, movement limits, stop/disconnect, audio and optional camera. The baseline notes recommended vertical 5–85 degrees; verify against the exact hardware and calibrate conservatively. Measure internal heap, largest free block, PSRAM, stack watermarks, dropped frames, power and watchdog under combined load. Keep physical commands disabled until safety tests pass.
+
+Gate H requires measured physical evidence, recovery and safe disconnect behavior. A simulated response is not proof of hardware function. Record test evidence and known limitations in a separate hardware report.

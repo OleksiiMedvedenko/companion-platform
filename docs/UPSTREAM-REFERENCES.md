@@ -1,0 +1,61 @@
+# Upstream reference review
+
+Last reviewed: 2026-12-14 | Increment: I-004
+
+Review existing implementations before introducing new abstractions or device-specific features. Keep the local .NET host and roadmap as the architectural baseline. This review identifies reference candidates; it does not adopt external code or dependencies.
+
+| ID / reference | Observed design | Roadmap application |
+|---|---|---|
+| REF-001 — [Microsoft: hosted services and queued tasks](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/host/hosted-services?view=aspnetcore-10.0) | Bounded channels, hosted workers and cancellation. | AC-003/006: compare shutdown, admission and cancellation semantics with the existing queue. |
+| REF-002 — [xUnit1051](https://xunit.net/xunit.analyzers/rules/xUnit1051) | Propagate the active test cancellation token. | AC-006: retain analyzer enforcement and pass tokens in new tests. |
+| REF-003 — [M5Stack StackChan](https://github.com/m5stack/StackChan) / [idle behavior issue #47](https://github.com/m5stack/StackChan/issues/47) | Random idle head movement during standby; configurable enablement, cadence and intensity discussed upstream. Firmware has a [separate license](https://github.com/m5stack/StackChan/blob/main/firmware/LICENSE). | v0.2 hardware spike and AC-031/032: investigate safe local movement, variable intervals, user controls and coordination with the host. Do not copy upstream timing constants or assume board compatibility. |
+| REF-004 — [StackChan BSP](https://github.com/m5stack/StackChan-BSP) | Arduino board support. | v0.2: evaluate board drivers against the selected firmware SDK; do not assume interchangeability with ESP-IDF. |
+| REF-005 — [Stackchan: Alive](https://github.com/RobVanProd/stackchan_alive) | Procedural expressions, blinking, gaze and local companion bridge; repository lists Apache-2.0. | AC-004 and AC-031/032: study expression layering, idle variety and offline behavior. Treat upstream hardware evidence as specific to its tested revision. |
+| REF-006 — [XiaoZhi ESP32](https://github.com/78/xiaozhi-esp32) / [WebSocket protocol](https://github.com/78/xiaozhi-esp32/blob/main/docs/websocket.md) | JSON control and binary audio frames, session state and voice transport; repository declares MIT. | v0.2/v0.3: compare handshake, audio framing, reconnect and cancellation. Our contracts remain authoritative unless an ADR approves a change. |
+| REF-007 — [StackChan local tracking discussion #70](https://github.com/m5stack/StackChan/issues/70) / [StackChan Local](https://github.com/xuruiray/stackchan-local) | Community experiment in local face tracking and coexistence with other device workloads. | AC-014/044: inspect compatibility, resource contention, tracking quality and consent requirements. License and revision review required before reuse. |
+
+## Evaluation notes
+
+### REF-003 — Official firmware
+
+- Idle movement: [issue #47](https://github.com/m5stack/StackChan/issues/47), [issue #95](https://github.com/m5stack/StackChan/issues/95). Review the enablement, cadence, intensity and pause controls. Issue reports are observations, not proof of behavior on our device.
+- Keep small idle motions separate from higher-level proactive dialogue. Do not copy fixed timing values; evaluate variable intervals and context-dependent eligibility.
+- Hardware: record servo range, stop/disconnect behavior and measured resource use before selecting a driver or firmware base.
+
+### REF-005 — Stackchan: Alive
+
+- [Persona authoring](https://github.com/RobVanProd/stackchan_alive/blob/main/docs/CREATING_PERSONAS.md): study shareable character configuration and separation of presentation from behavior.
+- [Bridge protocol](https://github.com/RobVanProd/stackchan_alive/blob/main/docs/BRIDGE_PROTOCOL.md): compare semantic gestures and host/device responsibilities.
+- [Arrival-day runbook](https://github.com/RobVanProd/stackchan_alive/blob/main/docs/ARRIVAL_DAY_RUNBOOK.md): review staged hardware verification and motion safeguards.
+- For AC-004, evaluate procedural expression layering, blinking, gaze and breathing. For AC-031/032, evaluate recent-reaction suppression and weighted no-action decisions. Preserve deterministic safety controls and accessible reduced-motion settings.
+
+### REF-006 — XiaoZhi ESP32
+
+- Review the documented WebSocket control/audio split, session negotiation and playback interruption. Evaluate binary audio framing against our media spike; do not assume Opus or its protocol is required.
+- [MIT license](https://github.com/78/xiaozhi-esp32/blob/main/LICENSE). Review the exact files and dependencies before any import.
+
+## Adoption rules
+
+Before importing code, pin a commit or release, inspect the license for the exact files and assets, review dependencies and notices, and add attribution. Verify protocol and board compatibility with a focused spike. Prefer a small adapter or an independently implemented pattern over a fork of the entire system. Track upstream changes only when they address a concrete roadmap need.
+
+## Adoption ledger
+
+| ID | Status | Next review |
+|---|---|---|
+| REF-001 | Reference only | AC-003/006 verification |
+| REF-002 | Pattern applied; no code imported | AC-006 |
+| REF-003 / REF-004 | Candidate | AC-010/011 hardware spike |
+| REF-005 | Adapted persona separation; no code imported | AC-004 simulator and AC-031/033 |
+| REF-008 | Reference only; SDK integration deferred | AC-022/023 |
+| REF-009 | Startup validation pattern adapted | AC-031/033 |
+| REF-006 | Candidate | AC-012/014 and v0.3 voice |
+| REF-007 | Candidate | AC-014/044 |
+
+For each adopted component, record the upstream URL, exact commit/release, selected files or design pattern, license/notice obligations, rationale, compatibility checks, test evidence and maintenance owner. Candidate status does not authorize an import. No external code, assets or packages have been added by this documentation increment. Links to moving branches are research pointers, not dependency pins.
+
+
+## I-004 — Dialogue boundary review
+
+- REF-005: [Persona authoring](https://github.com/RobVanProd/stackchan_alive/blob/main/docs/CREATING_PERSONAS.md) describes character packs with traits, prompt rules, speech limits and memory policy. **Adapt** the separation of character data from the provider. Keep our typed JSON settings, independent language routing and host-owned controls. No upstream files or assets imported; no revision pin required for this design-only reference. Review expression rendering again at AC-004.
+- REF-008: [Microsoft.Extensions.AI](https://learn.microsoft.com/en-us/dotnet/ai/ichatclient) and [library overview](https://learn.microsoft.com/dotnet/ai/microsoft-extensions-ai). **Defer** package integration: the IChatClient abstraction is relevant for real-provider adapters, but the small local IAiProvider port already meets AC-005. Reassess streaming, structured output, cancellation and adapter dependencies at AC-022/023.
+- REF-009: [ASP.NET Core options pattern](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/configuration/options?view=aspnetcore-10.0). **Adapt** startup configuration validation. The Development host binds a single immutable personality snapshot and rejects invalid settings at startup; runtime changes are deferred.

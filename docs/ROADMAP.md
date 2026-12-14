@@ -1,0 +1,87 @@
+# Engineering roadmap
+
+Baseline: 2026-12-13. Adapted into English from the supplied engineering blueprint, Markdown roadmap and repository instructions. Product-neutral naming and task prefix `AC-` replace the original project naming; numeric task IDs and release gates are retained. The source documents remain outside this repository. This is a working specification, not a claim of completed functionality.
+
+## Product and constraints
+
+Build a local-first, multilingual desktop AI companion for a simulated device and, later, the M5Stack StackChan K151 (CoreS3 / ESP32-S3, EAN 6972934176455). It should have a recognizable personality, persistent state, local reactions, text/voice dialogue, privacy-aware memory, desktop and game events, music reactions and carefully scoped agent tools. The physical board is not required for v0.1. No foundation model training, hidden surveillance, game automation, unrestricted shell or autonomous financial operations. Simulated emotional state is not consciousness.
+
+P0: simulator, transport, three languages, physical reactions, basic voice, local memory and security. P1: desktop/music/game/learning/proactive behavior. P2: approved tools, cloud and remote access.
+
+## Architecture
+
+Use .NET 10 / ASP.NET Core, one local host, typed contracts and a deterministic reducer. Application owns event routing, orchestration, policies, jobs and action arbitration; Domain owns state and rules without I/O; Infrastructure owns SQLite, external AI, OS/media and device adapters when needed; Host owns transport and composition. React + TypeScript + Vite for UI. Python only where speech/vision libraries justify IPC, C++ with verified firmware SDK for the physical device. No broker or microservices for the first release. Use EF Core/SQLite later; cloud is optional and not a dependency for local behavior.
+
+Target pipeline: ingress → validate → normalize → reduce context → policy → select reaction → arbiter → device/voice. Use correlation IDs, bounded channels, deterministic clock, backpressure, cancellation, retries and structured redacted logs. Device control target: versioned WebSocket JSON event/command envelopes; binary audio and on-demand video separate. Handshake, capabilities, sequence, ACK/completion/error, heartbeat, deduplication, TTL, bounded queues, reconnect with backoff and jitter; never replay expired motion. UI uses HTTP and later SignalR/SSE. The simulator uses the same semantic contract, initially over local HTTP. MQTT is deferred to optional cloud telemetry/control.
+
+## Character, languages and behavior
+
+Traits (0–100): friendliness 90, care 90, humor 90, sarcasm 65, grumpiness 35, self-irony 85, curiosity 80, initiative 55, talkativeness 45, playfulness 85. Traits are configuration, separate from mood, energy, boredom, curiosity, familiarity, context, active speaker and last interaction. Never let a model change permissions or personality arbitrarily. Humor targets situations and the companion itself, not human vulnerabilities. Stop teasing immediately on request. Do not guilt-trip or invent observations. Work: concise; games: playful; learning: patient; serious conversation: no sarcasm. Profile-specific humor settings must not leak private memory.
+
+Languages: Ukrainian (`uk-UA`), Polish (`pl-PL`), English (`en-US`). UI and dialog language are independent. `LanguageMode`: Auto/Ukrainian/Polish/English. Precedence: explicit override > learning mode > reliable detection > last reliable language or profile default (Ukrainian). Ambiguous short words retain the last language. Use localized strings and fixtures, not machine translation against explicit settings. Fake AI first; later `IAiProvider.GenerateAsync` returning validated speech text, locale, emotion, gesture and allowlisted tool requests. Claude/Ollama/other providers are interchangeable; never require paid API access for local reactions.
+
+Touch: mood up, boredom down, blush/nod; arrival: debounced greeting; game death: contextual reaction with cooldown; completed task: verified acknowledgement; idle: bounded proactive behavior; quiet/mute: stop speech and dance. Context flags can coexist. Priorities: safety/stop > privacy/mute > explicit command > conversation > notification > proactive talk > dance/idle. Resource arbiter owns audio, motion and display. No endless AI loop. Cooldowns establish minimum spacing, not scheduled reactions. Spontaneous behavior is a context-weighted probability with a no-action outcome; use an injected random sample for reproducible tests. See ADR-0006.
+
+## Release backlog and acceptance gates
+
+| Release | Tasks | Gate |
+|---|---|---|
+| v0.1 Foundation + languages | AC-001 repo/CI; AC-002 contracts; AC-003 reducer/arbiter; AC-004 simulator UI; AC-005 UK/PL/EN text routing and localized UI; AC-006 tests | Touch → face; login → greeting; explicit override + UK→PL→EN; fake provider; no physical board. |
+| v0.2 Hardware | AC-010 inventory/recovery; AC-011 BSP build; AC-012 pairing; AC-013 touch/LCD/RGB/servo; AC-014 audio/camera spike; AC-015 offline/reconnect | Gate H: verified connection, touch, display, two axes, RGB, audio, safe servo behavior, telemetry, reconnect and no stale commands. |
+| v0.3 Voice + conversation | AC-020 PTT/STT; AC-021 three voices; AC-022 Claude/Ollama; AC-023 dialog/language routing; AC-024 mute/echo | Gate L: three spoken languages, reliable override, API outage fallback, measured quality/latency and bounded budgets. |
+| v0.4 Living pet + memory | AC-030 SQLite; AC-031 traits/state; AC-032 proactive rules; AC-033 profiles/permissions; AC-034 memory retrieval; AC-035 tutor | Restart persistence; guest isolation; quiet hours; spaced repetition. |
+| v0.5 Desktop companion | AC-040 Windows login/idle; AC-041 music; AC-042 PoE2 logs; AC-043 coding hooks; AC-044 face tracking; AC-045 integration settings | One real scenario per adapter, FPS baseline and policy compliance. |
+| v0.6 Safe agent | AC-050 job queue; AC-051 read-only tools; AC-052 preview/approval; AC-053 cancel/retry/audit; AC-054 MCP; AC-055 local sandbox write | No unauthorized execution, replay dedupe and cancellation. |
+| v0.7 Cloud lab | AC-060 Terraform/IAM/budget; AC-061 IoT gateway; AC-062 telemetry; AC-063 auth/remote dashboard; AC-064 restore/destroy | TLS, scoped policies, offline behavior and cost report. |
+| v1.0 Integrated release | AC-070 real/sim regression; AC-071 voice/vision soak; AC-072 UI polish; AC-073 packaging/autostart; AC-074 docs/video; AC-075 release | Daily-use acceptance, capability matrix and passing privacy tests. |
+
+## Upstream evaluation checkpoints
+
+Use [UPSTREAM-REFERENCES.md](UPSTREAM-REFERENCES.md) as the reference register. Review the relevant entries before starting each task; record a decision to adapt, integrate, defer or reject. The release gates and local-first architecture remain unchanged.
+
+| Task | Reference | Evaluation deliverable |
+|---|---|---|
+| AC-003/006 | REF-001, REF-002 | Compare worker shutdown, bounded admission and cancellation against official .NET/xUnit guidance. |
+| AC-005 | REF-005, REF-008, REF-009 | Review persona configuration and separation of character traits from dialogue generation; retain the fake provider and language precedence. I-004 implements a typed profile, conservative language router and local chat endpoint; see ADR-0007. |
+| AC-004 | REF-005 | Prototype procedural blinking, gaze and expression blending in the simulator; respect reduced motion. |
+| AC-010/011/013/015 | REF-003, REF-004, REF-005, REF-007 | Compare firmware and BSP options, pin compatible versions, check recovery, local behavior and safe motion. |
+| AC-022/023 | REF-008 | Reassess provider SDK, streaming, structured replies, cancellation and dependency footprint. |
+| AC-012/014/020/021/024 | REF-006, REF-005 | Compare session lifecycle, audio framing, cancellation, playback and latency. |
+| AC-031/032 | REF-003, REF-005 | Evaluate context-weighted idle behavior, expression variation, randomized eligibility and no-action outcomes. |
+| AC-044 | REF-007 | Assess local face tracking with explicit consent and measured resource usage. |
+
+These are research checkpoints within existing tasks, not new milestones or approval to import dependencies. Preserve the existing contracts unless a reviewed ADR changes them.
+
+## Hardware and media
+
+See `HARDWARE-SETUP.md`. Do not choose a firmware SDK from an unpinned moving branch. Start with factory firmware inventory, recovery and owner approval. Evaluate upstream firmware, Arduino BSP and local community examples; pin exact revision, SDK and licenses. Implement a thin adapter using actual headers. Verify combined camera/audio/animation load, heap and stack, dropped frames, reconnect, brownout, watchdog and safe motion. Keep heavy AI/vision on PC. Offline device can provide basic expressions, sensor responses and preloaded sounds, not guaranteed full dialogue.
+
+Voice v0.3: PTT → VAD → multilingual faster-whisper transcription → language/confidence → dialog → TTS → audio. Evaluate Piper voices per locale and licensing; same timbre is not guaranteed. Initial STT format 16 kHz mono PCM; resample output to verified firmware requirements. Half-duplex first, then echo cancellation, interruption and wake word. Gate L: 10–20 real phrases per language, accents/noise/mixed language, short utterances, switching; target >=90% correct language on a clean owned dataset, manual override always works. Measure WER, time-to-first-audio and voice quality.
+
+## Memory, access and data
+
+SQLite in per-user app-data, EF Core migrations, foreign keys, short transactions, WAL only after verification, online backup API. UTC persistence, local display time. Separate profiles, conversations/messages, memories, state/settings, redacted events, tasks/approvals, learning and usage/audit. Filter permissions and scope before retrieval, then relevance and token budget. Model may propose facts; validate provenance and consent. Sensitive facts require confirmation. Support export/delete and retention; event retention target 14–30 days, raw audio/video not retained by default. Separate session history and caches; no guest/private leakage even to external provider payloads. Owner/partner/guest/shared profiles; manual/PIN selection first, biometrics/BLE/NFC are hints only. Private speech needs confirmed owner and private context.
+
+## Integration, UI and deployment
+
+Windows is an unverified working assumption. Desktop adapter starts after user login, read-only OS signals, idle/lock/sleep/resume, deduped greetings. No service-session audio assumption. Game adapter reads permitted logs only, with fixtures, rotation and dedupe; verify current GGG policy before implementing. No process memory, injection or game input automation. Music: opt-in WASAPI loopback or mic, local RMS/FFT/onset first, later beat tracking, low-priority safe motion; do not send raw music to cloud. Coding hooks: start with mock agent lifecycle events; verify actual installed hook interfaces. Safe tools need scoped credentials, preview, explicit parameter confirmation, audit and idempotent jobs; no arbitrary shell. First write tool limited to local sandbox note.
+
+UI v0.1: overview, simulated face, status, touch/login event injection, chat, language selector, live state, mute/stop. Localized UK/PL/EN, responsive, keyboard and reduced motion, WCAG AA target. Later pages: personality, memory/people, integrations, approvals, device/settings and observability. Host is source of truth; no direct servo control or API keys in UI. Target endpoints: health, state, dev sim events, chat, settings and live channel. Atomic settings validation and optimistic concurrency later.
+
+Local deployment: one host, UI dev proxy, optional self-contained publish/static SPA and user-session autostart. No exposed internet ports. Optional AWS learning track: MFA/IAM least privilege, Terraform state encryption, budgets, IoT X.509/MQTT TLS scoped topics, minimal telemetry, authenticated remote dashboard, expiring commands, OIDC deployment, restore/destroy exercises. Local state authoritative initially. No retained motion commands or raw media via IoT. Paid resources require approval and current cost check. Application quotas/circuit breakers for AI, alerts are not hard spending caps.
+
+## Quality targets (not verified)
+
+- Local touch→animation p95 <=250 ms; ACK p95 <=500 ms; reconnect <=15 s in defined LAN test; replay 100 events without duplicate jobs.
+- Voice p95 time-to-first-audio target <=4 s depending on measured provider; measure STT/LLM/TTS independently.
+- Firmware 2 h baseline and 8 h mixed workload soak without crash/brownout; gaming overhead target <5% FPS loss against a measured baseline.
+- Guest isolation, stop safety and language gates are mandatory. No hardware evidence can be substituted by simulation.
+- Definition of Done: runnable vertical slice, positive/negative tests, exact run commands/results, known limitations, redacted demo and appropriate metrics, no secrets, green CI, reviewable commit and rollback where applicable.
+
+## Deferred experiments
+
+Wake-word model, full duplex, phoneme scoring, uniform multilingual voice, precise gaze, external webcam/mmWave, printed arms and additional powered servos, mobile PWA, OTA with rollback, always-on mini-PC. Not part of first MVP. Hardware revision, installed OS/CPU/GPU/RAM/audio, voices, quotas and cloud budget remain open decisions.
+
+## Execution order
+
+`STATUS.md` tracks evidence and next tasks. First increment: AC-001 foundation and the smallest AC-002/003 touch/login simulation slice, plus corresponding tests (partial AC-006). Do not start hardware, cloud, database or external AI before reviewing the v0.1 gate. Follow-up increments complete bounded ingress, action arbitration, safety and contract lifecycle; then fake text provider/languages and React UI; then integration tests and demo. See ADRs for deviations from the target architecture.

@@ -1,0 +1,178 @@
+using Companion.Application.Dialog;
+using Companion.Application.Simulation;
+using Companion.Domain.Behavior;
+using Companion.Domain.Dialog;
+using Companion.Host.Providers;
+using Xunit;
+
+namespace Companion.Tests.Application;
+
+public sealed class DialogServiceTests
+{
+    private static DialogInput Input(string? tutor = null, bool humor = true, string? previous = null) =>
+        new(Guid.NewGuid(), "Hello, how are you?", LanguageMode.Auto, tutor, previous, humor);
+
+    private static SimulationService Simulation() => new(new(), TimeProvider.System);
+
+    private static DialogService Service(IAiProvider provider, SimulationService simulation) =>
+        new(provider, new(), new(), simulation);
+
+    private static void Control(SimulationService simulation, PetEventKind kind, CancellationToken token) =>
+        simulation.Process(new(Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UtcNow, kind), token);
+
+    [Theory]
+    [InlineData(LanguageMode.Ukrainian, "uk-UA")]
+    [InlineData(LanguageMode.Polish, "pl-PL")]
+    [InlineData(LanguageMode.English, "en-US")]
+    public async Task FakeProviderRepliesInSelectedLanguage(LanguageMode mode, string locale)
+    {
+        using var service = Service(new FakeAiProvider(), Simulation());
+        var input = Input() with { Mode = mode };
+        var result = await service.ReplyAsync(input, TestContext.Current.CancellationToken);
+        Assert.Equal(DialogOutcome.Completed, result.Outcome);
+        Assert.Equal(locale, result.Language.Locale);
+        Assert.Equal("fake", result.Provider);
+        Assert.Equal("guest", result.PrivacyMode);
+        Assert.Equal(input.CorrelationId, result.CorrelationId);
+        Assert.False(string.IsNullOrWhiteSpace(result.Text));
+        Assert.Equal(Emotion.Happy, result.Emotion);
+    }
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("pl-PL", true)]
+    public async Task HumorOverrideAndTutorModeUseNeutralTone(string? tutor, bool humor)
+    {
+        using var service = Service(new FakeAiProvider(), Simulation());
+        var result = await service.ReplyAsync(Input(tutor, humor), TestContext.Current.CancellationToken);
+        Assert.Equal(DialogOutcome.Completed, result.Outcome);
+        Assert.Equal(Emotion.Neutral, result.Emotion);
+    }
+
+    [Theory]
+    [InlineData(PetEventKind.Stop)]
+    [InlineData(PetEventKind.Mute)]
+    public async Task ControlsSuppressProviderCall(PetEventKind kind)
+    {
+        var token = TestContext.Current.CancellationToken;
+        var simulation = Simulation();
+        Control(simulation, kind, token);
+        var provider = new StubProvider((_, _) => throw new InvalidOperationException("Provider must not run."));
+        using var service = Service(provider, simulation);
+        var result = await service.ReplyAsync(Input(), token);
+        Assert.Equal(DialogOutcome.Suppressed, result.Outcome);
+        Assert.Null(result.Text);
+        Assert.Null(result.Emotion);
+    }
+
+    [Theory]
+    [InlineData(PetEventKind.Stop, PetEventKind.Resume)]
+    [InlineData(PetEventKind.Mute, PetEventKind.Unmute)]
+    public async Task ControlCycleDiscardsInFlightReply(PetEventKind first, PetEventKind second)
+    {
+        var token = TestContext.Current.CancellationToken;
+        var simulation = Simulation();
+        var provider = new StubProvider((request, ct) =>
+        {
+            Control(simulation, first, ct);
+            Control(simulation, second, ct);
+            return Task.FromResult(new AiDialogReply("Late reply", request.Locale, Emotion.Happy));
+        });
+        using var service = Service(provider, simulation);
+        var result = await service.ReplyAsync(Input(), token);
+        Assert.Equal(DialogOutcome.Suppressed, result.Outcome);
+        Assert.Null(result.Text);
+        Assert.True(simulation.GetDialogPermission().Allowed);
+    }
+
+    [Theory]
+    [InlineData("wrong locale", "pl-PL", Emotion.Happy)]
+    [InlineData(" ", "en-US", Emotion.Happy)]
+    [InlineData("invalid emotion", "en-US", (Emotion)999)]
+    public async Task InvalidProviderReplyUsesLocalizedFallback(string text, string locale, Emotion emotion)
+    {
+        using var service = Service(new StubProvider((_, _) => Task.FromResult(new AiDialogReply(text, locale, emotion))), Simulation());
+        var result = await service.ReplyAsync(Input(), TestContext.Current.CancellationToken);
+        Assert.Equal(DialogOutcome.Fallback, result.Outcome);
+        Assert.Equal("en-US", result.Language.Locale);
+        Assert.Equal(Emotion.Neutral, result.Emotion);
+        Assert.NotEqual(text, result.Text);
+    }
+
+    [Fact]
+    public async Task ProviderFailureDoesNotExposeDetails()
+    {
+        using var service = Service(new StubProvider((_, _) => throw new AiProviderException("private error detail")), Simulation());
+        var result = await service.ReplyAsync(Input(), TestContext.Current.CancellationToken);
+        Assert.Equal(DialogOutcome.Fallback, result.Outcome);
+        Assert.Equal("I cannot reply right now. Please try again.", result.Text);
+    }
+
+    [Fact]
+    public async Task OversizedReplyIsRejected()
+    {
+        using var service = Service(new StubProvider((request, _) => Task.FromResult(
+            new AiDialogReply(new string('x', DialogService.MaximumReplyLength + 1), request.Locale, Emotion.Happy))), Simulation());
+        Assert.Equal(DialogOutcome.Fallback, (await service.ReplyAsync(Input(), TestContext.Current.CancellationToken)).Outcome);
+    }
+
+    [Fact]
+    public async Task ASecondConcurrentTurnIsRejectedWithoutQueueing()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var provider = new StubProvider(async (request, ct) =>
+        {
+            entered.SetResult();
+            await release.Task.WaitAsync(ct);
+            return new("Reply", request.Locale, Emotion.Neutral);
+        });
+        using var service = Service(provider, Simulation());
+        var first = service.ReplyAsync(Input(), token);
+        try
+        {
+            await entered.Task.WaitAsync(token);
+            var second = await service.ReplyAsync(Input(), token);
+            Assert.Equal(DialogOutcome.Busy, second.Outcome);
+            Assert.Null(second.Text);
+        }
+        finally
+        {
+            release.TrySetResult();
+            await first;
+        }
+        Assert.Equal(DialogOutcome.Completed, (await first).Outcome);
+    }
+
+    [Fact]
+    public async Task CallerCancellationIsNotConvertedToFallback()
+    {
+        using var source = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        using var service = Service(new StubProvider((_, _) =>
+        {
+            source.Cancel();
+            source.Token.ThrowIfCancellationRequested();
+            throw new InvalidOperationException("Cancellation expected.");
+        }), Simulation());
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.ReplyAsync(Input(), source.Token));
+    }
+
+    [Fact]
+    public async Task IndependentClientsDoNotShareLanguageHistory()
+    {
+        using var service = Service(new FakeAiProvider(), Simulation());
+        var token = TestContext.Current.CancellationToken;
+        var first = await service.ReplyAsync(Input() with { Text = "OK", LastReliableLocale = "pl-PL" }, token);
+        var second = await service.ReplyAsync(Input() with { Text = "OK" }, token);
+        Assert.Equal("pl-PL", first.Language.Locale);
+        Assert.Equal("uk-UA", second.Language.Locale);
+    }
+
+    private sealed class StubProvider(Func<AiDialogRequest, CancellationToken, Task<AiDialogReply>> generate) : IAiProvider
+    {
+        public string Name => "stub";
+        public Task<AiDialogReply> GenerateAsync(AiDialogRequest request, CancellationToken cancellationToken) =>
+            generate(request, cancellationToken);
+    }
+}
