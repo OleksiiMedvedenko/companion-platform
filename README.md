@@ -43,7 +43,7 @@ curl -i -H "Content-Type: application/json" --data-binary "@contracts/v1/example
 
 Expected on a fresh process: health 200; initial guest state with mood/boredom 50; touch 200 `applied`, mood 58, boredom 45, `happy`/`blush`; repeated identical touch 200 `duplicate` with no reaction; login 200 `applied` with `greeting`; invalid zone 400. The fixed fixture IDs intentionally deduplicate; restart the host for a clean run or generate new IDs. `docs/http/companion.http` provides the same requests for an HTTP client.
 
-The API returns semantic face reactions as JSON. A visual simulator is planned. No sound, servo, camera, identity detection or real LLM calls occur. State is volatile and resets on restart. The only production route is health; simulation endpoints are mapped only in Development.
+The API returns semantic face reactions as JSON. A local expression lab and read-only state panel are available in Companion Studio (I-005.2); live event controls are planned. No sound, servo, camera, identity detection or real LLM calls occur. State is volatile and resets on restart. The only production route is health; simulation endpoints are mapped only in Development.
 
 ## I-003 smoke checks
 
@@ -71,9 +71,26 @@ curl.exe -H "Content-Type: application/json" --data-binary "@contracts/v1/exampl
 powershell -NoProfile -File .\scripts\smoke-i004.ps1
 ```
 
-Modes: `auto`, `ukrainian`, `polish`, `english`. Explicit mode overrides `tutorLocale`; auto detection uses conservative word markers. Pass the previous successful response's `language.lastReliableLocale` as `lastReliableLocale` for the next turn. Reset it on session changes. `allowHumor: false` selects a neutral fake reply. The UI language is independent and will be introduced in AC-004.
+Modes: `auto`, `ukrainian`, `polish`, `english`. Explicit mode overrides `tutorLocale`; auto detection uses conservative word markers. Pass the previous successful response's `language.lastReliableLocale` as `lastReliableLocale` for the next turn. Reset it on session changes. `allowHumor: false` selects a neutral fake reply. The Studio UI language is independent of dialogue routing.
 
 Replies contain a correlation ID, language selection source, fake-provider text and semantic emotion. Mute/stop suppress replies; concurrent turns return 503. There is no stored conversation, real AI call, audio, tool execution or device command. See [ADR-0007](docs/adr/0007-local-dialog-and-personality.md) and [v1 contracts](contracts/v1/README.md).
+
+## I-005 — Companion Studio
+
+Start the Development host as above, then open a second terminal:
+
+```powershell
+cd src/Companion.Web
+npm.cmd install
+npm.cmd run lint
+npm.cmd test
+npm.cmd run build
+npm.cmd run dev
+```
+
+Open http://127.0.0.1:5173. Node.js 24 LTS is recommended. Review and commit the npm-generated `package-lock.json`; subsequent installs use `npm ci`. The expression lab works without the backend. The separate host panel displays validated, read-only state through the loopback proxy. Choose Soft or Dot matrix in the face lab; disable motion for a static preview. When the host is not running, Vite may report ECONNREFUSED; retries back off to 30 seconds. Start Companion.Host on port 5080 to restore the state connection. Event injection and dialogue UI remain later AC-004 slices. See [Studio README](src/Companion.Web/README.md) and [face design](docs/FACE-DESIGN.md).
+
+If Windows blocks a trusted smoke script extracted from an archive, review the script and run `Unblock-File -Path .\scripts\smoke-i003.ps1` (or `smoke-i004.ps1`). Do not change machine-wide policy or override organization-managed settings.
 
 ## Repository structure
 
@@ -89,6 +106,7 @@ companion-platform/
     Companion.Domain/        # Pure state and deterministic behavior
     Companion.Application/   # Simulation use case and state ownership
     Companion.Host/          # HTTP contracts, endpoints, DI and configuration
+    Companion.Web/           # React Studio and local expression lab
   tests/
     Companion.Tests/         # Domain, application and host-contract tests
   contracts/v1/              # JSON Schema and event fixtures
@@ -103,7 +121,7 @@ companion-platform/
   CHANGELOG.md
 ```
 
-Dependency direction: Host → Application → Domain. The test project references all three. Future Infrastructure contains real adapters and persistence; web contains the React simulator; media and firmware are introduced only at their planned milestones. No empty projects or placeholder abstractions are needed now.
+Dependency direction: Host → Application → Domain. The test project references all three. Future Infrastructure contains real adapters and persistence; Companion.Web contains the React simulator; media and firmware are introduced only at their planned milestones. No empty projects or placeholder abstractions are needed now.
 
 ## Working agreements
 

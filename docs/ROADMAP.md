@@ -43,7 +43,7 @@ Use [UPSTREAM-REFERENCES.md](UPSTREAM-REFERENCES.md) as the reference register. 
 |---|---|---|
 | AC-003/006 | REF-001, REF-002 | Compare worker shutdown, bounded admission and cancellation against official .NET/xUnit guidance. |
 | AC-005 | REF-005, REF-008, REF-009 | Review persona configuration and separation of character traits from dialogue generation; retain the fake provider and language precedence. I-004 implements a typed profile, conservative language router and local chat endpoint; see ADR-0007. |
-| AC-004 | REF-005 | Prototype procedural blinking, gaze and expression blending in the simulator; respect reduced motion. |
+| AC-004 | REF-005 | Prototype procedural blinking, gaze and expression blending in the simulator; respect reduced motion. I-005.1 delivers the original Soft Pixel face lab and read-only state panel; see FACE-DESIGN.md and ADR-0008. |
 | AC-010/011/013/015 | REF-003, REF-004, REF-005, REF-007 | Compare firmware and BSP options, pin compatible versions, check recovery, local behavior and safe motion. |
 | AC-022/023 | REF-008 | Reassess provider SDK, streaming, structured replies, cancellation and dependency footprint. |
 | AC-012/014/020/021/024 | REF-006, REF-005 | Compare session lifecycle, audio framing, cancellation, playback and latency. |
@@ -85,3 +85,17 @@ Wake-word model, full duplex, phoneme scoring, uniform multilingual voice, preci
 ## Execution order
 
 `STATUS.md` tracks evidence and next tasks. First increment: AC-001 foundation and the smallest AC-002/003 touch/login simulation slice, plus corresponding tests (partial AC-006). Do not start hardware, cloud, database or external AI before reviewing the v0.1 gate. Follow-up increments complete bounded ingress, action arbitration, safety and contract lifecycle; then fake text provider/languages and React UI; then integration tests and demo. See ADRs for deviations from the target architecture.
+
+
+## I-005 — Studio delivery sequence
+
+| Increment | Scope |
+|---|---|
+| I-005.1 | React/Vite foundation, typed read client, localized shell and first original face lab (implemented; verification in STATUS.md). |
+| I-005.2 | Expressive Face: blended poses, gradient and dot-matrix renderers, twelve expressions, animated markers and natural idle motion (implemented; frontend checks pending). |
+| I-005.3 | Studio layout, responsive/accessibility review and face tuning from developer feedback. |
+| I-005.4 | Live host-driven event controls, command TTL/generation and stop/mute handling. |
+| I-005.5 | Multilingual dialogue UI, client-owned continuity and persona presentation. |
+| I-005.6 | Component/browser tests, dependency review, lockfile, CI and acceptance evidence. |
+
+The local expression lab is intentionally separate from live mode. Host state remains authoritative; the visual prototype does not expand the v1 emotion enum or implement autonomous behavior. Review REF-005 and FACE-DESIGN.md during face refinement. I-005.2 prioritizes the expression system based on the design review; see ADR-0009.

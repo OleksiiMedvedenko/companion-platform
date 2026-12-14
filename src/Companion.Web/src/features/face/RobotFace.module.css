@@ -1,0 +1,7 @@
+.face {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    background: #050911;
+    border-radius: 22px;
+}

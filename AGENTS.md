@@ -19,3 +19,8 @@ Guest by default; check authorization before retrieval and execution. Keep secre
 ## Quality
 
 Add positive and negative tests; fake I/O. Use nullable types, CancellationToken for cancellable operations, standard formatting and redacted structured logs. In xUnit v3 tests, pass `TestContext.Current.CancellationToken` to cancellable calls unless the scenario deliberately uses a different token. Keep analyzers and warnings-as-errors enabled. Review `docs/UPSTREAM-REFERENCES.md` before implementing related features. Follow the upstream evaluation checkpoints in `docs/ROADMAP.md`; keep the reference IDs and adoption ledger current. Record whether each relevant candidate is adapted, integrated, deferred or rejected. Pin the exact upstream revision and document provenance, licensing and compatibility before importing code. Run relevant build/test/lint/typecheck commands; report exact results and blockers. Do not infer hardware capabilities from simulation. Update acceptance criteria and ADRs when scope changes. Stop at the requested gate and present the evidence for review.
+
+
+## Studio
+
+Keep visual preview state separate from host-owned state. Face motion uses randomized presentation intervals and supports reduced motion; the live renderer must honor host stop/mute, command TTL and output generation. Keep the 320 × 240 face design and source geometry independent of the Studio layout. Use typed and validated API boundaries, cancellable effects and locale catalogs. Run web lint, tests, typecheck and build; commit the generated npm lockfile, not node_modules or dist. See `docs/FACE-DESIGN.md`.

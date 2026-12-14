@@ -108,3 +108,34 @@ The developer confirmed I-003.1 worked on the local machine. No additional build
 Declared suite: 104 cases (59 existing + 45 new). New cases: 18 domain language/profile, 17 application dialog and provider-policy, 10 HTTP contract/validator cases. Cancellable test calls use the active xUnit token or a linked token. Schema samples validate contract documents, not live HTTP output. The language marker cases are functional fixtures, not a measured language identification benchmark. The current provider is fake and does not issue audio, device commands or external requests.
 
 Run both smoke scripts in order against a fresh Development host with default personality settings; verify the exact test summary before I-005. For the Production check, use a separate Production launch as described above; `/health` should return 200 and `/api/chat` should return 404 on POST with a valid body.
+
+## I-005.1 — Studio foundation and backend smoke evidence (2026-12-14)
+
+Developer supplied complete output for `scripts/smoke-i003.ps1` and `scripts/smoke-i004.ps1`: 12/12 checks passed in each script. This supersedes earlier pending smoke entries. Confirmed: health, guest defaults, touch/blush, TTL/correlation ID, deduplication, mute, stop and resume; UK/PL/EN routing, ambiguous text continuity, client isolation, explicit/tutor precedence, input validation and dialogue suppression. Exact xUnit totals and Production route isolation remain pending.
+
+| Check | Result |
+|---|---|
+| `npm test` (Node 22.16.0) | 8 passed, 0 failed. |
+| Standalone strict TypeScript check of face model, state contract and locale catalogs (tsc 5.8.3) | Passed. |
+| TS/TSX syntax transpilation (12 files) | Passed, 0 diagnostics. Not a complete React type check. |
+| `npm install` and `package-lock.json` | Pending. Generate the lockfile during initial setup and commit it. |
+| `npm run lint` | Pending. |
+| `npm run typecheck` / `npm run build` | Pending. |
+| Browser and accessibility acceptance | Pending. |
+| Web CI (`npm ci`, lint, tests, build) | Pending lockfile and repository run. |
+
+Pure tests cover all eight expression geometries, random timing and gaze boundaries, color validation, locale catalog parity and positive/negative host state validation. They do not execute React effects or render a browser. Manual acceptance: open Studio with the host stopped, verify lab and offline indicator; start host, verify state and reconnect; test expressions, pet timeout, colors, pixel accents, motion toggle, reduced motion, keyboard and EN/PL/UK. No physical device or live write actions in scope.
+
+## I-005.2 — Expressive Face (2026-12-14)
+
+I-005.1 developer evidence: `npm.cmd install` completed with 171 packages added and zero reported vulnerabilities at that time; `npm.cmd run lint` passed, `npm.cmd test` passed 8/8, `npm.cmd run build` passed and Vite served the Studio. The browser screenshot showed the Sad pose and Ukrainian interface. Node 26.15.0 / npm 10.4.0 produced an EBADENGINE warning; ESLint 9.39.5 produced a deprecation warning. The supported Node range and CI baseline remain unchanged. The `/api/state` proxy refused connections while the backend was not running. Lockfile commit and dependency support review remain open.
+
+| Check | Result |
+|---|---|
+| `npm test` (Node 22.16.0) | 17 passed, 0 failed. |
+| Standalone strict TypeScript check of model, renderer, animation, polling and locale catalogs (tsc 5.8.3) | Passed. |
+| Isolated Chromium renderer smoke | 12 animated/static frame comparisons passed across both skins; no page errors. |
+| Full frontend lint / typecheck / Vite build | Pending verification. |
+| React interaction, accessibility and host reconnect | Pending verification. |
+
+Nine new pure tests cover contour compatibility, fixed dot grid, all pairwise blends, interrupted transitions, blink and gaze envelopes, seeded idle bounds, static/sleep policy, repeated affection and retry backoff. The isolated browser check exercises the actual transpiled Canvas renderer without the React wrapper. Full application acceptance remains separate; no device claims. Run `npm.cmd run lint`, `npm.cmd test`, `npm.cmd run build` and review `FACE-DESIGN.md` in the browser before committing the increment.

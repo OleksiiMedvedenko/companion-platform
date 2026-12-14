@@ -2,6 +2,24 @@
 
 ## Unreleased — v0.1 foundation
 
+### I-005.2 — Expressive Face (2026-12-14)
+
+- Replace abrupt face changes with a shared cubic pose model and eased transitions.
+- Add gradient soft and round-dot matrix styles, twelve expressions, animated tears, hearts, sleep, surprise and anger markers.
+- Add randomized blink variation, double blinks, gaze, breathing, settling motion and a static reduced-motion frame.
+- Extend the local pet effect to 3.2 seconds and restart it on repeat touches.
+- Back off host state polling after connection failures; keep the API and package manifests unchanged.
+- Record I-005.1 developer verification, ADR-0009, updated face design and nine new tests.
+
+### I-005.1 — Studio foundation and Soft Pixel expression lab (2026-12-14)
+
+- Add a React/TypeScript/Vite workspace, strict type checks, lint configuration and Web CI.
+- Add an original SVG face with eight expressions, temporary affection on petting, adjustable color and optional pixel accents.
+- Add randomized blink/gaze presentation, timer cleanup, reduced-motion support and EN/PL/UK interface catalogs.
+- Add a validated, read-only host state panel with loopback proxy and reconnect polling. No backend changes or live event controls.
+- Record 24 passing developer-reported backend smoke checks, upstream references, ADR-0008 and face design notes.
+- Eight dependency-free frontend logic tests passed; npm lockfile, full frontend checks and browser acceptance pending.
+
 ### I-004 — Fake dialogue and language routing (2026-12-14)
 
 - Add a local provider port, fake multilingual replies, validated personality settings and explicit/tutor/auto language selection.

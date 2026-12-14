@@ -1,6 +1,6 @@
 # Upstream reference review
 
-Last reviewed: 2026-12-14 | Increment: I-004
+Last reviewed: 2026-12-14 | Increment: I-005.2
 
 Review existing implementations before introducing new abstractions or device-specific features. Keep the local .NET host and roadmap as the architectural baseline. This review identifies reference candidates; it does not adopt external code or dependencies.
 
@@ -59,3 +59,16 @@ For each adopted component, record the upstream URL, exact commit/release, selec
 - REF-005: [Persona authoring](https://github.com/RobVanProd/stackchan_alive/blob/main/docs/CREATING_PERSONAS.md) describes character packs with traits, prompt rules, speech limits and memory policy. **Adapt** the separation of character data from the provider. Keep our typed JSON settings, independent language routing and host-owned controls. No upstream files or assets imported; no revision pin required for this design-only reference. Review expression rendering again at AC-004.
 - REF-008: [Microsoft.Extensions.AI](https://learn.microsoft.com/en-us/dotnet/ai/ichatclient) and [library overview](https://learn.microsoft.com/dotnet/ai/microsoft-extensions-ai). **Defer** package integration: the IChatClient abstraction is relevant for real-provider adapters, but the small local IAiProvider port already meets AC-005. Reassess streaming, structured output, cancellation and adapter dependencies at AC-022/023.
 - REF-009: [ASP.NET Core options pattern](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/configuration/options?view=aspnetcore-10.0). **Adapt** startup configuration validation. The Development host binds a single immutable personality snapshot and rejects invalid settings at startup; runtime changes are deferred.
+
+
+## I-005.1 — Procedural face and browser foundation
+
+- REF-005: [Stackchan: Alive README](https://github.com/RobVanProd/stackchan_alive/blob/main/README.md) describes procedural expressions, blinking, gaze and speech-reactive mouth motion. **Adapt** layered pose/idle rendering as a design pattern; original SVG geometry, no source or assets copied. Revisit expression blending and firmware performance at AC-004 and v0.2. The developer's reference images inform the blue soft-eye style; see FACE-DESIGN.md.
+- REF-010: [Vite server options](https://vite.dev/config/server-options) and [getting started](https://vite.dev/guide/). **Integrate** Vite as the local frontend toolchain and use its loopback proxy to preserve host isolation. Resolve and review package versions with the npm lockfile before merging; no code copied from examples.
+- REF-011: [React effect lifecycle](https://react.dev/reference/react/useEffect). **Adapt** independent effects and symmetric cleanup for timers, media preference listeners and cancellable polling. Verify lifecycle behavior in component/browser tests in I-005.6.
+
+## I-005.2 — Expressive face review
+
+- REF-005: [Stackchan: Alive](https://github.com/RobVanProd/stackchan_alive/blob/main/README.md) documents layered procedural expressions, breathing, saccades, blinking and speech-driven mouth motion. **Adapt** the separation of a pose, idle animation and emotion effects; use original cubic contours and independent Canvas drawing. Defer speech-driven layers and device-specific optimization. No source or assets imported.
+- REF-012: [MDN reduced-motion preference](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/%40media/prefers-reduced-motion). **Adapt** the accessibility policy: stop the browser animation loop when motion is disabled or reduced motion is requested; keep a readable static face.
+- The developer's visual references guide the separate LED dot style, cartoon anger mark, animated tear, hearts and sleep/surprise glyphs. Do not copy proprietary assets.

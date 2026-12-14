@@ -1,6 +1,6 @@
 # Engineering status
 
-Last update: 2026-12-14 | Release: v0.1 Foundation + languages | Increment: I-004
+Last update: 2026-12-14 | Release: v0.1 Foundation + languages | Increment: I-005.2
 
 ## Active backlog
 
@@ -8,10 +8,10 @@ Last update: 2026-12-14 | Release: v0.1 Foundation + languages | Increment: I-00
 |---|---|---|---|
 | AC-001 | Repository, toolchain and CI | Implemented | Release build, lockfiles, dependency review and CI evidence. |
 | AC-002 | Versioned contracts | Partial | Local event/reaction contracts implemented; handshake, ACK, heartbeat, sequence and device lifecycle remain. |
-| AC-003 | Behavior, ingress and arbitration | Partial | Bounded ingress, display policy, stop/mute and manual idle probe implemented; runtime smoke verification and real resource dispatch remain. |
-| AC-004 | React simulator | Planned | Live face, touch/login/control inputs, localized state view. |
-| AC-005 | Multilingual fake dialog | Implemented (verification pending) | UK/PL/EN routing, explicit/tutor precedence and short-input fallback implemented; build/test/HTTP checks and localized UI remain. |
-| AC-006 | Test suite and gate evidence | Partial | Initial API smoke passed; I-003 application projects build; developer confirmed build-fix success; exact test summary and I-003 smoke evidence remain to be recorded. |
+| AC-003 | Behavior, ingress and arbitration | Partial | Bounded ingress, display policy, stop/mute and manual idle probe implemented; 12 HTTP smoke checks passed; real resource dispatch remains. |
+| AC-004 | React simulator | Partial | Twelve-expression lab with blended motion and two skins; localized read-only host state; live event controls, command mapping and dialogue UI remain. |
+| AC-005 | Multilingual fake dialog | Implemented (partial verification) | 12 dialogue smoke checks passed; localized Studio shell implemented; exact xUnit summary and dialogue UI remain. |
+| AC-006 | Test suite and gate evidence | Partial | Initial API smoke passed; I-003 application projects build; developer confirmed build-fix success; 24 smoke checks passed; exact xUnit summary, Production route isolation and browser checks remain. |
 
 ## Increment history
 
@@ -22,7 +22,9 @@ Last update: 2026-12-14 | Release: v0.1 Foundation + languages | Increment: I-00
 | I-003 | Bounded queue, control policy, command TTL, manual spontaneous behavior probe and test coverage. Domain, Application and Host built on Windows; test compilation reported 20 xUnit1051 errors. |
 | I-003.1 | Pass the test cancellation token at all 20 reported call sites; developer confirmed the correction worked on 2026-12-14; exact test summary and smoke output not supplied. |
 | I-003.2 | Link upstream candidates to existing roadmap tasks and record evaluation checkpoints; documentation only. |
-| I-004 | Fake provider, language routing, personality settings, chat endpoint, output policy and tests. |
+| I-004 | Fake provider, language routing, personality settings, chat endpoint, output policy and tests. Developer supplied passing I-003 and I-004 smoke output (12 checks each). |
+| I-005.1 | Developer confirmed npm install, lint, 8/8 tests, Vite build and browser startup on 2026-12-14. Node 26 ran outside the supported engine range; host was offline during preview. |
+| I-005.2 | Expressive Face renderer, dot matrix, animated emotion markers, randomized micro-motion, retry backoff. 17/17 pure tests and isolated browser renderer checks passed; full frontend acceptance pending. |
 
 ## Current decisions
 
@@ -32,11 +34,17 @@ Last update: 2026-12-14 | Release: v0.1 Foundation + languages | Increment: I-00
 
 - I-004 dialogue uses client-owned locale continuity, one in-flight turn, no private history and no device output. Real providers remain AC-022/023. See ADR-0007.
 
+- Studio uses a separate expression lab, not a second behavior engine. The read-only host panel polls actual state. Frontend-local emotions beyond neutral/happy are not device contract values; see ADR-0008.
+
+- I-005.2 uses a shared pose model with Canvas 2D soft/round-dot styles; no backend changes or new dependencies. Face refinement precedes layout based on the design review. See ADR-0009.
+
 ## Next steps
 
-1. Record the Release build and xUnit result for I-004; retain developer-reported I-003.1 success without inventing test counts.
-2. Restart the Development host; run `scripts/smoke-i003.ps1`, then `scripts/smoke-i004.ps1`. Verify Production state, simulation and chat routes return 404.
-3. Begin AC-004 (I-005): React simulator, local proxy, face and chat, UK/PL/EN UI, language continuity per client, stop/mute and stale reply suppression. Review REF-005 expression design.
-4. Review dependency lockfiles, audit and CI evidence. Close AC-006 and review the v0.1 gate.
+1. Apply I-005.2; run web lint, 17 tests and production build. Review both skins, all expressions, emotion animations, reduced motion and reconnect behavior. Preserve and commit the developer-generated npm lockfile. Node 24 LTS remains the CI baseline.
+2. Record the exact Release build and 104-case xUnit summary; verify Production route isolation. The 24 backend smoke checks passed on 2026-12-14.
+3. I-005.3: refine Studio layout and accessibility, tune the face after developer review; evaluate dependency support warnings separately.
+4. I-005.4: connect event injection, command TTL and generation, stop/mute controls, stale output suppression and live state. Preserve the loopback origin boundary.
+5. I-005.5/6: connect chat and per-client language continuity, add component/browser tests, accessibility checks, dependency review and CI evidence.
+6. Close AC-006 and review the v0.1 gate before hardware or real providers.
 
 No release gate has passed. Hardware work remains pending device delivery; do not flash firmware before the hardware readiness review.
