@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { containsPoint, sampleContour } from "../src/features/face/faceModel.ts";
-import { hollowDots, silentSpeech, smoothSpeech, speechContours, speechLevel } from "../src/features/face/speechModel.ts";
+import { advanceArticulation, articulationFrame, initialArticulation, hollowDots, silentSpeech, smoothSpeech, speechContours, speechLevel } from "../src/features/face/speechModel.ts";
 import { sampleTear } from "../src/features/face/tearAnimation.ts";
 
 test("silence and invalid samples do not open the mouth", () => {
@@ -53,4 +53,47 @@ test("impact starts fading ripples and the cycle resets without a stuck marker",
     assert.equal(sampleTear(2.9).ripple, null);
     assert.equal(sampleTear(3.2).opacity, 0);
     assert.equal(sampleTear(9, 0, 0, false).ripple, null);
+});
+
+test("articulation varies at equal energy with different waveform activity", () => {
+    const low = new Float32Array(512).fill(0.12);
+    const high = Float32Array.from(low, (value, index) => index % 2 ? value : -value);
+    let a = initialArticulation();
+    let b = initialArticulation();
+    for (let i = 0; i < 30; i++) {
+        a = advanceArticulation(a, low, 16, () => 0.5);
+        b = advanceArticulation(b, high, 16, () => 0.5);
+    }
+    assert.equal(a.openness, b.openness);
+    assert.ok(b.spread - a.spread > 0.3);
+    const first = speechContours(articulationFrame(a), 160, 159);
+    const second = speechContours(articulationFrame(b), 160, 159);
+    assert.notDeepEqual(first.outer, second.outer);
+});
+test("sampled variation is smoothed and silence resets articulation", () => {
+    const voiced = new Float32Array(512).fill(0.12);
+    const silence = new Float32Array(512);
+    let state = advanceArticulation(initialArticulation(), voiced, 16, () => 1);
+    assert.ok(state.asymmetry > 0 && state.asymmetry < 0.12);
+    assert.ok(state.remainingMs >= 95 && state.remainingMs <= 240);
+    for (let i = 0; i < 30; i++) state = advanceArticulation(state, silence, 16, () => { throw new Error("Silence cannot sample variation"); });
+    assert.deepEqual(state, initialArticulation());
+    assert.deepEqual(articulationFrame(state), silentSpeech);
+});
+test("varied mouths retain a dark center and visible matrix outline", () => {
+    for (const spread of [0.15, 0.5, 0.95]) {
+        for (const openness of [0.1, 0.5, 1]) {
+            for (const asymmetry of [-0.12, 0.12]) {
+                const { outer, inner } = speechContours({ shape: "wide", spread, openness, asymmetry }, 160, 159, 0, 7);
+                assert.ok(containsPoint(sampleContour(inner), 160, 159));
+                assert.ok(hollowDots(outer, inner).length > 0);
+            }
+        }
+    }
+});
+test("tear changes from attached to detached and stretches during its fall", () => {
+    assert.equal(sampleTear(0.5).attached, true);
+    assert.equal(sampleTear(0.9).attached, false);
+    assert.ok(sampleTear(1.5).stretch > sampleTear(0.9).stretch);
+    assert.equal(sampleTear(1.65).ripple, 0);
 });

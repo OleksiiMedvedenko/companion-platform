@@ -96,34 +96,41 @@ function heart(ctx: Context, x: number, y: number, size: number, style: FaceStyl
     ctx.fill();
     ctx.restore();
 }
-function droplet(ctx: Context, x: number, y: number, size: number, color: string, style: FaceStyle): void {
+function droplet(ctx: Context, x: number, y: number, size: number, color: string, style: FaceStyle, stretch: number, attached: boolean): void {
     if (style === "pixel") {
         bitmap(ctx, "tear", x, y, color, Math.max(2, size / 3));
         return;
     }
     ctx.save();
     ctx.translate(x, y);
-    ctx.scale(size / 8, size / 8);
+    ctx.scale(size / 8, size / 8 * stretch);
     ctx.beginPath();
-    ctx.moveTo(0, -11);
-    ctx.bezierCurveTo(-1, -6, -7, 0, -7, 5);
-    ctx.bezierCurveTo(-7, 15, 7, 15, 7, 5);
-    ctx.bezierCurveTo(7, 0, 1, -6, 0, -11);
+    ctx.moveTo(-1, attached ? -13 : -7);
+    ctx.bezierCurveTo(-3, -5, -7, -1, -6.5, 5);
+    ctx.bezierCurveTo(-6, 12, 5, 13, 6.5, 5);
+    ctx.bezierCurveTo(8, -1, 2, -5, -1, attached ? -13 : -7);
     ctx.closePath();
-    const glass = ctx.createRadialGradient(-3, 0, 0, 1, 4, 12);
-    glass.addColorStop(0, "#e5faffc4");
-    glass.addColorStop(0.35, tint(color, "#ffffff", 0.22) + "b0");
-    glass.addColorStop(0.8, "#357bd68a");
-    glass.addColorStop(1, "#133b7760");
+    ctx.clip();
+    const glass = ctx.createLinearGradient(-7, -8, 7, 12);
+    glass.addColorStop(0, "#bbf5ff24");
+    glass.addColorStop(0.42, tint(color, "#0c294d", 0.65) + "80");
+    glass.addColorStop(0.73, "#66d4faad");
+    glass.addColorStop(1, "#d8f8ffed");
     ctx.fillStyle = glass;
-    ctx.fill();
-    ctx.strokeStyle = "#b0e9ff80";
-    ctx.lineWidth = 0.65;
-    ctx.stroke();
+    ctx.fillRect(-9, -15, 18, 30);
+    const reflection = ctx.createRadialGradient(-3.8, 0, 0, -3.8, 0, 5);
+    reflection.addColorStop(0, "#edffffe8");
+    reflection.addColorStop(0.45, "#a4eaff66");
+    reflection.addColorStop(1, "#a4eaff00");
+    ctx.fillStyle = reflection;
+    ctx.fillRect(-9, -10, 18, 24);
     ctx.beginPath();
-    ctx.ellipse(-2.8, 2, 1.15, 3.1, 0.32, 0, Math.PI * 2);
-    ctx.fillStyle = "#f0ffffc0";
-    ctx.fill();
+    ctx.moveTo(2, 9);
+    ctx.quadraticCurveTo(5.5, 7.5, 5.2, 4);
+    ctx.strokeStyle = "#d6f9ff9c";
+    ctx.lineWidth = 0.8;
+    ctx.lineCap = "round";
+    ctx.stroke();
     ctx.restore();
 }
 function ripple(ctx: Context, x: number, y: number, progress: number, color: string, style: FaceStyle): void {
@@ -267,7 +274,7 @@ function effects(ctx: Context, frame: FaceFrame, color: string, style: FaceStyle
         if (tear.size > 0) {
             ctx.save();
             ctx.globalAlpha = tear.opacity;
-            droplet(ctx, tear.x, tear.y, tear.size, water, style);
+            droplet(ctx, tear.x, tear.y, tear.size, water, style, tear.stretch, tear.attached);
             ctx.restore();
         }
         if (tear.ripple !== null)

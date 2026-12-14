@@ -1,6 +1,6 @@
 # Engineering status
 
-Last update: 2026-12-14 | Release: v0.1 Foundation + languages | Increment: I-005.3
+Last update: 2026-12-14 | Release: v0.1 Foundation + languages | Increment: I-005.4.1 (documentation)
 
 ## Active backlog
 
@@ -9,7 +9,7 @@ Last update: 2026-12-14 | Release: v0.1 Foundation + languages | Increment: I-00
 | AC-001 | Repository, toolchain and CI | Implemented | Release build, lockfiles, dependency review and CI evidence. |
 | AC-002 | Versioned contracts | Partial | Local event/reaction contracts implemented; handshake, ACK, heartbeat, sequence and device lifecycle remain. |
 | AC-003 | Behavior, ingress and arbitration | Partial | Bounded ingress, display policy, stop/mute and manual idle probe implemented; 12 HTTP smoke checks passed; real resource dispatch remains. |
-| AC-004 | React simulator | Partial | Twelve-expression lab with blended motion and two skins; localized read-only host state; live event controls, command mapping and dialogue UI remain. |
+| AC-004 | React simulator | Partial | Twelve-expression lab with blended motion and two skins; live state, event controls and command mapping implemented; browser verification and dialogue UI remain. |
 | AC-005 | Multilingual fake dialog | Implemented (partial verification) | 12 dialogue smoke checks passed; localized Studio shell implemented; exact xUnit summary and dialogue UI remain. |
 | AC-006 | Test suite and gate evidence | Partial | Initial API smoke passed; I-003 application projects build; developer confirmed build-fix success; 24 smoke checks passed; exact xUnit summary, Production route isolation and browser checks remain. |
 
@@ -28,6 +28,12 @@ Last update: 2026-12-14 | Release: v0.1 Foundation + languages | Increment: I-00
 
 | I-005.3 | Audio-driven speech preview, hollow mouth, glass tear and impact rings, Dot Matrix default and formatting convention. 23/23 logic tests passed; full frontend acceptance pending. |
 
+| I-005.3.1 | Developer review identified repetitive mouth motion, artificial soft tears and unsuitable synthetic voice. Added bounded articulation and optical tear refinement; voice shortlist recorded. 27/27 logic tests passed. |
+
+| I-005.4 | Live/Local Lab separation, versioned event client, current-state confirmation, TTL/generation handling, stop preemption and local hold, exact development origins. 38/38 logic tests passed; developer supplied 15/15 proxy smoke checks and reported manual UI acceptance, except positive idle reaction not observed. Release and full npm summaries remain open. AI extension and remaining speech design debt documented. |
+
+| I-005.4.1 | Record passing proxy smoke checks and developer manual review; clarify idle eligibility and capture repeated-touch personality backlog. Documentation only. |
+
 ## Current decisions
 
 - Normal events use a bounded FIFO with 64 pending slots and a two-second queue age. Control events bypass normal admission and share the state lock. Stop/resume invalidate earlier generations; mute permits reactive display only. These are local simulation policies, not physical resource guarantees.
@@ -36,17 +42,23 @@ Last update: 2026-12-14 | Release: v0.1 Foundation + languages | Increment: I-00
 
 - I-004 dialogue uses client-owned locale continuity, one in-flight turn, no private history and no device output. Real providers remain AC-022/023. See ADR-0007.
 
-- Studio uses a separate expression lab, not a second behavior engine. The read-only host panel polls actual state. Frontend-local emotions beyond neutral/happy are not device contract values; see ADR-0008.
+- Studio uses a separate expression lab, not a second behavior engine. Live mode polls actual state and displays only confirmed, correlated, time-limited commands. Frontend-local emotions beyond neutral/happy are not device contract values; see ADR-0008.
 
 - I-005.2 uses a shared pose model with Canvas 2D soft/round-dot styles; no backend changes or new dependencies. Face refinement precedes layout based on the design review. See ADR-0009.
 
+- I-005.4: browser sends existing v1 simulator events; it does not calculate authoritative mood or invent a command. Only responses to its own correlated events can produce transient reactions. Stop/mute remain host-owned; local hold is a presentation safeguard, not a physical stop. See ADR-0011.
+- FACE-001: mouth shape/angle still feels fish-like in developer review. Deferred to AC-024 with REF-019/020; no new face-only increment.
+- AI-001–008: hardware profile and future Ollama/Claude routing, resources, model lifecycle, benchmark, fallback, Intelligence Center and privacy documented in AI-ARCHITECTURE.md. No AI runtime changes now.
+
+- BEH-001: repeated rapid petting should occasionally trigger a playful, mildly sarcastic boundary reaction, not just silent cooldown suppression. Deferred to AC-031/032 (v0.4); see ROADMAP.md.
+- Manual idle checks are diagnostic probes, not autonomous scheduling. Developer observed suppression; a positive live idle reaction has not been observed in the supplied report.
+
 ## Next steps
 
-1. Apply I-005.3; run web lint, 23 tests and production build. Review speech, tear impact, both skins, reduced motion and reconnect behavior. Preserve the developer-generated npm lockfile. Node 24 LTS remains the CI baseline.
-2. Record the exact Release build and 104-case xUnit summary; verify Production route isolation. The 24 backend smoke checks passed on 2026-12-14.
-3. Record I-005.2 visual acceptance (developer preferred Dot Matrix); I-005.3 audio/visual acceptance and full frontend checks remain open. Review layout/accessibility in I-005.4/6; evaluate dependency support warnings separately.
-4. I-005.4: connect event injection, command TTL and generation, stop/mute controls, stale output suppression and live state. Preserve the loopback origin boundary.
-5. I-005.5/6: connect chat and per-client language continuity, add component/browser tests, accessibility checks, dependency review and CI evidence.
-6. Close AC-006 and review the v0.1 gate before hardware or real providers.
+1. I-005.4 proxy smoke passed (15/15); manual UI scenarios reported passing apart from positive idle reaction not observed. Record full web lint/test/build output when available; preserve the existing lockfile. Review idle diagnostics in I-005.6.
+2. Record the exact Release build and expected 115-case xUnit summary (104 previous + 11 origin-policy cases); verify Production route isolation. The 24 backend smoke checks passed on 2026-12-14.
+3. I-005.5 is the next implementation increment: connect dialogue UI without changing the existing provider. No additional face-only increments.
+4. I-005.6: component/browser tests, accessibility checks, dependency review and CI evidence.
+5. Close AC-006 and review the v0.1 gate before hardware or real providers. Track remaining aesthetic notes in FACE-DESIGN.md; voice auditions and provider selection in VOICE-EVALUATION.md are AC-020/021/024 (v0.3).
 
 No release gate has passed. Hardware work remains pending device delivery; do not flash firmware before the hardware readiness review.

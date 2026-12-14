@@ -2,6 +2,14 @@
 
 ## Unreleased — v0.1 foundation
 
+### I-005.3.1 — Speech articulation and optical tear polish (2026-12-14)
+
+- Vary mouth spread and asymmetry with waveform activity, smoothed bounded random offsets and silence reset.
+- Refine the Soft tear with clipped translucent shading, reflections and detached stretch; preserve impact rings and matrix style.
+- Add four logic cases and document the multilingual neural voice shortlist and acceptance matrix.
+- Retain the original I-005.4 live integration scope and defer final TTS to v0.3.
+- No backend, lockfile, dependency or voice asset changes.
+
 ### I-005.3 — Speech preview and face refinement (2026-12-14)
 
 - Default to Dot Matrix and preserve Soft as an alternative.
@@ -74,3 +82,19 @@
 - Add pure touch/login behavior, guest defaults, server-clock cooldown and bounded in-memory replay detection.
 - Add local-only Development endpoints, 33 declared xUnit cases and reproducible smoke requests.
 - Document architecture decisions, hardware readiness, status, verification status and ordered next tasks.
+
+## I-005.4 — Live host integration (2026-12-14)
+
+- Separate Live Simulation and Expression Lab; default to live view.
+- Add validated v1 event submission, command mapping, confirmed state, TTL, revision and generation checks.
+- Add touch zones, login/idle events, mute/unmute, stop/resume and event receipt. Stop preempts pending output and failed confirmation retains local hold.
+- Allow only exact local Studio origins in Development; keep host loopback binding and production isolation.
+- Add eleven web tests, eleven .NET origin-policy cases and proxy smoke script; record verification status.
+- Document FACE-001 (timed mouth cues) and AI-001–008 (local-first intelligence, hardware profile and future resources/routing). No model or firmware changes.
+
+### I-005.4.1 — Acceptance notes and behavior backlog (2026-12-14)
+
+- Record 15 passing developer proxy smoke checks and manual UI feedback.
+- Clarify manual idle probe eligibility and distinguish suppression from an eligible no-action roll.
+- Track playful repeated-touch responses and idle diagnostics (BEH-001/002).
+- Documentation only; I-005.5 remains next.

@@ -152,3 +152,45 @@ Nine new pure tests cover contour compatibility, fixed dot grid, all pairwise bl
 | I-005.2 acceptance | Developer reported positive visual review and preference for Dot Matrix; full lint/build/test logs not supplied. |
 
 Use the existing lockfile. Run `npm.cmd run lint`, `npm.cmd test`, `npm.cmd run build` and `npm.cmd run dev` in `src/Companion.Web`. In each style, choose Happy, play the EN and PL samples, switch expression and color during speech, test Stop and Reset, wait for natural completion and hide/reopen the tab. Inspect the Sad tear cycle. Verify reduced motion, motion-off and offline host status. Check no audio autoplays. No firmware or real voice gate is claimed.
+
+## I-005.3.1 — Articulation and optical tear polish
+
+Developer accepted the direction of I-005.3 and the impact animation, with reservations about mouth repetition, tear appearance and placeholder voice quality. Full I-005.3 build/test logs were not supplied.
+
+| Check | Result |
+|---|---|
+| `node --experimental-strip-types --test` (Node 22.16.0) | 27 passed, 0 failed. |
+| `tsc --noEmit --strict --noUncheckedIndexedAccess --noUnusedLocals --noUnusedParameters --allowImportingTsExtensions --target es2022 --module esnext --moduleResolution bundler src/features/face/{speechModel,tearAnimation,faceRenderer}.ts` (TypeScript 5.8.3) | Passed. |
+| Full Studio lint/typecheck/build and visual acceptance | Pending. |
+| New neural voice auditions | Not started; shortlist documented in VOICE-EVALUATION.md. |
+
+Four additional cases cover equal-energy waveform variation, smoothed random offsets and silence reset, varied hollow contours with matrix dots, and tear detachment/stretch. Run the existing npm checks; compare both speech styles at normal playback speed and review a full tear cycle. No new packages, models or voice assets. Next implementation: I-005.4.
+
+## I-005.4 — Live host integration
+
+Developer review after I-005.3.1 still identifies repetitive oval/tilt speech. FACE-001 remains open for timed mouth cues at AC-024; this increment does not change the speech geometry or voice fixtures.
+
+| Check | Result |
+|---|---|
+| `npm test` (Node 22.16.0) | 38 passed, 0 failed (27 previous + 11 live integration tests). |
+| Standalone strict TypeScript check of live session, policy, contracts and HTTP client (TypeScript 5.8.3) | Passed. |
+| Isolated strict TS/TSX check of App and imported modules with minimal React/JSX type declarations | Passed. Full React/Vite typecheck with installed dependencies remains pending. |
+| `dotnet build Companion.slnx -c Release` | Pending verification. |
+| `dotnet test Companion.slnx -c Release --no-build --no-restore` | Pending verification; 115 expected (104 previous + 11 origin-policy cases). |
+| `npm.cmd run lint` / `npm.cmd run build` | Pending verification. |
+| `scripts/smoke-i0054.ps1` | Pending execution against fresh Development host and Studio proxy. |
+| Full browser behavior and Production route isolation | Pending verification. |
+
+New web cases cover event construction, v1 reply/command validation, TTL and revision/generation eligibility, mapping and mute policy, confirmation before rendering, stop preemption, failed-stop hold, view switches, stale polls, HTTP request serialization and mismatch rejection, conflict/error/no-retry handling. Tests use a fake transport or mocked fetch; they do not prove a running backend or React browser interaction. New origin-policy tests cover exact allowlist, Production rejection, nonloopback and missing remote addresses.
+
+Manual acceptance: run Release build/test, then start the Development host and Vite. Run the proxy smoke script from the repository root and restart the host. Open Live Simulation; verify touch increases mood, decreases boredom, plays affection once and returns to idle within command TTL. Repeat quickly to observe cooldown suppression. Simulate login; mute permits visual greeting. Stop clears live output and disables noncontrol events. Unmute must not resume a stopped host. Resume permits new events without replay. Idle check may intentionally produce no command; after at least one minute of inactivity and with mute disabled it becomes eligible under the existing policy. Verify local lab remains available offline, preview audio stops on leaving, no old event plays on returning, both styles and three locales work, and keyboard/reduced motion remain usable. Stop/restart the host to check offline backoff and recovery. Confirm Production routes remain unavailable. No hardware evidence is claimed.
+
+### I-005.4 developer acceptance — 2026-12-14
+
+`powershell -NoProfile -File .\scripts\smoke-i0054.ps1`: 15/15 PASS after restarting the host. Verified initial state via proxy, correlation/response IDs, allowed Studio origin, touch, mute, visual greeting, stop invalidation, suppressed stopped events, resume generation and forbidden unknown origin.
+
+Developer reported the manual UI checks passed, except uncertainty about idle behavior: the receipt showed `simulation.idle_check` / `Suppressed`; no positive idle animation was reported. This is compatible with the policy, but the specific suppression reason cannot be established from the receipt. A positive idle animation remains unobserved in the supplied manual evidence.
+
+Current policy: a prior interaction is required; minimum inactivity 60 s; minimum interval between eligible checks 30 s; spontaneous reaction cooldown 15 min; mute/stop prevent evaluation. Eligible probability is `0.05 + 0.15 * Boredom / 100`. An eligible unsuccessful roll updates revision and last-check timestamp (`Applied`, no command); successful roll emits `LookAround`, mapped to `curious` by Studio. A blocked probe produces `Suppressed` with no command. Existing deterministic domain tests cover eligible success/no action and cooldown boundaries; execution of the current full xUnit suite is not recorded here.
+
+Exact current Release build/xUnit, web lint/test/build and Production route isolation results remain pending evidence. No hardware verification. BEH-001 and BEH-002 are recorded in ROADMAP.md.

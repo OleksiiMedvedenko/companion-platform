@@ -1,47 +1,32 @@
-import { useEffect, useState } from "react";
-import type { PetState } from "../../contracts/petState";
-import { getPetState } from "../../services/companionApi";
-import { pollDelay } from "./pollTiming";
+import { useEffect, useRef, useState } from "react";
+import { getPetState, sendSimulationEvent } from "../../services/companionApi";
+import type { EventType } from "../../contracts/simulation";
+import { initialSnapshot, LiveSession } from "./liveSession";
 
-type HostState =
-    | { status: "checking" | "offline"; state: null }
-    | { status: "online"; state: PetState };
-export function useHostState(): HostState {
-    const [host, setHost] = useState<HostState>({
-        status: "checking",
-        state: null,
-    });
+export function useHostState(enabled: boolean) {
+    const [host, setHost] = useState(initialSnapshot);
+    const session = useRef<LiveSession | null>(null);
     useEffect(() => {
-        const lifecycle = new AbortController();
-        let timer: number | undefined;
-        let failures = 0;
-        const poll = async () => {
-            try {
-                const state = await getPetState(
-                    AbortSignal.any([
-                        lifecycle.signal,
-                        AbortSignal.timeout(2500),
-                    ]),
-                );
-                failures = 0;
-                if (!lifecycle.signal.aborted)
-                    setHost({ status: "online", state });
-            } catch {
-                failures++;
-                if (!lifecycle.signal.aborted)
-                    setHost({ status: "offline", state: null });
-            } finally {
-                if (!lifecycle.signal.aborted)
-                    timer = window.setTimeout(() => {
-                        void poll();
-                    }, pollDelay(failures));
-            }
-        };
-        void poll();
+        const current = new LiveSession(
+            { read: getPetState, send: sendSimulationEvent },
+            setHost,
+        );
+        session.current = current;
         return () => {
-            lifecycle.abort();
-            window.clearTimeout(timer);
+            current.dispose();
+            session.current = null;
         };
     }, []);
-    return host;
+    useEffect(() => {
+        const current = session.current;
+        if (!current) return;
+        const onVisibility = () => current.setHidden(!enabled || document.hidden);
+        document.addEventListener("visibilitychange", onVisibility);
+        onVisibility();
+        return () => document.removeEventListener("visibilitychange", onVisibility);
+    }, [enabled]);
+    return {
+        ...host,
+        submit: (type: EventType, zone?: 1 | 2 | 3) => session.current?.submit(type, zone),
+    };
 }

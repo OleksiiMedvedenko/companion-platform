@@ -6,6 +6,7 @@ using Companion.Domain.Dialog;
 using Companion.Host.Contracts;
 using Companion.Host.Endpoints;
 using Companion.Host.Providers;
+using Companion.Host.Security;
 using Companion.Host.Workers;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -44,8 +45,7 @@ app.Use(async (context, next) =>
 {
     var address = context.Connection.RemoteIpAddress;
     var origin = context.Request.Headers["Origin"].ToString();
-    if (address is null || !IPAddress.IsLoopback(address)
-        || (origin.Length != 0 && origin != "http://127.0.0.1:5080" && origin != "http://localhost:5080"))
+    if (!LocalOriginPolicy.Allows(address, origin, app.Environment.IsDevelopment()))
     {
         context.Response.StatusCode = StatusCodes.Status403Forbidden;
         return;

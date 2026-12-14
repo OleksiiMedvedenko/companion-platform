@@ -13,7 +13,8 @@ Status: Documentation review only; device not received, no firmware built or fla
 
 - [x] Identify target device and official documentation.
 - [x] Keep software behavior independent of hardware.
-- [ ] Record PC OS, CPU, GPU, RAM, audio devices and network capability before voice/hardware work.
+- [x] Record developer-reported PC baseline (RTX 4070 12 GB, 32 GB RAM, 14th-generation Intel Core i7, Windows); see [AI-ARCHITECTURE.md](AI-ARCHITECTURE.md).
+- [ ] Verify exact CPU SKU, OS build, installed driver, available memory, audio devices and network capability before voice/hardware work.
 - [ ] Review upstream license, exact revision and build instructions when the board is identified.
 - [ ] Prepare data-capable USB-C cable and a private 2.4 GHz test network; avoid guest Wi-Fi client isolation if LAN pairing is required. No credentials in Git.
 
@@ -30,3 +31,9 @@ Status: Documentation review only; device not received, no firmware built or fla
 Pin upstream commit, dependencies, licenses and matching SDK. Reproduce build before touching hardware; run upstream host tests if supported. Compare Arduino BSP, official ESP-IDF firmware and local approaches. Use actual exported headers; do not invent hardware function names. Only with approval and recovery readiness, flash a minimal adapter. Verify authenticated pairing, capability handshake, touch→face, RGB, movement limits, stop/disconnect, audio and optional camera. The baseline notes recommended vertical 5–85 degrees; verify against the exact hardware and calibrate conservatively. Measure internal heap, largest free block, PSRAM, stack watermarks, dropped frames, power and watchdog under combined load. Keep physical commands disabled until safety tests pass.
 
 Gate H requires measured physical evidence, recovery and safe disconnect behavior. A simulated response is not proof of hardware function. Record test evidence and known limitations in a separate hardware report.
+
+## Planned connection path (v0.2)
+
+The Studio and current .NET host communicate through loopback HTTP. This is not a hardware transport. After arrival and inventory, verify the factory device and recovery path, then evaluate pinned upstream firmware and a thin device adapter. The intended LAN architecture is device-originated authenticated WebSocket connection to a dedicated gateway with version/capability negotiation, heartbeat, sequence and ACK; audio/video use separate bounded streams. Add pairing, TLS or an appropriately secured private LAN transport after a threat review; never expose current Development endpoints to the LAN.
+
+First physical test: one touch event from the robot -> existing Application event pipeline -> one bounded face reaction command -> device ACK. Then validate reconnect/expiry/stop without motion, followed by controlled servo and audio gates. Factory firmware compatibility with our protocol is not assumed. USB-C is for initial identification/recovery/flashing only when verified and approved; it is not the selected runtime transport. No exact firmware pin or hardware API has been selected yet.

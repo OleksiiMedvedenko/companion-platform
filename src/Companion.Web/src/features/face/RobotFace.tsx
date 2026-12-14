@@ -7,6 +7,7 @@ import type { SpeechFrame } from "./speechModel";
 
 type Props = {
     expression: Expression;
+    initialExpression?: Expression;
     color: string;
     style: FaceStyle;
     motion: boolean;
@@ -17,6 +18,7 @@ type Props = {
 
 export function RobotFace({
     expression,
+    initialExpression,
     color,
     style,
     motion,
@@ -25,7 +27,15 @@ export function RobotFace({
     readSpeech,
 }: Props) {
     const canvas = useRef<HTMLCanvasElement>(null);
-    useFaceMotion(canvas, { expression, color, style, motion, reactionId, readSpeech });
+    useFaceMotion(canvas, {
+        expression,
+        initialExpression,
+        color,
+        style,
+        motion,
+        reactionId,
+        readSpeech,
+    });
     return (
         <canvas
             ref={canvas}

@@ -7,13 +7,14 @@ import type { Expression, FaceStyle } from "./faceModel";
 import type { SpeechFrame } from "./speechModel";
 type Options = {
     expression: Expression;
+    initialExpression?: Expression;
     color: string;
     style: FaceStyle;
     motion: boolean;
     reactionId: number;
     readSpeech?: (now: number) => SpeechFrame;
 };
-export function useFaceMotion(canvas: RefObject<HTMLCanvasElement | null>, { expression, color, style, motion, reactionId, readSpeech }: Options): void {
+export function useFaceMotion(canvas: RefObject<HTMLCanvasElement | null>, { expression, initialExpression, color, style, motion, reactionId, readSpeech }: Options): void {
     const animation = useRef<FaceAnimation | null>(null);
     const previousReaction = useRef(reactionId);
     useEffect(() => {
@@ -22,7 +23,7 @@ export function useFaceMotion(canvas: RefObject<HTMLCanvasElement | null>, { exp
             return;
         const media = window.matchMedia("(prefers-reduced-motion: reduce)");
         const now = performance.now();
-        const engine = animation.current ?? createAnimation(expression, now);
+        const engine = animation.current ?? createAnimation(initialExpression ?? expression, now);
         animation.current = engine;
         changeExpression(engine, expression, now, previousReaction.current !== reactionId);
         previousReaction.current = reactionId;
@@ -56,5 +57,5 @@ export function useFaceMotion(canvas: RefObject<HTMLCanvasElement | null>, { exp
             media.removeEventListener("change", refresh);
             document.removeEventListener("visibilitychange", refresh);
         };
-    }, [canvas, expression, color, style, motion, reactionId, readSpeech]);
+    }, [canvas, expression, initialExpression, color, style, motion, reactionId, readSpeech]);
 }

@@ -78,3 +78,22 @@ For each adopted component, record the upstream URL, exact commit/release, selec
 - REF-005: [Stackchan: Alive](https://github.com/RobVanProd/stackchan_alive/blob/main/README.md) and [bridge protocol](https://github.com/RobVanProd/stackchan_alive/blob/main/docs/BRIDGE_PROTOCOL.md). **Adapt** speech-reactive presentation separated from the expression layer; defer device audio framing to AC-014/024. No source or assets copied.
 - REF-013: [MDN AnalyserNode](https://developer.mozilla.org/en-US/docs/Web/API/AnalyserNode) and [getFloatTimeDomainData](https://developer.mozilla.org/en-US/docs/Web/API/AnalyserNode/getFloatTimeDomainData). **Integrate** the native browser waveform API for the local preview. No library dependency. Review streaming, media clocks and provider timing during AC-020/021/024.
 - Original synthetic speech fixtures generated with eSpeak 1.48.15; see `src/Companion.Web/src/assets/speech/README.md` for text and regeneration. The engine is not bundled or adopted as the product voice.
+
+## I-005.3.1 — Neural voice candidate review
+
+- REF-014: [OHF-Voice/piper1-gpl](https://github.com/OHF-Voice/piper1-gpl), [voice catalog](https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/VOICES.md), [licensing](https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/LICENSING.md). **Defer integration; prioritize audition**. Maintained successor to archived rhasspy/piper, GPL-3.0-or-later engine; assess model and training-data rights separately.
+- REF-015: [Ukrainian Piper voices discussion](https://github.com/OHF-Voice/piper1-gpl/discussions/212) and [samples](https://rhasspy.github.io/piper-samples/). **Defer**. Tetiana, Mykyta and Oleksa high models were announced on 2026-05-13 and reported added on 2026-05-15. Author reports Apache-2.0 models; verify exact model cards and corpus terms before reuse.
+- REF-016: [robinhad/ukrainian-tts](https://github.com/robinhad/ukrainian-tts) and [egorsmkv/tts_uk](https://github.com/egorsmkv/tts_uk). **Defer** as dedicated Ukrainian neural TTS candidates.
+- REF-017: [idiap/coqui-ai-TTS](https://github.com/idiap/coqui-ai-TTS), [XTTS-v2 model card](https://huggingface.co/coqui/XTTS-v2). **Defer**; PL and EN are supported, Ukrainian is absent from the model's declared 17 languages. Separate model license review required.
+- REF-018: [Azure Speech language support](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/language-support?tabs=tts) and [ElevenLabs models](https://elevenlabs.io/docs/overview/models/). **Defer**; optional opt-in quality benchmarks for all three locales, not local-first defaults. Azure lists viseme IDs for Polish and Ukrainian.
+
+All references map to AC-020/021/024 (v0.3). No upstream code, recordings, models, packages or service credentials added. Review date 2026-12-14. See VOICE-EVALUATION.md for the audition protocol and decision criteria.
+
+## I-005.4 — Live output and future intelligence research
+
+- REF-019: [Rhubarb Lip Sync](https://github.com/DanielSWolf/rhubarb-lip-sync). **Defer** to FACE-001 / AC-024. Six basic and three extended mouth shapes, offline timing cues, phonetic recognizer for non-English audio; evaluate UK/PL/EN accuracy and license before adoption.
+- REF-020: [StackChan MCP gateway](https://github.com/kisaragi-mochi/stackchan-mcp/blob/main/gateway/README.md) and [expression/lip-sync interaction issue](https://github.com/kisaragi-mochi/stackchan-mcp/issues/296). **Defer** to AC-014/024; documented mouth sequence steps are an architectural reference, not a verified K151 API for our system.
+- REF-021: [Ollama hardware](https://docs.ollama.com/gpu), [running models](https://docs.ollama.com/api/ps), [generate](https://docs.ollama.com/api/generate), [pull](https://docs.ollama.com/api/pull), [context length](https://github.com/ollama/ollama/blob/main/docs/context-length.mdx). **Defer** to AI-001–008 / AC-022/023/045. Use existing runtime/model management API after version, license and capacity verification. No external runtime installed.
+- REF-010/011: **Adapt** existing Vite loopback proxy and lifecycle cleanup. Use exact Development-only Studio origins, no CORS wildcard or origin rewriting; validate response identity and expire commands before presentation. See ADR-0011.
+
+Review date: 2026-12-14. No upstream source, models, packages or media imported.

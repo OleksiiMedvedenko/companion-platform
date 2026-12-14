@@ -88,9 +88,9 @@ npm.cmd run build
 npm.cmd run dev
 ```
 
-Open http://127.0.0.1:5173. Node.js 24 LTS is recommended. Review and commit the npm-generated `package-lock.json`; subsequent installs use `npm ci`. The expression lab works without the backend. The separate host panel displays validated, read-only state through the loopback proxy. Choose Soft or Dot matrix in the face lab; disable motion for a static preview. When the host is not running, Vite may report ECONNREFUSED; retries back off to 30 seconds. Start Companion.Host on port 5080 to restore the state connection. Event injection and dialogue UI remain later AC-004 slices. See [Studio README](src/Companion.Web/README.md) and [face design](docs/FACE-DESIGN.md).
+Open http://127.0.0.1:5173. Node.js 24 LTS is recommended. Review and commit the npm-generated `package-lock.json`; subsequent installs use `npm ci`. The expression lab works without the backend. Live Simulation is the default view. It sends versioned simulated events through the loopback proxy and displays validated host state and fresh reaction commands; the Expression Lab is an independent preview. Choose Soft or Dot matrix in the face lab; disable motion for a static preview. When the host is not running, Vite may report ECONNREFUSED; retries back off to 30 seconds. Start Companion.Host on port 5080 to restore the state connection. Dialogue UI remains the next AC-004 slice. See [Studio README](src/Companion.Web/README.md) and [face design](docs/FACE-DESIGN.md).
 
-If Windows blocks a trusted smoke script extracted from an archive, review the script and run `Unblock-File -Path .\scripts\smoke-i003.ps1` (or `smoke-i004.ps1`). Do not change machine-wide policy or override organization-managed settings.
+With both servers running against a fresh Development host, run `powershell -NoProfile -File .\scripts\smoke-i0054.ps1` from the repository root. Restart the host before manual UI testing. If Windows blocks a trusted smoke script extracted from an archive, review the script and run `Unblock-File -Path .\scripts\smoke-i003.ps1` (or `smoke-i004.ps1` / `smoke-i0054.ps1`). Do not change machine-wide policy or override organization-managed settings.
 
 ## Repository structure
 
@@ -126,3 +126,5 @@ Dependency direction: Host → Application → Domain. The test project referenc
 ## Working agreements
 
 Read [AGENTS.md](AGENTS.md), the [roadmap](docs/ROADMAP.md), [status](docs/STATUS.md) and [ADRs](docs/adr) before implementing. See [verification](docs/VERIFICATION.md) for recorded commands and [hardware readiness](docs/HARDWARE-SETUP.md) for the later device checklist. Update status and changelog in every increment. Keep development English, localized product content separate, and secrets/private inputs outside Git.
+
+Future provider routing and the developer PC profile are documented in [AI architecture](docs/AI-ARCHITECTURE.md); no local model runtime is required for v0.1.

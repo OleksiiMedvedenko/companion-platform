@@ -38,13 +38,13 @@ Petting starts a 3.2-second affection preview. Repeated touches renew the effect
 - Blink duration is sampled from 170–240 ms, with occasional double blinks. The first blink is sampled at 1.8–6.5 s, then 1.8–7.4 s after completion. Sleepy suppresses ordinary blinking.
 - Glances ease in and out, with random holds of 450–1600 ms, bounded offsets of ±12/±6 units and a small continuous eye drift. Breathing adds a subtle offset and scale change. These presentation intervals do not schedule autonomous speech or other behavior.
 - Draw frames using a single requestAnimationFrame loop capped near 60 fps. Stop it on unmount or hidden tabs; manual motion-off and reduced-motion preference render a static representative pose. There is no physical output authority in the browser.
-- The lab never sends POST requests, speaks or moves hardware. The separate host panel is read-only. Future live mode must honor command TTL, output generations, stop/mute and stale-response suppression.
+- The lab never sends POST requests or moves hardware; local sample playback is explicitly started by the user. Live mode honors command TTL, output generations, stop/mute and stale-response suppression.
 
 ## References and acceptance
 
 REF-005 (Stackchan: Alive) informs layered poses, blinking, gaze, breathing and independent presentation. The implementation uses original Canvas 2D geometry; no upstream code or assets were imported. See ADR-0009 and UPSTREAM-REFERENCES.md.
 
-Review all twelve expressions in both styles at native 320 × 240 and scaled desktop/mobile sizes. Check smooth rapid changes, the full tear cycle, rising hearts, pulsing anger/surprise, drifting Z symbols, repeated petting, reset, keyboard controls, custom colors and all three locales. Check motion-off and OS reduced motion, tab visibility, host offline/recovery and layout. Listening/speaking layers, hardware rendering and automatic host-driven emotion selection remain future slices.
+Review all twelve expressions in both styles at native 320 × 240 and scaled desktop/mobile sizes. Check smooth rapid changes, the full tear cycle, rising hearts, pulsing anger/surprise, drifting Z symbols, repeated petting, reset, keyboard controls, custom colors and all three locales. Check motion-off and OS reduced motion, tab visibility, host offline/recovery and layout. Real listening/speaking layers and hardware rendering remain future slices; live command mapping is implemented in I-005.4.
 
 ## I-005.3 — Speech and water impact
 
@@ -55,3 +55,17 @@ The local Speech Preview plays an EN or PL synthetic fixture, analyzes the actua
 Sadness uses a 3.2-second cycle: tear growth (0–0.65 s), accelerated fall (0.65–1.65 s), water impact and spreading rings (1.65–2.75 s), quiet interval. Soft tears use translucent glass shading; matrix tears and rings use dots. The impact is within the 320 × 240 display. A static tear is used for reduced motion.
 
 Acceptance: play both samples in both styles; change emotion, color and style during playback; verify a dark mouth cavity, pauses, stop/reset, natural completion, hidden-tab cleanup, motion-off and reduced motion. Observe an entire tear cycle in each style. The final voice, UK speech, viseme timing and host-controlled playback remain v0.3 work. See ADR-0010.
+
+## I-005.3.1 — Articulation and optical polish
+
+Developer review: Dot Matrix preferred; water impact accepted; amplitude-only speech looks repetitive and the Soft drop looks flat. Vary width/height and corner skew continuously using waveform zero-crossing activity and small bounded random targets held for 95–240 ms. Smooth targets over 75 ms and return to the expression pose in silence. This is a presentation heuristic, not phoneme recognition. Keep the hollow center, independent eyes and speech envelope. The Soft droplet has a clipped translucent body, localized reflection, curved lower glint and a more rounded detached silhouette with stretch during the fall. The dot glyph and impact rings remain.
+
+Review the new motion at normal speed and native display size. The synthetic eSpeak samples are technical fixtures, not a candidate product voice. Final visual quality is a developer acceptance decision. Further cosmetic refinements are deferred to I-005.6; real voice and timed visemes remain v0.3. Proceed to I-005.4 after the regression checks.
+
+## Open design debt — speech articulation (2026-12-14)
+
+FACE-001: Developer review after I-005.3.1 still identifies an oval that changes angle and resembles fish-like motion. The existing amplitude/width/skew heuristic is a technical fallback, not an accepted final lip-sync. Do not start another face-only increment before I-005.4/5.
+
+At AC-024 (v0.3), evaluate authored discrete mouth families (closed consonants, narrow, wide, open, rounded, rest) and audio-clock-aligned cues with short interpolated transitions; preserve a dark cavity, independent eye emotion and silence. Prefer provider timing where available; assess offline Rhubarb cues on recorded UK/PL/EN fixtures as a comparison, not a guaranteed streaming recognizer. Use controlled variation only within a chosen mouth family, not arbitrary rotation as the primary speech motion. See REF-019/020 and VOICE-EVALUATION.md. Acceptance: natural visible closures and pauses, no repetitive tilted-oval/fish effect, no stale mouth motion after stop, legibility in both styles at 320 × 240 and owner visual approval.
+
+I-005.4: Live mode maps host `blush` to Affection, `greeting` to Happy and `lookAround` to Curious; these are presentation mappings, not new wire enums. The local lab remains available as a separate view. Its audio does not participate in host output and is released on leaving the view.

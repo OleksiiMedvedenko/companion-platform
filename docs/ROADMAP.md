@@ -18,7 +18,7 @@ Target pipeline: ingress → validate → normalize → reduce context → polic
 
 Traits (0–100): friendliness 90, care 90, humor 90, sarcasm 65, grumpiness 35, self-irony 85, curiosity 80, initiative 55, talkativeness 45, playfulness 85. Traits are configuration, separate from mood, energy, boredom, curiosity, familiarity, context, active speaker and last interaction. Never let a model change permissions or personality arbitrarily. Humor targets situations and the companion itself, not human vulnerabilities. Stop teasing immediately on request. Do not guilt-trip or invent observations. Work: concise; games: playful; learning: patient; serious conversation: no sarcasm. Profile-specific humor settings must not leak private memory.
 
-Languages: Ukrainian (`uk-UA`), Polish (`pl-PL`), English (`en-US`). UI and dialog language are independent. `LanguageMode`: Auto/Ukrainian/Polish/English. Precedence: explicit override > learning mode > reliable detection > last reliable language or profile default (Ukrainian). Ambiguous short words retain the last language. Use localized strings and fixtures, not machine translation against explicit settings. Fake AI first; later `IAiProvider.GenerateAsync` returning validated speech text, locale, emotion, gesture and allowlisted tool requests. Claude/Ollama/other providers are interchangeable; never require paid API access for local reactions.
+Languages: Ukrainian (`uk-UA`), Polish (`pl-PL`), English (`en-US`). UI and dialog language are independent. `LanguageMode`: Auto/Ukrainian/Polish/English. Precedence: explicit override > learning mode > reliable detection > last reliable language or profile default (Ukrainian). Ambiguous short words retain the last language. Use localized strings and fixtures, not machine translation against explicit settings. Fake AI first; later `IAiProvider.GenerateAsync` returning validated speech text, locale, emotion, gesture and allowlisted tool requests. Claude/Ollama/other providers are interchangeable; never require paid API access for local reactions. The planned local-first intelligence extension (AI-001–008) is described in [AI-ARCHITECTURE.md](AI-ARCHITECTURE.md); it expands existing provider and desktop tasks without changing their release gates.
 
 Touch: mood up, boredom down, blush/nod; arrival: debounced greeting; game death: contextual reaction with cooldown; completed task: verified acknowledgement; idle: bounded proactive behavior; quiet/mute: stop speech and dance. Context flags can coexist. Priorities: safety/stop > privacy/mute > explicit command > conversation > notification > proactive talk > dance/idle. Resource arbiter owns audio, motion and display. No endless AI loop. Cooldowns establish minimum spacing, not scheduled reactions. Spontaneous behavior is a context-weighted probability with a no-action outcome; use an injected random sample for reproducible tests. See ADR-0006.
 
@@ -45,8 +45,8 @@ Use [UPSTREAM-REFERENCES.md](UPSTREAM-REFERENCES.md) as the reference register. 
 | AC-005 | REF-005, REF-008, REF-009 | Review persona configuration and separation of character traits from dialogue generation; retain the fake provider and language precedence. I-004 implements a typed profile, conservative language router and local chat endpoint; see ADR-0007. |
 | AC-004 | REF-005 | Prototype procedural blinking, gaze and expression blending in the simulator; respect reduced motion. I-005.1 delivers the original Soft Pixel face lab and read-only state panel; see FACE-DESIGN.md and ADR-0008. |
 | AC-010/011/013/015 | REF-003, REF-004, REF-005, REF-007 | Compare firmware and BSP options, pin compatible versions, check recovery, local behavior and safe motion. |
-| AC-022/023 | REF-008 | Reassess provider SDK, streaming, structured replies, cancellation and dependency footprint. |
-| AC-012/014/020/021/024 | REF-006, REF-005 | Compare session lifecycle, audio framing, cancellation, playback and latency. |
+| AC-022/023 | REF-008, REF-021 | Evaluate Ollama on the reported RTX 4070; compare providers, model lifecycle, resource policy, privacy and fallback (AI-001–008). |
+| AC-012/014/020/021/024 | REF-006, REF-005, REF-019/020 | Compare session lifecycle, audio framing, cancellation, playback and latency; evaluate timed mouth families (FACE-001). |
 | AC-031/032 | REF-003, REF-005 | Evaluate context-weighted idle behavior, expression variation, randomized eligibility and no-action outcomes. |
 | AC-044 | REF-007 | Assess local face tracking with explicit consent and measured resource usage. |
 
@@ -56,7 +56,7 @@ These are research checkpoints within existing tasks, not new milestones or appr
 
 See `HARDWARE-SETUP.md`. Do not choose a firmware SDK from an unpinned moving branch. Start with factory firmware inventory, recovery and owner approval. Evaluate upstream firmware, Arduino BSP and local community examples; pin exact revision, SDK and licenses. Implement a thin adapter using actual headers. Verify combined camera/audio/animation load, heap and stack, dropped frames, reconnect, brownout, watchdog and safe motion. Keep heavy AI/vision on PC. Offline device can provide basic expressions, sensor responses and preloaded sounds, not guaranteed full dialogue.
 
-Voice v0.3: PTT → VAD → multilingual faster-whisper transcription → language/confidence → dialog → TTS → audio. Evaluate Piper voices per locale and licensing; same timbre is not guaranteed. Initial STT format 16 kHz mono PCM; resample output to verified firmware requirements. Half-duplex first, then echo cancellation, interruption and wake word. Gate L: 10–20 real phrases per language, accents/noise/mixed language, short utterances, switching; target >=90% correct language on a clean owned dataset, manual override always works. Measure WER, time-to-first-audio and voice quality.
+Voice v0.3: PTT → VAD → multilingual faster-whisper transcription → language/confidence → dialog → TTS → audio. Evaluate the maintained Piper successor, Ukrainian neural voice candidates and optional cloud benchmarks per [VOICE-EVALUATION.md](VOICE-EVALUATION.md); same timbre is not guaranteed. Initial STT format 16 kHz mono PCM; resample output to verified firmware requirements. Half-duplex first, then echo cancellation, interruption and wake word. Gate L: 10–20 real phrases per language, accents/noise/mixed language, short utterances, switching; target >=90% correct language on a clean owned dataset, manual override always works. Measure WER, time-to-first-audio and voice quality.
 
 ## Memory, access and data
 
@@ -80,7 +80,7 @@ Local deployment: one host, UI dev proxy, optional self-contained publish/static
 
 ## Deferred experiments
 
-Wake-word model, full duplex, phoneme scoring, uniform multilingual voice, precise gaze, external webcam/mmWave, printed arms and additional powered servos, mobile PWA, OTA with rollback, always-on mini-PC. Not part of first MVP. Hardware revision, installed OS/CPU/GPU/RAM/audio, voices, quotas and cloud budget remain open decisions.
+Wake-word model, full duplex, phoneme scoring, uniform multilingual voice, precise gaze, external webcam/mmWave, printed arms and additional powered servos, mobile PWA, OTA with rollback, always-on mini-PC. Not part of first MVP. Hardware revision, exact CPU SKU, installed Windows build, driver and audio/network devices, voices, quotas and cloud budget remain open decisions. The developer-reported PC profile is recorded in AI-ARCHITECTURE.md.
 
 ## Execution order
 
@@ -94,7 +94,8 @@ Wake-word model, full duplex, phoneme scoring, uniform multilingual voice, preci
 | I-005.1 | React/Vite foundation, typed read client, localized shell and first original face lab (implemented; verification in STATUS.md). |
 | I-005.2 | Expressive Face: blended poses, gradient and dot-matrix renderers, twelve expressions, animated markers and natural idle motion (implemented; frontend checks pending). |
 | I-005.3 | Speech mouth layer, local audio envelope preview, hollow mouth in both styles, tear impact rings, Dot Matrix default. Full Studio layout review moves to I-005.4/6. |
-| I-005.4 | Live host-driven event controls, command TTL/generation and stop/mute handling. |
+| I-005.3.1 | One bounded speech/tear polish pass and voice candidate review; no provider integration. |
+| I-005.4 | Live host-driven event controls, command TTL/generation and stop/mute handling (implemented; verification in STATUS.md). |
 | I-005.5 | Multilingual dialogue UI, client-owned continuity and persona presentation. |
 | I-005.6 | Component/browser tests, dependency review, lockfile, CI and acceptance evidence. |
 
@@ -105,3 +106,17 @@ The local expression lab is intentionally separate from live mode. Host state re
 - AC-004 / I-005.3: verify local audio-driven mouth animation, pauses, preserved expression, hollow center, cleanup and reduced motion. REF-005/013.
 - AC-004 / I-005.4: connect the host-driven simulation with explicit local-preview versus live-output ownership.
 - AC-020/021/024 / v0.3: evaluate UK/PL/EN voice quality, playback timing, interruption and provider-supplied visemes. Use audio envelope as fallback; no fixed speech schedule.
+
+I-005.3.1 is the final planned preview polish before I-005.4. Further cosmetic tuning and real multilingual voice selection belong to I-005.6 or AC-020/021/024 (v0.3); they must not displace live host integration. Fix regressions before advancing.
+
+### Planned intelligence and mouth-cue additions
+
+- AI-001–006/008: local provider and capacity benchmark, routing, model lifecycle, fallback and cloud privacy policy belong to AC-022/023 at v0.3; AC-033/034 extends privacy checks for memory at v0.4. AI-003/005/007 integrate the gaming profile, resource telemetry and Intelligence Center at AC-040/042/045 in v0.5. See AI-ARCHITECTURE.md.
+- FACE-001: replace repetitive oval/tilt speech with audio-clock-aligned mouth families during AC-024; compare Rhubarb and device mouth sequence references in VOICE-EVALUATION.md. Carry the open design issue forward without delaying I-005.5/6.
+- Device connection remains v0.2 (AC-010–015). See HARDWARE-SETUP.md for the staged Wi-Fi, authenticated bridge, recovery and hardware evidence plan. No firmware or real AI is required to close v0.1.
+
+### Behavior backlog — repeated touch and idle diagnostics
+
+- **BEH-001 — Playful repeated-touch response (AC-031/032, v0.4):** distinguish normal affection from rapid repeated touches and sustained interaction. Occasionally respond with a playful squint, skeptical expression or localized witty remark. Example (PL): “Ej, głaszczesz mnie czy próbujesz zresetować?” (illustrative, not a fixed response). Select from varied responses and allow no reaction; do not make every burst trigger sarcasm. Use a separate rate limit and context/trait gating, respect humor opt-out, mute/stop and privacy, and do not award extra mood points for suppressed touches. Distinguish teasing from genuine rejection; avoid guilt or insults. Voice requires the approved v0.3 speech path. Add deterministic tests for thresholds, random choice, cooldown and controls.
+- **BEH-002 — Idle probe diagnostics (AC-006, I-005.6):** distinguish policy suppression, eligible no-action roll and emitted command in development diagnostics; test positive and negative outcomes without real-time waiting using injected clock/random. Keep manual probes separate from autonomous behavior. Do not expose private context or change production behavior merely to make a demo react.
+- Autonomous, context-weighted behavior remains AC-031/032 (v0.4). No fixed schedule or mandatory output after cooldown; quiet is a valid outcome. I-005.5 remains the next implementation increment.

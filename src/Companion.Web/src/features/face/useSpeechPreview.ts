@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { silentSpeech, smoothSpeech, speechLevel } from "./speechModel";
-import type { SpeechFrame } from "./speechModel";
+import { advanceArticulation, articulationFrame, initialArticulation, silentSpeech } from "./speechModel";
+import type { Articulation, SpeechFrame } from "./speechModel";
 
 const samples = {
     "en-US": new URL("../../assets/speech/en-US.wav", import.meta.url).href,
@@ -15,7 +15,7 @@ type Session = {
     source?: AudioBufferSourceNode;
     analyser?: AnalyserNode;
     waveform: Float32Array<ArrayBuffer>;
-    level: number;
+    articulation: Articulation;
     lastAt: number;
 };
 
@@ -58,7 +58,7 @@ export function useSpeechPreview() {
         let session: Session | undefined;
         try {
             const context = new AudioContext();
-            session = { context, controller: new AbortController(), waveform: new Float32Array(512), level: 0, lastAt: 0 };
+            session = { context, controller: new AbortController(), waveform: new Float32Array(512), articulation: initialArticulation(), lastAt: 0 };
             active.current = session;
             setStatus("loading");
             await context.resume();
@@ -91,11 +91,10 @@ export function useSpeechPreview() {
         const session = active.current;
         if (!session?.analyser || session.context.state !== "running") return silentSpeech;
         session.analyser.getFloatTimeDomainData(session.waveform);
-        const level = speechLevel(session.waveform);
         const elapsed = session.lastAt ? Math.min(100, now - session.lastAt) : 16;
-        session.level = smoothSpeech(session.level, level, elapsed);
+        session.articulation = advanceArticulation(session.articulation, session.waveform, elapsed);
         session.lastAt = now;
-        return { openness: session.level, shape: "wide" };
+        return articulationFrame(session.articulation);
     }, []);
     return { status, play, stop, readSpeech };
 }

@@ -1,6 +1,6 @@
 # Companion Studio
 
-I-005.2 — Expressive Face and local expression lab.
+I-005.4 — Live simulation and independent expression lab.
 
 ## Development
 
@@ -23,14 +23,14 @@ npm.cmd run dev
 
 Open http://127.0.0.1:5173. For the first install, `npm install` generates `package-lock.json`; review and commit it with the web files. Subsequent installs use `npm ci`. Do not commit `node_modules` or `dist`. The `npm.cmd` form avoids PowerShell script execution-policy issues on Windows. On macOS/Linux use `npm`.
 
-The expression lab works independently of the host. The state panel reads `/api/state` through the local Vite proxy, shows the actual guest/simulation status, and clears stale state when the host is unavailable. The UI does not send events or chat requests in this increment. The backend remains on port 5080. ECONNREFUSED in Vite indicates the host cannot be reached; retries back off from 5 to 30 seconds and return to 2.5 seconds after recovery. No dependency changes in I-005.2; use the existing lockfile. Node 26 passed I-005.1 on the developer machine but is outside the declared support range; Node 24 LTS remains recommended. Keep both servers loopback-only; do not use `--host 0.0.0.0`.
+Live Simulation reads `/api/state` and posts `/api/sim/events` through the local Vite proxy. It shows real guest/simulation status, command receipts and short-lived visual reactions. Expression Lab is independent and works offline; switching views discards in-flight live output and releases preview audio. Chat is not connected yet. The backend remains on port 5080. ECONNREFUSED in Vite indicates the host cannot be reached; retries back off from 5 to 30 seconds and return to 2.5 seconds after recovery. No dependency changes in I-005.4; use the existing lockfile. Node 26 passed I-005.1 on the developer machine but is outside the declared support range; Node 24 LTS remains recommended. Keep both servers loopback-only; do not use `--host 0.0.0.0`.
 
 ## Structure
 
 - `app`: composition and locale selection.
 - `features/face`: compatible cubic pose model, deterministic frame animation, Canvas renderer (Soft / Dot matrix), lifecycle hook and preview controls.
-- `features/host`: read-only state polling and status panel.
-- `contracts` / `services`: runtime-validated state contract and HTTP client.
+- `features/host`: live session, reaction eligibility/mapping, polling and event controls.
+- `contracts` / `services`: runtime-validated state/event contracts and HTTP client.
 - `localization`: EN/PL/UK catalogs, independent of dialogue language.
 - `styles`: shared Studio layout; face component uses a CSS module.
 - `tests`: deterministic model/contract/catalog tests.
@@ -42,3 +42,9 @@ See `../../docs/FACE-DESIGN.md` and `../../docs/STATUS.md` for design and next s
 Choose EN or PL, then Play voice sample. The bundled audio is synthetic test material, not the final voice. Both styles use the same live waveform envelope; Dot Matrix is the default. Stop or reset to end playback; hiding the tab also stops it. Motion-off and reduced motion keep a static face. No host or API key is needed. Observe Sad for the tear and water rings. The final UK/PL/EN voice and timed visemes remain v0.3.
 
 Formatting: four spaces, double quotes, semicolons and readable JSX. The optional `.prettierrc.json` matches the Studio convention; no formatter dependency is required to build.
+
+## Live simulation (I-005.4)
+
+Open Live Simulation with the Development host running. Touch the face (choose zone 1–3), simulate PC login, or request an idle evaluation. Host cooldowns and context determine the outcome; idle evaluation can intentionally produce no command. Mute permits visual reactions; Stop clears the face and blocks new events until Resume. The command deadline is at most 2 s; the persistent host emotion remains visible in metrics, not replayed as an old animation. Stop may supersede a pending normal event; Resume waits for requests to settle. If confirmation fails, check host status, do not automatically retry. No physical commands or automatic speech.
+
+From the repository root with both processes running against a fresh host: `powershell -NoProfile -File .\scripts\smoke-i0054.ps1`. Restart the host afterward before UI testing. Exact local origins 5173/4173 are allowed only by the Development host; do not broaden them. Run lint, tests and build with the existing lockfile. See ADR-0011.
