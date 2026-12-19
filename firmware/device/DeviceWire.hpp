@@ -4,7 +4,13 @@
 #include "SessionWindow.hpp"
 
 namespace koko::device {
+#if defined(KOKO_EXPRESSION_LONG) && KOKO_EXPRESSION_LONG
+inline constexpr char wireRevision[] = "c1acc4a552fc41d3cfe0048d74710f01ef07eaaa3594af8eb76e64153a5fc097";
+#elif KOKO_EXPRESSION_PREVIEW
+inline constexpr char wireRevision[] = "cf39e9aef47d6abdab571885a8b2126b1f20e37987de3bf91a8d1fca2bcea82f";
+#else
 inline constexpr char wireRevision[] = "8110565515802933e8861006a314b6aae7e779f6a713ebbd369563618fc3c4bd";
+#endif
 using UuidText = std::array<char, 37>;
 inline bool parseUuid(std::string_view text, Uuid& id) {
     if (text.size() != 36) return false;
@@ -55,6 +61,7 @@ struct GatewayFrame {
     Uuid session{}, device{}, boot{}, host{}, command{}, correlation{};
     std::uint32_t seq = 0, anchor = 0, remaining = 0;
     ControlSnapshot control{};
+    bool longExpression = false;
     studio::Expression pose = studio::Expression::neutral;
     std::uint64_t generation = 0;
 };
@@ -79,18 +86,31 @@ public:
                 boolean(0, "armed", out.control.armed) && boolean(0, "stopped", out.control.stopped) &&
                 boolean(0, "muted", out.control.muted) && out.control.armed != out.control.stopped;
         }
-        if (!match(0, "type", "device.reaction")) return false;
+        const bool expression = match(0, "type", "device.expression");
+        if (!match(0, "type", "device.reaction") && !(KOKO_EXPRESSION_PREVIEW && expression)) return false;
         out.type = GatewayFrame::Type::reaction;
+        #if defined(KOKO_EXPRESSION_LONG) && KOKO_EXPRESSION_LONG
+        out.longExpression = expression;
+#endif
+        const auto ttl = out.longExpression ? 5000u : 2000u;
         const auto command = json_.find(0, "command");
         const auto payload = json_.find(command, "payload");
         if (!json_.object(0, 7) || !u32(0, "anchorSeq", out.anchor) || !u32(0, "remainingMs", out.remaining) ||
-            out.remaining <= DisplayWindow::margin || out.remaining > 2000 || !json_.object(command, 8) ||
-            !fixed(command, "v", 1) || !match(command, "type", "device.reaction") || !fixed(command, "ttlMs", 2000) ||
+            out.remaining <= ttl - 2000 + DisplayWindow::margin || out.remaining > ttl || !json_.object(command, 8) ||
+            !fixed(command, "v", 1) || !match(command, "type", expression ? "device.expression" : "device.reaction") || !fixed(command, "ttlMs", ttl) ||
             !id(command, "id", out.command) || !id(command, "correlationId", out.correlation) ||
-            !integer(command, "outputGeneration", 0, DisplayWindow::maxGeneration, out.generation) ||
-            !json_.object(payload, 2)) return false;
+            !integer(command, "outputGeneration", 0, DisplayWindow::maxGeneration, out.generation)) return false;
         std::array<char, DeviceJson::maxString + 1> buffer{}; std::size_t size = 0;
         if (!json_.string(json_.find(command, "issuedAt"), buffer, size) || !utcTimestamp({buffer.data(), size})) return false;
+#if KOKO_EXPRESSION_PREVIEW
+        if (expression) {
+            for (const auto& entry : expressionEntries) {
+                if (match(command, "pose", entry.name)) { out.pose = entry.pose; return true; }
+            }
+            return false;
+        }
+#endif
+        if (!json_.object(payload, 2)) return false;
         if (match(payload, "emotion", "happy") && match(payload, "animation", "blush")) out.pose = studio::Expression::affection;
         else if (match(payload, "emotion", "happy") && match(payload, "animation", "greeting")) out.pose = studio::Expression::happy;
         else if (match(payload, "emotion", "neutral") && match(payload, "animation", "lookAround")) out.pose = studio::Expression::curious;

@@ -115,6 +115,9 @@ try
         Check(Control(arm, true), "Explicit arm control");
         await AckControl(ws, first, 4, arm);
         await Until(() => StatusFlag("armed", true), "Arm ACK");
+        Check(!(await PhysicalStatus()).GetProperty("expressionsSupported").GetBoolean(), "Legacy session cannot advertise extension");
+        foreach (var pose in new[] { "neutral", "happy", "affection", "sad", "angry", "sleepy", "surprised", "curious", "shy", "wink", "skeptical", "thinking" })
+            Check(await Post("expression/" + pose, first.ToString("D")) == HttpStatusCode.Conflict, "Legacy rejects all audition commands");
         // Refresh the anchor immediately before the display probe.
         await Send(ws, new { v=1, type="device.heartbeat", sessionId=first, seq=5, uptimeMs=200, freeHeap=344656, freePsram=8230096 });
         echo = await Receive(ws);
@@ -188,12 +191,123 @@ try
         await ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "test", token);
     }
     await Until(() => StatusFlag("connected", false), "Disconnect");
+
+    // Resume application policy after the existing global Stop test. The next
+    // session still starts disarmed; a new explicit operator arm is required.
+    var service = app.Services.GetRequiredService<SimulationService>();
+    service.Process(new(Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UtcNow, PetEventKind.Resume), token);
+    Guid extension;
+    using (var ws = Client(deviceToken, true))
+    {
+        extension = await Connect(ws, wire, GatewaySettings.ExpressionWireRevision);
+        await Send(ws, new { v=1, type="device.heartbeat", sessionId=extension, seq=2, uptimeMs=100, freeHeap=344656, freePsram=8230096 });
+        Check(Type(await Receive(ws)) == "gateway.heartbeat", "Extension heartbeat");
+        var initial = await Receive(ws);
+        Check(Control(initial, false), "Extension disarmed on connect");
+        await AckControl(ws, extension, 3, initial);
+        var status = await PhysicalStatus();
+        Check(status.GetProperty("expressionsSupported").GetBoolean() && !status.GetProperty("expressionReady").GetBoolean() &&
+            status.GetProperty("lastExpression").ValueKind == JsonValueKind.Null, "Extension capability and fresh state");
+        Check(await Post("expression/sad", extension.ToString("D")) == HttpStatusCode.Conflict, "Disarmed audition refused");
+        Check(await Post("expression/sad") == HttpStatusCode.BadRequest, "Audition requires session header");
+        Check(await Post("expression/Sad", extension.ToString("D")) == HttpStatusCode.NotFound, "Unknown pose refused");
+        await Until(async () => await Post("arm", extension.ToString("D")) == HttpStatusCode.Accepted, "Extension arm");
+        var arm = await Receive(ws);
+        Check(Control(arm, true), "Extension explicit arm");
+        await AckControl(ws, extension, 4, arm);
+        await Until(async () => (await PhysicalStatus()).GetProperty("expressionReady").GetBoolean(), "Extension ready");
+        Check(await Post("expression/sad", first.ToString("D")) == HttpStatusCode.Conflict, "Stale expression session denied");
+        var before = service.GetState();
+        Check(await Post("expression/sad", extension.ToString("D")) == HttpStatusCode.Accepted, "Explicit audition");
+        var frame = await Receive(ws);
+        var command = frame.GetProperty("command");
+        Check(Type(frame) == "device.expression" && command.GetProperty("type").GetString() == "device.expression" &&
+            frame.EnumerateObject().Count() == 7 && command.EnumerateObject().Count() == 8 &&
+            command.GetProperty("pose").GetString() == "sad" && command.GetProperty("ttlMs").GetInt32() == 2000 &&
+            frame.GetProperty("remainingMs").GetInt32() is > 10 and <= 2000 &&
+            frame.GetProperty("anchorSeq").GetInt32() == 2, "Extension exact wire/TTL");
+        Check(service.GetState() == before, "Audition does not mutate semantic state");
+        Check((await PhysicalStatus()).GetProperty("lastExpression").GetProperty("result").GetString() == "awaitingAck", "Receipt not applied ACK");
+        Check(await Post("expression/happy", extension.ToString("D")) == HttpStatusCode.Conflict, "Occupied display refuses audition");
+        await Send(ws, new { v=1, type="device.ack", sessionId=extension, seq=5, commandId=command.GetProperty("id").GetGuid(),
+            correlationId=Guid.NewGuid(), outputGeneration=command.GetProperty("outputGeneration").GetInt64(), result="applied" });
+        await Send(ws, new { v=1, type="device.heartbeat", sessionId=extension, seq=6, uptimeMs=101, freeHeap=344656, freePsram=8230096 });
+        Check(Type(await Receive(ws)) == "gateway.heartbeat", "Expression ACK barrier");
+        Check((await PhysicalStatus()).GetProperty("lastExpression").GetProperty("result").GetString() == "awaitingAck", "Mismatched ACK ignored");
+        await Send(ws, new { v=1, type="device.ack", sessionId=extension, seq=7, commandId=command.GetProperty("id").GetGuid(),
+            correlationId=command.GetProperty("correlationId").GetGuid(), outputGeneration=command.GetProperty("outputGeneration").GetInt64(), result="applied" });
+        await Until(async () => (await PhysicalStatus()).GetProperty("lastExpression").GetProperty("result").GetString() == "applied", "Correlated expression ACK");
+        Check((await PhysicalStatus()).GetProperty("lcdReactionsApplied").GetInt64() == 0, "Audition not LCD count");
+        await Task.Delay(TimeSpan.FromMilliseconds(2100), token);
+        await Send(ws, new { v=1, type="device.heartbeat", sessionId=extension, seq=8, uptimeMs=2300, freeHeap=344656, freePsram=8230096 });
+        Check(Type(await Receive(ws)) == "gateway.heartbeat", "Extension fresh anchor");
+        await Until(async () => (await PhysicalStatus()).GetProperty("expressionReady").GetBoolean(), "Slot reopens without greeting cooldown");
+        Check(await Post("expression/neutral", extension.ToString("D")) == HttpStatusCode.Accepted, "Second pose");
+        var secondPose = await Receive(ws);
+        var secondCommand = secondPose.GetProperty("command");
+        Check(Type(secondPose) == "device.expression" && secondCommand.GetProperty("pose").GetString() == "neutral", "Neutral explicit pose");
+        Check(await Post("stop", extension.ToString("D")) == HttpStatusCode.Accepted, "Operator Stop preempts audition");
+        var stopped = await Receive(ws);
+        Check(Control(stopped, false), "Stop disarms candidate");
+        await Send(ws, new { v=1, type="device.ack", sessionId=extension, seq=9, commandId=secondCommand.GetProperty("id").GetGuid(),
+            correlationId=secondCommand.GetProperty("correlationId").GetGuid(), outputGeneration=secondCommand.GetProperty("outputGeneration").GetInt64(), result="applied" });
+        await AckControl(ws, extension, 10, stopped);
+        await Send(ws, new { v=1, type="device.heartbeat", sessionId=extension, seq=11, uptimeMs=2301, freeHeap=344656, freePsram=8230096 });
+        Check(Type(await Receive(ws)) == "gateway.heartbeat", "Stop ACK barrier");
+        Check((await PhysicalStatus()).GetProperty("lastExpression").GetProperty("result").GetString() == "canceled" &&
+            !(await PhysicalStatus()).GetProperty("expressionReady").GetBoolean(), "Late ACK cannot revive canceled pose");
+        Check(await Post("expression/wink", extension.ToString("D")) == HttpStatusCode.Conflict, "Stop blocks another audition");
+        await ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "test", token);
+    }
+    await Until(() => StatusFlag("connected", false), "Extension disconnect");
+    Console.WriteLine("PASS exact legacy/extension revision, explicit session-bound expression frames, no semantic mutation, busy, correlation, Stop and late ACK");
+    service.Process(new(Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UtcNow, PetEventKind.Resume), token);
+    using (var ws = Client(deviceToken, true))
+    {
+        var effects = await Connect(ws, wire, GatewaySettings.EffectsWireRevision);
+        await Send(ws, new { v=1, type="device.heartbeat", sessionId=effects, seq=2, uptimeMs=100, freeHeap=344656, freePsram=8230096 });
+        Check(Type(await Receive(ws)) == "gateway.heartbeat", "H213 heartbeat");
+        var initial = await Receive(ws);
+        Check(Control(initial, false), "H213 initial disarm");
+        await AckControl(ws, effects, 3, initial);
+        await Until(async () => await Post("arm", effects.ToString("D")) == HttpStatusCode.Accepted, "H213 arm");
+        var arm = await Receive(ws);
+        await AckControl(ws, effects, 4, arm);
+        await Until(async () => (await PhysicalStatus()).GetProperty("expressionReady").GetBoolean(), "H213 ready");
+        Check(await Post("expression/sad", effects.ToString("D")) == HttpStatusCode.Accepted, "H213 audition");
+        var frame = await Receive(ws);
+        var command = frame.GetProperty("command");
+        Check(Type(frame) == "device.expression" && command.GetProperty("ttlMs").GetInt32() == 5000 &&
+              frame.GetProperty("remainingMs").GetInt32() is > 3010 and <= 5000, "H213 distinct long wire");
+        await Send(ws, new { v=1, type="device.ack", sessionId=effects, seq=5, commandId=command.GetProperty("id").GetGuid(),
+            correlationId=command.GetProperty("correlationId").GetGuid(), outputGeneration=command.GetProperty("outputGeneration").GetInt64(), result="applied" });
+        await Until(async () => (await PhysicalStatus()).GetProperty("lastExpression").GetProperty("result").GetString() == "applied", "H213 ACK");
+        await Task.Delay(TimeSpan.FromMilliseconds(2100), token);
+        await Send(ws, new { v=1, type="device.heartbeat", sessionId=effects, seq=6, uptimeMs=2300, freeHeap=344656, freePsram=8230096 });
+        Check(Type(await Receive(ws)) == "gateway.heartbeat", "H213 fresh anchor");
+        Check(await Post("expression/happy", effects.ToString("D")) == HttpStatusCode.Conflict, "H213 slot still occupied beyond 2 s");
+        await Task.Delay(TimeSpan.FromMilliseconds(3100), token);
+        await Send(ws, new { v=1, type="device.heartbeat", sessionId=effects, seq=7, uptimeMs=5500, freeHeap=344656, freePsram=8230096 });
+        Check(Type(await Receive(ws)) == "gateway.heartbeat", "H213 second anchor");
+        await Until(async () => (await PhysicalStatus()).GetProperty("expressionReady").GetBoolean(), "H213 slot reopens after 5 s");
+        Check(await Post("expression/happy", effects.ToString("D")) == HttpStatusCode.Accepted, "H213 next expression");
+        Check(Type(await Receive(ws)) == "device.expression", "H213 second expression");
+        Check(await Post("stop", effects.ToString("D")) == HttpStatusCode.Accepted, "H213 Stop during long expression");
+        var stopped = await Receive(ws);
+        Check(Control(stopped, false), "H213 Stop immediate");
+        await AckControl(ws, effects, 8, stopped);
+        await ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "test", token);
+    }
+    await Until(() => StatusFlag("connected", false), "H213 disconnect");
+    Console.WriteLine("PASS H213 exact negotiated long expression and busy/Stop window");
     using (var ws = Client(deviceToken, true))
     {
         var second = await Connect(ws, wire);
-        Check(first != second, "Fresh session ID");
+        Check(first != second && extension != second, "Fresh session ID");
         await Until(() => StatusFlag("connected", true), "Fresh session registered");
         Check((await PhysicalStatus()).GetProperty("lcdReactionsApplied").GetInt64() == 0, "Fresh session reaction counter");
+        Check(!(await PhysicalStatus()).GetProperty("expressionsSupported").GetBoolean() &&
+            (await PhysicalStatus()).GetProperty("lastExpression").ValueKind == JsonValueKind.Null, "Legacy reconnect clears extension state");
         Check(await Post("stop", first.ToString("D")) == HttpStatusCode.Conflict, "Old session cannot stop fresh device");
         Check(await Post("greet", first.ToString("D")) == HttpStatusCode.Conflict, "Old session cannot greet fresh device");
         await Send(ws, new { v=1, type="device.heartbeat", sessionId=first, seq=2, uptimeMs=300, freeHeap=1, freePsram=1 });
@@ -213,6 +327,14 @@ try
         await ws.ConnectAsync(wire, token);
         await ws.SendAsync(new byte[4097].AsMemory(), WebSocketMessageType.Text, true, token);
         await Closed(ws, WebSocketCloseStatus.MessageTooBig);
+    }
+    await Task.Delay(50, token);
+    using (var ws = Client(deviceToken, true))
+    {
+        await ws.ConnectAsync(wire, token);
+        await Send(ws, new { v=1, type="device.hello", seq=1, deviceId=settings.DeviceId, bootId=Guid.NewGuid(),
+            contractHash=new string('a',64), capabilities=new[] { "lcd", "lcdTouch" } });
+        await Closed(ws, WebSocketCloseStatus.PolicyViolation);
     }
     Console.WriteLine("PASS real .NET WSS: heartbeat, disarm/arm ACK, Application greeting/LCD reaction, ACK correlation, stale/duplicate/rapid/disarmed tap suppression, Studio Stop, fresh reconnect, malformed/oversize close");
 
@@ -272,13 +394,13 @@ async Task RejectUpgrade(Uri uri, string credential, bool trust)
     catch (WebSocketException) { return; }
     throw new InvalidOperationException("Unexpected upgrade");
 }
-async Task<Guid> Connect(ClientWebSocket ws, Uri uri)
+async Task<Guid> Connect(ClientWebSocket ws, Uri uri, string revision = GatewaySettings.WireRevision)
 {
     await ws.ConnectAsync(uri, token);
     await Send(ws, new { v=1, type="device.hello", seq=1, deviceId=settings.DeviceId, bootId=Guid.NewGuid(),
-        contractHash=GatewaySettings.WireRevision, capabilities=new[] { "lcd", "lcdTouch" } });
+        contractHash=revision, capabilities=new[] { "lcd", "lcdTouch" } });
     var welcome = await Receive(ws);
-    Check(Type(welcome) == "gateway.welcome" && welcome.GetProperty("contractHash").GetString() == GatewaySettings.WireRevision, "Welcome revision");
+    Check(Type(welcome) == "gateway.welcome" && welcome.GetProperty("contractHash").GetString() == revision, "Welcome revision");
     return welcome.GetProperty("sessionId").GetGuid();
 }
 async Task Send(ClientWebSocket ws, object frame) => await ws.SendAsync(JsonSerializer.SerializeToUtf8Bytes(frame).AsMemory(), WebSocketMessageType.Text, true, token);

@@ -5,7 +5,9 @@ import { isAbsolute } from "node:path";
 const origin = "http://127.0.0.1:5173";
 const prefix = "/api/physical-device/";
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const actions = new Set(["status", "arm", "greet", "stop"]);
+const poses = ["neutral", "happy", "affection", "sad", "angry", "sleepy", "surprised", "curious", "shy", "wink", "skeptical", "thinking"];
+const actions = new Set(["status", "arm", "greet", "stop", ...poses.map((pose) => `expression/${pose}`)]);
+const expressionResults = new Set(["awaitingAck", "applied", "rejected", "expired", "duplicate", "canceled"]);
 
 export function loadOperator(path) {
     if (!path) return null;
@@ -23,6 +25,7 @@ export function loadOperator(path) {
 // headers, cookies, URL fragments and credentials are not forwarded.
 export function requestOperator(token, action, session) {
     return new Promise((resolve, reject) => {
+        if (!actions.has(action)) { reject(new Error("Invalid operator action")); return; }
         const upstream = request({
             hostname: "127.0.0.1", port: 5080, path: `/device/operator/${action === "status" ? "physical-status" : action}`,
             method: action === "status" ? "GET" : "POST", agent: false,
@@ -74,11 +77,20 @@ export function createPhysicalMiddleware(token, call = requestOperator) {
                 const lcdReactionsApplied = result.body.lcdReactionsApplied;
                 if (!s || !Number.isSafeInteger(lcdReactionsApplied) || lcdReactionsApplied < 0 ||
                     lcdReactionsApplied > s.touchCount) throw new Error("Invalid physical status");
+                const { expressionsSupported, expressionReady, lastExpression } = result.body;
+                if (typeof expressionsSupported !== "boolean" || typeof expressionReady !== "boolean" ||
+                    (!s.connected && expressionsSupported) ||
+                    (!expressionsSupported && (expressionReady || lastExpression !== null)) ||
+                    (expressionReady && (!s.connected || !s.armed || lastExpression?.result === "awaitingAck")) ||
+                    (lastExpression !== null && (!lastExpression || !poses.includes(lastExpression.pose) ||
+                        !expressionResults.has(lastExpression.result)))) throw new Error("Invalid expression status");
                 // Project the known status fields only; never relay arbitrary upstream content.
                 return { status: 200, body: {
                     connected: s.connected, sessionId: s.sessionId, armed: s.armed, muted: s.muted,
                     touchCount: s.touchCount, lcdReactionsApplied, freeHeap: s.freeHeap, freePsram: s.freePsram,
                     lastDisplayAck: s.lastDisplayAck,
+                    expressionsSupported, expressionReady,
+                    lastExpression: lastExpression === null ? null : { pose: lastExpression.pose, result: lastExpression.result },
                 } };
             }
             if (action !== "status" && (result.status === 202 || result.status === 409) &&
@@ -115,7 +127,7 @@ export function createPhysicalMiddleware(token, call = requestOperator) {
             const result = await forward(action, undefined); reply(res, result.status, result.body); return;
         }
         // One operation in flight, plus a single priority Stop. Never queue arm
-        // or greet; Stop follows an already dispatched operation, not vice versa.
+        // greet or expression; Stop follows an already dispatched operation, not vice versa.
         if (stopping || (pending && action !== "stop")) { reply(res, 409, { accepted: false }); return; }
         if (action === "stop") {
             stopping = true;

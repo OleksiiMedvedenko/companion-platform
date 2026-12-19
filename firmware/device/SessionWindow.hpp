@@ -64,24 +64,26 @@ public:
 
     OfferResult reaction(Uuid session, std::uint32_t seq, Uuid command, Uuid correlation,
                          std::uint32_t anchor, std::uint32_t remaining, std::uint64_t generation,
-                         studio::Expression pose, std::uint64_t now) {
+                         studio::Expression pose, std::uint64_t now, bool longExpression = false) {
+        const auto ttl = longExpression ? 5000u : 2000u;
         if (!admit(session, seq, now) || command == Uuid{} || correlation == Uuid{} ||
-            generation > DisplayWindow::maxGeneration || remaining <= DisplayWindow::margin ||
-            remaining > 2000) { close(); return OfferResult::closed; }
+            generation > DisplayWindow::maxGeneration || remaining <= ttl - 2000 + DisplayWindow::margin ||
+            remaining > ttl) { close(); return OfferResult::closed; }
         for (std::size_t i = 0; i < used_; ++i)
             if (commands_[i] == command) return OfferResult::duplicate;
         if (used_ == commandLimit) { close(); return OfferResult::closed; }
         commands_[used_++] = command;
         if (!hasLease_ || !armed_ || generation != generation_ || anchor != anchor_) return OfferResult::rejected;
-        if (now - sent_ >= DisplayWindow::maxAnchorAge || now - sent_ >= remaining - DisplayWindow::margin)
+        if (now - sent_ >= remaining - (ttl - 2000) - DisplayWindow::margin)
             return OfferResult::expired;
-        return display_.offer(now, sent_, remaining, generation, pose) ? OfferResult::accepted : OfferResult::rejected;
+        return display_.offer(now, sent_, remaining, generation, pose, longExpression) ? OfferResult::accepted : OfferResult::rejected;
     }
 
     bool beginFrame(std::uint64_t now, studio::Expression& pose) {
         return ready(now) && display_.beginFrame(now, pose);
     }
     bool visible(std::uint64_t now) { return ready(now) && display_.visible(now); }
+    std::uint64_t displayRemaining(std::uint64_t now) { return ready(now) ? display_.remaining(now) : 0; }
     bool heartbeatReady() const { return stage_ == Stage::ready && !waiting_; }
     bool welcomed() const { return stage_ == Stage::ready; }
     bool leased() const { return stage_ == Stage::ready && hasLease_; }

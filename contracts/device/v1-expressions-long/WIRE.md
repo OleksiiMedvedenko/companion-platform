@@ -1,0 +1,3 @@
+# H2.13 negotiated visual audition
+
+Extends the exact H2.12 revision pinned in BASE.sha256. Only explicit device.expression commands have a 5000 ms maximum display budget from issue. Admission is still limited to 2000 ms (including 10 ms margin), with conservative anchor age added to host issue age. A queued frame cannot outlive this admission bound. ACK is required within the existing 2 s response window. The final 400 ms of the admitted display budget are reserved for a smooth return to neutral; Stop, disconnect, disarm, generation change, lease failure and expiry hard-clear immediately. Heartbeat lease, normal device.reaction 2000 ms, no replay, TLS, authentication and all other contracts stay unchanged. H2.12 and H2.9 peers retain the original hashes and limits.

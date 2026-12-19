@@ -8,6 +8,7 @@ namespace koko::device {
 class DevicePump {
 public:
     explicit DevicePump(DevicePipe& pipe):pipe_(pipe){}
+    std::uint64_t displayRemaining(std::uint64_t now) { return current_ && pipe_.epoch()==current_ ? client_.displayRemaining(now) : 0; }
     // Boot-trial review evidence is advisory and belongs to the current epoch.
     // It does not grant flash authority or substitute for host-side ACK checks.
     bool reviewReady() const {

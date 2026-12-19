@@ -11,6 +11,9 @@ namespace Companion.Host.Device;
 public sealed class GatewaySettings : IDisposable
 {
     public const string WireRevision = "8110565515802933e8861006a314b6aae7e779f6a713ebbd369563618fc3c4bd";
+    public const string ExpressionWireRevision = "cf39e9aef47d6abdab571885a8b2126b1f20e37987de3bf91a8d1fca2bcea82f";
+    public const string EffectsWireRevision = "c1acc4a552fc41d3cfe0048d74710f01ef07eaaa3594af8eb76e64153a5fc097";
+    public static bool SupportsRevision(string revision) => revision is WireRevision or ExpressionWireRevision or EffectsWireRevision;
     private readonly byte[] _deviceDigest, _operatorDigest;
     public Guid DeviceId { get; }
     public X509Certificate2 Certificate { get; }

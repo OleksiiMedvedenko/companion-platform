@@ -8,7 +8,9 @@ namespace Companion.Host.Device;
 public sealed record GatewayStatus(bool Connected, Guid? SessionId, bool Armed, bool Muted,
     long TouchCount, int? FreeHeap, int? FreePsram, string? LastDisplayAck);
 
-public sealed record GatewayPhysicalStatus(GatewayStatus Status, long LcdReactionsApplied);
+public sealed record GatewayExpressionStatus(string Pose, string Result);
+public sealed record GatewayPhysicalStatus(GatewayStatus Status, long LcdReactionsApplied,
+    bool ExpressionsSupported, bool ExpressionReady, GatewayExpressionStatus? LastExpression);
 
 // The only entry point on the dedicated TLS listener. The regular Host routes
 // are never dispatched here. Local operator credentials are separate.
@@ -42,11 +44,12 @@ public sealed class DeviceGateway(GatewaySettings settings, SimulationService si
             var hello = await GatewayWire.Receive(socket, helloBudget.Token) as DeviceHello;
             var ingress = new DeviceIngress();
             var id = Guid.NewGuid();
-            if (hello is null || !ingress.Open(hello, settings.DeviceId, GatewaySettings.WireRevision, id))
+            if (hello is null || !GatewaySettings.SupportsRevision(hello.ContractHash) ||
+                !ingress.Open(hello, settings.DeviceId, hello.ContractHash, id))
                 throw new DeviceProtocolException(WebSocketCloseStatus.PolicyViolation);
             await GatewayWire.Send(socket, new { v = 1, type = "gateway.welcome", seq = 1, sessionId = id,
-                hostId = _hostId, deviceId = hello.DeviceId, bootId = hello.BootId, contractHash = GatewaySettings.WireRevision }, context.RequestAborted);
-            session = new(socket, ingress, id, simulation, clock);
+                hostId = _hostId, deviceId = hello.DeviceId, bootId = hello.BootId, contractHash = hello.ContractHash }, context.RequestAborted);
+            session = new(socket, ingress, id, simulation, clock, hello.ContractHash != GatewaySettings.WireRevision, hello.ContractHash == GatewaySettings.EffectsWireRevision);
             lock (_gate) { _active = session; }
             await session.RunAsync(context.RequestAborted);
         }
@@ -85,12 +88,15 @@ public sealed class DeviceGateway(GatewaySettings settings, SimulationService si
         if (!HttpMethods.IsPost(context.Request.Method) || (context.Request.ContentLength ?? 0) != 0 ||
             context.Request.Headers.ContainsKey("Transfer-Encoding"))
         { context.Response.StatusCode = 400; return; }
-        var action = context.Request.Path.Value switch
+        var path = context.Request.Path.Value ?? "";
+        const string expressionPrefix = "/device/operator/expression/";
+        var pose = path.StartsWith(expressionPrefix, StringComparison.Ordinal) ? path[expressionPrefix.Length..] : null;
+        var action = path switch
         {
             "/device/operator/arm" => "arm",
             "/device/operator/stop" => "stop",
             "/device/operator/greet" => "greet",
-            _ => null
+            _ => ExpressionExchange.IsPose(pose) ? "expression" : null
         };
         if (action is null) { context.Response.StatusCode = 404; return; }
         // Browser bridge actions are bound to the exact observed session. Legacy
@@ -102,6 +108,8 @@ public sealed class DeviceGateway(GatewaySettings settings, SimulationService si
             { context.Response.StatusCode = 400; return; }
             expectedSession = session;
         }
+        if (action == "expression" && expectedSession is null)
+        { context.Response.StatusCode = 400; return; }
         bool accepted;
         lock (_gate)
         {
@@ -110,6 +118,7 @@ public sealed class DeviceGateway(GatewaySettings settings, SimulationService si
                 "arm" => _active?.RequestArm() == true,
                 "stop" => _active?.RequestStop() == true,
                 "greet" => _active?.RequestGreeting() == true,
+                "expression" => _active?.RequestExpression(pose!) == true,
                 _ => false
             });
         }
@@ -119,7 +128,7 @@ public sealed class DeviceGateway(GatewaySettings settings, SimulationService si
 
     private GatewayPhysicalStatus PhysicalStatus()
     {
-        lock (_gate) { return _active?.PhysicalStatus() ?? new(new(false, null, false, true, 0, null, null, null), 0); }
+        lock (_gate) { return _active?.PhysicalStatus() ?? new(new(false, null, false, true, 0, null, null, null), 0, false, false, null); }
     }
 
     private GatewayStatus Status()

@@ -1,7 +1,10 @@
 import type { Locale } from "./messages";
 
 const en = {
-    tab: "Physical KoKo", title: "Physical KoKo", hint: "H2.9 firmware · H2.11 LCD reactions",
+    tab: "Physical KoKo", title: "Physical KoKo", hint: "H2.9 firmware · H2.11 LCD reactions", extendedHint: "H2.12+ firmware · physical expressions",
+    expressionTitle: "Physical expression test", expressionHelp: "Select a pose after arming. H2.13 holds it for up to 5 s with a smooth return; H2.12 uses 2 s.",
+    expressionUnavailable: "Requires H2.12 expression firmware. The current robot can still greet and react to taps.",
+    lastExpression: "Last expression", awaitingAck: "Awaiting device ACK", canceled: "Canceled",
     checking: "Checking gateway…", unavailable: "Gateway unavailable", disabled: "Physical controls disabled",
     disconnected: "Robot disconnected", connected: "Robot connected", armed: "Armed", disarmed: "Disarmed",
     muted: "Muted", unmuted: "Unmuted", taps: "LCD taps", reactions: "Applied LCD reactions", heap: "Free heap", psram: "Free PSRAM",
@@ -13,7 +16,10 @@ const en = {
     applied: "Applied", rejected: "Rejected", expired: "Expired", duplicate: "Duplicate",
 };
 const pl: typeof en = {
-    tab: "Fizyczny KoKo", title: "Fizyczny KoKo", hint: "Firmware H2.9 · reakcje LCD H2.11",
+    tab: "Fizyczny KoKo", title: "Fizyczny KoKo", hint: "Firmware H2.9 · reakcje LCD H2.11", extendedHint: "Firmware H2.12+ · fizyczna mimika",
+    expressionTitle: "Test fizycznej mimiki", expressionHelp: "Po aktywacji wybierz minę. H2.13: do 5 s z płynnym powrotem; H2.12: 2 s.",
+    expressionUnavailable: "Wymaga firmware H2.12. Robot nadal może witać i reagować na dotknięcia.",
+    lastExpression: "Ostatnia mina", awaitingAck: "Oczekiwanie na ACK", canceled: "Anulowano",
     checking: "Sprawdzanie bramy…", unavailable: "Brama niedostępna", disabled: "Sterowanie fizyczne wyłączone",
     disconnected: "Robot odłączony", connected: "Robot połączony", armed: "Aktywny", disarmed: "Nieaktywny",
     muted: "Wyciszony", unmuted: "Niewyciszony", taps: "Dotknięcia LCD", reactions: "Wykonane reakcje LCD", heap: "Wolna pamięć heap", psram: "Wolna PSRAM",
@@ -25,7 +31,10 @@ const pl: typeof en = {
     applied: "Zastosowano", rejected: "Odrzucono", expired: "Wygasło", duplicate: "Duplikat",
 };
 const uk: typeof en = {
-    tab: "Фізичний KoKo", title: "Фізичний KoKo", hint: "Прошивка H2.9 · реакції LCD H2.11",
+    tab: "Фізичний KoKo", title: "Фізичний KoKo", hint: "Прошивка H2.9 · реакції LCD H2.11", extendedHint: "Прошивка H2.12+ · фізична міміка",
+    expressionTitle: "Тест фізичної міміки", expressionHelp: "Після активації вибери вираз. H2.13: до 5 с із плавним поверненням; H2.12: 2 с.",
+    expressionUnavailable: "Потрібна прошивка H2.12. Робот і далі може вітатися та реагувати на дотики.",
+    lastExpression: "Останній вираз", awaitingAck: "Очікування ACK робота", canceled: "Скасовано",
     checking: "Перевірка шлюзу…", unavailable: "Шлюз недоступний", disabled: "Фізичне керування вимкнено",
     disconnected: "Робот від’єднаний", connected: "Робот підключений", armed: "Активний", disarmed: "Неактивний",
     muted: "Без звуку", unmuted: "Звук дозволено", taps: "Дотики LCD", reactions: "Виконані реакції LCD", heap: "Вільна heap", psram: "Вільна PSRAM",

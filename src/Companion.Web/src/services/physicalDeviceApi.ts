@@ -1,4 +1,4 @@
-import { isDeviceStatus, isSessionId } from "../contracts/physicalDevice.ts";
+import { isDeviceStatus, isPhysicalAction, isSessionId } from "../contracts/physicalDevice.ts";
 import type { DeviceStatus, PhysicalAction } from "../contracts/physicalDevice.ts";
 
 const base = "/api/physical-device/";
@@ -22,7 +22,7 @@ export async function getDeviceStatus(signal: AbortSignal): Promise<DeviceStatus
 }
 
 export async function sendDeviceAction(action: PhysicalAction, session: string, signal: AbortSignal): Promise<boolean> {
-    if (!isSessionId(session)) throw new Error("Invalid physical session");
+    if (!isSessionId(session) || !isPhysicalAction(action)) throw new Error("Invalid physical action or session");
     const response = await fetch(base + action, {
         method: "POST", signal, cache: "no-store", redirect: "error",
         headers: { Accept: "application/json", "X-KoKo-Studio": "1", "X-KoKo-Session": session },

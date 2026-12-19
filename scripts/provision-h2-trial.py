@@ -142,7 +142,7 @@ if __name__=="__main__":
     parser.add_argument("--send",action="store_true",required=True)
     parser.add_argument("--config",type=Path,required=True)
     parser.add_argument("--port",default="COM3")
-    parser.add_argument("--revision",choices=("H27","H28","H29"),default="H27")
+    parser.add_argument("--revision",choices=("H27","H28","H29","H212","H213"),default="H27")
     parser.add_argument("--wifi-profile",type=Path,help="Local user-bound DPAPI profile under KoKoBackup")
     args=parser.parse_args()
     try:

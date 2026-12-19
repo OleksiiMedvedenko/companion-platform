@@ -476,6 +476,19 @@ footer {
     }
 }
 
+.physical-expressions {
+    display: grid;
+    gap: 8px;
+    margin-top: 8px;
+    padding-top: 16px;
+    border-top: 1px solid #2d3b4d;
+}
+.physical-expressions h3, .physical-expressions p {
+    margin: 0;
+}
+.physical-pose-grid {
+    grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+}
 .physical-controls {
     display: grid;
     gap: 12px;

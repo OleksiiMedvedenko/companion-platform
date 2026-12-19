@@ -1,6 +1,6 @@
 #pragma once
 #include <cstdint>
-#include "../KoKoH1/src/StudioGeometry.hpp"
+#include "ExpressionWire.hpp"
 
 namespace koko::device {
 // Candidate display gate, independent of IO. The caller must validate TLS, session,
@@ -27,15 +27,16 @@ public:
     void newSession() { disconnect(); generation_ = 0; clockSeen_ = false; }
 
     bool offer(std::uint64_t now, std::uint64_t anchor, std::uint32_t remaining,
-               std::uint64_t generation, studio::Expression pose) {
+               std::uint64_t generation, studio::Expression pose, bool longExpression = false) {
         expire(now);
+        const auto ttl = longExpression ? 5000u : 2000u;
         if (!armed_ || pending_ || active_ || generation != generation_ ||
-            remaining <= margin || remaining > 2000 || anchor > now ||
-            now - anchor >= maxAnchorAge || now - anchor >= remaining - margin ||
-            (pose != studio::Expression::affection && pose != studio::Expression::happy &&
-             pose != studio::Expression::curious)) return false;
+            remaining <= ttl - 2000 + margin || remaining > ttl || anchor > now ||
+            now - anchor >= remaining - (ttl - 2000) - margin ||
+            !allowedPose(pose)) return false;
         anchor_ = anchor;
         budget_ = remaining - margin;
+        admitBudget_ = budget_ - (ttl - 2000);
         pose_ = pose;
         pending_ = true;
         return true;
@@ -53,6 +54,9 @@ public:
     }
 
     bool visible(std::uint64_t now) { expire(now); return active_; }
+    std::uint64_t remaining(std::uint64_t now) {
+        return visible(now) ? budget_ - (now - anchor_) : 0;
+    }
 
 private:
     void expire(std::uint64_t now) {
@@ -62,12 +66,12 @@ private:
         }
         clockSeen_ = true;
         lastNow_ = now;
-        if ((pending_ || active_) && (now < anchor_ || now - anchor_ >= budget_)) {
+        if ((pending_ || active_) && (now < anchor_ || now - anchor_ >= (pending_ ? admitBudget_ : budget_))) {
             pending_ = active_ = false;
         }
     }
     bool armed_ = false, pending_ = false, active_ = false, clockSeen_ = false;
-    std::uint64_t generation_ = 0, anchor_ = 0, budget_ = 0, lastNow_ = 0;
+    std::uint64_t generation_ = 0, anchor_ = 0, budget_ = 0, admitBudget_ = 0, lastNow_ = 0;
     studio::Expression pose_ = studio::Expression::neutral;
 };
 }

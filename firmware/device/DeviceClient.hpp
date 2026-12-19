@@ -8,6 +8,7 @@ namespace koko::device {
 // the old pose; submit returns true only after actual frame submission.
 class DeviceClient {
 public:
+    std::uint64_t displayRemaining(std::uint64_t now) { return displayed_ ? window_.displayRemaining(now) : 0; }
     bool heartbeatReady() const { return window_.heartbeatReady(); }
     bool welcomed() const { return window_.welcomed(); }
     bool leased() const { return window_.leased(); }
@@ -56,7 +57,7 @@ public:
         }
         case GatewayFrame::Type::reaction: {
             const auto result = window_.reaction(frame.session,frame.seq,frame.command,frame.correlation,
-                frame.anchor,frame.remaining,frame.generation,frame.pose,now);
+                frame.anchor,frame.remaining,frame.generation,frame.pose,now,frame.longExpression);
             if (result == OfferResult::closed) return fail(submit);
             if (result == OfferResult::accepted) { pendingFrame_ = frame; pending_ = true; break; }
             const auto ack = result == OfferResult::expired ? AckResult::expired : result == OfferResult::duplicate ? AckResult::duplicate : AckResult::rejected;

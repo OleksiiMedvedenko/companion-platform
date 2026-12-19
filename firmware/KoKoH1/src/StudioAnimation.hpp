@@ -1,7 +1,13 @@
 #pragma once
 #include "StudioPoses.hpp"
 namespace koko::studio {
-struct Frame {Expression expression; Pose pose; Point gaze; double openness,breath,age;};
+struct Frame {Expression expression; Pose pose; Point gaze; double openness,breath,age; double effectOpacity=1;};
+inline Frame fadeToNeutral(Frame f,double remainingMs) {
+    const double strength=ease(clamp(remainingMs/400.));
+    f.pose=blend(poses[0],f.pose,strength);
+    f.effectOpacity=strength;
+    return f;
+}
 inline double blinkOpenness(double elapsed,double duration) {
     if(elapsed<0||elapsed>=duration) return 1;
     const auto t=elapsed/duration;
@@ -62,6 +68,6 @@ template<class Emit> void draw(const Frame& f,Emit emit) {
     contour(transform(f.pose.right,219+f.gaze.x,y,settle,open*settle));
     contour(transform(f.pose.mouth,160+f.gaze.x*.4,159+f.gaze.y*.55+f.breath*.7-bounce*.4,1+f.breath*.025,1));
     if(f.expression==Expression::happy||f.expression==Expression::affection||f.expression==Expression::shy)
-        for(double cx:{71.,249.}) for(int dy:{-2,2}) for(int dx:{-8,0,8}) emit(cx+f.gaze.x*.4+dx,136+f.gaze.y+dy,1.48,pink);
+        for(double cx:{71.,249.}) for(int dy:{-2,2}) for(int dx:{-8,0,8}) emit(cx+f.gaze.x*.4+dx,136+f.gaze.y+dy,1.48,tint(background,pink,f.effectOpacity));
 }
 }

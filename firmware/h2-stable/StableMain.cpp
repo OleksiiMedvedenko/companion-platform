@@ -6,6 +6,9 @@
 #include "KoKoH1/src/StudioAnimation.hpp"
 #include "KoKoH1/src/FaceState.hpp"
 #include "device/DevicePump.hpp"
+#if defined(KOKO_EXPRESSION_EFFECTS) && KOKO_EXPRESSION_EFFECTS
+#include "KoKoH1/src/StudioEffects.hpp"
+#endif
 #include "NetworkWorker.hpp"
 #include "NetworkDiagnostics.hpp"
 #include "ProvisionPacket.hpp"
@@ -33,20 +36,30 @@ Provision provision{};
 Uuid device{},boot{};
 std::uint32_t tapSeq=0;
 bool ready=false,started=false,reviewEligible=false;
+std::uint64_t naturalEnd=0;
 std::uint64_t lastRender=0,lastReport=0,lastPump=0,localHappyUntil=0,nextLocalTap=0;
 koko::h1::Review ota=koko::h1::Review::blocked;
 std::uint64_t now(){return static_cast<std::uint64_t>(esp_timer_get_time())/1000;}
 void render(std::uint64_t stamp){
     canvas.fillSprite(koko::studio::rgb565(koko::studio::background));
-    koko::studio::draw(animation.sampleFrame(stamp),[](double x,double y,double r,uint32_t color){
+    auto frame=animation.sampleFrame(stamp);
+#if defined(KOKO_EXPRESSION_EFFECTS) && KOKO_EXPRESSION_EFFECTS
+    if(naturalEnd)frame=koko::studio::fadeToNeutral(frame,stamp<naturalEnd?naturalEnd-stamp:0);
+#endif
+    const auto emit=[](double x,double y,double r,uint32_t color){
         canvas.fillCircle(static_cast<int>(std::lround(x)),static_cast<int>(std::lround(y)),
                           static_cast<int>(std::lround(r)),koko::studio::rgb565(color));
-    });
+    };
+    koko::studio::draw(frame,emit);
+#if defined(KOKO_EXPRESSION_EFFECTS) && KOKO_EXPRESSION_EFFECTS
+    koko::studio::drawExpressionEffects(frame,emit);
+#endif
     canvas.pushSprite(0,0);lastRender=now();
 }
 bool show(Expression pose){
     if(!ready)return false;
     const auto stamp=now();
+    naturalEnd=0;
     if(pose==Expression::neutral)animation.cut(pose,stamp);
     else animation.change(pose,stamp);
     render(stamp);return true;
@@ -60,14 +73,14 @@ void stopped(bool eligible){
     localHappyUntil=0;
     if(started)koko_network_worker_stop();
     show(Expression::neutral);
-    Serial.println("H29 STOPPED; NO AUTO REARM");
+    Serial.println(KOKO_FIRMWARE_LABEL " STOPPED; NO AUTO REARM");
 }
 void openWindow(){
     localHappyUntil=0;show(Expression::neutral);
     // Never interpret queued USB bytes from before a physical grant.
     for(unsigned i=0;i<256&&Serial.available();++i)Serial.read();
     if(Serial.available()){stopped(false);return;}
-    packet.reset();Serial.println("H29 READY FOR USB PROVISION");
+    packet.reset();Serial.println(KOKO_FIRMWARE_LABEL " READY FOR USB PROVISION");
 }
 }
 
@@ -84,17 +97,17 @@ void setup(){
     Serial.begin(115200);
     ota=koko::h1::inspectOta();
     if(!koko_radio_startup_blocked()||ota==koko::h1::Review::blocked){
-        Serial.println("H29 BLOCKED: unexpected OTA metadata or missing flash guard");return;
+        Serial.println(KOKO_FIRMWARE_LABEL " BLOCKED: unexpected OTA metadata or missing flash guard");return;
     }
     m5gfx::detect_config_t cfg{};cfg.fixed_board=m5gfx::board_t::board_M5StackChan;
     display.setDetectConfig(cfg);
     if(!display.init()||display.getBoard()!=m5gfx::board_t::board_M5StackChan||
        display.width()!=320||display.height()!=240||!display.touch()){
-        Serial.println("H29 BLOCKED: display or touch mismatch");return;
+        Serial.println(KOKO_FIRMWARE_LABEL " BLOCKED: display or touch mismatch");return;
     }
     canvas.setColorDepth(16);
     if(!canvas.createSprite(320,240)||ESP.getFreePsram()==0){
-        Serial.println("H29 BLOCKED: canvas or PSRAM unavailable");return;
+        Serial.println(KOKO_FIRMWARE_LABEL " BLOCKED: canvas or PSRAM unavailable");return;
     }
     const auto stamp=now();
     animation=koko::studio::Animation(stamp,millis()^0x73a129b5u);
@@ -102,8 +115,8 @@ void setup(){
     lifecycle.begin(ota==koko::h1::Review::trial,stamp);
     ready=true;render(stamp);
     Serial.println(ota==koko::h1::Review::trial?
-        "H29 PENDING; TAP LCD OR HOLD 2S RELEASE TO PAIR; PC REVIEW REQUIRED":
-        "H29 VALID; TAP LCD OR HOLD 2S RELEASE TO PAIR");
+        KOKO_FIRMWARE_LABEL " PENDING; TAP LCD OR HOLD 2S RELEASE TO PAIR; PC REVIEW REQUIRED":
+        KOKO_FIRMWARE_LABEL " VALID; TAP LCD OR HOLD 2S RELEASE TO PAIR");
 }
 void loop(){
     if(!ready){delay(100);return;}
@@ -120,7 +133,7 @@ void loop(){
     }else if(action==Action::openWindow)openWindow();
     else if(action==Action::offlineTap&&stamp>=nextLocalTap){
         nextLocalTap=stamp+2000;localHappyUntil=stamp+1500;
-        show(Expression::happy);Serial.println("H29 LCD LOCAL TAP");
+        show(Expression::happy);naturalEnd=localHappyUntil;Serial.println(KOKO_FIRMWARE_LABEL " LCD LOCAL TAP");
     }
     if(localHappyUntil&&stamp>=localHappyUntil){localHappyUntil=0;show(Expression::neutral);}
     if(lifecycle.state()==State::window&&packet.expired(stamp))stopped(false);
@@ -131,7 +144,7 @@ void loop(){
         if(result==ProvisionPacket::Result::waiting)continue;
         const bool ok=result==ProvisionPacket::Result::accepted&&koko_review_start(&provision);
         wipeBytes(&provision,sizeof provision);
-        if(ok)Serial.println("H29 PROVISION ACCEPTED; WIFI STARTING");
+        if(ok)Serial.println(KOKO_FIRMWARE_LABEL " PROVISION ACCEPTED; WIFI STARTING");
         else stopped(false);
     }
     if(lifecycle.state()==State::running){
@@ -143,7 +156,13 @@ void loop(){
                 for(unsigned i=0;i<4;++i)event[12+i]=static_cast<std::uint8_t>(seq>>(i*8));
                 tap=&event;
             }
-            if(pump.step(now,submit,device,boot,ESP.getFreeHeap(),ESP.getFreePsram(),tap))lastPump=now();
+            if(pump.step(now,submit,device,boot,ESP.getFreeHeap(),ESP.getFreePsram(),tap)){
+                lastPump=now();
+#if defined(KOKO_EXPRESSION_EFFECTS) && KOKO_EXPRESSION_EFFECTS
+                const auto remaining=pump.displayRemaining(lastPump);
+                naturalEnd=remaining?lastPump+remaining:0;
+#endif
+            }
         }
     }
     const auto next=now();
@@ -153,17 +172,17 @@ void loop(){
         const bool review=reviewEligible&&lifecycle.withinTrial(next)&&
             koko_radio_denies()==0&&koko_network_worker_quiesced()&&koko_network_pipe()->epoch()==0&&
             !raw&&!lcd.stablePressed();
-        Serial.printf("H29 state=%u ota=%s net=%s error=%d guard_denies=%u review=%s uptime_ms=%llu heap=%lu psram=%lu\n",
+        Serial.printf(KOKO_FIRMWARE_LABEL " state=%u ota=%s net=%s error=%d guard_denies=%u review=%s uptime_ms=%llu heap=%lu psram=%lu\n",
             static_cast<unsigned>(lifecycle.state()),lifecycle.pending()?"PENDING":"VALID",
             koko_network_phase(),koko_network_error(),koko_radio_denies(),review?"READY":
             lifecycle.pending()&&lifecycle.state()==State::running&&pump.reviewReady()?"HOLD_STOP":"WAIT",
             static_cast<unsigned long long>(next),static_cast<unsigned long>(ESP.getFreeHeap()),
             static_cast<unsigned long>(ESP.getFreePsram()));
         auto& d=koko::radio::diagnostics;
-        Serial.printf("H29 radio attempts=%u assoc=%u ip=%u disconnects=%u reason=%u ip_timeouts=%u start=%d reconnect=%d stop=%d\n",
+        Serial.printf(KOKO_FIRMWARE_LABEL " radio attempts=%u assoc=%u ip=%u disconnects=%u reason=%u ip_timeouts=%u start=%d reconnect=%d stop=%d\n",
             d.attempts.load(),d.associated.load(),d.gotIp.load(),d.disconnects.load(),d.disconnectReason.load(),
             d.ipTimeouts.load(),d.startCode.load(),d.reconnectCode.load(),d.stopCode.load());
-        Serial.printf("H29 wss tcp=%u tls=%u ws=%u sessions=%u failures=%u stage=%s code=%d flags=%08lx\n",
+        Serial.printf(KOKO_FIRMWARE_LABEL " wss tcp=%u tls=%u ws=%u sessions=%u failures=%u stage=%s code=%d flags=%08lx\n",
             d.tcpOk.load(),d.tlsOk.load(),d.wsOk.load(),d.sessions.load(),d.wssFailures.load(),
             koko::radio::stageName(d.stage.load(std::memory_order_acquire)),d.code.load(),
             static_cast<unsigned long>(d.verifyFlags.load()));

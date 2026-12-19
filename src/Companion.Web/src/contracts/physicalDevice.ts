@@ -1,4 +1,23 @@
-export type PhysicalAction = "arm" | "greet" | "stop";
+import { expressions } from "../features/face/faceModel.ts";
+import type { Expression } from "../features/face/faceModel.ts";
+
+export type PhysicalAction = "arm" | "greet" | "stop" | `expression/${Expression}`;
+export type ExpressionResult = "awaitingAck" | DisplayAck | "canceled";
+export type ExpressionStatus = { pose: Expression; result: ExpressionResult };
+const expressionResults = ["awaitingAck", "applied", "rejected", "expired", "duplicate", "canceled"] as const;
+
+export function isExpression(value: unknown): value is Expression {
+    return typeof value === "string" && expressions.some((pose) => pose === value);
+}
+export function isPhysicalAction(value: unknown): value is PhysicalAction {
+    return value === "arm" || value === "greet" || value === "stop" ||
+        (typeof value === "string" && value.startsWith("expression/") && isExpression(value.slice(11)));
+}
+function isExpressionStatus(value: unknown): value is ExpressionStatus {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+    const s = value as Record<string, unknown>;
+    return Object.keys(s).length === 2 && isExpression(s.pose) && expressionResults.some((result) => result === s.result);
+}
 export type DisplayAck = "applied" | "rejected" | "expired" | "duplicate";
 export type DeviceStatus = {
     connected: boolean;
@@ -10,6 +29,9 @@ export type DeviceStatus = {
     freeHeap: number | null;
     freePsram: number | null;
     lastDisplayAck: DisplayAck | null;
+    expressionsSupported: boolean;
+    expressionReady: boolean;
+    lastExpression: ExpressionStatus | null;
 };
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -24,20 +46,27 @@ function integer(value: unknown, maximum: number): value is number {
 export function isDeviceStatus(value: unknown): value is DeviceStatus {
     if (!value || typeof value !== "object" || Array.isArray(value)) return false;
     const s = value as Record<string, unknown>;
-    const keys = ["connected", "sessionId", "armed", "muted", "touchCount", "lcdReactionsApplied", "freeHeap", "freePsram", "lastDisplayAck"];
+    const keys = ["connected", "sessionId", "armed", "muted", "touchCount", "lcdReactionsApplied", "freeHeap", "freePsram", "lastDisplayAck", "expressionsSupported", "expressionReady", "lastExpression"];
     return Object.keys(s).length === keys.length && keys.every((key) => Object.hasOwn(s, key)) &&
         typeof s.connected === "boolean" && typeof s.armed === "boolean" && typeof s.muted === "boolean" &&
         (s.connected ? isSessionId(s.sessionId) : (s.sessionId === null || isSessionId(s.sessionId))) &&
         (s.connected || (!s.armed && s.muted)) &&
         integer(s.touchCount, 256) && integer(s.lcdReactionsApplied, s.touchCount) && (s.freeHeap === null || integer(s.freeHeap, 2147483647)) &&
         (s.freePsram === null || integer(s.freePsram, 2147483647)) &&
+        typeof s.expressionsSupported === "boolean" && typeof s.expressionReady === "boolean" &&
+        (s.connected || !s.expressionsSupported) &&
+        (s.expressionsSupported || (!s.expressionReady && s.lastExpression === null)) &&
+        (s.lastExpression === null || isExpressionStatus(s.lastExpression)) &&
+        (!s.expressionReady || (s.connected && s.armed && s.lastExpression?.result !== "awaitingAck")) &&
         (s.lastDisplayAck === null || s.lastDisplayAck === "applied" || s.lastDisplayAck === "rejected" ||
             s.lastDisplayAck === "expired" || s.lastDisplayAck === "duplicate");
 }
 
 export function maySubmit(status: DeviceStatus | null, pending: PhysicalAction | null, action: PhysicalAction): boolean {
-    if (!status?.connected || !status.sessionId || pending === "stop") return false;
+    if (!isPhysicalAction(action) || !status?.connected || !status.sessionId || pending === "stop") return false;
     if (action === "stop") return true;
     if (pending !== null || status.freeHeap === null || status.freePsram === null) return false;
-    return action === "arm" ? !status.armed : status.armed;
+    if (action === "arm") return !status.armed;
+    if (action === "greet") return status.armed;
+    return status.armed && status.expressionsSupported && status.expressionReady;
 }

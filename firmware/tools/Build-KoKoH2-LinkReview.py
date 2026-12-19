@@ -82,19 +82,23 @@ def find_gcc(tools):
     raise RuntimeError("Pinned Xtensa compiler missing")
 
 
-def native_policy_checks(gcc, stage, repo, trial=False, stable=False):
+def native_policy_checks(gcc, stage, repo, trial=False, stable=False, expressions=False, effects=False):
     # Compile new tests as target objects; Windows cannot execute Xtensa.
     if stable:
         names=("stable_lifecycle_test", "retry_schedule_test", "device_pump_test", "provision_packet_test")
     else:
         names=("provision_packet_test", "network_diagnostics_test") if trial else ("device_pump_test", "device_pump_probe")
+    if expressions:
+        names += ("expression_client_test",)
+    if effects:
+        names += ("studio_effects_test", "long_expression_test")
     for name in names:
         run([gcc,"-std=gnu++17","-Os","-Wall","-Wextra","-Werror","-c","-I",repo/"firmware",
              repo/"firmware/tests"/(name+".cpp"),"-o",stage/(name+".o")])
     print(f"PASS {len(names)} Xtensa test/probe objects (not executed)", flush=True)
 
 
-def inspect_elf(elf, nm, objdump, report, trial=False, stable=False):
+def inspect_elf(elf, nm, objdump, report, trial=False, stable=False, expressions=False, effects=False):
     symbols=run([nm,"-C",elf])
     roots=ROOTS+(["koko_network_worker_start_stable", "koko_network_worker_quiesced"] if stable else [])
     required=["__wrap_"+name for name in WRAPS]+roots+REQUIRED_LINK
@@ -104,7 +108,7 @@ def inspect_elf(elf, nm, objdump, report, trial=False, stable=False):
     unwrapped=[name for name in WRAPS if re.search(r"(?m)^[0-9a-fA-F]+ [TtWw] "+re.escape(name)+r"$",symbols)]
     if unwrapped:
         raise RuntimeError("Unwrapped write/NVS API in linked image: "+", ".join(unwrapped))
-    lines=["H2.9 STABLE CANDIDATE - NOT APPROVED" if stable else "H2.8 TRIAL REVIEW - NOT APPROVED" if trial else "H2.6 LINK REVIEW - NOT DEPLOYABLE", "ELF SHA256="+read_hash(elf),
+    lines=["H2.13 EFFECTS CANDIDATE - NOT APPROVED" if effects else "H2.12 EXPRESSIONS CANDIDATE - NOT APPROVED" if expressions else "H2.9 STABLE CANDIDATE - NOT APPROVED" if stable else "H2.8 TRIAL REVIEW - NOT APPROVED" if trial else "H2.6 LINK REVIEW - NOT DEPLOYABLE", "ELF SHA256="+read_hash(elf),
            "All candidate link roots, radio/TLS symbols and wrapper symbols present."]
     lines.extend(line for line in symbols.splitlines() if any(line.endswith(" "+name) for name in required))
     # Retain exact callers, not just symbol presence. Direct/raw alternatives
@@ -147,15 +151,19 @@ def main():
     mode=parser.add_mutually_exclusive_group()
     mode.add_argument("--trial", action="store_true",help="Compile actual local-consent H28 diagnostic trial. Do not flash.")
     mode.add_argument("--stable", action="store_true",help="Compile H29 pending/valid candidate. Do not flash.")
+    mode.add_argument("--expressions", action="store_true",help="Compile H212 expression candidate with separate wire revision. Do not flash.")
+    mode.add_argument("--effects",action="store_true",help="Compile H213 full visual effects candidate; no flash.")
     args=parser.parse_args()
-    trial,stable=args.trial,args.stable
+    effects=args.effects
+    expressions=args.expressions or effects
+    trial,stable=args.trial,args.stable or expressions
     live_candidate=trial or stable
-    name="KoKoH29Stable" if stable else "KoKoH28Trial" if trial else "KoKoH26LinkReview"
-    stem="H29-stable" if stable else "H28-trial" if trial else "H26-link"
+    name="KoKoH213Effects" if effects else "KoKoH212Expressions" if expressions else "KoKoH29Stable" if stable else "KoKoH28Trial" if trial else "KoKoH26LinkReview"
+    stem="H213-effects" if effects else "H212-expressions" if expressions else "H29-stable" if stable else "H28-trial" if trial else "H26-link"
     SCRATCH.mkdir(exist_ok=True)
     if not ARDUINO.is_dir():
         raise RuntimeError("Existing ArduinoCLI installation missing")
-    print("H2.9 STABLE CANDIDATE BUILD ONLY - NO USB / NO FLASH" if stable else "H2.8 TRIAL BUILD ONLY - NO USB / NO FLASH" if trial else "H2.6 FULL LINK ONLY - DO NOT FLASH; NO USB; RADIO NEVER STARTS",flush=True)
+    print("H2.13 EFFECTS CANDIDATE BUILD ONLY - NO USB / NO FLASH" if effects else "H2.12 EXPRESSIONS CANDIDATE BUILD ONLY - NO USB / NO FLASH" if expressions else "H2.9 STABLE CANDIDATE BUILD ONLY - NO USB / NO FLASH" if stable else "H2.8 TRIAL BUILD ONLY - NO USB / NO FLASH" if trial else "H2.6 FULL LINK ONLY - DO NOT FLASH; NO USB; RADIO NEVER STARTS",flush=True)
     with mapped_root(PROJECT.parent.parent) as base:
         repo=base/PROJECT.parent.name/PROJECT.name
         arduino=base/"ArduinoCLI"
@@ -203,6 +211,8 @@ def main():
                 dst.mkdir(parents=True,exist_ok=True)
                 for header in (repo/"firmware"/relative).glob("*.hpp"):
                     shutil.copyfile(header,dst/header.name)
+            if expressions:
+                shutil.copyfile(repo/("firmware/h2-effects/DeviceProfile.hpp" if effects else "firmware/h2-expressions/DeviceProfile.hpp"),src/"device/DeviceProfile.hpp")
             if live_candidate:
                 shutil.copyfile(repo/"firmware/KoKoH1/src/OtaReview.cpp",src/"KoKoH1/src/OtaReview.cpp")
                 if stable:
@@ -210,7 +220,7 @@ def main():
                         if path.suffix in (".hpp",".cpp"): shutil.copyfile(path,src/path.name)
                 else:
                     shutil.copyfile(repo/"firmware/h2-trial/TrialMain.cpp",src/"TrialMain.cpp")
-            native_policy_checks(gcc,stage,repo,trial,stable)
+            native_policy_checks(gcc,stage,repo,trial,stable,expressions,effects)
             build=stage/"build"
             subprocess.run([str(x) for x in cli+["compile","--clean","--fqbn",FQBN,
                 "--build-property","compiler.c.elf.extra_flags="+flags,
@@ -224,10 +234,11 @@ def main():
             if app.stat().st_size>5177344 or read_hash(parts)!=PARTITION_HASH:
                 raise RuntimeError("App size or partition mismatch")
             report=stage/(stem+"-review.txt")
-            inspect_elf(elf,nm,objdump,report,trial,stable)
+            inspect_elf(elf,nm,objdump,report,trial,stable,expressions,effects)
             with report.open("a",encoding="utf-8") as handle:
                 handle.write(f"\nFQBN: {FQBN}\nflags: {flags}\napp bytes: {app.stat().st_size}\n"
-                             f"app SHA256: {read_hash(app)}\npartitions SHA256: {read_hash(parts)}\n"
+                             f"app SHA256: {read_hash(app)}\npartitions SHA256: {read_hash(parts)}\n" +
+                             (f"expression wire revision: {(repo/('contracts/device/v1-expressions-long/REVISION.sha256' if effects else 'contracts/device/v1-expressions/REVISION.sha256')).read_text(encoding='ascii').splitlines()[0]}\n" if expressions else "") +
                              f"{core}\n{libs}\n"+
                              ("Local app binary retained for separate deployment review; no bootloader/partition/merged image.\n" if live_candidate else "No bootloader, app image or partition binary retained. Never deploy ELF.\n"))
             shutil.copyfile(report,scratch/(stem+"-review.txt"))

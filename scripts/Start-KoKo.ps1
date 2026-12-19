@@ -2,6 +2,8 @@ param(
     [ValidateSet('fake', 'ollama')]
     [string]$AiProvider = 'ollama',
     [switch]$Connect,
+    [ValidateSet('H29', 'H212', 'H213')]
+    [string]$Firmware = 'H29',
     [ValidatePattern('^COM[1-9][0-9]*$')]
     [string]$Port = 'COM3'
 )
@@ -65,7 +67,7 @@ try {
     Write-Host 'READY: http://127.0.0.1:5173  |  Ctrl+C stops Host and Studio.'
     if ($Connect) {
         # Explicit cold-boot pairing only. Existing DPAPI profile and LCD grant.
-        & $python -3.12 -B (Join-Path $PSScriptRoot 'connect-koko.py') --port $Port
+        & $python -3.12 -B (Join-Path $PSScriptRoot 'connect-koko.py') --port $Port --revision $Firmware
         if ($LASTEXITCODE -ne 0) { throw 'KoKo pairing did not complete.' }
     }
     while (-not $backend.HasExited -and -not $studio.HasExited) { Start-Sleep -Milliseconds 250 }

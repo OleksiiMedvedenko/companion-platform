@@ -41,8 +41,11 @@ public static class DisplayExchange
     }
 
     public static bool Matches(DisplayFrame frame, DisplayAck ack) =>
-        ack.Seq != 0 && ack.SessionId == frame.SessionId && ack.CommandId == frame.Command.Id &&
-        ack.CorrelationId == frame.Command.CorrelationId && ack.OutputGeneration == frame.Command.OutputGeneration &&
+        Matches(frame.SessionId, frame.Command.Id, frame.Command.CorrelationId, frame.Command.OutputGeneration, ack);
+
+    public static bool Matches(Guid sessionId, Guid commandId, Guid correlationId, long generation, DisplayAck ack) =>
+        ack.Seq != 0 && ack.SessionId == sessionId && ack.CommandId == commandId &&
+        ack.CorrelationId == correlationId && ack.OutputGeneration == generation &&
         ack.Result is "applied" or "expired" or "duplicate" or "rejected";
 
     private static bool ValidPose(Reaction reaction) => reaction.Animation switch

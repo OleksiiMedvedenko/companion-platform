@@ -1,10 +1,13 @@
 import { maySubmit } from "../../contracts/physicalDevice";
 import { physicalMessages } from "../../localization/physicalMessages";
+import { messages } from "../../localization/messages";
 import type { Locale } from "../../localization/messages";
+import { expressions } from "../face/faceModel";
 import { usePhysicalDevice } from "./usePhysicalDevice";
 
 export function PhysicalDevicePanel({ locale }: { locale: Locale }) {
     const t = physicalMessages[locale];
+    const labels = messages[locale];
     const device = usePhysicalDevice();
     const status = device.status;
     const connected = status?.connected === true;
@@ -16,7 +19,7 @@ export function PhysicalDevicePanel({ locale }: { locale: Locale }) {
             <div className="section-heading">
                 <div>
                     <h2 id="physical-title">{t.title}</h2>
-                    <p className="muted">{t.hint}</p>
+                    <p className="muted">{connected && status.expressionsSupported ? t.extendedHint : t.hint}</p>
                 </div>
                 <span className={`tag ${connected ? "online" : "offline"}`} role="status">{connection}</span>
             </div>
@@ -36,6 +39,21 @@ export function PhysicalDevicePanel({ locale }: { locale: Locale }) {
                 </div>
                 <div role="status" className="small">
                     {device.pending ? t.pending : device.receipt ? t[device.receipt.result] : null}
+                </div>
+                <div className="physical-expressions">
+                    <h3>{t.expressionTitle}</h3>
+                    <p className="muted small">{status?.expressionsSupported ? t.expressionHelp : t.expressionUnavailable}</p>
+                    <div className="choice-grid physical-pose-grid">
+                        {expressions.map((pose) => (
+                            <button key={pose} disabled={!maySubmit(status, device.pending, `expression/${pose}`)}
+                                onClick={() => void device.submit(`expression/${pose}`)}>{labels[pose]}</button>
+                        ))}
+                    </div>
+                    <p role="status" className="small">
+                        {status?.lastExpression
+                            ? `${t.lastExpression}: ${labels[status.lastExpression.pose]} · ${t[status.lastExpression.result]}`
+                            : null}
+                    </p>
                 </div>
                 <p className="muted small">{t.safety}</p>
             </div>

@@ -5,17 +5,19 @@ import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createPhysicalMiddleware, loadOperator } from "../server/physicalDevice.mjs";
-import { isDeviceStatus, maySubmit } from "../src/contracts/physicalDevice.ts";
+import { isDeviceStatus, isPhysicalAction, maySubmit } from "../src/contracts/physicalDevice.ts";
 import { PhysicalSession } from "../src/features/device/physicalSession.ts";
+import { expressions } from "../src/features/face/faceModel.ts";
 import { physicalMessages } from "../src/localization/physicalMessages.ts";
 
 const token = "a".repeat(64);
 const first = "11111111-2222-4333-8444-555555555555";
 const second = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
 const status = { connected: true, sessionId: first, armed: false, muted: true, touchCount: 0, lcdReactionsApplied: 0,
-    freeHeap: 150000, freePsram: 8200000, lastDisplayAck: null };
-const { lcdReactionsApplied, ...gatewayStatus } = status;
-const physicalWire = { status: gatewayStatus, lcdReactionsApplied };
+    freeHeap: 150000, freePsram: 8200000, lastDisplayAck: null,
+    expressionsSupported: false, expressionReady: false, lastExpression: null };
+const { lcdReactionsApplied, expressionsSupported, expressionReady, lastExpression, ...gatewayStatus } = status;
+const physicalWire = { status: gatewayStatus, lcdReactionsApplied, expressionsSupported, expressionReady, lastExpression };
 const browser = { Host: "127.0.0.1:5173", "Sec-Fetch-Site": "same-origin", "X-KoKo-Studio": "1" };
 const mutation = { ...browser, Origin: "http://127.0.0.1:5173", "X-KoKo-Session": first, "Content-Length": "0" };
 const tick = () => new Promise((resolve) => setImmediate(resolve));
@@ -49,6 +51,27 @@ test("physical status rejects malformed or unsafe shapes and guards controls", (
     assert.equal(maySubmit(status, "stop", "arm"), false);
     assert.equal(maySubmit(null, null, "stop"), false);
     assert.equal(maySubmit({ ...status, freeHeap: null }, null, "arm"), false);
+});
+
+test("expression controls require negotiated support, arm and a free display slot", () => {
+    const active = { ...status, armed: true, expressionsSupported: true, expressionReady: true };
+    for (const pose of expressions) {
+        const action = `expression/${pose}`;
+        assert.equal(isPhysicalAction(action), true);
+        assert.equal(maySubmit(status, null, action), false);
+        assert.equal(maySubmit({ ...active, expressionReady: false }, null, action), false);
+        assert.equal(maySubmit(active, null, action), true);
+        assert.equal(maySubmit(active, "greet", action), false);
+    }
+    assert.equal(isPhysicalAction("expression/../stop"), false);
+    assert.equal(isDeviceStatus(active), true);
+    for (const invalid of [{ ...status, expressionReady: true },
+        { ...active, armed: false }, { ...active, lastExpression: { pose: "happy", result: "awaitingAck" } }, { ...active, lastExpression: { pose: "motor", result: "applied" } },
+        { ...active, lastExpression: { pose: "happy", result: "unknown" } },
+        { ...status, lastExpression: { pose: "happy", result: "applied" } }]) {
+        assert.equal(isDeviceStatus(invalid), false);
+    }
+    assert.equal(isDeviceStatus({ ...active, expressionReady: false, lastExpression: { pose: "shy", result: "awaitingAck" } }), true);
 });
 
 test("private operator configuration is opt-in and invalid secrets are not printed", () => {
@@ -113,6 +136,27 @@ test("extended physical status distinguishes applied LCD reactions from taps and
     assert.equal(result.data.lcdReactionsApplied, 1);
     wire = gatewayStatus;
     assert.equal((await send(path, "GET", browser)).code, 502);
+});
+
+test("bridge only forwards explicit allowlisted expressions with observed session and projects expression ACK", async (t) => {
+    const calls = [];
+    const wire = { ...physicalWire, expressionsSupported: true,
+        lastExpression: { pose: "shy", result: "applied", secret: token } };
+    const send = await serverFixture(t, createPhysicalMiddleware(token, async (_, action, session) => {
+        if (action === "status") return { status: 200, body: wire };
+        calls.push([action, session]); return { status: 202, body: { accepted: true } };
+    }));
+    const root = "/api/physical-device/";
+    for (const pose of expressions) assert.equal((await send(root + `expression/${pose}`, "POST", mutation)).code, 202);
+    for (const invalid of ["expression/motor", "expression/Happy", "expression/happy?x=1", "expression/../arm"]) {
+        assert.equal((await send(root + invalid, "POST", mutation)).code, 404);
+    }
+    const withoutSession = { ...mutation };
+    delete withoutSession["X-KoKo-Session"];
+    assert.equal((await send(root + "expression/happy", "POST", withoutSession)).code, 400);
+    assert.deepEqual(calls, expressions.map((pose) => [`expression/${pose}`, first]));
+    const result = await send(root + "status", "GET", browser);
+    assert.deepEqual(result.data.lastExpression, { pose: "shy", result: "applied" });
 });
 
 test("Stop follows one in-flight request and rejects queued arm/greet", async (t) => {
@@ -182,6 +226,7 @@ test("browser API uses same-origin routes, exact session and never embeds a bear
     assert.equal(called[1][1].headers.Authorization, undefined);
     assert.equal(called[1][1].redirect, "error");
     await assert.rejects(sendDeviceAction("arm", "invalid", signal));
+    await assert.rejects(sendDeviceAction("expression/../stop", first, signal));
     assert.equal(called.length, 2);
 });
 
@@ -189,4 +234,23 @@ test("browser API never treats HTTP acceptance as a display ACK and rejects mism
     const { sendDeviceAction } = await import("../src/services/physicalDeviceApi.ts");
     t.mock.method(globalThis, "fetch", async () => Response.json({ accepted: false }, { status: 202 }));
     await assert.rejects(sendDeviceAction("arm", first, new AbortController().signal));
+});
+
+test("Stop preempts an in-flight browser expression and drops the stale receipt", async () => {
+    let state; const expression = deferred(); const stop = deferred(); const calls = [];
+    const active = { ...status, armed: true, expressionsSupported: true, expressionReady: true };
+    const session = new PhysicalSession({ read: async () => active, send: (action, id) => {
+        calls.push([action, id]); return action === "stop" ? stop.promise : expression.promise;
+    } }, (s) => { state = s; });
+    try {
+        session.setVisible(true); await tick();
+        const a = session.submit("expression/happy");
+        await session.submit("expression/sad");
+        const b = session.submit("stop");
+        expression.resolve(true); await a;
+        assert.equal(state.pending, "stop");
+        stop.resolve(true); await b;
+        assert.equal(state.receipt.action, "stop");
+        assert.deepEqual(calls, [["expression/happy", first], ["stop", first]]);
+    } finally { session.dispose(); }
 });
