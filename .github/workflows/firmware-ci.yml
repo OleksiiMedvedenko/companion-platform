@@ -4,19 +4,31 @@ on:
     paths:
       - 'firmware/**'
       - 'contracts/device/v1/**'
+      - 'contracts/device/v1-expressions/**'
+      - 'contracts/device/v1-expressions-long/**'
+      - 'scripts/verify-h213.py'
+      - 'src/Companion.Web/src/features/face/**'
       - 'contracts/v1/reaction-command.schema.json'
       - 'scripts/provision-h2-trial.py'
       - 'scripts/connect-koko.py'
       - 'scripts/verify-h29-native.py'
+      - 'scripts/verify-h212-native.py'
+      - 'scripts/verify-h212-contract.py'
       - '.github/workflows/firmware-ci.yml'
   pull_request:
     paths:
       - 'firmware/**'
       - 'contracts/device/v1/**'
+      - 'contracts/device/v1-expressions/**'
+      - 'contracts/device/v1-expressions-long/**'
+      - 'scripts/verify-h213.py'
+      - 'src/Companion.Web/src/features/face/**'
       - 'contracts/v1/reaction-command.schema.json'
       - 'scripts/provision-h2-trial.py'
       - 'scripts/connect-koko.py'
       - 'scripts/verify-h29-native.py'
+      - 'scripts/verify-h212-native.py'
+      - 'scripts/verify-h212-contract.py'
       - '.github/workflows/firmware-ci.yml'
 permissions:
   contents: read
@@ -31,3 +43,15 @@ jobs:
           python-version: '3.12'
       - run: g++ --version
       - run: python -B scripts/verify-h29-native.py
+      - run: python -B scripts/verify-h212-native.py
+      - run: python -B firmware/tests/test_h212_preflight.py
+      - run: python -B firmware/tests/test_h212_deployment.py
+      - run: python -B firmware/tests/test_h212_completed.py
+      - run: python -B firmware/tests/test_h213_preflight.py
+      - run: python -B firmware/tests/test_h213_deployment.py
+      - run: python -B firmware/tests/test_h213_finalize.py
+      - run: python -m pip install jsonschema==4.26.0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: python -B scripts/verify-h213.py
