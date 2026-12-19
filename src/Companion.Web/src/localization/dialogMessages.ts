@@ -1,6 +1,7 @@
 import type { Locale } from "./messages.ts";
 
 const en = {
+    useContext: "Send recent session turns to the local model",
     title: "Conversation", hint: "Local provider · no AI memory",
     pcVoice: "Voice on this PC", readNew: "Read new replies aloud", byLanguage: "Match reply language",
     audition: "Try voice", stopVoice: "Stop voice", speaking: "Speaking…",
@@ -16,12 +17,13 @@ const en = {
     provider: "Provider", profile: "Personality profile", profileHint: "Host configuration (read-only). Changes to the per-turn controls are not saved to the profile.",
     profileMissing: "Profile unavailable. Start the updated host.", refresh: "Refresh profile",
     defaultLocale: "Default language", explicit: "Explicit selection", detected: "Detected", previous: "Previous reliable language",
-    default: "Profile default", tutorSource: "Tutor target", local: "Session-only transcript · up to 30 turns · no history sent",
+    default: "Profile default", tutorSource: "Tutor target", local: "Session transcript · up to 30 turns · optional context uses the last 3",
     friendliness: "Friendliness", care: "Care", grumpiness: "Grumpiness", selfIrony: "Self-irony",
     sarcasm: "Sarcasm", curiosity: "Curiosity", initiative: "Initiative", talkativeness: "Talkativeness", playfulness: "Playfulness", humorTrait: "Humor",
 };
 export type DialogMessages = typeof en;
 const pl: DialogMessages = {
+    useContext: "Przesyłaj ostatnie wypowiedzi sesji do lokalnego modelu",
     title: "Rozmowa", hint: "Lokalny dostawca · bez pamięci AI",
     pcVoice: "Głos na komputerze", readNew: "Czytaj nowe odpowiedzi", byLanguage: "Dopasuj do języka odpowiedzi",
     audition: "Posłuchaj", stopVoice: "Przerwij", speaking: "KoKo mówi…",
@@ -37,11 +39,12 @@ const pl: DialogMessages = {
     provider: "Dostawca", profile: "Profil osobowości", profileHint: "Konfiguracja hosta (tylko odczyt). Ustawienia rozmowy nie zmieniają profilu.",
     profileMissing: "Profil niedostępny. Uruchom zaktualizowany host.", refresh: "Odśwież profil",
     defaultLocale: "Język domyślny", explicit: "Wybór ręczny", detected: "Wykryty", previous: "Poprzedni wiarygodny język",
-    default: "Domyślny profil", tutorSource: "Język nauki", local: "Historia tylko w sesji · do 30 tur · bez wysyłania historii",
+    default: "Domyślny profil", tutorSource: "Język nauki", local: "Historia sesji · do 30 tur · opcjonalny kontekst obejmuje 3 ostatnie",
     friendliness: "Przyjazność", care: "Troska", grumpiness: "Marudność", selfIrony: "Autoironia",
     sarcasm: "Sarkazm", curiosity: "Ciekawość", initiative: "Inicjatywa", talkativeness: "Rozmowność", playfulness: "Zabawowość", humorTrait: "Humor",
 };
 const uk: DialogMessages = {
+    useContext: "Передавати останні репліки сесії локальній моделі",
     title: "Розмова", hint: "Локальний провайдер · без пам’яті ШІ",
     pcVoice: "Голос на комп’ютері", readNew: "Озвучувати нові відповіді", byLanguage: "За мовою відповіді",
     audition: "Прослухати", stopVoice: "Зупинити голос", speaking: "КоКо говорить…",
@@ -57,7 +60,7 @@ const uk: DialogMessages = {
     provider: "Провайдер", profile: "Профіль особистості", profileHint: "Конфігурація хоста (лише читання). Налаштування розмови не змінюють профіль.",
     profileMissing: "Профіль недоступний. Запусти оновлений хост.", refresh: "Оновити профіль",
     defaultLocale: "Мова за замовчуванням", explicit: "Ручний вибір", detected: "Визначено", previous: "Попередня достовірна мова",
-    default: "Типовий профіль", tutorSource: "Мова навчання", local: "Історія лише в сесії · до 30 обмінів · історія не надсилається",
+    default: "Типовий профіль", tutorSource: "Мова навчання", local: "Історія сесії · до 30 обмінів · контекст за бажанням до 3 останніх",
     friendliness: "Дружелюбність", care: "Турбота", grumpiness: "Сварливість", selfIrony: "Самоіронія",
     sarcasm: "Сарказм", curiosity: "Допитливість", initiative: "Ініціативність", talkativeness: "Балакучість", playfulness: "Грайливість", humorTrait: "Гумор",
 };

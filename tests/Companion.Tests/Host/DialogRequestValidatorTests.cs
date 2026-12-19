@@ -37,6 +37,15 @@ public sealed class DialogRequestValidatorTests
     }
 
     [Fact]
+    public void ValidatesBoundedHistory()
+    {
+        Assert.True(DialogRequestValidator.TryNormalize(Valid() with { History = [new("Hello", "Hi")] }, out var input, out _));
+        Assert.Single(input!.History!);
+        Assert.False(DialogRequestValidator.TryNormalize(Valid() with { History = [new("Hello", new string('x', 401))] }, out _, out _));
+        Assert.False(DialogRequestValidator.TryNormalize(Valid() with { History = Enumerable.Repeat(new Companion.Application.Dialog.DialogTurn("Hi", "Hello"), 4).ToArray() }, out _, out _));
+    }
+
+    [Fact]
     public void RejectsInvalidVersionIdAndLanguages()
     {
         var invalid = Valid() with { Version = 2, CorrelationId = Guid.Empty, Mode = (LanguageMode)999,

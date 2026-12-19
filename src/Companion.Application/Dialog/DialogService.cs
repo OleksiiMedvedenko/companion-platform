@@ -40,7 +40,7 @@ public sealed class DialogService(IAiProvider provider, LanguageRouter router,
             try
             {
                 reply = await provider.GenerateAsync(new(input.Text, selection.Locale, personality,
-                    input.AllowHumor && input.TutorLocale is null), timeout.Token);
+                    input.AllowHumor && input.TutorLocale is null, input.History, simulation.GetState().Mood), timeout.Token);
             }
             catch (AiProviderException)
             {

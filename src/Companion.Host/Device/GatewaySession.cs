@@ -1,4 +1,5 @@
 using System.Net.WebSockets;
+using Companion.Application.Dialog;
 using Companion.Application.Simulation;
 using Companion.Domain.Behavior;
 using Companion.Host.Contracts.Device;
@@ -29,6 +30,8 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
     private PendingDisplay? _pendingDisplay;
     private RequestedExpression? _expressionRequest;
     private GatewayExpressionStatus? _lastExpression;
+    private bool _dialogExpressions;
+    private long _dialogEpoch;
     private long? _displayStarted;
     private TimeSpan _displayWindow = Window;
 
@@ -82,13 +85,49 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
         }
     }
 
-    internal bool RequestExpression(string pose)
+    internal bool SetDialogExpressions(bool enabled)
+    {
+        lock (_gate)
+        {
+            var state = simulation.GetState();
+            if (enabled && (state.IsMuted || !CanRequestExpression(state))) return false;
+            if (_dialogExpressions != enabled) _dialogEpoch++;
+            _dialogExpressions = enabled;
+            if (!enabled && _expressionRequest is { Dialog: true }) CancelExpression("canceled");
+            return true;
+        }
+    }
+
+    internal (long Epoch, long Generation)? CaptureDialogPermission()
+    {
+        lock (_gate)
+        {
+            var state = simulation.GetState();
+            return _dialogExpressions && CanRequestExpression(state) ? (_dialogEpoch, state.OutputGeneration) : null;
+        }
+    }
+
+    internal bool RequestDialogExpression(DialogResult result, (long Epoch, long Generation) permission)
+    {
+        lock (_gate)
+        {
+            var pose = DialogExpressionPolicy.SelectPose(result);
+            if (!_dialogExpressions || permission.Epoch != _dialogEpoch || pose is null ||
+                simulation.GetState().OutputGeneration != permission.Generation)
+                return false;
+            var accepted = RequestExpression(pose, result.CorrelationId);
+            if (accepted && _expressionRequest is { } request) _expressionRequest = request with { Dialog = true };
+            return accepted;
+        }
+    }
+
+    internal bool RequestExpression(string pose, Guid? correlationId = null)
     {
         lock (_gate)
         {
             var state = simulation.GetState();
             if (!ExpressionExchange.IsPose(pose) || !CanRequestExpression(state)) return false;
-            _expressionRequest = new(new ExpressionCommand(Guid.NewGuid(), Guid.NewGuid(), clock.GetUtcNow(), state.OutputGeneration, pose) { TtlMs = longExpressions ? 5000 : 2000 },
+            _expressionRequest = new(new ExpressionCommand(Guid.NewGuid(), correlationId ?? Guid.NewGuid(), clock.GetUtcNow(), state.OutputGeneration, pose) { TtlMs = longExpressions ? 5000 : 2000 },
                 clock.GetTimestamp());
             _lastExpression = new(pose, "awaitingAck");
             return true;
@@ -109,7 +148,7 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
     // Called with _gate held.
     private void Disarm()
     {
-        _armRequested = false; _armed = false; _greetingAt = null;
+        _armRequested = false; _armed = false; _greetingAt = null; _dialogExpressions = false; _dialogEpoch++;
         CancelExpression("canceled");
     }
 
@@ -395,7 +434,7 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
     }
 
     private sealed record PendingDisplay(Guid Id, Guid CorrelationId, long Generation, string? Pose);
-    private sealed record RequestedExpression(ExpressionCommand Command, long RequestedAt);
+    private sealed record RequestedExpression(ExpressionCommand Command, long RequestedAt, bool Dialog = false);
     private sealed record Snapshot(bool Armed, bool Muted, long Generation);
     private sealed record PendingControl(uint Seq, uint Revision, Snapshot State, long SentAt);
 }

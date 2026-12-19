@@ -69,6 +69,20 @@ test("session sends only the current text and last reliable locale, not history"
     assert.equal(snapshot().lastReliableLocale, null);
     assert.equal(snapshot().turns.length, 0);
 });
+test("session sends bounded recent completed turns only with consent and clears them", async () => {
+    const sent = [];
+    const { session } = setup(async (r) => {
+        sent.push(r);
+        return reply(r, { language: { locale: "en-US", source: r.lastReliableLocale ? "previous" : "detected", lastReliableLocale: "en-US" } });
+    });
+    await session.send("Hello", settings);
+    await session.send("What do you mean?", { ...settings, useContext: true });
+    assert.deepEqual(sent[1].history, [{ user: "Hello", assistant: "Test reply" }]);
+    assert.equal("useContext" in sent[1], false);
+    session.clear();
+    await session.send("Hello again", { ...settings, useContext: true });
+    assert.deepEqual(sent[2].history, []);
+});
 test("blocked and concurrent sends never reach transport", async () => {
     const pending = deferred();
     let calls = 0;

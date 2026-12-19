@@ -1,5 +1,6 @@
 using Companion.Application.Dialog;
 using Companion.Host.Contracts;
+using Companion.Host.Device;
 using Companion.Domain.Dialog;
 
 namespace Companion.Host.Endpoints;
@@ -27,7 +28,10 @@ public static class DialogEndpoints
             return Results.ValidationProblem(errors);
         }
 
+        var gateway = context.RequestServices.GetService<DeviceGateway>();
+        var permission = gateway?.CaptureDialogPermission();
         var result = await service.ReplyAsync(input!, cancellationToken);
+        if (!cancellationToken.IsCancellationRequested) gateway?.CompleteDialog(permission, result);
         logger.LogInformation("Dialog {CorrelationId} completed with {Outcome} in {Locale}",
             result.CorrelationId, result.Outcome, result.Language.Locale);
         return result.Outcome == DialogOutcome.Busy

@@ -1,6 +1,8 @@
 param(
     [ValidateSet('fake', 'ollama')]
     [string]$AiProvider = 'ollama',
+    [ValidateSet('qwen3.5:9b', 'gemma3:12b', 'aya-expanse:8b')]
+    [string]$LocalModel,
     [switch]$Connect,
     [ValidateSet('H29', 'H212', 'H213')]
     [string]$Firmware = 'H29',
@@ -8,6 +10,7 @@ param(
     [string]$Port = 'COM3'
 )
 $ErrorActionPreference = 'Stop'
+if ($LocalModel -and $AiProvider -ne 'ollama') { throw 'LocalModel requires the ollama provider.' }
 . (Join-Path $PSScriptRoot 'KoKo-LaunchConfig.ps1')
 $project = Split-Path -Parent $PSScriptRoot
 $hostDir = Join-Path $project 'src\Companion.Host'
@@ -18,6 +21,7 @@ $node = (Get-Command node.exe -CommandType Application).Source
 $dotnet = (Get-Command dotnet.exe -CommandType Application).Source
 if ($Connect) { $python = (Get-Command py.exe -CommandType Application).Source }
 $ports = @(5080, 5081, 5173)
+if ($LocalModel) { $ports += 11435 }
 if (Get-NetTCPConnection -State Listen | Where-Object { $_.LocalPort -in $ports }) {
     throw 'KoKo ports are already in use. Stop the old Host/Studio yourself; no existing process was stopped.'
 }
@@ -32,7 +36,8 @@ if (-not (Test-Path -LiteralPath $hostExe -PathType Leaf)) {
 }
 
 $children = New-Object 'System.Collections.Generic.List[System.Diagnostics.Process]'
-$keys = @('KOKO_DEVICE_GATEWAY_CONFIG', 'KOKO_STUDIO_OPERATOR_CONFIG', 'ASPNETCORE_ENVIRONMENT', 'DOTNET_ENVIRONMENT', 'Ai__Provider')
+$keys = @('KOKO_DEVICE_GATEWAY_CONFIG', 'KOKO_STUDIO_OPERATOR_CONFIG', 'ASPNETCORE_ENVIRONMENT', 'DOTNET_ENVIRONMENT', 'Ai__Provider',
+    'Ai__Ollama__BaseUrl', 'Ai__Ollama__Model', 'OLLAMA_HOST', 'OLLAMA_MODELS', 'OLLAMA_NO_CLOUD', 'TEMP', 'TMP')
 $original = @{}
 foreach ($key in $keys) { $original[$key] = [Environment]::GetEnvironmentVariable($key, 'Process') }
 
@@ -42,6 +47,37 @@ function Restore-KoKoEnvironment {
 
 try {
     Write-Host "Starting KoKo Host ($AiProvider) and Studio in this console. Ctrl+C stops both."
+    if ($LocalModel) {
+        $data = Join-Path (Split-Path -Parent $project) 'KoKo-Temp'
+        if ([IO.Path]::GetPathRoot($data) -ne 'D:\') { throw 'Local model data must be on D:.' }
+        $models = Join-Path $data 'ollama-models'
+        $runtime = Join-Path $data 'ollama-runtime'
+        if (-not (Test-Path -LiteralPath $models -PathType Container)) { throw 'Local model storage is missing on D:.' }
+        New-Item -ItemType Directory -Path $runtime -Force | Out-Null
+        $session = [Guid]::NewGuid().ToString('N')
+        $env:OLLAMA_HOST = '127.0.0.1:11435'
+        $env:OLLAMA_MODELS = $models
+        $env:OLLAMA_NO_CLOUD = '1'
+        $env:TEMP = $runtime
+        $env:TMP = $runtime
+        $ollama = Start-Process -FilePath (Get-Command ollama.exe -CommandType Application).Source -ArgumentList serve -WindowStyle Hidden -RedirectStandardError (Join-Path $runtime "$session-error.log") -RedirectStandardOutput (Join-Path $runtime "$session-out.log") -PassThru
+        $children.Add($ollama)
+        Restore-KoKoEnvironment
+        $modelReady = $false
+        $modelDeadline = [Diagnostics.Stopwatch]::StartNew()
+        do {
+            if ($ollama.HasExited) { throw 'Local Ollama exited. Check its D: runtime log.' }
+            try {
+                $tags = Invoke-RestMethod 'http://127.0.0.1:11435/api/tags' -TimeoutSec 2
+                $modelReady = $LocalModel -in @($tags.models | ForEach-Object { $_.name })
+            } catch { }
+            if (-not $modelReady) { Start-Sleep -Milliseconds 500 }
+        } until ($modelReady -or $modelDeadline.Elapsed.TotalSeconds -ge 20)
+        if (-not $modelReady) { throw 'Selected local model was not found on D:.' }
+        $env:Ai__Ollama__BaseUrl = 'http://127.0.0.1:11435'
+        $env:Ai__Ollama__Model = $LocalModel
+        Write-Host "Local model ready: $LocalModel (D: storage, cloud disabled)."
+    }
     Set-KoKoHostEnvironment -Config $config -AiProvider $AiProvider
     $backend = Start-Process -FilePath $hostExe -WorkingDirectory $hostDir -NoNewWindow -PassThru
     $children.Add($backend)

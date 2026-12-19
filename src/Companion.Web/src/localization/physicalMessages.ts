@@ -1,6 +1,8 @@
 import type { Locale } from "./messages";
 
 const en = {
+    dialogTitle: "Dialogue expressions", dialogHelp: "Enable expressions for new chat replies in this armed session. Stop or disconnect disables them.",
+    dialogOn: "Enable dialogue expressions", dialogOff: "Disable dialogue expressions",
     tab: "Physical KoKo", title: "Physical KoKo", hint: "H2.9 firmware · H2.11 LCD reactions", extendedHint: "H2.12+ firmware · physical expressions",
     expressionTitle: "Physical expression test", expressionHelp: "Select a pose after arming. H2.13 holds it for up to 5 s with a smooth return; H2.12 uses 2 s.",
     expressionUnavailable: "Requires H2.12 expression firmware. The current robot can still greet and react to taps.",
@@ -16,6 +18,8 @@ const en = {
     applied: "Applied", rejected: "Rejected", expired: "Expired", duplicate: "Duplicate",
 };
 const pl: typeof en = {
+    dialogTitle: "Mimika podczas rozmowy", dialogHelp: "Włącz miny dla nowych odpowiedzi w tej sesji. Stop lub rozłączenie wyłącza tę funkcję.",
+    dialogOn: "Włącz mimikę rozmowy", dialogOff: "Wyłącz mimikę rozmowy",
     tab: "Fizyczny KoKo", title: "Fizyczny KoKo", hint: "Firmware H2.9 · reakcje LCD H2.11", extendedHint: "Firmware H2.12+ · fizyczna mimika",
     expressionTitle: "Test fizycznej mimiki", expressionHelp: "Po aktywacji wybierz minę. H2.13: do 5 s z płynnym powrotem; H2.12: 2 s.",
     expressionUnavailable: "Wymaga firmware H2.12. Robot nadal może witać i reagować na dotknięcia.",
@@ -31,6 +35,8 @@ const pl: typeof en = {
     applied: "Zastosowano", rejected: "Odrzucono", expired: "Wygasło", duplicate: "Duplikat",
 };
 const uk: typeof en = {
+    dialogTitle: "Емоції під час діалогу", dialogHelp: "Увімкни вирази для нових відповідей у цій активній сесії. Stop або від’єднання їх вимикає.",
+    dialogOn: "Увімкнути емоції діалогу", dialogOff: "Вимкнути емоції діалогу",
     tab: "Фізичний KoKo", title: "Фізичний KoKo", hint: "Прошивка H2.9 · реакції LCD H2.11", extendedHint: "Прошивка H2.12+ · фізична міміка",
     expressionTitle: "Тест фізичної міміки", expressionHelp: "Після активації вибери вираз. H2.13: до 5 с із плавним поверненням; H2.12: 2 с.",
     expressionUnavailable: "Потрібна прошивка H2.12. Робот і далі може вітатися та реагувати на дотики.",

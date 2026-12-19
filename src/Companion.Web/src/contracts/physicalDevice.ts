@@ -1,7 +1,7 @@
 import { expressions } from "../features/face/faceModel.ts";
 import type { Expression } from "../features/face/faceModel.ts";
 
-export type PhysicalAction = "arm" | "greet" | "stop" | `expression/${Expression}`;
+export type PhysicalAction = "arm" | "greet" | "stop" | "dialog-on" | "dialog-off" | `expression/${Expression}`;
 export type ExpressionResult = "awaitingAck" | DisplayAck | "canceled";
 export type ExpressionStatus = { pose: Expression; result: ExpressionResult };
 const expressionResults = ["awaitingAck", "applied", "rejected", "expired", "duplicate", "canceled"] as const;
@@ -10,7 +10,7 @@ export function isExpression(value: unknown): value is Expression {
     return typeof value === "string" && expressions.some((pose) => pose === value);
 }
 export function isPhysicalAction(value: unknown): value is PhysicalAction {
-    return value === "arm" || value === "greet" || value === "stop" ||
+    return value === "arm" || value === "greet" || value === "stop" || value === "dialog-on" || value === "dialog-off" ||
         (typeof value === "string" && value.startsWith("expression/") && isExpression(value.slice(11)));
 }
 function isExpressionStatus(value: unknown): value is ExpressionStatus {
@@ -68,5 +68,7 @@ export function maySubmit(status: DeviceStatus | null, pending: PhysicalAction |
     if (pending !== null || status.freeHeap === null || status.freePsram === null) return false;
     if (action === "arm") return !status.armed;
     if (action === "greet") return status.armed;
+    if (action === "dialog-off") return true;
+    if (action === "dialog-on") return status.armed && !status.muted && status.expressionsSupported && status.expressionReady;
     return status.armed && status.expressionsSupported && status.expressionReady;
 }

@@ -6,7 +6,7 @@ const origin = "http://127.0.0.1:5173";
 const prefix = "/api/physical-device/";
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const poses = ["neutral", "happy", "affection", "sad", "angry", "sleepy", "surprised", "curious", "shy", "wink", "skeptical", "thinking"];
-const actions = new Set(["status", "arm", "greet", "stop", ...poses.map((pose) => `expression/${pose}`)]);
+const actions = new Set(["status", "arm", "greet", "stop", "dialog-on", "dialog-off", ...poses.map((pose) => `expression/${pose}`)]);
 const expressionResults = new Set(["awaitingAck", "applied", "rejected", "expired", "duplicate", "canceled"]);
 
 export function loadOperator(path) {

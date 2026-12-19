@@ -170,6 +170,23 @@ public sealed class DialogServiceTests
     }
 
     [Fact]
+    public async Task CurrentSimulatedMoodAndProfileArePassedToProvider()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var simulation = Simulation();
+        Control(simulation, PetEventKind.LcdTap, token);
+        var mood = simulation.GetState().Mood;
+        var provider = new StubProvider((request, _) =>
+        {
+            Assert.Equal(mood, request.Mood);
+            Assert.Equal(90, request.Personality.Humor);
+            return Task.FromResult(new AiDialogReply("Hello", request.Locale, Emotion.Neutral));
+        });
+        using var service = Service(provider, simulation);
+        Assert.Equal(DialogOutcome.Completed, (await service.ReplyAsync(Input(), token)).Outcome);
+    }
+
+    [Fact]
     public async Task ConfiguredDeadlineCancelsProviderAndUsesFallback()
     {
         var provider = new StubProvider(async (_, ct) =>

@@ -67,9 +67,19 @@ export class DialogSession {
         const generation = this.generation;
         if (this.disposed || this.active || generation === null || !validText(text)) return false;
         const request: DialogRequest = {
-            v: 1, correlationId: this.id(), text: text.trim(), ...settings,
+            v: 1, correlationId: this.id(), text: text.trim(), mode: settings.mode,
+            tutorLocale: settings.tutorLocale, allowHumor: settings.allowHumor,
             lastReliableLocale: this.snapshot.lastReliableLocale,
         };
+        if (settings.useContext) {
+            const history = this.snapshot.turns.filter(({ result }) => result.outcome === "completed")
+                .slice(-3).map(({ request: prior, result }) => ({
+                    user: prior.text.slice(0, 400), assistant: (result.text ?? "").slice(0, 400),
+                })).filter((turn) => turn.user.trim() && turn.assistant.trim());
+            // Keep the existing HTTP body limit, including multibyte text.
+            request.history = history;
+            while (history.length && new TextEncoder().encode(JSON.stringify(request)).length > 3800) history.shift();
+        }
         const controller = new AbortController();
         this.active = controller;
         this.update({ pending: true, notice: "idle" });

@@ -16,7 +16,8 @@ public sealed record OllamaOptions
             throw new InvalidOperationException("Ollama requires a literal IPv4 loopback HTTP base URL.");
         }
 
-        if (Model is not ("qwen3:8b" or "qwen3:4b") || TimeoutSeconds is < 1 or > 30)
+        if (Model is not ("qwen3:8b" or "qwen3:4b" or "qwen3.5:9b" or "gemma3:12b" or "aya-expanse:8b")
+            || TimeoutSeconds is < 1 or > 30)
         {
             throw new InvalidOperationException("Ollama requires an approved local model and a deadline of 1–30 seconds.");
         }

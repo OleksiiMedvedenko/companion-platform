@@ -20,6 +20,13 @@ H2.13 is the accepted physical display baseline after exact readback, owner visu
 
 PC voice research may overlap H3 preparation but no H3/H4 device activation without separate evidence and owner authorization. Do not substitute simulation, ACKs or factory behavior for observed hardware evidence. See [NEXT-CHAT](NEXT-CHAT.md) for the next concrete task; archived checkpoints below are historical.
 
+Head motion belongs to H3 motion, after read-only hardware review and separate motion approval. Start with one bounded axis and verify power, limits, watchdog, neutral, Stop and disconnect. Later AC-031/032 behavior can select small emotion-linked head turns and varied idle looking around, with cooldowns, no-action outcomes and no stale commands. Keep gaze and head motion independently controllable.
+
+For AC-031/032, include repeated petting as a contextual example. Depending on
+mood and recent reactions, KoKo may respond with a light sarcastic remark,
+show a facial reaction or stay quiet. Evaluate anti-repeat behavior and
+stop/mute handling before enabling speech through the audio gate.
+
 ## Product and constraints
 
 Build a local-first, multilingual desktop AI companion for a simulated device and, later, the M5Stack StackChan K151 (CoreS3 / ESP32-S3, EAN 6972934176455). It should have a recognizable personality, persistent state, local reactions, text/voice dialogue, privacy-aware memory, desktop and game events, music reactions and carefully scoped agent tools. The physical board is not required for v0.1. No foundation model training, hidden surveillance, game automation, unrestricted shell or autonomous financial operations. Simulated emotional state is not consciousness.

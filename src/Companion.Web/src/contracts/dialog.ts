@@ -13,12 +13,14 @@ export type DialogSettings = {
     mode: LanguageMode;
     tutorLocale: Locale | null;
     allowHumor: boolean;
+    useContext?: boolean;
 };
-export type DialogRequest = DialogSettings & {
+export type DialogRequest = Omit<DialogSettings, "useContext"> & {
     v: 1;
     correlationId: string;
     text: string;
     lastReliableLocale: Locale | null;
+    history?: { user: string; assistant: string }[];
 };
 export type AiProvider = "fake" | "ollama";
 export type DialogResponse = {

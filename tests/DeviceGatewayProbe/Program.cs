@@ -9,6 +9,9 @@ using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
 using Companion.Application.Simulation;
+using Companion.Application.Dialog;
+using Companion.Domain.Dialog;
+using Companion.Host.Providers;
 using Companion.Domain.Behavior;
 using Companion.Host.Contracts;
 using Companion.Host.Device;
@@ -62,12 +65,17 @@ builder.Services.ConfigureHttpJsonOptions(options => SimulationJson.Configure(op
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<BehaviorReducer>();
 builder.Services.AddSingleton<SimulationService>();
+builder.Services.AddSingleton<PersonalityProfile>();
+builder.Services.AddSingleton<LanguageRouter>();
+builder.Services.AddSingleton<IAiProvider, FakeAiProvider>();
+builder.Services.AddSingleton<DialogService>();
 builder.Services.AddSingleton(s => new SimulationEventQueue(s.GetRequiredService<SimulationService>(), s.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton(settings);
 builder.Services.AddSingleton<DeviceGateway>();
 await using var app = builder.Build();
 app.UseDeviceGateway(devicePort, operatorPort);
 app.MapSimulationEndpoints();
+app.MapDialogEndpoints();
 app.MapGet("/health", () => "ok");
 await app.StartAsync(token);
 try
@@ -300,6 +308,37 @@ try
     }
     await Until(() => StatusFlag("connected", false), "H213 disconnect");
     Console.WriteLine("PASS H213 exact negotiated long expression and busy/Stop window");
+    using (var ws = Client(deviceToken, true))
+    {
+        var session = await Connect(ws, wire, GatewaySettings.EffectsWireRevision);
+        var id = session.ToString("D");
+        await Send(ws, new { v=1, type="device.heartbeat", sessionId=session, seq=2, uptimeMs=100, freeHeap=344656, freePsram=8230096 });
+        Check(Type(await Receive(ws)) == "gateway.heartbeat", "Dialogue heartbeat");
+        var initial = await Receive(ws);
+        await AckControl(ws, session, 3, initial);
+        Check(await Post("dialog-on", id) == HttpStatusCode.Conflict, "Dialogue cannot arm");
+        await Until(async () => await Post("arm", id) == HttpStatusCode.Accepted, "Dialogue arm");
+        await AckControl(ws, session, 4, await Receive(ws));
+        await Until(async () => (await PhysicalStatus()).GetProperty("expressionReady").GetBoolean(), "Dialogue ready");
+        Check(await Post("dialog-on", id) == HttpStatusCode.Accepted, "Explicit dialogue mode");
+        var correlation = Guid.NewGuid();
+        var reply = await http.PostAsJsonAsync(local + "/api/chat", new { v=1, correlationId=correlation,
+            text="Hello", mode="english", allowHumor=true }, token);
+        Check(reply.IsSuccessStatusCode, "Dialogue reply");
+        var frame = await Receive(ws);
+        var command = frame.GetProperty("command");
+        Check(Type(frame) == "device.expression" && command.GetProperty("pose").GetString() == "happy" &&
+            command.GetProperty("correlationId").GetGuid() == correlation, "Dialogue expression correlation");
+        await Send(ws, new { v=1, type="device.ack", sessionId=session, seq=5, commandId=command.GetProperty("id").GetGuid(),
+            correlationId=correlation, outputGeneration=command.GetProperty("outputGeneration").GetInt64(), result="applied" });
+        Check(await Post("stop", id) == HttpStatusCode.Accepted, "Dialogue Stop");
+        var stopped = await Receive(ws);
+        Check(Control(stopped, false), "Dialogue Stop preempts output");
+        await AckControl(ws, session, 6, stopped);
+        await ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "test", token);
+    }
+    await Until(() => StatusFlag("connected", false), "Dialogue disconnect");
+    Console.WriteLine("PASS explicit dialogue mode, fake reply, correlated expression and Stop");
     using (var ws = Client(deviceToken, true))
     {
         var second = await Connect(ws, wire);

@@ -8,7 +8,7 @@ import { PersonalityPanel } from "./PersonalityPanel";
 import { VoicePanel } from "./VoicePanel";
 import "./dialog.css";
 
-const initialSettings: DialogSettings = { mode: "auto", tutorLocale: null, allowHumor: true };
+const initialSettings: DialogSettings = { mode: "auto", tutorLocale: null, allowHumor: true, useContext: true };
 type Props = { t: DialogMessages; dialog: ReturnType<typeof useDialog>; allowed: boolean; online: boolean };
 
 export function DialogPanel({ t, dialog, allowed, online }: Props) {
@@ -67,6 +67,11 @@ export function DialogPanel({ t, dialog, allowed, online }: Props) {
                     <label className="toggle">
                         <input type="checkbox" checked={settings.allowHumor} disabled={dialog.pending} onChange={(event) => setSettings((old) => ({ ...old, allowHumor: event.target.checked }))} />
                         {t.humor}
+                    </label>
+                    <label className="toggle">
+                        <input type="checkbox" checked={settings.useContext ?? false} disabled={dialog.pending}
+                            onChange={(event) => setSettings((old) => ({ ...old, useContext: event.target.checked }))} />
+                        {t.useContext}
                     </label>
                     <p className="muted small">{t.locale}: {dialog.lastReliableLocale ?? "—"}</p>
                     <VoicePanel

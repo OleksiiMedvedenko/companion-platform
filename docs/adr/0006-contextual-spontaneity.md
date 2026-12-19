@@ -17,4 +17,12 @@ The automatic idle scheduler, energy, curiosity, presence, meeting/game/music co
 
 ## Consequences
 
+For AC-031/032, the owner wants repeated petting to sometimes elicit a
+light, context-sensitive sarcastic remark, for example “Я вже майже звик до
+цього сервісу.” The response should depend on mood, personality and recent
+reactions. Silence remains a valid outcome. Avoid repeated remarks and stop
+immediately on mute/stop. Spoken output requires the separate audio gate.
+This is a future acceptance scenario; the current touch probe only produces
+the existing visual reaction.
+
 The same eligible state may react or stay quiet. Pure policy tests are reproducible without sleeping or probabilistic assertions. The probe does not run autonomously, infer presence, access private information or call hardware. User-initiated touch/login behavior remains stable during foundation verification; further expression variety is planned.

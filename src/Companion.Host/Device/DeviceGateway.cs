@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.WebSockets;
+using Companion.Application.Dialog;
 using Companion.Application.Simulation;
 using Companion.Host.Contracts.Device;
 
@@ -20,6 +21,25 @@ public sealed class DeviceGateway(GatewaySettings settings, SimulationService si
     private readonly Guid _hostId = Guid.NewGuid();
     private GatewaySession? _active;
     private bool _accepting;
+
+    internal sealed record DialogPermission(GatewaySession Session, (long Epoch, long Generation) Value);
+
+    internal DialogPermission? CaptureDialogPermission()
+    {
+        lock (_gate)
+        {
+            return _active?.CaptureDialogPermission() is { } permission ? new(_active, permission) : null;
+        }
+    }
+
+    internal void CompleteDialog(DialogPermission? permission, DialogResult result)
+    {
+        lock (_gate)
+        {
+            if (permission is not null && ReferenceEquals(_active, permission.Session))
+                permission.Session.RequestDialogExpression(result, permission.Value);
+        }
+    }
 
     public async Task HandleAsync(HttpContext context)
     {
@@ -96,6 +116,8 @@ public sealed class DeviceGateway(GatewaySettings settings, SimulationService si
             "/device/operator/arm" => "arm",
             "/device/operator/stop" => "stop",
             "/device/operator/greet" => "greet",
+            "/device/operator/dialog-on" => "dialog-on",
+            "/device/operator/dialog-off" => "dialog-off",
             _ => ExpressionExchange.IsPose(pose) ? "expression" : null
         };
         if (action is null) { context.Response.StatusCode = 404; return; }
@@ -108,7 +130,7 @@ public sealed class DeviceGateway(GatewaySettings settings, SimulationService si
             { context.Response.StatusCode = 400; return; }
             expectedSession = session;
         }
-        if (action == "expression" && expectedSession is null)
+        if (action is "expression" or "dialog-on" or "dialog-off" && expectedSession is null)
         { context.Response.StatusCode = 400; return; }
         bool accepted;
         lock (_gate)
@@ -119,6 +141,8 @@ public sealed class DeviceGateway(GatewaySettings settings, SimulationService si
                 "stop" => _active?.RequestStop() == true,
                 "greet" => _active?.RequestGreeting() == true,
                 "expression" => _active?.RequestExpression(pose!) == true,
+                "dialog-on" => _active?.SetDialogExpressions(true) == true,
+                "dialog-off" => _active?.SetDialogExpressions(false) == true,
                 _ => false
             });
         }

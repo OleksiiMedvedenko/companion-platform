@@ -41,6 +41,14 @@ export function PhysicalDevicePanel({ locale }: { locale: Locale }) {
                     {device.pending ? t.pending : device.receipt ? t[device.receipt.result] : null}
                 </div>
                 <div className="physical-expressions">
+                    <h3>{t.dialogTitle}</h3>
+                    <p className="muted small">{t.dialogHelp}</p>
+                    <div className="physical-actions">
+                        <button disabled={!maySubmit(status, device.pending, "dialog-on")} onClick={() => void device.submit("dialog-on")}>{t.dialogOn}</button>
+                        <button disabled={!maySubmit(status, device.pending, "dialog-off")} onClick={() => void device.submit("dialog-off")}>{t.dialogOff}</button>
+                    </div>
+                </div>
+                <div className="physical-expressions">
                     <h3>{t.expressionTitle}</h3>
                     <p className="muted small">{status?.expressionsSupported ? t.expressionHelp : t.expressionUnavailable}</p>
                     <div className="choice-grid physical-pose-grid">

@@ -14,6 +14,7 @@ public sealed record DialogRequest
     public string? TutorLocale { get; init; }
     public string? LastReliableLocale { get; init; }
     public bool AllowHumor { get; init; } = true;
+    public DialogTurn[]? History { get; init; }
 }
 
 public static class DialogRequestValidator
@@ -33,10 +34,14 @@ public static class DialogRequestValidator
             errors["tutorLocale"] = ["Unsupported tutor locale."];
         if (request.LastReliableLocale is not null && !DialogLocales.IsSupported(request.LastReliableLocale))
             errors["lastReliableLocale"] = ["Unsupported previous locale."];
+        if (request.History is { } history && (history.Length > 3 || history.Any(turn => turn is null ||
+            string.IsNullOrWhiteSpace(turn.User) || turn.User.Length > 400 ||
+            string.IsNullOrWhiteSpace(turn.Assistant) || turn.Assistant.Length > 400)))
+            errors["history"] = ["History must contain at most three bounded, nonempty turns."];
         if (errors.Count != 0) return false;
 
         input = new(request.CorrelationId.GetValueOrDefault(), request.Text!.Trim(), request.Mode,
-            request.TutorLocale, request.LastReliableLocale, request.AllowHumor);
+            request.TutorLocale, request.LastReliableLocale, request.AllowHumor, request.History);
         return true;
     }
 }

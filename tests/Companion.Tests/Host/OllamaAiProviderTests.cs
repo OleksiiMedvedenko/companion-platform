@@ -43,9 +43,13 @@ public sealed class OllamaAiProviderTests
             var messages = root.GetProperty("messages");
             Assert.Equal(2, messages.GetArrayLength());
             Assert.Equal("system", messages[0].GetProperty("role").GetString());
+            Assert.Contains(locale switch { "uk-UA" => "Ukrainian", "pl-PL" => "Polish", _ => "English" },
+                messages[0].GetProperty("content").GetString());
+            Assert.Contains("Greet only when greeting is appropriate", messages[0].GetProperty("content").GetString());
             Assert.Equal("user", messages[1].GetProperty("role").GetString());
             Assert.Equal(Request(locale).Text, messages[1].GetProperty("content").GetString());
-            Assert.Contains("do not joke", messages[0].GetProperty("content").GetString());
+            Assert.Contains("without jokes, irony or sarcasm", messages[0].GetProperty("content").GetString());
+            Assert.DoesNotContain("Be witty when it fits", messages[0].GetProperty("content").GetString());
             var format = root.GetProperty("format");
             Assert.False(format.GetProperty("additionalProperties").GetBoolean());
             Assert.Equal(locale, format.GetProperty("properties").GetProperty("locale").GetProperty("enum")[0].GetString());
@@ -57,6 +61,18 @@ public sealed class OllamaAiProviderTests
         Assert.Equal(locale, reply.Locale);
         Assert.Equal(Emotion.Happy, reply.Emotion);
         Assert.Equal(1, handler.Calls);
+    }
+
+    [Theory]
+    [InlineData("qwen3.5:9b")]
+    [InlineData("gemma3:12b")]
+    [InlineData("aya-expanse:8b")]
+    public void ApprovedLocalModelsAreAccepted(string model)
+    {
+        Assert.Equal("http://127.0.0.1:11435/", new OllamaOptions
+        {
+            BaseUrl = "http://127.0.0.1:11435", Model = model
+        }.Validate().AbsoluteUri);
     }
 
     [Theory]
@@ -72,6 +88,67 @@ public sealed class OllamaAiProviderTests
         var provider = new OllamaAiProvider(new Factory(handler), new());
         await Assert.ThrowsAsync<AiProviderException>(() => provider.GenerateAsync(Request(), TestContext.Current.CancellationToken));
         Assert.Equal(1, handler.Calls);
+    }
+
+    [Fact]
+    public async Task HumorInstructionsAreEnabledOnlyWhenAllowed()
+    {
+        using var handler = new Handler(async (message, ct) =>
+        {
+            using var json = JsonDocument.Parse(await message.Content!.ReadAsStringAsync(ct));
+            var prompt = json.RootElement.GetProperty("messages")[0].GetProperty("content").GetString();
+            Assert.Contains("Be witty when it fits", prompt);
+            Assert.DoesNotContain("without jokes, irony or sarcasm", prompt);
+            return Response(Envelope("""{"text":"Hello","locale":"en-US","emotion":"happy"}"""));
+        });
+        await new OllamaAiProvider(new Factory(handler), new()).GenerateAsync(Request() with { AllowHumor = true },
+            TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task ProfileAndMoodShapeToneWithoutOverridingHumorControl()
+    {
+        var prompts = new List<string>();
+        using var handler = new Handler(async (message, ct) =>
+        {
+            using var json = JsonDocument.Parse(await message.Content!.ReadAsStringAsync(ct));
+            prompts.Add(json.RootElement.GetProperty("messages")[0].GetProperty("content").GetString()!);
+            return Response(Envelope("""{"text":"Hello","locale":"en-US","emotion":"neutral"}"""));
+        });
+        var provider = new OllamaAiProvider(new Factory(handler), new());
+        var request = Request() with { AllowHumor = true, Mood = 20 };
+        await provider.GenerateAsync(request, TestContext.Current.CancellationToken);
+        await provider.GenerateAsync(request with
+        {
+            AllowHumor = false, Mood = 85,
+            Personality = request.Personality with { Friendliness = 10, Humor = 100, Talkativeness = 90 }
+        }, TestContext.Current.CancellationToken);
+        Assert.Contains("gentle, dry sarcasm", prompts[0]);
+        Assert.Contains("Keep humor subtle", prompts[0]);
+        Assert.Contains("Be cordial", prompts[1]);
+        Assert.Contains("Explain in detail", prompts[1]);
+        Assert.Contains("without jokes, irony or sarcasm", prompts[1]);
+        Assert.DoesNotContain("Be witty when it fits", prompts[1]);
+    }
+
+    [Fact]
+    public async Task SendsExplicitHistoryBeforeCurrentMessage()
+    {
+        using var handler = new Handler(async (message, ct) =>
+        {
+            using var json = JsonDocument.Parse(await message.Content!.ReadAsStringAsync(ct));
+            var messages = json.RootElement.GetProperty("messages");
+            Assert.Equal(4, messages.GetArrayLength());
+            Assert.Equal("user", messages[1].GetProperty("role").GetString());
+            Assert.Equal("Previous question", messages[1].GetProperty("content").GetString());
+            Assert.Equal("assistant", messages[2].GetProperty("role").GetString());
+            Assert.Equal("Previous answer", messages[2].GetProperty("content").GetString());
+            Assert.Equal(Request().Text, messages[3].GetProperty("content").GetString());
+            return Response(Envelope("""{"text":"Hello","locale":"en-US","emotion":"neutral"}"""));
+        });
+        var provider = new OllamaAiProvider(new Factory(handler), new());
+        await provider.GenerateAsync(Request() with { History = [new("Previous question", "Previous answer")] },
+            TestContext.Current.CancellationToken);
     }
 
     [Fact]

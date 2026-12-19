@@ -15,6 +15,16 @@ Olek, Windows, Ukrainian conversation; identifiers/docs in English. Project path
 - H213 actual review 12/12 ACK, 4 taps/4 reactions, both Stops, READY at 174473 ms; owner confirms visuals and return. Windows regression 163 .NET / 70 Node, real WSS including long audition, typecheck/lint/build and target compile; host GCC/Node 432 full-face parity samples. Full H213 reconnect/power-cycle and soak remain open.
 - Local fake/Ollama provider A1 and PC voice audition exist. Do not claim physical microphone/speaker, camera, head sensor or motors are integrated; these worked in factory mode per owner but our firmware has no approved adapters yet.
 
+## Current dialogue increment
+
+Local dialogue context and profile-aware tone are implemented. The Host and
+Studio can explicitly enable dialogue expressions for an armed H213 session.
+177 .NET and 72 Studio tests, lint, build and the isolated gateway probe passed.
+Physical dialogue acceptance and longer reliability tests remain open. See
+[A2](A2-DIALOGUE-EXPRESSIONS.md) and [local dialogue evaluation](LOCAL-DIALOGUE-EVALUATION.md).
+
+Head turns and idle looking around belong to the separate H3 motion gate.
+See [ROADMAP](ROADMAP.md). No motor output was enabled in this increment.
 ## Daily run (no flash)
 
 From repository root, same-user elevated PowerShell if needed:

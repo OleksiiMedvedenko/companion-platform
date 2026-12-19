@@ -17,6 +17,15 @@ const status = { connected: true, sessionId: first, armed: false, muted: true, t
     freeHeap: 150000, freePsram: 8200000, lastDisplayAck: null,
     expressionsSupported: false, expressionReady: false, lastExpression: null };
 const { lcdReactionsApplied, expressionsSupported, expressionReady, lastExpression, ...gatewayStatus } = status;
+test("dialogue expressions require an armed, unmuted supported session", () => {
+    const active = { ...status, armed: true, muted: false, expressionsSupported: true, expressionReady: true };
+    assert.equal(isPhysicalAction("dialog-on"), true);
+    assert.equal(maySubmit(status, null, "dialog-on"), false);
+    assert.equal(maySubmit({ ...active, muted: true }, null, "dialog-on"), false);
+    assert.equal(maySubmit(active, null, "dialog-on"), true);
+    assert.equal(maySubmit(active, null, "dialog-off"), true);
+    assert.equal(maySubmit(null, null, "dialog-on"), false);
+});
 const physicalWire = { status: gatewayStatus, lcdReactionsApplied, expressionsSupported, expressionReady, lastExpression };
 const browser = { Host: "127.0.0.1:5173", "Sec-Fetch-Site": "same-origin", "X-KoKo-Studio": "1" };
 const mutation = { ...browser, Origin: "http://127.0.0.1:5173", "X-KoKo-Session": first, "Content-Length": "0" };

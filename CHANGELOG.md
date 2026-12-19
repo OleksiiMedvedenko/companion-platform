@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-19 | Dialogue personality and mood
+
+- Apply the Host personality traits and current simulated mood to local dialogue style.
+- Preserve per-turn humor and tutor overrides while allowing useful examples.
+
+## 2026-12-19 | Local dialogue evaluation
+
+- Enable recent session context by default with a visible opt-out, and clarify the single language and tone prompt.
+- Add optional D-drive local model launching and a reproducible synthetic dialogue benchmark. Record observed quality limitations.
+
 ## 2026-12-19 | H2.13 Stable physical expression checkpoint
 
 - Complete original 12 expression visual effects, 5 s manual presentation and 400 ms natural transition; retain immediate Stop and exact legacy revision compatibility.
