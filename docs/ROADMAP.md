@@ -2,6 +2,10 @@
 
 Baseline: 2026-12-13. Adapted into English from the supplied engineering blueprint, Markdown roadmap and repository instructions. Product-neutral naming and task prefix `AC-` replace the original project naming; numeric task IDs and release gates are retained. The source documents remain outside this repository. This is a working specification, not a claim of completed functionality.
 
+## Current priority — 2026-12-19
+
+H2.8 physical feasibility passed (see [H2 physical evidence](H2-PHYSICAL-EVIDENCE.md)). H1 recovered exactly; temporary H28 is not a permanent deployment. The next increment is stable H2 lifecycle/pairing/storage safety, authenticated LCD behavior mapping and existing Studio physical operator controls. Then proceed with A2, H3/H4 under ADR-0013 and existing task IDs, including PC/local voice evaluation, physical audio, head sensing and safely bounded motion. Do not reorder milestones or close broader release/acceptance gates merely because the display transport works. Entries at the end of this roadmap are chronological checkpoints, not current commands.
+
 ## Product and constraints
 
 Build a local-first, multilingual desktop AI companion for a simulated device and, later, the M5Stack StackChan K151 (CoreS3 / ESP32-S3, EAN 6972934176455). It should have a recognizable personality, persistent state, local reactions, text/voice dialogue, privacy-aware memory, desktop and game events, music reactions and carefully scoped agent tools. The physical board is not required for v0.1. No foundation model training, hidden surveillance, game automation, unrestricted shell or autonomous financial operations. Simulated emotional state is not consciousness.
@@ -132,3 +136,35 @@ I-005.3.1 is the final planned preview polish before I-005.4. Further cosmetic t
 - AC-004/005/006: Windows Release build, 117 backend tests, 50 web tests, lint/typecheck/build and full browser/Production isolation runner passed. See VERIFICATION.md and QUALITY-GATE.md.
 - v0.1 remains in release review until supported Node 24/dependency and lockfile evidence, I-005.5 proxy smoke, remaining manual review and CI evidence are recorded.
 - Preserve the existing milestone order and deferred FACE-001, BEH-001 and AI-001–008 tasks. Hardware delivery remains a prerequisite for physical validation.
+
+### Owner-approved feasibility amendment (2026-12-16)
+
+ADR-0013 brings forward a narrow subset of AC-010–015 and AC-022/023 without renumbering milestones or closing v0.1. A1 local text provider first; H2 only after A1 review and shared device protocol freeze; A2 only after H2. H0/H1 and hardware recovery remain separately gated. No memory, cloud, model orchestration, voice or motion expansion. See [A1 local AI](A1-LOCAL-AI.md). All original acceptance gates remain in force.
+
+## Spike checkpoint — 2026-12-16
+
+A1 owner-side verification passed (see A1-LOCAL-AI.md). H1 first physical boot demonstrated display, blinking and PSRAM telemetry; rollback to factory OTA0 occurred after the unconfirmed application was reset. H0/H1 stay open. Next narrow slice: complete post-boot evidence review and design safe OTA acceptance, LCD/head-touch diagnostics and React-derived Affection hearts. Head touch and hearts are not in the current H1 source; no motor commands authorized. Freeze one device/v1 contract before transport and maintain loopback-only development APIs/Ollama. A2 only after H2. No change to milestone numbering or release gates.
+
+OPS backlog (proposal, not implemented): one-command Windows startup with local process ownership/port checks, health/recovery, optional tray/autostart and local AI warm-up. Never enable LAN/cloud, kill unrelated processes or auto-download models implicitly.
+
+## Spike checkpoint — 2026-12-18
+
+H1.2 RC confirmed through one warm reset. H2.1 is limited to the offline contract draft and shared scenarios under AC-002 and ADR-0013. The next decision is the complete device lifecycle and clock model. Existing Studio, local Ollama and simulation routes stay unchanged. H2 physical testing and A2 remain gated.
+
+2026-12-18 | Narrow early AC-021/024 computer audition approved in the existing Studio. No change to physical H2, H3, H4 or v0.3 acceptance. Continue the H2.1 lifecycle review.
+
+H2.2 increment (2026-12-18): real opt-in Host TLS gateway loopback profile per ADR-0015, no LAN/hardware gate change. Verify owner-side Kestrel probe and installed radio/TLS SDK, then implement native transport after reviewed pairing/time/storage. Keep H3/H4 and production/recovery gates unchanged.
+
+H2.4 (2026-12-18): link the real station driver, TLS date callback, bounded frame codec, strict device JSON decoder and unchanged H1 renderer with existing core and all application write wrappers in a non-deployable review sketch. Next, resolve any linked write bypasses and the trusted local provisioning/validated TLS + WebSocket upgrade worker; retain mock and actual Host evidence. H2 LAN and physical gate remain open; H3/H4 are not included.
+
+H2.5: actual SDK TLS/HTTP upgrade and WebSocket channel linked-review candidate under ADR-0016. Await target compile evidence, then trusted volatile provisioning and DeviceClient worker integration with actual Host mock, and complete calibration/write isolation decision before separate first physical approval. No H3/H4 scope expansion.
+
+H2.6: integrated device network/session/presentation pipeline, bounded reconnect and explicit private gateway profile. Review Windows ELF and backend loopback probe, then finish local USB provisioning and scoped first physical trial with independent recovery/flash safety decision. Do not treat simulated ACK or link as hardware evidence. No H3/H4 implementation or external endpoint.
+
+H2.7: pending-OTA-only display/radio trial candidate with volatile USB consent and enforced timeout. Finish one app-only target build and read-only recovery capture; review exact hashes and linked paths before new explicit approval. Then physical WSS/renderer/interruptions test and byte-for-byte H1 recovery. Do not start H3 motion/camera or H4 audio until H2 evidence is reviewed. PC voice audition can remain independent.
+
+H2.8: H27 USB pacing correction succeeded; H27 actual network worker stopped before Host reported a connected session. Restore verified H1; build a separate diagnostic trial retaining all guards. Observe association/DHCP/disconnect reason, TCP, TLS and HTTP upgrade stages before changing any connection policy. No further speculative H27 retries or H3/H4 acceleration until physical WSS/ACK evidence.
+
+H2.8 checkpoint (2026-12-19): restored H1, identified and resolved local Windows TCP Query User block, confirmed HTTP reachability across both Wi-Fi bands. Target diagnostic build and artifact review pass; single H28 trial with approved exact-sector deployment/recovery pending. First prove authenticated WSS, display ACK, physical input and safe output stop/reconnect, then A2 and subsequently staged speech and motion per existing roadmap. No milestone closure from LAN probe alone.
+
+H2.8 physical transport checkpoint: actual Wi-Fi/DHCP/TCP/TLS/authenticated WebSocket upgrade passed; first trial stopped, likely second sustained LCD hold. One exact-metadata-only retry needs separate owner approval to verify application session, LCD event, display ACK and Stop. Do not close H2 merely on transport success.

@@ -1,6 +1,85 @@
 # Changelog
 
+## 2026-12-19 | H2.8 physical feasibility checkpoint and workspace consolidation
+
+- Record actual authenticated display ACK, admitted LCD events, disarm/mute on Stop, fresh reconnect after Host restart and byte-exact H1 storage recovery.
+- Promote one current engineering checkpoint and physical evidence; archive retired trial commands and historical status rather than leave conflicting active instructions.
+- Preserve reviewed firmware/tool paths and versioned contracts unchanged; keep private files and generated evidence excluded from Git.
+
+## 2026-12-19 | Local Wi-Fi provisioning convenience
+
+- Add opt-in Windows user-bound DPAPI Wi-Fi profile outside Git; no plaintext credential storage or logging. Preserve manual input and volatile firmware provisioning. Add PC mock checks; no device/firmware changes.
+
+## 2026-12-19 | H2.8 physical transport evidence and retry preparation
+
+- Record first H28 physical Wi-Fi, IP, TCP, TLS and authenticated WebSocket upgrade; local trial stopped before application ACK evidence.
+- Add single exact-app, metadata-only retry with separate authorization and four synthetic regression cases; no firmware rebuild, no automatic USB access or flash.
+
+## 2026-12-19 | H2.8 reviewed single-trial deployment preparation
+
+- Record byte-exact H27 recovery and actual LAN diagnosis/fix; preserve Public profile and scoped gateway exception. Both bands reached expected direct-IP HTTP 400.
+- Record verified H28 application and ELF evidence; add independent hash-pinned H28 installer/recovery and six synthetic flash tests. Retain H27 tooling unchanged.
+- No USB or flash writes in source sync; single H28 trial and later exact restoration require separate owner approval.
+
+## 2026-12-18 | H2.8 network failure diagnostics
+
+- Record successful H27 paced USB and worker startup with no Host session. Add redacted Wi-Fi event, IP, TCP, TLS and WebSocket failure and success diagnostics. Separate H28 trial build, preserve original H27 binary and all guards. No physical deployment in this update.
+
+## 2026-12-18 | H2.7 physical USB provisioning retry preparation
+
+- Record verified installed trial and physical LCD grant followed by STOPPED/IDLE provision refusal. Preserve Public profile with scoped gateway rule. Pace USB provision writes, add single exact-metadata-only retry and synthetic coverage; no app changes or further device writes.
+
+## 2026-12-18 | H2.7 scoped deployment preparation
+
+- Record actual H2.7 target build and exact live H1 preflight. Prepare fingerprint-pinned install/restore, fail-closed readback and loopback operator tooling. Four synthetic recovery tests passed; no physical writes or deployment approval.
+
+## 2026-12-18 | H2.7 guarded physical trial preparation
+
+- Record H2.6a actual target and real Host loopback evidence. Add a separate physically gated volatile USB provisioner, pending-OTA-only trial and bounded shutdown. Compile-only target review plus read-only H1 recovery capture; no flash writes, LAN listener, actuator or media changes.
+
+## 2026-12-18 | H2.3 native JSON device adapter and radio safety review
+
+- Record successful H2.2 actual Host WSS probe. Add bounded C++ gateway decoder, outbound device frames and display lifecycle adapter; test actual native JSON through TLS loopback mock. Record enabled PHY storage risk; add read-only Xtensa object and archive inspection tool. No SDK changes, radio or hardware deployment.
+
+## 2026-12-18 | H2.2 real Host gateway loopback profile
+
+- Record H2.1b owner build/probe and radio SDK evidence. Add default-off dedicated Host WSS, isolated listener, separate operator/device credentials, explicit arm, control/greeting/telemetry/ACK lifecycle using existing Application state and real Kestrel integration probe. Improve read-only SDK inventory. No LAN, firmware or physical behavior changes.
+
+## 2026-12-18 | H2.1b wire lifecycle and loopback WSS mock
+
+- Record successful owner H2.1a build. Add complete review-candidate session schema/hash, Host inbound codec/ordering, portable C++ session gate and authenticated TLS loopback fixture harness. Record bounded lifecycle and trust provisioning requirements; add read-only SDK inventory. No deployment, hardware operations, new runtime dependencies or LAN exposure.
+
+## 2026-12-18 | H2.1a candidate display window
+
+- Add conservative anchor/remaining lifetime fields, offline typed C++ display gate and .NET command preparation probe. Preserve existing behavior and H1.2 RC. Record physical LCD observation and provisional Oleksa B selection. No transport or deployment approval.
+## 2026-12-18 | LCD observation
+
+- Clarify Studio output boundaries and report each real LCD tap and distinct timeout outcomes. Record the Oleksa pace audition.
+
+## 2026-12-18 | PC voice preview and H2.1 tests
+
+- Add local-only Studio guest reply audition, Windows development helper, short passive H1 serial observation and an offline session test model. Hardware and backend binaries unchanged.
+
+## 2026-12-18 | H1.2 RC and H2.1 draft
+
+- Synchronize the installed sketch and native tests. Record confirmation and a warm restart. Keep deployment tools and binary backups outside the repository.
+- Propose a display and ACK envelope reusing the v1 reaction schema. Check the existing Studio mapping and expiry policy with offline fixtures. No listener, runtime dependency or app changes.
+
 ## Unreleased — v0.1 foundation
+
+### H1 post-boot evidence and local housekeeping (2026-12-16)
+
+- Record actual Guard build, first physical Dot Matrix boot and observed fallback from unconfirmed OTA1 to factory OTA0; preserve open H0/H1 gates.
+- Reconcile A1 owner-side acceptance evidence and preserve outstanding foundation, language and H2 contract gates.
+- Add offline first-stage snapshot/OTA metadata audit and synthetic tests; no USB or flash access.
+- Extend ignore rules for local knowledge, device backup and generated firmware review artifacts. Preserve tracked synthetic WAVs and lockfiles.
+- No runtime firmware, React, backend, dependencies or network changes; no physical operation or deployment approval in this increment.
+
+### A1 — Opt-in local Ollama dialogue spike (2026-12-16)
+
+- Add ADR-0013 and local-only Ollama adapter; retain fake default and guest single-turn semantics.
+- Expand provider allowlists and align server/client deadlines; add validation and cancellation coverage.
+- Record 52 passing web logic tests; .NET, full web build and real-model acceptance pending. No firmware or LAN gateway changes.
 
 ### I-006 — Foundation release review (2026-12-14)
 
@@ -128,3 +207,10 @@
 - Detect an outdated Studio preview before running integration scenarios.
 - Verify the idle HTTP response, event identity, suppression and absence of a command before asserting the localized receipt.
 - Print event outcome and receipt details on failure. Preserve the existing behavior and release gate; full browser verification remains open.
+
+### Documentation consolidation — 2026-12-16
+
+- Consolidate canonical documentation under docs/; isolate private archived handoffs and evidence under ignored docs/_local/.
+- Restore missing I-006 topical documents and ADRs without replacing newer versions; mark historical guidance and link current evidence.
+- Record owner offline audit: 9/9 synthetic checks, real saved stage hashes and image-only change verified, both OTA CRCs valid; full post-boot comparison remains open.
+- No application, firmware source, device transport, dependency or release changes.

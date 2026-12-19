@@ -1,5 +1,8 @@
 # Local-first intelligence — planned extension
 
+**Checkpoint note (2026-12-16):** A1 opt-in Ollama is now implemented and owner-verified; fake remains the default. See [A1-LOCAL-AI](A1-LOCAL-AI.md) and [STATUS](STATUS.md). The architecture/backlog below is the original I-006 planning record, not evidence that broader AI routing exists.
+
+
 Status: planned, documentation only (2026-12-14). This extends AC-022/023 in v0.3 and AC-040/045 in v0.5; it does not change the modular monolith, release gates, or the current fake-provider implementation.
 
 ## Development hardware profile

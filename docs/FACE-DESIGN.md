@@ -1,5 +1,8 @@
 # Face design — Expressive Face
 
+**Checkpoint note (2026-12-16):** React remains the visual source of truth. Guard C++ contains all twelve pose geometries, but only Neutral/Happy diagnostics are enabled; first physical LCD boot observed. Hearts, Soft, full effects and articulation are not fully ported. See [H1 evidence](H1-PHYSICAL-EVIDENCE.md) and [firmware README](../firmware/README.md). Historical renderer design below is preserved; current code determines exact behavior.
+
+
 Status: I-005.2 | 2026-12-14
 
 ## Visual direction

@@ -1,260 +1,135 @@
-# Verification log — I-001
+# Verification — current checkpoint
 
-Date: 2026-12-13. Static checks completed; runtime verification pending.
+## 2026-12-18 | monorepo update
 
-## Baseline checks
+- Physical and Windows build evidence is owner-supplied. See [RC results](H1-PHYSICAL-EVIDENCE.md). No fresh hardware operation or ESP32 rebuild for this source sync.
+- Native C++ tests passed under g++ C++17 with strict warnings and UBSan, including 21 mock confirmation processes, 512 record mutations, boot checks, seven face groups and twelve pose signatures. Original snapshot auditor self-tests passed 9/9. Node regeneration reproduced both pose files byte for byte.
+- H2 offline draft passed five valid messages and fourteen negative mutations plus the Studio mapping and policy check. See [commands](../contracts/device/v1/README.md). No network or physical tests for H2.
+- Node 24.24.0 on Linux ran 52/52 Studio tests, tsc --noEmit and ESLint successfully. Vite build blocked by missing native Linux Rolldown binding in the supplied Windows node_modules. No .NET SDK, Arduino CLI or PowerShell in this environment. No fresh .NET, browser or Windows build results. No v0.1 release claim.
 
-| Command | Observed result |
+## Historical evidence | 2026-12-16
+
+2026-12-16. Consolidated evidence, not a release or deployment approval. The older baseline verification document is retained in the private historical archive under docs/local/archive.zip; this file is the current evidence register. See STATUS.md, A1-LOCAL-AI.md and H1-PHYSICAL-EVIDENCE.md for current evidence and limitations.
+
+| Scope | Result / provenance |
 |---|---|
-| `git --version` | Git 2.47.3. |
-| `node --version` | v22.16.0. |
-| `npm --version` | 10.9.2. |
-| `python --version` | Python 3.13.5 (static checks only; not a runtime dependency). |
-| .NET restore, build and test | Pending verification; no successful execution recorded. |
-| Python JSON/JSON Schema validation (Draft 2020-12 + format checker) | Schema valid; head-touch and desktop-login examples accepted; invalid-touch example rejected as expected. All JSON files parsed. |
-| Python XML/YAML structural checks | Four project XML files and central props parsed; all project references resolve; solution contains exactly four projects; Domain has no project references; workflow YAML parses with push/PR triggers. Static checks only. |
+| A1 Release and xUnit | Owner logs: 142/142 pass; build passed |
+| A1 real AI | Owner logs: 30/30 explicit locales, 3/3 fallback, 3/3 cold/following |
+| A1 web build | Owner-confirmed; separate post-A1 lint output missing |
+| Browser / Production | Owner logs: 25 PASS lines, no page errors |
+| React pure logic | Prior consolidation from archive (5): 52/52 |
+| C++ diagnostic state | Prior consolidation from archive (5): 7/7 |
+| C++ static geometry parity | Prior consolidation: 12/12; animation/bounds group PASS; regeneration byte-identical |
+| Guard ESP32 | Owner build: 478496 B, checksum and digest valid; actual build ZIP unavailable for new review |
+| Physical H1 | First boot display/blink/PSRAM, partial LCD gesture response; rollback observed; complete acceptance open |
+| H2 | No frozen device/v1 or transport |
 
-CI is configured; remote execution pending. Compilation and test results remain open.
+## This maintenance increment
 
-## Test source inventory
+- Original Stage/Select Python scripts: synthetic `--self-test` passed, no USB. Original Collect PowerShell reviewed, not executed (Windows SDK unavailable).
+- New offline auditor: `python firmware/tools/Audit-KoKoH1-Offline.py --self-test` — 9 tests passed. Real stage and post-boot snapshots not supplied here. No hardware commands.
+- Ignore rules: 20/20 isolated `git check-ignore --no-index` checks passed. React `npm test`: 52/52. GCC C++17 strict warnings and UBSan: 7/7 diagnostic tests, 12/12 static geometry and animation smoke PASS. No code change to application or rendering.
 
-| Area | Declared cases | Scope |
-|---|---:|---|
-| Domain | 6 | Initial guest/sim state, touch, cooldown, separate greeting, score clamp, unknown event. |
-| Application | 7 | Replay, conflict, host clock, suppressed replay, concurrency, FIFO eviction, cancellation. |
-| Host validator | 16 | Valid touch/login, seven invalid payload rows, invalid envelope, six timestamp rows. |
-| Host JSON options | 4 | Duplicate, numeric string, unknown and wrong-case properties. |
-| Total | 33 | Not executed. |
+Remaining foundation gates: supported clean dependency installation/audit, dedicated post-A1 lint and I-005.5 proxy smoke evidence, accessibility review, remote CI evidence. Previously missing baseline topical docs and ADRs are restored in this documentation increment. Historical records do not supersede current gates. v0.1 gate remains open. No new firmware, backend, frontend or device deployment tests in this increment.
 
-## Reproduction on a developer machine
+## Owner offline audit — 2026-12-16
 
-Follow the README. First `dotnet restore Companion.slnx`, then build and test. Generate dependency lockfiles with `dotnet restore Companion.slnx --use-lock-file`; review and commit the files before changing CI to `dotnet restore Companion.slnx --locked-mode`. Review `dotnet list Companion.slnx package --vulnerable --include-transitive` and applicable licenses. CI action tags are versioned but not immutable SHA-pinned in this first increment; review and pin before release.
+- Python 3.12 synthetic self-tests: 9/9, 0.190 s.
+- Actual saved staging artifacts: reviewed hashes and image-only change verified.
+- Saved OTA metadata: seq 1 VALID (2), seq 2 ABORTED (4); both CRCs OK.
+- No complete post-boot snapshot supplied: full post-boot Flash audit NOT performed. This does not establish current device bytes, calibration preservation after runtime, or a full recovery test.
+- No USB, reset or Flash write performed by the offline auditor.
 
-Run the README smoke requests on a fresh Development instance. Also send a valid event with the same ID but a changed payload and expect 409 without a reaction; send a request with an untrusted Origin and expect 403. Verify unknown/duplicate fields, body-size limit and error responses. Stop the instance. For a Production check, use `dotnet run --project src/Companion.Host/Companion.Host.csproj --no-launch-profile -- --environment Production`; health should remain 200, state and simulation routes should return 404. Ensure the port is not exposed outside loopback. These are acceptance expectations, not observed results.
+See H1-PHYSICAL-EVIDENCE.md for the physical gate and the private evidence file for the owner terminal summary.
 
-No npm, Python media, firmware, physical safety, hardware, cloud, latency, UI or language-gate tests were run. They are outside this increment's implementation scope.
+## 2026-12-18 | Voice preview and offline model
 
-## I-002 — Package restore configuration
+Linux with Node 24.24.0, from src/Companion.Web, ran node --experimental-strip-types --test (56/56), node node_modules/typescript/bin/tsc --noEmit and node node_modules/eslint/bin/eslint.js . successfully. Vite build blocked by missing Linux native Rolldown dependency in supplied Windows modules. From root, python scripts/verify-local-tools.py passed four synthetic tests, node scripts/verify-h2-lifecycle.mjs passed six model tests, and existing display schema and Studio checks passed. No Windows launcher, browser audio, real serial, .NET build, Wi-Fi or motion result from this run. See ADR-0014 and WINDOWS-RUNBOOK.md.
 
-| Check | Result |
-|---|---|
-| Initial Visual Studio restore | NU1507: multiple package sources configured. |
-| Repository NuGet configuration | XML and source mapping checked statically. |
-| `dotnet nuget list source` | Pending; expect only nuget.org enabled. |
-| `dotnet restore Companion.slnx --force` | Pending. |
-| `dotnet build Companion.slnx -c Release --no-restore` | Pending. |
-| `dotnet test Companion.slnx -c Release --no-build --no-restore` | Pending. |
+2026-12-18 | LCD clarification. Six local tool tests and 56 Studio tests passed. TypeScript and ESLint passed. Ten VALID samples without a real tap were reproduced synthetically. Fresh on-device observation remains open.
 
-Set `Companion.Host` as the startup project after a successful build. If the project XML diagnostic persists, compare `Companion.Host.csproj` with the baseline file and reload the solution.
+## H2.1a | 2026-12-18
 
-## I-002 — Local API evidence (2026-12-13)
+- Python schema validator: 5 valid / 20 invalid mutations passed. Node 24.24.0 Studio mapping PASS, lifecycle model 6/6 PASS; local tool tests 6/6 PASS.
+- GCC 14.2.0 native C++17 `display_window_test.cpp` with `-Wall -Wextra -Werror -pedantic -fsanitize=undefined`: PASS for three mapped poses (107/119/184 dots sampled), bounds, single slot, expired/future anchor, Stop, stale generation, disconnect and clock regression. Existing `studio_geometry_test.cpp`: 12/12 geometry fixtures and animation PASS.
+- .NET candidate probe not run here: SDK absent. `python scripts/verify-h2-host.py` builds and executes a non-listening probe and compares frame data to the shared fixture. This is separate from historical 142/142 A1 results.
+- No device access, flash, SDK update, physical screen test, network benchmark or deployment approval. H1 sketch, Host routes, Studio runtime and existing dependencies unchanged.
 
-Developer-reported successful request: `POST /api/sim/events` with `contracts/v1/examples/head-touch.json` against `127.0.0.1:5080`.
+## H2.1b | 2026-12-18
 
-Observed response: `applied`, mood 58, boredom 45, emotion `happy`, revision 1, guest/simulated modes, reaction `happy` / `blush`. Host startup and the initial touch slice are verified. Full restore/build commands and xUnit result counts are not recorded; full-suite verification remains pending.
+- Owner Windows H2.1a evidence: `Verified 17 source files; updated 17`, 6/6 Node lifecycle, Studio fixture PASS, .NET Release build in 7.6 s (Domain, Application, Host, DeviceProbe), `PASS host candidate (10 assertions); serialized fixture equal`. No device access.
+- `python -B scripts/verify-h2-session.py`: candidate revision verified, 11 valid messages, 18 invalid schema mutations, 6 encoding negatives PASS. Uses Python 3.12 with jsonschema 4.26.0.
+- GCC 14.2.0 C++17 `-O2 -Wall -Wextra -Werror -pedantic -fsanitize=undefined`: native `session_window_test.cpp` PASS (auth, fresh welcome, heartbeat, sequence, bounded 256 IDs, display slot, Stop, mute, TTL and reconnect). Separate `session_trace_probe.cpp` compiled with the same flags.
+- `python -B scripts/verify-h2-wss-mock.py <native session_trace_probe>`: actual loopback TLS WebSocket exchange twice with distinct session UUIDs, simulated C++ geometry submission 119 dots and matched ACK, Stop/clear; missing/incorrect auth, path isolation, untrusted CA, wrong SAN, duplicate JSON, binary, oversize, wrong sequence and old session rejected. websockets 16.0 and cryptography 50.0.0 used only in optional test harness; no new runtime dependency or upstream implementation copied. Real physical resource guarantees, LAN performance, TLS firmware and current Host transport remain untested. Mock ACK means simulated geometry submission only.
+- New .NET `DeviceSessionProbe` not compiled in this executor (no SDK). `python -B scripts/verify-h2-session-host.py` validates revision, builds probe into temp, exercises trace/negative codec checks. `python -B firmware/tools/Inspect-KoKoH2-Sdk.py` inventories pinned SDK headers/flags offline; on this executor reports core unavailable; owner results needed. No USB, flash, Wi-Fi, NVS or security-setting changes. Do not deploy the candidate.
 
-## I-003 — Verification (2026-12-14)
+## H2.2 | 2026-12-18
 
-| Check | Result |
-|---|---|
-| JSON Schema fixtures, XML/project references and whitespace | Passed: 8 valid fixtures accepted, invalid touch rejected, mismatched idle emotion rejected, project references resolved and `git diff --check` clean. |
-| `dotnet restore Companion.slnx` | Pending. |
-| `dotnet build Companion.slnx -c Release --no-restore` | Pending. |
-| `dotnet test Companion.slnx -c Release --no-build --no-restore` | Pending. |
-| `powershell -NoProfile -File .\\scripts\\smoke-i003.ps1` | Pending; fresh Development host required. |
-| Production route isolation | Pending. |
+- Owner Windows H2.1b evidence: `Verified 22 source files; updated 22`, .NET 10 Domain/Application/Host/DeviceSessionProbe Release build in 6.1 s; `PASS inbound codec and ordering: 6 inbound, 12 schema negatives, direction/auth/hash/sequence checks`; candidate revision verified. Read-only SDK inventory found `NetworkClientSecure.h` SHA prefix ee6c21548d05d5fb, `WiFiGeneric.cpp` df5426b0092e48f3 with `cfg.nvs_enable = false` and RAM storage, `STA.cpp` 8e10590a2f347fd9; no target SDK headers/config found under earlier path pattern. No device I/O.
+- H2.2 local regression: Python session schema/revision 11 valid/18 malformed/6 encoding PASS; previous real WSS/native fixture x2 119 dots, auth/route/cert/frame/session failures PASS; native session test PASS. Firmware and wire bytes unchanged. New Python runner/inventory syntax PASS.
+- `python -B scripts/verify-h2-gateway.py` is the new owner-side executable check; builds `DeviceGatewayProbe` and actual Host/Application in a temporary directory, runs a real two-loopback-listener Kestrel integration with ephemeral TLS CA/credentials. .NET SDK not installed in this executor, so new C# compilation/tests are NOT yet executed. Regression here does not establish new gateway correctness. No package install, LAN binding, hardware, recording, eFuse, OTA or NVS changes.
 
-Unit cases cover admission pressure, FIFO, cancellation, expiry, generation invalidation, stop/mute precedence, command TTL, idle eligibility, weighted probability and duplicate suppression. Random-policy cases use controlled samples rather than statistical assertions or sleeps. An eligible idle probe may legitimately produce no reaction. No physical device or autonomous scheduler is part of this verification scope.
+## H2.3 | 2026-12-18
 
-Test inventory: 32 facts and 27 inline theory rows (59 declared cases). Execution pending.
+- Owner Windows H2.2: `Verified 18 source files; updated 18`, .NET 10 Domain/Application/Host/DeviceGatewayProbe succeeded in 6.5 s, `PASS real HTTPS route isolation, separate operator/device auth, untrusted certificate`, `PASS real .NET WSS: heartbeat, disarm/arm ACK, Application command, LCD telemetry, Studio Stop, fresh reconnect, malformed/oversize close`; revision `811056551580`. SDK inventory `esp32s3-libs/4.0.0/dio_qspi/include/sdkconfig.h` SHA prefix `999f8861717c780a`, PHY and Wi-Fi NVS flags enabled, HAVE_TIME enabled, no esp_websocket_client.h found. Radio still unstarted.
+- GCC 14.2.0 C++17 `-O2 -Wall -Wextra -Werror -pedantic -fsanitize=undefined`: `device_wire_probe.cpp` compiled; `device_client_test.cpp` PASS actual submit ACK, duplicate, Stop clear, deadline equality, failed draw, late draw, invalid wire neutral. 2000 deterministic altered JSON inputs completed without UBSan output. `device_wire_compile.cpp` compiled to native object with `-std=gnu++17 -Os -Wall -Wextra -Werror -c`; not ESP firmware.
+- `python -B scripts/verify-h2-wss-mock.py <device_wire_probe> --json-device`: 5 gateway JSON shapes accepted, 6 wrong directions and 13 malformed mutations rejected, ASCII escaped key recognized; actual native JSON encode/decode across real TLS WSS exchange x2, ACK after simulated geometry submission, Stop, fresh sessions; auth, route, CA/SAN, bad encoding, binary, oversize, wrong sequence and old session rejected. Python transport is a test harness, no ESP SDK WSS runtime. No physical display result or latency claim.
+- `python -B firmware/tools/Review-KoKoH2-Radio.py` checked Python syntax only here. Owner Windows must run actual pinned Xtensa object compilation and archive/relocation inventory; local report named H23-radio-static-review.txt. No firmware image produced by this tool. No new runtime dependency, no radio, calibration, NVS, USB or deployment action.
 
-## I-003.1 — Test cancellation compliance (2026-12-14)
+## H2.4 | 2026-12-18
 
-Windows build and test commands on I-003 restored successfully and compiled Domain, Application and Host. The test project reported 20 xUnit1051 diagnostics; test execution did not start.
+- Owner H2.3 report: 14/14 source files updated; 57,980-byte Xtensa object compiled; sdkconfig SHA256 `999f8861717c780a2668ee8977fd96b63cd60c48c807b675dac7175620dad06d`. PHY archive reports same-member calibration load/store relocation and external NVS calls. NVS archive references partition writes/erase, partition target references raw flash write/erase, Wi-Fi adapter references NVS. X.509 time symbols alone do not prove date enforcement.
+- Native C++17 g++ `-Wall -Wextra -Werror -pedantic -fsanitize=undefined`: `radio_station_test.cpp` PASS 10 credential bounds; `websocket_frames_test.cpp` PASS fragmentation, controls, masking (known RFC example), UTF-8, malformed/oversize close; `certificate_time_test.cpp` PASS calendar/interval/leap-day, unknown/stale/regressing time and validity boundary checks. No target execution. 
+- New Windows link review tool syntax verified locally. Target SDK and Arduino CLI absent in this executor: full firmware linking, actual installed API signatures, relocation/call coverage and TLS callback against real certificates require owner-side results. This review is deliberately non-deployable; no flashable binary is retained, no physical Wi-Fi or backend integration, no actual WSS handshake, no fresh mask generator and no time provisioning. Existing H1.2 RC, factory OTA0, Host and protocol bytes unchanged.
 
-| Test file | Reported diagnostics | Corrected call sites |
-|---|---:|---:|
-| `ReactionCommandTests.cs` | 17 | 17 |
-| `SpontaneousEventTests.cs` | 3 | 3 |
+## H2.5 | 2026-12-18
 
-All affected calls now pass `TestContext.Current.CancellationToken` in accordance with [xUnit1051](https://xunit.net/xunit.analyzers/rules/xUnit1051). No suppressions, assertion changes or package changes. Static comparison confirms that removing the added token arguments restores both original test files exactly. The declared test inventory remains 59 cases.
+Owner H2.4: full link and 3 Xtensa test objects PASS; ELF SHA confirmed against archive, partition SHA 48da0866f56d9d8eb1fe786412984d8f1a4a01b3f13f965621fcb916761e1a4b. Local readelf -sW of actual ELF identifies real nvs_set_i8, nvs_set_u16, esp_phy_load_cal_data_from_nvs, esp_phy_store_cal_data_to_nvs, low-level flash and OTA functionality. No unwrapped esp_partition_write/write_raw/erase_range or esp_flash_write/erase_region/erase_chip/write_encrypted function symbols. Add integer setter wraps; no API absence or map evidence proves every runtime path. C++17 g++ -Wall -Wextra -Werror -pedantic -fsanitize=undefined websocket_upgrade_test.cpp PASS bearer and exact path, strict 101/accept, duplicate, extension, subprotocol, body and size negatives, private IPv4 gate. No actual TLS handshake executed in this executor. Target Mbed TLS/PSA SDK compile/link pending owner; test objects are not executed. No firmware upload.
 
-| Verification | Result |
-|---|---|
-| Call-site coverage and unchanged test assertions | Passed (static comparison). |
-| `git diff --check` | Passed. |
-| `dotnet build Companion.slnx -c Release` | Developer reports success after applying the fix; exact output not recorded. |
-| `dotnet test Companion.slnx -c Release --no-build --no-restore` | Developer reports the fix worked; exact test totals not recorded. |
-| `scripts/smoke-i003.ps1` | Pending verification. |
+## H2.6 | 2026-12-18
 
-I-003 smoke and exact test output remain outstanding. I-004 proceeds on the developer-reported build-fix success; both smoke scripts must be run before the v0.1 gate. Production route isolation remains a v0.1 acceptance check.
+- Owner H2.5 build/link and four Xtensa objects PASS, ELF hash verified locally. Readelf actual symbols: real nvs_set_i8/u16 absent; no real guarded NVS/partition/raw flash write symbols retained. GNU map cross-reference: __wrap_nvs_open and __wrap_nvs_set_blob referenced by libesp_phy.a(phy_init.c.obj), libesp_wifi.a(esp_adapter.c.obj), libtfpsacrypto.a(esp_psa_its.c.obj); __wrap_nvs_set_u32 referenced by PHY/M5GFX; __wrap_esp_partition_write referenced by coredump, NVS, partition, OTA and Arduino core. Not proof against every low-level/ROM path.
+- Native C++17 g++ -Wall -Wextra -Werror -pedantic -fsanitize=undefined device_pump_test.cpp PASS hello, heartbeat, applied ACK, independently expired pose under network silence, batched Stop, stale epoch, queue age/overflow. Existing device_client_test PASS. One initial fixture assertion expected affection for greeting; corrected test to canonical happy mapping (no behavior change).
+- Native device_pump_probe.cpp compiled and scripts/verify-h2-wss-mock.py --pump PASS actual TLS WebSocket mock x2, simulated geometric submission ACK, Stop and fresh reconnect, 5 gateway JSON shapes/6 wrong directions/13 malformed cases, 2000 altered JSON samples, pre-upgrade auth, route isolation, untrusted CA/wrong SAN and duplicate/binary/oversize/sequence/old-session rejections. Python transport is a test harness, NOT ESP Mbed TLS socket execution. No physical Wi-Fi/output or timing measurement.
+- Offline identity builder exercised in memory: private DER CA, DNS SAN leaf, encrypted PFX readable, SHA256 device token digest, CA size bound and invalid bind inputs PASS. No persistent test credentials, no OS trust or listener changes. New .NET bind validation and current gateway probe require owner Windows SDK (dotnet unavailable here). New Arduino link requires owner SDK; no USB/flash, no H1 runtime change.
 
-## I-003.2 — Documentation maintenance (2026-12-14)
+### H2.6a | Target compilation hotfix
 
-The developer confirmed I-003.1 worked on the local machine. No additional build or test results were supplied. The upstream register and roadmap checkpoints are documentation-only changes; no runtime behavior or dependencies changed. I-003 smoke evidence and Production route isolation remain open.
+Owner H2.6 target cross-compiled both device pump test/probe objects, then Arduino compilation stopped in NetworkWorker.cpp: anonymous-namespace object `pipe` conflicted with the POSIX SDK function `int pipe(int*)` in the global exported functions. The transactional source updater restored H2.5 files. No output ELF/report, Host probe or device access occurred. Rename the object to `devicePipe` throughout; no behavior, toolchain, firmware or deployment change. Reproduced the exact name ambiguity with native GCC and unistd.h plus minimal SDK declarations, then corrected file passes -fsyntax-only with the same declarations and warnings-as-errors. Actual ESP32 target link and .NET regression await owner retry.
 
-## I-004 — Local dialogue (2026-12-14)
+## H2.7 | 2026-12-18
 
-| Check | Result |
-|---|---|
-| Dialogue request schemas | Passed: 3 valid fixtures and 8 invalid sample objects. |
-| Dialogue response schema | Passed: 4 valid outcome samples and 4 invalid sample objects. |
-| Repository JSON parsing and staged whitespace check | Passed. |
-| `dotnet build Companion.slnx -c Release` | Pending verification. |
-| `dotnet test Companion.slnx -c Release --no-build --no-restore` | Pending verification. |
-| `scripts/smoke-i003.ps1` and `scripts/smoke-i004.ps1` | Pending verification. |
-| Production route isolation (`/api/chat` and simulation endpoints) | Pending verification. |
+- Owner H2.6a full ESP32 target link and actual .NET WSS loopback report PASS. Independently hashed uploaded ELF and inspected its symbol/map evidence; the known guarded APIs are wrapped, while lower-level ROM/driver paths remain an uncertainty.
+- Native GCC C++17 warnings-as-errors executed the USB provisioning test with bytes generated by the Python packet builder: exact payload, bad CRC, invalid magic, 2 s timeout and credential wipe passed. TrialMain and NetworkWorker passed native syntax checks using deliberately minimal mocked SDK declarations (not an ESP32 compile).
+- Python source compiled and synthetic flash preflight passed expected OTA records and rejected protected NVS byte change. Actual owner app identity, live flash comparison and target trial link pending. H2.7 source sync must not write flash.
+- Physical trial acceptance (future explicit approval): record guarded OTA1 PENDING, actual safe neutral face and stable display, local hold/release, private WSS authentication, host command/ACK and physical LCD event, Stop/Mute and gateway/Wi-Fi interruption without stale replay; measure handshake, ACK latency, heap and reconnect from actual logs. Restore previous H1 and verify byte-for-byte flash and subsequent H1 boot. Fail/stay in loader on any unexpected protected-region delta. No claimed physical performance.
 
-Declared suite: 104 cases (59 existing + 45 new). New cases: 18 domain language/profile, 17 application dialog and provider-policy, 10 HTTP contract/validator cases. Cancellable test calls use the active xUnit token or a linked token. Schema samples validate contract documents, not live HTTP output. The language marker cases are functional fixtures, not a measured language identification benchmark. The current provider is fake and does not issue audio, device commands or external requests.
+### H2.7 deployment preparation
 
-Run both smoke scripts in order against a fresh Development host with default personality settings; verify the exact test summary before I-005. For the Production check, use a separate Production launch as described above; `/health` should return 200 and `/api/chat` should return 404 on POST with a valid body.
+Actual target link, app/ELF hashes and owner live read-only preflight PASS. Actual trial app is 1,165,216 B; erase-sector-aligned extent [0x510000,0x62d000). Only other writable extent is [0xe000,0xf000). Four synthetic deployment tests passed: exact install/restore with PENDING record, changed pre-install baseline denial, protected-region delta refusal during restore, corrupt app readback does not select or boot trial. No physical deployment, LAN exposure or flash restoration evidence yet.
 
-## I-005.1 — Studio foundation and backend smoke evidence (2026-12-14)
+### H2.7 physical attempt 1 / paced retry candidate
 
-Developer supplied complete output for `scripts/smoke-i003.ps1` and `scripts/smoke-i004.ps1`: 12/12 checks passed in each script. This supersedes earlier pending smoke entries. Confirmed: health, guest defaults, touch/blush, TTL/correlation ID, deduplication, mute, stop and resume; UK/PL/EN routing, ambiguous text continuity, client isolation, explicit/tutor precedence, input validation and dialogue suppression. Exact xUnit totals and Production route isolation remain pending.
+Owner install wrote 1,167,360 aligned OTA1 bytes and 4,096 metadata bytes; all 16 MiB matched expected staged flash prior to boot. Physical face and LCD grant observed. Provisioning returned Trial refused packet and passive telemetry confirmed stopped/IDLE, no radio startup observed; no physical gateway evidence. Actual installed cable supports full read/write and serial telemetry; USB receive overflow is possible but not proven. The unpaced host wrote a single full frame; current upstream HWCDC implementation can drop data if its receive queue is full. Verify installed SDK implementation before changing firmware. PC-only pacing 32-byte bursts, 25 ms spacing, 1.65 s bound maintains firmware's 2 s frame timeout. Mock bounded RX shows exact paced delivery vs dropped unpaced bytes; short write and deadline rejected. Six deployment tests pass, including exact PENDING metadata-only retry and mutated app rejection. No retry performed yet.
 
-| Check | Result |
-|---|---|
-| `npm test` (Node 22.16.0) | 8 passed, 0 failed. |
-| Standalone strict TypeScript check of face model, state contract and locale catalogs (tsc 5.8.3) | Passed. |
-| TS/TSX syntax transpilation (12 files) | Passed, 0 diagnostics. Not a complete React type check. |
-| `npm install` and `package-lock.json` | Pending. Generate the lockfile during initial setup and commit it. |
-| `npm run lint` | Pending. |
-| `npm run typecheck` / `npm run build` | Pending. |
-| Browser and accessibility acceptance | Pending. |
-| Web CI (`npm ci`, lint, tests, build) | Pending lockfile and repository run. |
+## H2.8 diagnostic candidate
 
-Pure tests cover all eight expression geometries, random timing and gaze boundaries, color validation, locale catalog parity and positive/negative host state validation. They do not execute React effects or render a browser. Manual acceptance: open Studio with the host stopped, verify lab and offline indicator; start host, verify state and reconnect; test expressions, pet timeout, colors, pixel accents, motion toggle, reduced motion, keyboard and EN/PL/UK. No physical device or live write actions in scope.
+H27 retry exact 4 KiB metadata write and full-flash pre-boot verification PASS. User reports 512 bytes paced, H27 PROVISION ACCEPTED; WIFI STARTING. Live Host operator status connected=false; subsequent radio worker stopped with error=0. No radio association, IP or TLS success claimed. Previous guards and full pre-boot comparison preserved; post-radio flash safety remains to be verified by H1 recovery. New diagnostics do not relax any validation or introduce storage. Native diagnostic/counter test PASS; mocked SDK syntax of TrialMain and NetworkWorker PASS; existing device pump, pacing and deployment tests PASS. Espressif ESP-IDF event documentation confirms STA disconnect reason and IP_EVENT_STA_GOT_IP semantics, actual SDK compile required for added event functions. No target build or physical H28 result claimed.
 
-## I-005.2 — Expressive Face (2026-12-14)
+### H2.8 owner build, restored baseline and LAN evidence (2026-12-19)
 
-I-005.1 developer evidence: `npm.cmd install` completed with 171 packages added and zero reported vulnerabilities at that time; `npm.cmd run lint` passed, `npm.cmd test` passed 8/8, `npm.cmd run build` passed and Vite served the Studio. The browser screenshot showed the Sad pose and Ukrainian interface. Node 26.15.0 / npm 10.4.0 produced an EBADENGINE warning; ESLint 9.39.5 produced a deprecation warning. The supported Node range and CI baseline remain unchanged. The `/api/state` proxy refused connections while the backend was not running. Lockfile commit and dependency support review remain open.
+- H27 post-radio restoration compared all 16 MiB exactly with existing reviewed H1 snapshot SHA256 83258d34cf80c1233e2fcd3b4a2267161b6d482147d2b8b7bb8466aa7a23211e; owner reports H1 face and LCD touch work. This is observed storage evidence for those trials only.
+- Phone WLAN TCP SYN reached PC; PktMon reported four TCPIP receive drops `INET: accept inspection`. Netsh WFP event output found 21 classified drops by the same local TCP Query User filter (runtime ID 106939). Exact Host executable path matched scoped allow rule. Removed conflict by disabling only the matching automatically generated local TCP block rule; Public profile and firewall remain enabled. HTTP 400 Invalid Hostname on both bands after fix, as expected for direct IP rather than configured gateway Host. No device WSS success established.
+- H28 actual BIN SHA256 ddd3a48cca8b65a50d0dd62e95d749713bbd5db4250964f4aaacce86822cbad5 (1,167,504 bytes); actual ELF SHA256 fdc7d32bf18b00dad69d7427451b955818184854b842f88628dbd70c2cd1ec9f (17,344,464 bytes); report bytes match evidence archive. ESP32-S3 header DIO/16 MiB, six segments, entrypoint 0x40375a60, image XOR checksum 0x59 and trailing SHA256 verified independently; ELF hash embedded in app matches, Xtensa ELF entry point agrees. Partition SHA256 48da0866f56d9d8eb1fe786412984d8f1a4a01b3f13f965621fcb916761e1a4b matches earlier report. Actual readelf: 26 guarded wrapper functions retained, no corresponding unwrapped API function symbols; low-level paths and runtime flash safety unproven.
+- `python -B firmware/tests/test_h28_deployment.py`: 6 synthetic tests (install/restore, changed baseline, protected delta, new extent boundary, exact padding/factory protection, bad readback). `test_h27_deployment.py`: 6 PASS; `test_h27_paced_provision.py`: 2 PASS. No USB, flash or real network access by these tests.
+- H28 physical gate remains open. Approved write extents only OTA1 [0x510000,0x62e000) and second metadata [0xe000,0xf000). Full live check and exact preboot readback mandatory; restore full H1 after trial and stop without writes on protected-region change.
 
-| Check | Result |
-|---|---|
-| `npm test` (Node 22.16.0) | 17 passed, 0 failed. |
-| Standalone strict TypeScript check of model, renderer, animation, polling and locale catalogs (tsc 5.8.3) | Passed. |
-| Isolated Chromium renderer smoke | 12 animated/static frame comparisons passed across both skins; no page errors. |
-| Full frontend lint / typecheck / Vite build | Pending verification. |
-| React interaction, accessibility and host reconnect | Pending verification. |
+### H2.8 physical attempt 1 / one metadata-only retry candidate
 
-Nine new pure tests cover contour compatibility, fixed dot grid, all pairwise blends, interrupted transitions, blink and gaze envelopes, seeded idle bounds, static/sleep policy, repeated affection and retry backoff. The isolated browser check exercises the actual transpiled Canvas renderer without the React wrapper. Full application acceptance remains separate; no device claims. Run `npm.cmd run lint`, `npm.cmd test`, `npm.cmd run build` and review `FACE-DESIGN.md` in the browser before committing the increment.
+Owner installation exact preboot image and write bounds PASS, volatile provision accepted (511 paced bytes). Actual H28 serial reports successful association, IP, TCP, TLS with flags zero, WebSocket upgrade/session root and no WSS failures. Host authenticates Bearer before upgrade; application hello/welcome/ACK not evidenced. `state=3` at 145 seconds with worker stopped and no radio failures; local hold-to-stop path is consistent, owner may have held LCD again. Not definitive input timing. H28 retry passes ten synthetic tests (prior six plus same-image retry/second attempt denial, mutated app rejection, protected delta denial and metadata-only device command enforcement). No actual retry or protected storage comparison yet; that happens before an explicitly authorized metadata-only retry.
 
-## I-005.3 — Speech preview and face refinement
+H28 PC-only profile change: six PC pacing/profile mock tests PASS; no USB or real DPAPI runtime in Linux executor. Prior ten H28 deployment tests still pass. WPA2 printable ASCII constraint unchanged; invalid input fails before opening USB. The encrypted password is bound to the local Windows account/PC; never upload the private profile.
 
-| Check | Result |
-|---|---|
-| `node --experimental-strip-types --test` (Node 22.16.0) | 23/23 passed, including six new speech and tear cases. |
-| `tsc --noEmit --strict --noUncheckedIndexedAccess --noUnusedLocals --noUnusedParameters --allowImportingTsExtensions --target es2022 --module esnext --moduleResolution bundler src/features/face/{speechModel,tearAnimation,faceRenderer}.ts` (TypeScript 5.8.3) | Passed for renderer and pure models. |
-| TS/TSX parser | Zero syntax diagnostics in changed face/UI/catalog modules. |
-| Isolated Chromium renderer + Web Audio | Six frame cases; open centers checked; both EN and PL samples decoded and played in separate 2.5-second windows; 151 frames each, normalized envelopes 0–0.758 and 0–0.885; no page errors. Isolated renderer pass; full React lifecycle and final visual review remain pending. |
-| Full Studio lint/typecheck/Vite build and browser acceptance | Pending developer verification. |
-| I-005.2 acceptance | Developer reported positive visual review and preference for Dot Matrix; full lint/build/test logs not supplied. |
+## H2.8 physical feasibility checkpoint | 2026-12-19
 
-Use the existing lockfile. Run `npm.cmd run lint`, `npm.cmd test`, `npm.cmd run build` and `npm.cmd run dev` in `src/Companion.Web`. In each style, choose Happy, play the EN and PL samples, switch expression and color during speech, test Stop and Reset, wait for natural completion and hide/reopen the tab. Inspect the Sad tear cycle. Verify reduced motion, motion-off and offline host status. Check no audio autoplays. No firmware or real voice gate is claimed.
-
-## I-005.3.1 — Articulation and optical tear polish
-
-Developer accepted the direction of I-005.3 and the impact animation, with reservations about mouth repetition, tear appearance and placeholder voice quality. Full I-005.3 build/test logs were not supplied.
-
-| Check | Result |
-|---|---|
-| `node --experimental-strip-types --test` (Node 22.16.0) | 27 passed, 0 failed. |
-| `tsc --noEmit --strict --noUncheckedIndexedAccess --noUnusedLocals --noUnusedParameters --allowImportingTsExtensions --target es2022 --module esnext --moduleResolution bundler src/features/face/{speechModel,tearAnimation,faceRenderer}.ts` (TypeScript 5.8.3) | Passed. |
-| Full Studio lint/typecheck/build and visual acceptance | Pending. |
-| New neural voice auditions | Not started; shortlist documented in VOICE-EVALUATION.md. |
-
-Four additional cases cover equal-energy waveform variation, smoothed random offsets and silence reset, varied hollow contours with matrix dots, and tear detachment/stretch. Run the existing npm checks; compare both speech styles at normal playback speed and review a full tear cycle. No new packages, models or voice assets. Next implementation: I-005.4.
-
-## I-005.4 — Live host integration
-
-Developer review after I-005.3.1 still identifies repetitive oval/tilt speech. FACE-001 remains open for timed mouth cues at AC-024; this increment does not change the speech geometry or voice fixtures.
-
-| Check | Result |
-|---|---|
-| `npm test` (Node 22.16.0) | 38 passed, 0 failed (27 previous + 11 live integration tests). |
-| Standalone strict TypeScript check of live session, policy, contracts and HTTP client (TypeScript 5.8.3) | Passed. |
-| Isolated strict TS/TSX check of App and imported modules with minimal React/JSX type declarations | Passed. Full React/Vite typecheck with installed dependencies remains pending. |
-| `dotnet build Companion.slnx -c Release` | Pending verification. |
-| `dotnet test Companion.slnx -c Release --no-build --no-restore` | Pending verification; 115 expected (104 previous + 11 origin-policy cases). |
-| `npm.cmd run lint` / `npm.cmd run build` | Pending verification. |
-| `scripts/smoke-i0054.ps1` | Pending execution against fresh Development host and Studio proxy. |
-| Full browser behavior and Production route isolation | Pending verification. |
-
-New web cases cover event construction, v1 reply/command validation, TTL and revision/generation eligibility, mapping and mute policy, confirmation before rendering, stop preemption, failed-stop hold, view switches, stale polls, HTTP request serialization and mismatch rejection, conflict/error/no-retry handling. Tests use a fake transport or mocked fetch; they do not prove a running backend or React browser interaction. New origin-policy tests cover exact allowlist, Production rejection, nonloopback and missing remote addresses.
-
-Manual acceptance: run Release build/test, then start the Development host and Vite. Run the proxy smoke script from the repository root and restart the host. Open Live Simulation; verify touch increases mood, decreases boredom, plays affection once and returns to idle within command TTL. Repeat quickly to observe cooldown suppression. Simulate login; mute permits visual greeting. Stop clears live output and disables noncontrol events. Unmute must not resume a stopped host. Resume permits new events without replay. Idle check may intentionally produce no command; after at least one minute of inactivity and with mute disabled it becomes eligible under the existing policy. Verify local lab remains available offline, preview audio stops on leaving, no old event plays on returning, both styles and three locales work, and keyboard/reduced motion remain usable. Stop/restart the host to check offline backoff and recovery. Confirm Production routes remain unavailable. No hardware evidence is claimed.
-
-### I-005.4 developer acceptance — 2026-12-14
-
-`powershell -NoProfile -File .\scripts\smoke-i0054.ps1`: 15/15 PASS after restarting the host. Verified initial state via proxy, correlation/response IDs, allowed Studio origin, touch, mute, visual greeting, stop invalidation, suppressed stopped events, resume generation and forbidden unknown origin.
-
-Developer reported the manual UI checks passed, except uncertainty about idle behavior: the receipt showed `simulation.idle_check` / `Suppressed`; no positive idle animation was reported. This is compatible with the policy, but the specific suppression reason cannot be established from the receipt. A positive idle animation remains unobserved in the supplied manual evidence.
-
-Current policy: a prior interaction is required; minimum inactivity 60 s; minimum interval between eligible checks 30 s; spontaneous reaction cooldown 15 min; mute/stop prevent evaluation. Eligible probability is `0.05 + 0.15 * Boredom / 100`. An eligible unsuccessful roll updates revision and last-check timestamp (`Applied`, no command); successful roll emits `LookAround`, mapped to `curious` by Studio. A blocked probe produces `Suppressed` with no command. Existing deterministic domain tests cover eligible success/no action and cooldown boundaries; execution of the current full xUnit suite is not recorded here.
-
-Exact current Release build/xUnit, web lint/test/build and Production route isolation results remain pending evidence. No hardware verification. BEH-001 and BEH-002 are recorded in ROADMAP.md.
-
-## I-005.5 — Dialogue and personality UI
-
-Developer subsequently observed `simulation.idle_check` / `Applied` with no visible expression change and confirmed the I-005.4 commit. The policy increments revision on an eligible unsuccessful roll; absence of a command is valid. The receipt alone does not establish whether a command was emitted. No positive live idle animation has been confirmed; retain BEH-002.
-
-| Check | Result |
-|---|---|
-| `npm test` (Node 22.16.0) | 49 passed, 0 failed (38 previous + 11 dialogue cases). |
-| Standalone strict TypeScript check of dialogue contracts, session, API and locale catalogs (tsc 5.8.3) | Passed. |
-| Isolated App/imported module typecheck with minimal React/JSX declarations | Passed; not a full React dependency check. |
-| Release build, xUnit, full frontend lint/typecheck/Vite build | Pending verification. |
-| `scripts/smoke-i0055.ps1` and manual browser checks | Pending verification. |
-
-Manual acceptance: start Development host and Studio. In Live, scroll to Conversation; verify actual profile values. Send Ukrainian, Polish and English greetings; send OK after English; check previous locale. Select Polish override and Ukrainian tutor concurrently; explicit wins. Select Auto with Ukrainian tutor; tutor wins and neutral reply. Disable humor; confirm neutral metadata. Clear session and verify locale resets. Verify mute/stop block sending, resume/unmute restores availability, switching to Lab clears transcript, cancellation/hidden tabs do not show late responses, offline recovery and all three UI locales work. Check keyboard navigation and narrow layout. No real voice, memory or face command is produced by chat.
-
-
-### I-005.5 developer acceptance — 2026-12-14
-
-All nine manual scenarios passed: language detection, continuity, explicit override, tutor, humor, personality, output policy, session reset and offline recovery. Clear Session remains available when the backend is offline; it only clears browser-owned data and does not issue a host request. Exact current Release/xUnit, web lint/build and I-005.5 proxy smoke logs are not yet recorded.
-
-## I-005.6 — Quality and integration
-
-| Check | Result |
-|---|---|
-| `npm test` (Node 22.16.0) | 50 passed, 0 failed. New live-session scenario checks suppressed, quiet, accepted and stale idle commands plus non-idle receipt reset. |
-| `tsc --noEmit --strict --noUncheckedIndexedAccess --noUnusedLocals --noUnusedParameters --allowImportingTsExtensions --target es2022 --module esnext --moduleResolution bundler src/features/host/{idleDiagnostic,liveSession}.ts` | Passed (standalone modules). |
-| `python -m py_compile scripts/verify-i0056.py` | Passed. |
-| Runner helper smoke (local Python HTTP server) | Passed: startup, HTTP 200/404, busy-port rejection and owned-process cleanup. |
-| Standalone Chromium native-role locator checks | Passed for meter and exact pet button. Not an application browser run. |
-| TypeScript parser | All 28 Studio TS/TSX modules parsed without diagnostics. |
-| `dotnet build Companion.slnx -c Release` / `dotnet test Companion.slnx -c Release --no-build --no-restore` | Pending; 117 declared cases expected. |
-| Full Studio lint/typecheck/build, dependency audit and lockfile review | Pending. |
-| `python scripts/verify-i0056.py` / Integration CI | Pending actual application execution. |
-
-New deterministic xUnit theory covers both eligible roll outcomes and suppression with injected clock/random. No behavior probability or timing changes. Browser runner starts a fresh Release host in Development with the built Studio preview, exercises UI and offline recovery, then starts Production and verifies health, absent simulation/chat/personality routes and forbidden Studio origins. The script owns and stops only the processes it starts; no hardware or network service credentials are required. The Playwright pin is test-only. Review logs and screenshots under `artifacts/i0056/`. The browser runner is not evidence of a passing run until it completes successfully. The limited focus, language and viewport checks are not a WCAG conformance audit. See QUALITY-GATE.md.
-
-Repository review identified the broad `*.wav` ignore rule excluding the two synthetic preview fixtures on a clean clone. Explicit path exceptions were added; other WAV recordings remain ignored. Stage and verify both fixtures and the existing npm lockfile before pushing. The runner exercises playback and explicit stop for both fixtures.
-
-
-### I-005.6.1 — Windows verification and browser diagnostics
-
-Developer results (2026-12-14): Release build passed (3.8 s); xUnit passed 117/117, zero failures or skips. Python 3.12 environment, Playwright 1.57.0 and Chromium installed successfully. The actual browser runner passed the initial connection/personality scenario, then failed the idle diagnostic text assertion. No subsequent browser or Production scenarios were verified by this run.
-
-The I-005.6 source renders the expected diagnostic for a suppressed idle response. The runner serves `dist` via Vite preview, not current TypeScript sources. A stale Studio build is a plausible cause, not a confirmed diagnosis. The next run must use a fresh web build. The runner now checks the I-005.6 screen marker, asserts the correlated HTTP response and suppression without a command, then checks the specific receipt. It prints the event ID, outcome and command presence, plus the receipt on failure. No application behavior or probability changed.
-
-Rebuild Studio (`npm.cmd run build`), stop local app processes and rerun `scripts/verify-i0056.py`. Review `artifacts/i0056/failure.png`, `development.log`, `studio.log` and the console if any check fails. Browser and Production isolation remain pending.
-
-Patch checks: Python syntax compilation passed; 50/50 web logic tests passed on Node 22.16.0; the new build-marker and receipt assertions passed in isolated Chromium with a stubbed response object. Full HTTP/browser integration remains pending.
-
-
-## I-006 — Local quality evidence and release review (2026-12-14)
-
-| Check | Result |
-|---|---|
-| `dotnet build Companion.slnx -c Release` | Passed on Windows (3.8 s). |
-| `dotnet test Companion.slnx -c Release --no-build --no-restore` | 117 passed, 0 failed, 0 skipped. |
-| `npm.cmd run lint` | Passed. |
-| `npm.cmd test` | 50 passed, 0 failed, 0 skipped. |
-| `npm.cmd run build` | Typecheck and Vite 8.4.3 production build passed; both synthetic WAV assets emitted. |
-| `python scripts/verify-i0056.py` | Passed on Windows with Python 3.12 and Playwright 1.57.0: 25 PASS lines and successful completion. |
-
-Browser coverage includes actual profile, correlated suppressed idle probe (HTTP 200, no command), touch and expiry, three-language dialogue, output policy, Polish/Ukrainian/English 320 px layouts, reduced motion, both audio fixtures, keyboard activation, local lab isolation, session reset, offline clearing and reconnect. Browser page errors: none. Production health passed; all four Development endpoints were unavailable and requests with Studio origin were rejected. The developer stopped the existing backend to resolve the runner's busy-port guard. The original idle assertion failure did not recur after a fresh web build and diagnostics update; its root cause is not confirmed.
-
-Remaining evidence: supported Node 24 clean install and current audit, tracked lockfile and fixtures, I-005.5 dedicated proxy smoke, remaining manual accessibility/presentation review, and all three CI workflows on the candidate commit. The supplied logs do not establish these results. No physical device or real TTS/LLM verification is claimed. Release tag pending.
+See [H2 physical evidence](H2-PHYSICAL-EVIDENCE.md) for complete exact-image, LAN, authenticated session, ACK, two LCD events, Stop state, fresh reconnect and byte-exact H1 restoration results. PC Wi-Fi DPAPI profile was actually decrypted and provision accepted on owner Windows. Ten H28 synthetic deployment tests, six H27 deployment tests and six PC pacing/profile tests passed in the last increments; two target object probes compiled but were not executed. No firmware rewrite at repository checkpoint. Full current backend/frontend regression and permanent device acceptance remain open.

@@ -1,5 +1,8 @@
 # Foundation quality gate
 
+**Checkpoint note (2026-12-16):** Historical I-006 criteria retained. A1 later reached 142/142 xUnit and 52/52 React logic tests; see [VERIFICATION](VERIFICATION.md) for evidence and remaining gaps. The original counts below are checkpoint values, not the current expected test count. v0.1 is still not released.
+
+
 Increment I-005.6 | Target release v0.1 | Owner: project developer
 
 ## Evidence to collect

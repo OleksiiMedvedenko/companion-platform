@@ -1,5 +1,8 @@
 # Voice evaluation — AC-020/021/024
 
+**Checkpoint note (2026-12-16):** Historical candidate shortlist, not a new evaluation or installation. Voice remains deferred to its gated milestone; validate current licensing, availability and performance when work resumes.
+
+
 ## Objective
 
 Select a warm, playful, non-robotic character voice with natural Ukrainian (uk-UA), Polish (pl-PL) and English (en-US) pronunciation. Ukrainian is a required locale, not a translation or Russian fallback. Prefer local processing; a cloud benchmark is optional with explicit consent and cost review. Keep voice synthesis independent of the face renderer.

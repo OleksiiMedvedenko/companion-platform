@@ -1,5 +1,10 @@
 # Hardware readiness and verification checklist
 
+Current state on 2026-12-18 is H1.2 RC in OTA1, confirmed through one warm reset. Use [physical evidence](H1-PHYSICAL-EVIDENCE.md). The following notes are historical.
+
+**Checkpoint note (2026-12-16):** Historical pre-arrival planning document. Hardware has arrived; H1 is installed in OTA1, with recorded rollback to factory OTA0. This document does not authorize hardware access, flashing, motion, unbinding or calibration. For actual state, build and safety gates use [H1 evidence](H1-PHYSICAL-EVIDENCE.md), [Windows runbook](WINDOWS-RUNBOOK.md), [firmware README](../firmware/README.md) and [H2 design](H2-DEVICE-DESIGN.md). Any older proposed transport, angle or pin assumptions require review; do not execute historical instructions.
+
+
 Status: Documentation review only; device not received, no firmware built or flashed. Target K151 (not K151-R), EAN 6972934176455. Do not use any of these notes as permission to alter the device.
 
 ## Verified upstream references (reviewed 2026-12-13)

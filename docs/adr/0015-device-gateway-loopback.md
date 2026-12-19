@@ -1,0 +1,19 @@
+# ADR-0015 — Dedicated device gateway, loopback integration profile
+
+Date: 2026-12-18 | Scope: H2.2 / AC-002 | Status: implemented for review; owner-side probe pending
+
+## Decision
+
+Use the reviewed H2.1b revision `8110565515802933e8861006a314b6aae7e779f6a713ebbd369563618fc3c4bd` unchanged for loopback transport integration. Owner-side H2.1b .NET build/probe passed. This is not a physical deployment freeze. No firmware, SDK, routing/firewall or provisioning writes.
+
+The existing ASP.NET Core Host owns one optional dedicated device HTTPS listener, initially **127.0.0.1:5081 only**, and the existing :5080 loopback listener. Default is off. `KOKO_DEVICE_GATEWAY_CONFIG` is an explicit path to private external configuration; it is not read unless supplied. Normal startup remains unchanged. Never bind all interfaces. Direct middleware branches on the actual local socket port before application routing, so gateway requests cannot reach health, simulation, dialog, Ollama or operator routes. Operator control is on the existing loopback listener, with a different token and no browser Origin. No implicit arm from connection, simulator routes or ACK; ordinary simulation stays simulation-only. No React layout or behavior changes.
+
+The real gateway uses built-in Kestrel TLS and WebSocket APIs, 4096-byte receive reassembly, pre-upgrade SHA-256 digest authentication (64 lowercase hex characters encoding 32 random token bytes; digest of the ASCII token), credential identity and pinned contract hash, single connected session, one reader/writer, 500 ms send budget, exact incoming sequence, six-second heartbeat lease, one latched greeting request and one outstanding/active display window. No stale replay. A bounded 256-ID LCD diagnostic ledger is separate from application behavior. The actor checks Host Stop/mute/generation and control timeouts continuously. Stop clears arm and pending output; new owner arm is required. Local greeting uses the existing SimulationService and its actual ReactionCommand with conservative original issue time, not an independent reducer. ACK correlation is checked; an ACK does not authorize new output. In-flight socket bytes cannot be recalled; close on stale dispatch or failure, device must independently enforce its deadline and clear policy. LCD touch remains diagnostic only in this revision. No physical audio, RGB, camera or motor commands.
+
+## Integration probe
+
+`tests/DeviceGatewayProbe` exercises the **same gateway/routing implementation and actual Application/SimulationEndpoints** in a short-lived real Kestrel process with two new loopback ports. Generates an ephemeral CA/leaf, random tokens and digests in memory; custom trust only in test client, validates chain and IP identity, never changes OS trust. Checks isolation, pre-upgrade auth, explicit arm/control ACK, existing application greeting, correlated display ACK, physical LCD diagnostic event, Studio Stop, fresh reconnect, previous session and bad frames. ACK in this probe is a synthetic client acknowledgment, not a physical display submission. Prior Python WSS/native test remains separate evidence. New .NET probe awaits owner Windows toolchain execution.
+
+## Next
+
+After real .NET probe review, verify installed ESP32-S3 SDK layout, TLS/WebSocket and Wi-Fi/PHY storage flags (H1 blocks NVS). Board radio is 2.4 GHz 802.11b/g/n only; PC may be 5 GHz/Ethernet on same non-isolated LAN. No router changes now. Initial physical profile may use volatile local USB provisioning of private CA, UTC, Wi-Fi and device token; approve exact storage, certificate validation, recovery and boot path before ESP32 code/network deployment. Only then enable a reviewed explicit private IPv4 listener and integrate owner-authenticated Studio physical mode. Test actual disruptions and no WAN when device is available. Preserve factory OTA0, H1.2 RC, calibration and partition layout. No new runtime packages.

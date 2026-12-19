@@ -1,5 +1,8 @@
 # Companion Platform
 
+**Current checkpoint (2026-12-19):** local A1 and physical H2.8 transport feasibility passed; exact H1.2 RC recovered after the trial. Start with [engineering status](docs/STATUS.md), [physical evidence](docs/H2-PHYSICAL-EVIDENCE.md) and [current runbook](docs/WINDOWS-RUNBOOK.md). The development API and Ollama remain loopback-only; device WSS is separately authenticated and opt-in. The older simulator sections below are baseline smoke references.
+
+
 Local-first, multilingual AI companion for simulated and physical desktop devices. The first increment targets the M5Stack StackChan K151 later; no device, API key, database or cloud account is required now.
 
 **Current status:** v0.1 foundation, I-003. The initial local API smoke test passed; bounded ingress, output policy and a manual spontaneous behavior probe are ready for verification. No release gate has passed. See [engineering status](docs/STATUS.md) before extending the project.
@@ -139,3 +142,7 @@ From the repository root, run `Unblock-File -Path .\scripts\smoke-i0055.ps1` aft
 ### Integration verification (I-005.6)
 
 See [Quality gate](docs/QUALITY-GATE.md) for the full check sequence, optional local Playwright setup, expected evidence and release blockers. Stop the running host and Studio preview before executing the integration runner; it starts fresh local processes on 5080/4173 and cleans them up. Clear Session works offline; idle receipts distinguish quiet checks from emitted commands. No real voice or hardware is required for this gate.
+
+## Engineering documentation
+
+Start with [docs/README.md](docs/README.md) for the canonical documentation index. Private local notes, archived handoffs and raw diagnostic logs belong in ignored `docs/_local/`, not in commits.
