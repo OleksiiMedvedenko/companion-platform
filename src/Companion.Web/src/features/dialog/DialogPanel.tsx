@@ -5,6 +5,7 @@ import type { DialogSettings } from "../../contracts/dialog";
 import type { DialogMessages } from "../../localization/dialogMessages";
 import type { useDialog } from "./useDialog";
 import { PersonalityPanel } from "./PersonalityPanel";
+import { VoicePanel } from "./VoicePanel";
 import "./dialog.css";
 
 const initialSettings: DialogSettings = { mode: "auto", tutorLocale: null, allowHumor: true };
@@ -35,7 +36,7 @@ export function DialogPanel({ t, dialog, allowed, online }: Props) {
                     <h2 id="dialog-title">{t.title}</h2>
                     <p className="muted">{t.hint}</p>
                 </div>
-                <span className="tag">FAKE / GUEST</span>
+                <span className="tag">LOCAL / GUEST</span>
             </div>
             <div className="dialog-grid">
                 <div className="dialog-main">
@@ -68,6 +69,13 @@ export function DialogPanel({ t, dialog, allowed, online }: Props) {
                         {t.humor}
                     </label>
                     <p className="muted small">{t.locale}: {dialog.lastReliableLocale ?? "—"}</p>
+                    <VoicePanel
+                        dialog={dialog}
+                        t={t}
+                        allowed={allowed}
+                        locale={settings.mode === "ukrainian" ? "uk-UA" : settings.mode === "polish" ? "pl-PL" :
+                            settings.mode === "english" ? "en-US" : settings.tutorLocale ?? dialog.lastReliableLocale ?? "uk-UA"}
+                    />
                     <div className="dialog-transcript" ref={transcript} role="log" tabIndex={0} aria-label={t.title}>
                         {dialog.turns.length === 0 && <p className="muted">{t.empty}</p>}
                         {dialog.turns.map(({ request, result }) => (
@@ -75,7 +83,7 @@ export function DialogPanel({ t, dialog, allowed, online }: Props) {
                                 <div className="dialog-user"><strong>{t.you}</strong><p>{request.text}</p></div>
                                 <div className="dialog-reply" lang={result.language.locale}>
                                     <strong>{t.companion}</strong><p>{result.text}</p>
-                                    <small>{result.language.locale} · {result.language.source === "tutor" ? t.tutorSource : t[result.language.source]} · {result.emotion}{result.outcome === "fallback" ? ` · ${t.fallback}` : ""}</small>
+                                    <small>{result.provider} · {result.language.locale} · {result.language.source === "tutor" ? t.tutorSource : t[result.language.source]} · {result.emotion}{result.outcome === "fallback" ? ` · ${t.fallback}` : ""}</small>
                                 </div>
                             </div>
                         ))}

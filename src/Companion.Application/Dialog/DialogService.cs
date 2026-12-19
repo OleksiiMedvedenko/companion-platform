@@ -5,7 +5,7 @@ using Companion.Domain.Dialog;
 namespace Companion.Application.Dialog;
 
 public sealed class DialogService(IAiProvider provider, LanguageRouter router,
-    PersonalityProfile personality, SimulationService simulation) : IDisposable
+    PersonalityProfile personality, SimulationService simulation, DialogDeadline? deadline = null) : IDisposable
 {
     public const int MaximumInputLength = 600;
     public const int MaximumReplyLength = 600;
@@ -35,7 +35,7 @@ public sealed class DialogService(IAiProvider provider, LanguageRouter router,
             }
 
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            timeout.CancelAfter(TimeSpan.FromSeconds(5));
+            timeout.CancelAfter((deadline ?? DialogDeadline.Default).ProviderTimeout);
             AiDialogReply? reply = null;
             try
             {

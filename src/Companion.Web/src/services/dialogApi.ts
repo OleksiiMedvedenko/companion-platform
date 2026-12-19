@@ -1,5 +1,5 @@
 import { isDialogResponse, isPersonalityResponse } from "../contracts/dialog.ts";
-import type { DialogRequest, DialogResponse, Personality } from "../contracts/dialog.ts";
+import type { DialogRequest, DialogResponse, PersonalityResponse } from "../contracts/dialog.ts";
 
 export async function sendDialog(request: DialogRequest, signal: AbortSignal): Promise<DialogResponse> {
     const response = await fetch("/api/chat", {
@@ -17,10 +17,10 @@ export async function sendDialog(request: DialogRequest, signal: AbortSignal): P
     return body;
 }
 
-export async function getPersonality(signal: AbortSignal): Promise<Personality> {
+export async function getPersonality(signal: AbortSignal): Promise<PersonalityResponse> {
     const response = await fetch("/api/personality", { cache: "no-store", signal });
     if (!response.ok) throw new Error("Personality unavailable.");
     const body: unknown = await response.json();
     if (!isPersonalityResponse(body)) throw new Error("Invalid personality response.");
-    return body.profile;
+    return body;
 }

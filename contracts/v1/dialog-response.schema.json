@@ -34,7 +34,7 @@
       ]
     },
     "provider": {
-      "const": "fake"
+      "enum": ["fake", "ollama"]
     },
     "language": {
       "type": "object",

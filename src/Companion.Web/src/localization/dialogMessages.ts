@@ -1,7 +1,11 @@
 import type { Locale } from "./messages.ts";
 
 const en = {
-    title: "Conversation", hint: "Local test provider · text only · no AI memory or voice",
+    title: "Conversation", hint: "Local provider · no AI memory",
+    pcVoice: "Voice on this PC", readNew: "Read new replies aloud", byLanguage: "Match reply language",
+    audition: "Try voice", stopVoice: "Stop voice", speaking: "Speaking…",
+    noVoice: "No matching local voice. Select an installed voice or another reply language.",
+    voiceFailed: "Playback failed. Try the sample first.", voiceHint: "Local voices only. A fixed voice must match the reply language.",
     language: "Reply language", auto: "Automatic", tutor: "Practice language", none: "Off",
     humor: "Allow playful replies", placeholder: "Write a message…", send: "Send", cancel: "Cancel",
     clear: "Clear session", thinking: "Waiting for reply…", idle: "Ready", cancelled: "Turn cancelled.",
@@ -9,7 +13,7 @@ const en = {
     busy: "Provider busy. Try again manually.", blocked: "Dialogue unavailable while offline, muted or stopped.",
     empty: "Try: Hello, how are you? / Cześć, jak się masz? / Привіт, як справи?",
     you: "You", companion: "Companion", fallback: "Fallback reply", locale: "Last reliable language",
-    profile: "Personality profile", profileHint: "Host configuration (read-only). Changes to the per-turn controls are not saved to the profile.",
+    provider: "Provider", profile: "Personality profile", profileHint: "Host configuration (read-only). Changes to the per-turn controls are not saved to the profile.",
     profileMissing: "Profile unavailable. Start the updated host.", refresh: "Refresh profile",
     defaultLocale: "Default language", explicit: "Explicit selection", detected: "Detected", previous: "Previous reliable language",
     default: "Profile default", tutorSource: "Tutor target", local: "Session-only transcript · up to 30 turns · no history sent",
@@ -18,7 +22,11 @@ const en = {
 };
 export type DialogMessages = typeof en;
 const pl: DialogMessages = {
-    title: "Rozmowa", hint: "Lokalny dostawca testowy · tylko tekst · bez pamięci AI i głosu",
+    title: "Rozmowa", hint: "Lokalny dostawca · bez pamięci AI",
+    pcVoice: "Głos na komputerze", readNew: "Czytaj nowe odpowiedzi", byLanguage: "Dopasuj do języka odpowiedzi",
+    audition: "Posłuchaj", stopVoice: "Przerwij", speaking: "KoKo mówi…",
+    noVoice: "Brak pasującego lokalnego głosu. Wybierz zainstalowany głos lub inny język odpowiedzi.",
+    voiceFailed: "Błąd odtwarzania. Wypróbuj próbkę.", voiceHint: "Tylko głosy lokalne. Wybrany głos musi odpowiadać językowi odpowiedzi.",
     language: "Język odpowiedzi", auto: "Automatyczny", tutor: "Język nauki", none: "Wyłączony",
     humor: "Zezwalaj na żartobliwe odpowiedzi", placeholder: "Napisz wiadomość…", send: "Wyślij", cancel: "Anuluj",
     clear: "Wyczyść sesję", thinking: "Oczekiwanie na odpowiedź…", idle: "Gotowy", cancelled: "Anulowano rozmowę.",
@@ -26,7 +34,7 @@ const pl: DialogMessages = {
     busy: "Dostawca zajęty. Spróbuj ponownie ręcznie.", blocked: "Rozmowa niedostępna bez połączenia, podczas wyciszenia lub zatrzymania.",
     empty: "Spróbuj: Hello, how are you? / Cześć, jak się masz? / Привіт, як справи?",
     you: "Ty", companion: "Companion", fallback: "Odpowiedź awaryjna", locale: "Ostatni wiarygodny język",
-    profile: "Profil osobowości", profileHint: "Konfiguracja hosta (tylko odczyt). Ustawienia rozmowy nie zmieniają profilu.",
+    provider: "Dostawca", profile: "Profil osobowości", profileHint: "Konfiguracja hosta (tylko odczyt). Ustawienia rozmowy nie zmieniają profilu.",
     profileMissing: "Profil niedostępny. Uruchom zaktualizowany host.", refresh: "Odśwież profil",
     defaultLocale: "Język domyślny", explicit: "Wybór ręczny", detected: "Wykryty", previous: "Poprzedni wiarygodny język",
     default: "Domyślny profil", tutorSource: "Język nauki", local: "Historia tylko w sesji · do 30 tur · bez wysyłania historii",
@@ -34,7 +42,11 @@ const pl: DialogMessages = {
     sarcasm: "Sarkazm", curiosity: "Ciekawość", initiative: "Inicjatywa", talkativeness: "Rozmowność", playfulness: "Zabawowość", humorTrait: "Humor",
 };
 const uk: DialogMessages = {
-    title: "Розмова", hint: "Локальний тестовий провайдер · лише текст · без пам’яті ШІ та голосу",
+    title: "Розмова", hint: "Локальний провайдер · без пам’яті ШІ",
+    pcVoice: "Голос на комп’ютері", readNew: "Озвучувати нові відповіді", byLanguage: "За мовою відповіді",
+    audition: "Прослухати", stopVoice: "Зупинити голос", speaking: "КоКо говорить…",
+    noVoice: "Немає відповідного локального голосу. Вибери встановлений голос або іншу мову відповіді.",
+    voiceFailed: "Не вдалося відтворити. Спробуй прослухати зразок.", voiceHint: "Лише локальні голоси. Мова вибраного голосу має збігатися з мовою відповіді.",
     language: "Мова відповіді", auto: "Автоматично", tutor: "Мова навчання", none: "Вимкнено",
     humor: "Дозволити жарти", placeholder: "Напиши повідомлення…", send: "Надіслати", cancel: "Скасувати",
     clear: "Очистити сесію", thinking: "Очікування відповіді…", idle: "Готовий", cancelled: "Розмову скасовано.",
@@ -42,7 +54,7 @@ const uk: DialogMessages = {
     busy: "Провайдер зайнятий. Спробуй ще раз вручну.", blocked: "Розмова недоступна без з’єднання, у тихому режимі або після зупинки.",
     empty: "Спробуй: Hello, how are you? / Cześć, jak się masz? / Привіт, як справи?",
     you: "Ти", companion: "Companion", fallback: "Резервна відповідь", locale: "Остання достовірна мова",
-    profile: "Профіль особистості", profileHint: "Конфігурація хоста (лише читання). Налаштування розмови не змінюють профіль.",
+    provider: "Провайдер", profile: "Профіль особистості", profileHint: "Конфігурація хоста (лише читання). Налаштування розмови не змінюють профіль.",
     profileMissing: "Профіль недоступний. Запусти оновлений хост.", refresh: "Оновити профіль",
     defaultLocale: "Мова за замовчуванням", explicit: "Ручний вибір", detected: "Визначено", previous: "Попередня достовірна мова",
     default: "Типовий профіль", tutorSource: "Мова навчання", local: "Історія лише в сесії · до 30 обмінів · історія не надсилається",

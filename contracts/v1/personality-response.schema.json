@@ -14,7 +14,7 @@
       "const": 1
     },
     "provider": {
-      "const": "fake"
+      "enum": ["fake", "ollama"]
     },
     "profile": {
       "type": "object",

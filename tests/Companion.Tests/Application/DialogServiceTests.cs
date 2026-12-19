@@ -169,6 +169,21 @@ public sealed class DialogServiceTests
         Assert.Equal("uk-UA", second.Language.Locale);
     }
 
+    [Fact]
+    public async Task ConfiguredDeadlineCancelsProviderAndUsesFallback()
+    {
+        var provider = new StubProvider(async (_, ct) =>
+        {
+            await Task.Delay(Timeout.InfiniteTimeSpan, ct);
+            throw new InvalidOperationException("Unreachable.");
+        });
+        using var service = new DialogService(provider, new(), new(), Simulation(),
+            new DialogDeadline(TimeSpan.FromMilliseconds(50)));
+        var result = await service.ReplyAsync(Input(), TestContext.Current.CancellationToken);
+        Assert.Equal(DialogOutcome.Fallback, result.Outcome);
+        Assert.Equal(Emotion.Neutral, result.Emotion);
+    }
+
     private sealed class StubProvider(Func<AiDialogRequest, CancellationToken, Task<AiDialogReply>> generate) : IAiProvider
     {
         public string Name => "stub";

@@ -10,6 +10,8 @@ export type DialogSnapshot = {
     pending: boolean;
     notice: "idle" | "cancelled" | "failed" | "suppressed" | "busy";
 };
+export const DIALOG_TIMEOUT_MS = 35_000;
+
 export const initialDialog: DialogSnapshot = {
     turns: [], lastReliableLocale: null, pending: false, notice: "idle",
 };
@@ -61,7 +63,7 @@ export class DialogSession {
         this.update(initialDialog);
     }
 
-    async send(text: string, settings: DialogSettings): Promise<boolean> {
+    async send(text: string, settings: DialogSettings, onReply?: (reply: DialogResponse) => void): Promise<boolean> {
         const generation = this.generation;
         if (this.disposed || this.active || generation === null || !validText(text)) return false;
         const request: DialogRequest = {
@@ -71,7 +73,7 @@ export class DialogSession {
         const controller = new AbortController();
         this.active = controller;
         this.update({ pending: true, notice: "idle" });
-        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]);
+        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(DIALOG_TIMEOUT_MS)]);
         try {
             const result = await this.transport.send(request, signal);
             if (this.active !== controller) return false;
@@ -91,6 +93,7 @@ export class DialogSession {
                 turns: [...this.snapshot.turns, { request, result }].slice(-30),
                 lastReliableLocale: result.language.lastReliableLocale,
             });
+            if (result.outcome === "completed") onReply?.(result);
             return true;
         } catch {
             if (this.active === controller) this.update({ notice: "failed" });

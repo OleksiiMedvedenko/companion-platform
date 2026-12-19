@@ -36,3 +36,13 @@
 .trait-list label {
     overflow-wrap: anywhere;
 }
+.dialog-voice {
+    min-width: 0;
+    margin: 0;
+    padding: 12px 14px;
+    border: 1px solid #354558;
+    border-radius: 12px;
+}
+.dialog-voice legend { padding: 0 6px; font-weight: 600; }
+.dialog-voice select { min-width: 0; max-width: 100%; flex: 1 1 180px; }
+.dialog-voice small { display: block; margin-top: 8px; color: #b7c9dc; }

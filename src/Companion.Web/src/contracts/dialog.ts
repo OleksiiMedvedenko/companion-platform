@@ -20,10 +20,11 @@ export type DialogRequest = DialogSettings & {
     text: string;
     lastReliableLocale: Locale | null;
 };
+export type AiProvider = "fake" | "ollama";
 export type DialogResponse = {
     v: 1;
     correlationId: string;
-    provider: "fake";
+    provider: AiProvider;
     privacyMode: "guest";
     language: { locale: Locale; source: LanguageSource; lastReliableLocale: Locale | null };
 } & (
@@ -31,6 +32,9 @@ export type DialogResponse = {
     | { outcome: "suppressed" | "busy"; text: null; emotion: null }
 );
 export type Personality = { defaultLocale: Locale } & Record<Trait, number>;
+export type PersonalityResponse = { v: 1; provider: AiProvider; profile: Personality };
+const isProvider = (value: unknown): value is AiProvider =>
+    value === "fake" || value === "ollama";
 
 const record = (value: unknown): value is Record<string, unknown> =>
     typeof value === "object" && value !== null && !Array.isArray(value);
@@ -43,7 +47,7 @@ export const validText = (value: unknown): value is string =>
 
 export function isDialogResponse(value: unknown, request: DialogRequest): value is DialogResponse {
     if (!record(value) || value.v !== 1 || value.correlationId !== request.correlationId ||
-        value.provider !== "fake" || value.privacyMode !== "guest" || !record(value.language)) return false;
+        !isProvider(value.provider) || value.privacyMode !== "guest" || !record(value.language)) return false;
     const language = value.language;
     if (!isLocale(language.locale) || !["explicit", "tutor", "detected", "previous", "default"].some((source) => source === language.source) ||
         (language.lastReliableLocale !== null && !isLocale(language.lastReliableLocale))) return false;
@@ -63,8 +67,8 @@ export function isDialogResponse(value: unknown, request: DialogRequest): value 
     return (value.outcome === "suppressed" || value.outcome === "busy") && value.text === null && value.emotion === null;
 }
 
-export function isPersonalityResponse(value: unknown): value is { v: 1; provider: "fake"; profile: Personality } {
-    if (!record(value) || value.v !== 1 || value.provider !== "fake" || !record(value.profile)) return false;
+export function isPersonalityResponse(value: unknown): value is PersonalityResponse {
+    if (!record(value) || value.v !== 1 || !isProvider(value.provider) || !record(value.profile)) return false;
     const profile = value.profile;
     return isLocale(profile.defaultLocale) && traits.every((trait) => {
         const score = profile[trait];

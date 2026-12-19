@@ -35,7 +35,33 @@ if (builder.Environment.IsDevelopment())
     }
     builder.Services.AddSingleton(personality);
     builder.Services.AddSingleton<LanguageRouter>();
-    builder.Services.AddSingleton<IAiProvider, FakeAiProvider>();
+    var aiProvider = builder.Configuration["Ai:Provider"] ?? "fake";
+    switch (aiProvider)
+    {
+        case "fake":
+            builder.Services.AddSingleton<IAiProvider, FakeAiProvider>();
+            builder.Services.AddSingleton(DialogDeadline.Default);
+            break;
+        case "ollama":
+            var ollama = builder.Configuration.GetSection("Ai:Ollama").Get<OllamaOptions>() ?? new();
+            var baseAddress = ollama.Validate();
+            builder.Services.AddSingleton(ollama);
+            builder.Services.AddSingleton(new DialogDeadline(TimeSpan.FromSeconds(ollama.TimeoutSeconds)));
+            builder.Services.AddHttpClient(OllamaAiProvider.ClientName, client =>
+            {
+                client.BaseAddress = baseAddress;
+                client.Timeout = Timeout.InfiniteTimeSpan;
+            }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            {
+                AllowAutoRedirect = false,
+                UseProxy = false,
+                UseCookies = false
+            });
+            builder.Services.AddSingleton<IAiProvider, OllamaAiProvider>();
+            break;
+        default:
+            throw new InvalidOperationException("Unsupported AI provider.");
+    }
     builder.Services.AddSingleton<DialogService>();
 }
 

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { isDialogResponse, isPersonalityResponse, validText, traits } from "../src/contracts/dialog.ts";
-import { DialogSession, dialogGeneration, initialDialog } from "../src/features/dialog/dialogSession.ts";
+import { DialogSession, dialogGeneration, initialDialog, DIALOG_TIMEOUT_MS } from "../src/features/dialog/dialogSession.ts";
 import { dialogMessages } from "../src/localization/dialogMessages.ts";
 import { sendDialog, getPersonality } from "../src/services/dialogApi.ts";
 
@@ -142,5 +142,32 @@ test("HTTP client accepts only correlated replies and structured busy responses"
     mocked.mock.mockImplementation(async () => new Response(JSON.stringify(reply(request, { correlationId: "wrong" }))));
     await assert.rejects(sendDialog(request, signal));
     mocked.mock.mockImplementation(async () => new Response(JSON.stringify(profile)));
-    assert.deepEqual(await getPersonality(signal), profile.profile);
+    assert.deepEqual(await getPersonality(signal), profile);
+});
+
+test("local provider allowlist accepts Ollama and rejects other providers", async () => {
+    assert.ok(isDialogResponse(reply(request, { provider: "ollama" }), request));
+    assert.ok(isPersonalityResponse({ ...profile, provider: "ollama" }));
+    assert.equal(isPersonalityResponse({ ...profile, provider: "cloud" }), false);
+    const { session, snapshot } = setup(async (r) => reply(r, { provider: "ollama" }));
+    assert.equal(await session.send("Hello", settings), true);
+    assert.equal(snapshot().turns[0].result.provider, "ollama");
+});
+test("client deadline includes the maximum provider deadline and state confirmation", () => {
+    assert.equal(DIALOG_TIMEOUT_MS, 35_000);
+});
+
+test("speech receives only a new completed turn after final permission check", async () => {
+    const outputs = [];
+    for (const [outcome, confirmed] of [
+        ["completed", state],
+        ["fallback", state],
+        ["completed", { ...state, isMuted: true }],
+        ["completed", { ...state, isStopped: true }],
+        ["completed", { ...state, outputGeneration: 1 }],
+    ]) {
+        const { session } = setup(async (r) => reply(r, { outcome }), async () => confirmed);
+        await session.send("hi", settings, (answer) => outputs.push(answer.text));
+    }
+    assert.deepEqual(outputs, ["Test reply"]);
 });

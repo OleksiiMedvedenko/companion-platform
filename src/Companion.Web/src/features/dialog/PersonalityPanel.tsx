@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { traits } from "../../contracts/dialog";
-import type { Personality } from "../../contracts/dialog";
+import type { PersonalityResponse } from "../../contracts/dialog";
 import type { DialogMessages } from "../../localization/dialogMessages";
 import { getPersonality } from "../../services/dialogApi";
 
 export function PersonalityPanel({ t, online }: { t: DialogMessages; online: boolean }) {
-    const [profile, setProfile] = useState<Personality | null>(null);
+    const [profile, setProfile] = useState<PersonalityResponse | null>(null);
     const [refresh, setRefresh] = useState(0);
     useEffect(() => {
         if (!online) return;
@@ -25,15 +25,16 @@ export function PersonalityPanel({ t, online }: { t: DialogMessages; online: boo
             <p className="muted small">{t.profileHint}</p>
             {visible ? (
                 <>
-                    <p className="small">{t.defaultLocale}: <code>{visible.defaultLocale}</code></p>
+                    <p className="small">{t.provider}: <code>{visible.provider}</code></p>
+                    <p className="small">{t.defaultLocale}: <code>{visible.profile.defaultLocale}</code></p>
                     <div className="trait-list">
                         {traits.map((trait) => (
                             <div key={trait}>
                                 <label htmlFor={`trait-${trait}`}>
                                     {trait === "humor" ? t.humorTrait : t[trait]}
-                                    <strong>{visible[trait]}/100</strong>
+                                    <strong>{visible.profile[trait]}/100</strong>
                                 </label>
-                                <meter id={`trait-${trait}`} min={0} max={100} value={visible[trait]} />
+                                <meter id={`trait-${trait}`} min={0} max={100} value={visible.profile[trait]} />
                             </div>
                         ))}
                     </div>
