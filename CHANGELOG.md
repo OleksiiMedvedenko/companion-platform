@@ -1,5 +1,43 @@
 # Changelog
 
+## 2026-12-19 | H2.13 Stable physical expression checkpoint
+
+- Complete original 12 expression visual effects, 5 s manual presentation and 400 ms natural transition; retain immediate Stop and exact legacy revision compatibility.
+- Actual manual Studio review: owner confirmed visuals, 12 ACKs, four touches/reactions and both Stops, READY at 174473 ms. Exact scoped H213 VALID acceptance and fresh boot are local checkpoint prerequisites.
+- Add D-drive-only finalization evidence, clear historical vs daily runbooks, prioritized roadmap and compact new-chat handoff. No new audio, motion or camera.
+
+## 2026-12-19 | H2.13 visual quality candidate
+
+- Complete original Studio pixel glyphs and animation cycles; verify 432 full-face samples spanning all twelve poses.
+- Add separate exact 5 s audition revision with unchanged 2 s admission, 400 ms natural fade, immediate Stop and prior protocol compatibility.
+- Record H212 VALID baseline. Target build, exact recovery and manual Studio hardware review are still required.
+
+## 2026-12-19 | H2.12e completed physical review finalization
+
+- Record H212 actual 12 expressions, fresh session, LCD and both Stop PASS before runtime deadline. Original acceptance refused after deadline before writes.
+- Add single-trial exact pinned receipt/stopped-evidence finalization, unchanged runtime deadline and scoped metadata-only acceptance. Six mocked tests passed; actual finalization requires separate typed consent.
+
+## 2026-12-19 | H2.12d hash-pinned physical expression trial tools
+
+- Record actual H29 read-only recovery PASS; pin all three H212 full image hashes from the reviewed preflight, enforce scoped install/readback and exact H29 restore.
+- Add guided physical review for all twelve poses, fresh session, LCD reactions and both Stops, with separately authorized metadata-only VALID acceptance. Explicit H212 provisioning profile, H29 default unchanged. Nine mock deployment tests pass. No device write in package application.
+
+## 2026-12-19 | H2.12c exact H29 recovery preflight
+
+- Record Windows H2.12b regression and connected legacy GUI evidence; permanently include the test-only unused-variable correction.
+- Add exact previously accepted H29 VALID recovery plan against pinned historical H1 and H29 bytes, separate read-only USB capture, verified local recovery copies and hash-only receipt. Eight synthetic tests and prior H29 image/deployment tests pass. No device write adapter or installation approval.
+
+## 2026-12-19 | H2.12b physical expression operator candidate
+
+- Add exact legacy/extension revision negotiation, authenticated session-bound presentation-only operator poses, correlated expression ACK state and Stop cancellation, without changing semantic behavior.
+- Add localized twelve-pose Physical KoKo controls with capability and display-slot admission. Retain the unchanged legacy CLI status and H29 operation.
+- H2.12a target build and app/ELF evidence reviewed; 70 Node tests and contract check pass. Windows .NET/loopback, lint/typecheck/build, H29 smoke and separate H212 recovery/deployment approval remain open. No firmware source changes or USB/flash operations.
+
+## 2026-12-19 | H2.12a expression audition candidate
+
+- Add separate hashed extension for twelve explicit expression poses and its guarded firmware decoder/profile; preserve legacy wire and existing TTL, single display slot, Stop, ACK and freshness checks.
+- Add separate target compile mode and portable legacy/new profile tests; candidate target link and Host/Studio integration remain pending. No firmware deployment or flash writes.
+
 ## 2026-12-19 | H2.11 LCD reaction and combined launcher
 
 - Route authenticated physical LCD taps via Application to the existing Blush pose; preserve cooldown, Stop, TTL, bounded deduplication and H2.9 wire revision. Report matching applied LCD ACKs separately from total taps; keep legacy CLI status intact.

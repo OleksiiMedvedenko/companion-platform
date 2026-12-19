@@ -1,6 +1,6 @@
 # Engineering documentation
 
-One canonical documentation tree. Start with [STATUS](STATUS.md), then [ROADMAP](ROADMAP.md) and [VERIFICATION](VERIFICATION.md). Read the root [AGENTS.md](../AGENTS.md) before editing code. The repository is authoritative; archived chat answers are evidence, not current instructions.
+One canonical documentation tree. For a new chat start with [NEXT-CHAT](NEXT-CHAT.md), then [STATUS](STATUS.md), then [ROADMAP](ROADMAP.md) and [VERIFICATION](VERIFICATION.md). Read the root [AGENTS.md](../AGENTS.md) before editing code. The repository is authoritative; archived chat answers are evidence, not current instructions.
 
 | Document | Responsibility |
 |---|---|
@@ -16,6 +16,9 @@ One canonical documentation tree. Start with [STATUS](STATUS.md), then [ROADMAP]
 | [H2-PHYSICAL-EVIDENCE](H2-PHYSICAL-EVIDENCE.md) | Actual H28 transport, output/input, Stop/reconnect and exact H1 restoration |
 | [H2-STABLE](H2-STABLE.md) | H29 accepted firmware, physical evidence, daily provisioning and operating limits |
 | [H2-STUDIO](H2-STUDIO.md) | Physical KoKo operator view, opt-in local controls and physical smoke |
+| [H2-EXPRESSIONS](H2-EXPRESSIONS.md) | Historical versioned physical expression audition |
+| [H213-EFFECTS](H213-EFFECTS.md) | Accepted visual expression firmware, evidence and limits |
+| [NEXT-CHAT](NEXT-CHAT.md) | Compact handoff and working instructions |
 | [H2-DEVICE-DESIGN](H2-DEVICE-DESIGN.md) | Design decisions and historical proposals; `contracts/device/v1` is the wire specification |
 | [history/](history/) | Archived status and trial instructions; not executable runbooks |
 | [VOICE-EVALUATION](VOICE-EVALUATION.md), [UPSTREAM-REFERENCES](UPSTREAM-REFERENCES.md) | Research and future evaluation |

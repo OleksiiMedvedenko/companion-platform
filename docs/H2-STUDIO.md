@@ -2,6 +2,10 @@
 
 H2.9 remains installed VALID. Windows regression and actual Studio operator smoke passed on 2026-12-19. Do not run deployment/acceptance scripts. The new view is a local operator interface to the existing authenticated display gateway, not a simulator or a device firmware upgrade. See [ADR-0019](adr/0019-physical-studio-operator.md).
 
+## H2.12b: expression audition candidate
+
+After the H2.12b source update, Physical KoKo shows twelve named pose controls and a separate correlated expression receipt. H29 still supports only Arm/Greet/LCD reactions/Stop; expression buttons are disabled until an exact H212 revision is negotiated. No USB or firmware write in this source-only update. See [H2.12](H2-EXPRESSIONS.md) for gates and local regression.
+
 ## H2.11: one console and LCD behavior
 
 H2.10 has passed the owner smoke. H2.11 source regression and owner physical LCD behavior/Stop smoke passed on 2026-12-19; leave H2.9 installed. Launcher shutdown has not yet been independently confirmed. Stop existing Host and Studio before applying the source patch. The new one-console launcher shares the existing scoped configuration and starts both processes:

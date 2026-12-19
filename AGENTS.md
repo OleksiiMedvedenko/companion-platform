@@ -32,3 +32,7 @@ Live Studio remains a transport/presentation client: no authoritative behavior l
 ## Foundation gate
 
 Run the browser and Production isolation checks in `docs/QUALITY-GATE.md` before tagging v0.1. Use real loopback processes and retain evidence; source-only checks do not substitute for running the applications. Keep the two original synthetic EN/PL preview WAVs tracked; do not commit other recordings.
+
+## Owner storage and continuity rule (2026-12-19)
+
+Keep all large generated data on D: under project-adjacent KoKo-Temp/KoKoBackup or explicitly selected D: locations, including test temp directories, builds, readbacks, archives and models. Never write large artifacts to C: or modify OS/global settings as a convenience; system-drive changes require emergency-specific approval. Existing C: recovery data is read-only pending verified migration; do not delete without explicit approval. Start new chats from docs/NEXT-CHAT.md, STATUS.md and ROADMAP.md, not the full historical transcript.

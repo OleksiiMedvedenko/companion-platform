@@ -1,0 +1,26 @@
+# ADR-0021 — Versioned physical expression audition
+
+Date: 2026-12-19 | Status: H2.12a source, portable verification and target link reviewed; H2.12b Host/Studio source and Node/schema tests passed; Windows regression PASS; H2.12c actual exact H29 recovery preflight PASS; H2.12d trial tool prepared; physical acceptance pending.
+
+## Context and decision
+
+H2.11 confirmed physical LCD reactions and Stop using the exact accepted H29 firmware. The original renderer already has 12 independently defined expressions, but the approved wire supports only Happy/Blush, Happy/Greeting and Neutral/LookAround. We need an explicit physical audition of all 12, not an expansion of the AI's autonomous behavior or a simulator that secretly writes to hardware.
+
+Preserve the exact device/v1 revision and original reaction schema. Add an extension revision in [contracts/device/v1-expressions](../../contracts/device/v1-expressions/WIRE.md), negotiated by an exact new hello/welcome hash. Reuse authenticated transport, session, heartbeat/lease, arm, generation, command IDs, one display slot, two-second TTL and matching applied ACK. Extension frame is a separate presentation-only `device.expression` command with a strict named pose allowlist and no arbitrary attributes. It cannot change behavior state, arm the device or operate audio/motors. New frames enter the existing DeviceClient/display window and use the exact same ACK and Stop path. Keep old firmware mode rejecting every extension command.
+
+H2.12a adds the versioned schema and firmware decode/gate candidate, selecting the extension profile only for an explicitly separate compile mode. The normal H29 build keeps its original revision and serial label. New firmware label H212 prevents the previous deployment/provision tools from treating it as H29. The separate build retains original partition, SDK, pinned library and 26 guard checks; results must be reviewed. No deployment approval or flash write. The H29 accepted app and recovery images are untouched.
+
+H2.12b adds the Host's exact-revision dual admission, an explicit session-bound local operator expression route, no replay/queue on busy/Stop, correlated expression ACK and UI controls for twelve poses. Existing H29 must still pair and react through the legacy path; no new frames to legacy devices. Only after end-to-end loopback and target firmware evidence, prepare the H29 exact recovery/deployment plan and obtain separate owner approval. Do not rely on H29 acceptance tools for H212. No change to network/credentials, storage, TLS, camera, speaker or motor control.
+
+## Verification
+
+Portable tests on both profiles: new decoder/gate/actual DeviceClient submission of twelve original poses, bounds on rendered dots, correlation/ACK, disarm, duplicate, Stop, expiry, disconnect and negative frames. Schema validation checks both exact revision manifests, pose table identity and invalid schemas. Existing legacy tests run without the new profile. Target Windows build compiles the new candidate only, with distinct H212 evidence files; object compilation is not target execution. Actual H212a target build and app/ELF review recorded in VERIFICATION.md. H2.12b schema and 70 Node tests passed in the executor. Windows .NET/HTTPS/WSS and web build PASS after test-only lint fix. Connected H29 GUI capability denial confirmed. H212 hardware evidence remains pending. H2.12c adds pure sector planning and a separate read-only capture adapter. It checks every live byte against reconstructed H29 VALID and the historical full accepted readback. H29/ H212 share OTA1, so a failed pending boot may revert to factory OTA0, not H29; exact H29 sector recovery is explicitly planned, not automatic.
+
+
+## Case-specific completed review finalization
+
+2026-12-19: actual H212 review completed with READY at 580072 ms and radio STOPPED. The original fresh READY acceptance was refused after 600 s; no writes. Later PENDING STOPPED WAIT telemetry with identical counters and no errors/guard denies observed. H2.12e permits distinct explicitly authorized PC finalization of that one pinned completed review, only with exact receipt, two new monotonic stopped PENDING samples, matching later radio/transport counters, exact PENDING and VALID full-image comparisons. No runtime extension or generic late acceptance path; no claim that uptime alone uniquely identifies boot. Original strict acceptance unchanged. See H212-DEPLOYMENT and VERIFICATION.
+
+## H2.13 decision and acceptance
+
+Separate exact wire revision v1-expressions-long permits a presentation budget of 5000 ms, not an admission freshness relaxation. Last 400 ms fade naturally inside the deadline; Stop/lease/generation failure remains immediate. Existing H29 and H212 hashes and original reaction limits retained. Original Studio pixel glyphs and animation cycles ported to physical LCD. Manual physical observation passed 12 poses and four reactions; owner confirmed visuals. Exact H213 metadata-only completed-trial acceptance requires pinned observation, unchanged stopped telemetry, exact PENDING/VALID full-image readback and fresh monitor. Evidence on D: only; no new runtime flash writes. See H213-EFFECTS and VERIFICATION.

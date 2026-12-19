@@ -176,3 +176,79 @@ Node 24.24: 67/67 tests PASS (includes applied LCD count and legacy upstream rej
 ## H2.11 owner Windows and physical LCD evidence | 2026-12-19
 
 Owner patch: 28 files verified and updated. Node 67/67, ESLint, TypeScript/Vite (52 modules), .NET 145/145, PowerShell parser (syntax only), isolated real HTTPS/WSS probe (auth/route isolation, Application greeting/LCD reaction, ACK correlation, stale/duplicate/rapid/disarmed tap suppression, Stop, fresh reconnect, malformed/oversize close) PASS. Physical Studio screenshots: connected, armed/unmuted, 4 LCD taps and 3 applied LCD reactions; later connected, disarmed/muted, 24 taps and 13 applied reactions; latest ACK Applied, heap 154528 B, PSRAM 8189932 B in both. Owner saw touch reactions and Stop suppression, and greeting returned after waiting. Domain greeting cooldown is 30 s, touch cooldown 2 s; timing was not measured on device. Owner did not explicitly confirm launcher Ctrl+C cleanup or USB-disconnected powered operation. Do not mark those passes. H29 firmware unchanged, no new flash operations. Next H2.12 explicit physical expression audition, separately reviewed versioned wire/firmware and deployment.
+
+
+## H2.12a source candidate | 2026-12-19
+
+Offline schema check: pinned legacy 811056551580, expression cf39e9aef47d, 12 pose schemas and 16 schema negatives PASS. GCC C++17 strict warnings and UBSan: explicit expression candidate rendered/submitted all 12 through DeviceClient and checked correlated applied ACK, duplicate, Stop, disarmed, expiry, disconnect and malformed commands; legacy build rejected all 12 new commands. Existing H29 native regression PASS: 12 portable executables, 4 worker scenarios and 46 Python tests. CI includes both profiles and the extension schema check; remote run pending. New target build mode selects a distinct H212 compile profile and artifact names; Xtensa link/guard review, Host/Studio dual revision and physical acceptance pending. No USB or flash operations.
+
+
+## H2.12a Windows target build and independent artifact inspection | 2026-12-19
+
+Owner installed jsonschema 4.26.0 and reran: all 12 pose schemas, 16 negatives and both revisions PASS. Five Xtensa test/probe objects compiled (not executed), sketch 1,168,991 B, globals 99,408 B, full ELF link and expected symbols PASS. Independent review of the submitted report, app and evidence archive: exact report matched archived copy; all 26 guarded wrappers present with no corresponding real linked symbols; application ESP32-S3 header, segment checksum 0x93, appended SHA-256 and embedded ELF hash verified; H212 label and exact extension revision present. Partition table unchanged from expected baseline. This is target link evidence, not proof of universal runtime flash isolation.
+
+| Artifact | Bytes / SHA-256 |
+|---|---|
+| H212-expressions-app.bin | 1,169,136 / `a3178241c6d20113b2a57352f2e0eb7ec8b3d23aef3ac58af4c1d44aaaf8f790` |
+| KoKoH212Expressions.ino.elf | 17,365,960 / `e231ab51f5143988d9a2267a876426d8c5186736a73d77305e4c0d950d3f7229` |
+| Review text | `155268b1514c988e9feb9d2667e6ffad2e14dce072a3f2fe5712a77163e7e783` |
+| Evidence ZIP | `d10d94e98013fbe7afea6c68dbcd04ae648d83ffd1f38d36b1848a5bd3a8ead3` |
+| Partition table | `48da0866f56d9d8eb1fe786412984d8f1a4a01b3f13f965621fcb916761e1a4b` |
+
+No device accessed; H29 remains installed. Do not deploy the candidate yet.
+
+## H2.12b Host/Studio source candidate | 2026-12-19
+
+Node 24.24: 70/70 tests PASS. New checks cover all twelve strict action paths, capability/arm/slot status, rejected path/session, projection of known ACK fields and Stop preemption of an in-flight browser expression. Both wire revision hashes, firmware/Studio/Host pose table identity and schema checks PASS. New .NET expression tests and real loopback WSS probe cover strict revision negotiation, H29 denial, H212 explicit frame/TTL, session identity, correlation, busy, cancellation and fresh reconnect. .NET SDK and installed frontend build dependencies unavailable here; expanded .NET/loopback, lint/typecheck/Vite build pending Windows run. These are source-only modifications, H212a firmware artifacts unchanged. No USB, flash, production deployment or physical acceptance.
+
+
+## H2.12b Windows and legacy GUI evidence | 2026-12-19
+
+Owner: 22 source files updated. Schema PASS, .NET 162/162 PASS, Node 70/70 PASS. ESLint initially rejected a destructured unused test variable. Replaced only the test header omission logic with a cloned object and delete; local Node rerun 70/70 PASS. Owner lint PASS, TypeScript/Vite (52 modules, 911 ms) PASS. Real loopback WSS probe PASS exact legacy/extension revision, session-bound frames, no semantic mutation, busy/correlation/Stop and late ACK, route isolation and authentication, existing greeting/LCD paths and fresh reconnect. Screenshot: connected H29, disarmed/muted, heap 154528 B, PSRAM 8189720 B, 12 expressions disabled. No fresh owner Greet/tap/Stop outcome explicitly supplied for this screenshot; prior physical H2.11 evidence remains valid. No hardware writes.
+
+## H2.12c exact recovery preflight source | 2026-12-19
+
+Eight synthetic Python tests PASS (exact previous image, NEW/PENDING/VALID and recovery extent, protected mutation refusal, read-only command guard, wrong security/geometry rejection, offline app/previous hash checks, private copies/receipt and mismatch refusal). Prior H29 image-plan 6 and deployment 18 tests PASS. CI native policy now runs the new read-only mock tests. Current package applies lint test fix idempotently and validates previous accepted H29 readback and actual H212 app/report offline. Actual owner's offline plan and read-only 16 MiB preflight not yet observed. This package has no device write adapter and does not reset or otherwise alter runtime at offline plan. Snapshot is separate explicit read-only USB operation.
+
+
+## H2.12c owner read-only preflight | 2026-12-19
+
+Owner Windows: 12 paths verified, 11 updated (lint fix already applied), 8+6+18 mock tests PASS; offline plan PASS and actual full 16 MiB read-only live comparison PASS, both H29 recovery copies verified, protected bytes match, ROM loader active. Combined launcher printed Host shutdown after Ctrl+C; no independent remaining-listener probe. No flash writes. Private recovery directory H212-before-5v1xggz7; raw files stay local. Reviewed receipt hashes:
+
+- H29 live: `c546b0b89338b9e71a3ba7ce94f0c6f613c337ec3ca5ba948e7d25e635f45fcf`
+- H29 app extent: `daa749fa22e04e81a2af2af2167cb1349635933608d0783bf3d0587a69bb784e`
+- H212 NEW: `3027737ee562159c47e2bd305a20c08c0aed45a445b16a849e5e6acdad1ebb4c`
+- H212 PENDING: `8d9e083700e63ca7a99abbe0b0ba2d8b6fa8be9ab79e12c7fdcfdfbf4d149c4c`
+- H212 VALID: `b568d637598c80dddfd21f7be74c19c89839916c39bbe867e796a7dd9100c845`
+
+These are owner tool outputs, not independent full raw byte inspection; deployment revalidates the private bytes and exact candidate plan before any writes.
+
+## H2.12d deployment source | 2026-12-19
+
+Nine synthetic deployment tests PASS: exact writes and boot, duplicate denial, live mismatch, app/full readback failure, PENDING-only metadata acceptance, exact restore and protected-byte refusal, READY eligibility. H29 existing pinned esptool adapter reused only as hardware boundary with same sector range. Actual H212 install, twelve pose review, reconnection, touch/Stop, final VALID acceptance and post-accept cold boot remain open. No target binary/firmware source changes.
+
+
+## H2.12d physical trial / H2.12e delayed finalization | 2026-12-19
+
+Owner full exact H212 staged preboot PASS, reviewed app and second metadata only. Initial provision grant timed out (no packet); later H212 PENDING/IDLE telemetry, error/guard denies zero, visible moving eyes. Provision accepted on same boot; H212 connected, authenticated expression capability shown in Studio. First review restart timed out without issuing poses; second review fresh disarmed session PASS. All 12 requested poses returned applied ACK and owner confirmed them; Happy confirmation included an explicit manual check recommendation after owner initially missed the short presentation. Two LCD reactions, Host Stop and owner confirmed neutral. HOLD_STOP at 565876 ms, local hold reached READY at 580072 ms, PENDING, STOPPED, zero error and guard denies. Complete local review receipt saved for distinct sessions. Typed original acceptance rejected after 600 s (no flash access/write). Later observed PENDING, STOPPED, WAIT at 724871/726875 ms, same zero error and guard denies, radio attempts 7, WSS sessions 3, historical stage OPEN, 4 failures during reconnect, unchanged across both samples. No claim of independent raw flash inspection here.
+
+H2.12e decision: retain original fresh READY acceptance unchanged. For this single exact completed review, explicitly permit later PC metadata finalization after runtime expiry ONLY with pinned receipt (all poses/taps/both stops, distinct sessions, READY before deadline), exact later stopped telemetry (two increasing uptime samples at or after 726875 ms, zero errors/denies, unchanged radio/transport counters), matching H29 recovery / full candidate hashes, matching device, exact full PENDING flash before metadata write, and exact full VALID flash before reboot. No runtime extension, new radio activity, reset, review fabrication, or generic timeout waiver. New typed authorization required. Six synthetic tests PASS; actual finalization and post-accept VALID monitor pending. Same protected ranges.
+
+## H2.13 visual candidate | 2026-12-19
+
+Owner H212 monitor showed fresh VALID/IDLE with zero errors and denies, followed by accepted private provisioning. Manual inspection identified missing decorative effects and hard-cut natural expiry. Host GCC/UBSan and Node oracle passed all 432 full-face samples (contour geometry, blush and glyph geometry/color/timing) plus all twelve long command paths, expiry, fresh admission, fades and immediate Stop. Windows .NET, real loopback WSS probe, ESP32 target link and actual LCD appearance are pending. No new flash or USB actions.
+
+## H2.13 owner target build / expanded recovery | 2026-12-19
+
+Owner Windows 163 .NET tests, 70 Node tests, real WSS including H213 negotiated 5 s window and Stop, typecheck/lint/build, 7 Xtensa objects (compiled, not executed), full target link PASS. Exact app 1174992 bytes, SHA256 83c7699d59c8edf804207ff1b473717f2f0bcc9763a1d29d9904336b2bf11a7c; descriptor ELF SHA256 b4c87f1fc224eed5c0a82f9f0771295903b22efbc418d0e6f486d5e81bfdbfa1 matches supplied ELF; image digest and ZIP integrity pass. Partition SHA unchanged. Candidate flash isolation not yet demonstrated. App extent expands by one 4096-byte sector to [0x510000,0x62f000); metadata remains [0xe000,0xf000). New read-only plan pins exact H212 VALID readback b568d637598c80dddfd21f7be74c19c89839916c39bbe867e796a7dd9100c845, preserves that extra sector and verifies full live flash before any deployment approval. Five synthetic tests pass. No device I/O or writes in source sync.
+
+## H2.13 actual read-only preflight / trial installer | 2026-12-19
+
+Owner offline preflight and actual 16 MiB H212 live readback PASS; all protected bytes match, expanded local recovery copies verified; H213-before-dpohf_iu, no writes, ROM loader active. Full H213 NEW 5f84a4e8d0aab3025ade7fae904803c76963d1445af9f9f73a284be893de7e70, PENDING a1803acc42930260d6be67186e09a6199378e1eb37a6c1959625790740a2789e, VALID 0fc921f0eee299764f6a57627073a39111d691797f0dd94a57910dbfd91f90c9. Six synthetic installer/observer checks pass. Only exact reviewed expanded OTA1 range and second metadata sector may be written after explicit authorization, full readback before boot. Passive observation records all twelve ACKs in a single fresh session, LCD reaction counts, observed disarm/mute and hardware READY, without sending any commands. Owner visual confirmation and separate acceptance still required. No forced reconnect exercise; H213 reconnect is not newly physically verified.
+
+## H2.13 completed installation and acceptance | 2026-12-19
+
+- Actual preflight and full staged 16 MiB comparison passed. Only OTA1 [0x510000,0x62f000) and second metadata sector [0xe000,0xf000) were written.
+- Actual Studio operator observation: 12/12 applied poses, 4 LCD taps and 4 applied reactions, Host Stop and physical hold, READY at 174473 ms, zero errors and guard denies. One association/IP/TCP/TLS/WS/session, zero WSS failures. Owner explicitly confirmed hearts, tear, Zzz, thinking dots, all visual effects and smooth return look correct. No forced reconnect exercise.
+- Exact observation canonical SHA256 0c27a772aca49b0a4169a9e06a2270ab906ebab160c4b4103934a279d972b2dd. Finalization checks matching stopped samples and exact PENDING; writes only metadata, then verifies exact VALID and fresh VALID/IDLE telemetry. Checkpoint installer verifies acceptance/readback and monitor receipts locally before recording this entry.
+- Full VALID SHA256 0fc921f0eee299764f6a57627073a39111d691797f0dd94a57910dbfd91f90c9; new acceptance files on D:, legacy recovery on C: read-only. Four synthetic finalization checks passed, no automatic retry. H213 full unplug/power-cycle, reconnect and long soak not newly physically verified.

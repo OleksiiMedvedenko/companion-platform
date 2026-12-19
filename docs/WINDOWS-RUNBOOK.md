@@ -1,21 +1,28 @@
 # Windows development runbook
 
-## Historical: H1.2 RC restored after H28
+## Active H2.13 Stable operation
 
-This is a historical recovery baseline; H29 Stable is now installed VALID. The earlier stage and select steps are obsolete. Keep backups and build output outside this repository. For a future compile-only review, run `powershell.exe -NoProfile -File .\firmware\tools\Build-KoKoH1-Review.ps1` from the mapped project root. See [firmware](../firmware/README.md). For H2.1 use the [offline commands](../contracts/device/v1/README.md).
-
-Reference commands, not a batch to execute. Use the existing installation. Work from the repository root unless noted. Exact owner-specific paths, archived deployment scripts and prior transcripts belong under ignored docs/local/; raw device backups stay outside the repository. No hardware writes or OTA changes are authorized by this runbook.
-
-## Active H2.9 Stable operation
-
-See [H2 Stable](H2-STABLE.md). H29 is already permanently installed in OTA1 VALID; do not repeat installation or acceptance. From the repository root, start Host in one PowerShell and provision from another:
+From the repository root in same-user elevated PowerShell, with USB attached after cold boot:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Start-KoKoHost.ps1 -AiProvider fake
-py -3.12 -B scripts/connect-koko.py --port COM3
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Start-KoKo.ps1 -AiProvider fake -Connect -Firmware H213 -Port COM3
 ```
 
-Pair using the physical LCD hold/release prompt and existing local DPAPI profile; no password re-entry. For H2.11 candidate, launch `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Start-KoKo.ps1 -AiProvider fake` for both Host and Studio in one console (optional explicit `-Connect -Port COM3` after cold boot). Standalone controls remain available through `Start-KoKoHost.ps1` and `Start-KoKoStudio.ps1`. Open `http://127.0.0.1:5173` → Physical KoKo. See [H2-STUDIO](H2-STUDIO.md); Windows build and real Studio operator smoke passed. Use same-user elevated PowerShell for the USB provisioner if the existing private file denies ordinary session access; do not broaden ACLs. After an ordinary cold boot the volatile Wi-Fi configuration must be provisioned again. `--monitor` on Deploy-H29-Stable.py reads VALID telemetry without reset. Compile-only `--stable` remains available for source review, but do not rebuild/substitute the accepted pinned artifact for routine use. Host remains scoped; no changes to network/firewall. No historical retry/restore script is valid for H29.
+Hold/release LCD as prompted for private volatile Wi-Fi pairing. Existing protected pairing profile is reused; do not re-enter or log credentials. Open http://127.0.0.1:5173 → Physical KoKo. Arm display explicitly, choose expression, wait for finish; use Stop when done. Once paired, ordinary communication is Wi-Fi/WSS; USB is needed for provision/diagnostic access or power only if not otherwise powered. Disconnecting a cable that supplies power is a reboot; provision again on cold boot. Restart Host/Studio without -Connect when the device is already provisioned; Ctrl+C stops the combined children (independent cleanup verification still open). Do not use prior H29/H212 install/acceptance scripts or Arduino Upload. Do not reset a pending trial. See H213-EFFECTS for historical evidence, not daily flash commands.
+
+## Storage rule (owner instruction)
+
+All new large backups, firmware readbacks, app/ELF/map or build archives, test staging, logs and model assets belong on the D: data drive, outside Git. Default sibling paths KoKoBackup and KoKo-Temp under the project parent. Use per-process TEMP, TMP and TMPDIR pointing at a D: folder for test/build tools; do not modify global Windows environment, system ACLs, system drive or OS trust stores unless separately approved emergency work. Existing protected user profile pairing remains unchanged. Existing C: recovery is read-only until separate verified migration; never delete the only recovery copy. Before any new hardware tool, confirm its output location, available space, scope and exact recovery. Stop rather than silently fall back to C:.
+
+Example process-scoped temporary directory:
+
+```powershell
+$tmp = "D:\Olek\my projects\Assistant_Koko\KoKo-Temp\test-tmp"
+New-Item -ItemType Directory -Force $tmp | Out-Null
+$env:TEMP = $tmp
+$env:TMP = $tmp
+$env:TMPDIR = $tmp
+```
 
 ## 1. Baseline development and regression
 

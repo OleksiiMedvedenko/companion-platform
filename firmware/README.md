@@ -9,6 +9,7 @@ H2.9 Stable is the installed permanent OTA1 VALID image; complete physical trial
 - `radio-review/`: pinned SDK radio/TLS adapter and flash deny wrappers.
 - `h2-trial/`: temporary pending-OTA-only diagnostic build.
 - `h2-stable/`: Accepted H29 PENDING/VALID implementation; all application flash writes denied. See [stable runbook](../docs/H2-STABLE.md).
+- `h2-expressions/`: explicit H212 stage profile for guarded 12-pose audition (candidate only); see [expression runbook](../docs/H2-EXPRESSIONS.md).
 - `tests/`: native/mocked regression sources; `tools/`: compile/review and explicitly gated historical recovery tools.
 
 Do not invoke historical H27/H28 install/retry scripts again. New physical activation needs a new reviewed artifact and approval. The following H1-specific description is retained for the historical recovery baseline, not normal H29 operations.
