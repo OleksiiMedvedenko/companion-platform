@@ -8,6 +8,12 @@ namespace koko::device {
 class DevicePump {
 public:
     explicit DevicePump(DevicePipe& pipe):pipe_(pipe){}
+    // Boot-trial review evidence is advisory and belongs to the current epoch.
+    // It does not grant flash authority or substitute for host-side ACK checks.
+    bool reviewReady() const {
+        return current_!=0&&pipe_.epoch()==current_&&!needsClear_&&
+            client_.leased()&&!client_.armed()&&client_.applied()&&touchQueued_;
+    }
     template<class Clock,class Submit>
     bool step(Clock clock,Submit submit,Uuid device,Uuid boot,std::uint32_t heap,std::uint32_t psram,
               const Uuid* touch=nullptr) {
@@ -20,7 +26,7 @@ public:
         }
         if(active!=current_){
             if(!client_.disconnect(submit)){pipe_.close(active);current_=0;needsClear_=true;return false;}
-            current_=active;
+            current_=active;touchQueued_=false;
             if(active){
                 auto now=clock();heartbeatAt_=now;sentHeartbeat_=false;
                 if(!client_.start(true,device,boot,now,out_)||!queue(now))return fail(submit);
@@ -50,6 +56,7 @@ public:
         if(touch&&client_.welcomed()&&sentHeartbeat_){
             now=clock();
             if(!client_.touch(now,*touch,now,out_)||!queue(now))return fail(submit);
+            if(client_.leased()&&client_.armed())touchQueued_=true;
         }
         if(pipe_.epoch()!=current_)return fail(submit);
         return true;
@@ -68,6 +75,6 @@ private:
     WireOutput out_{};
     std::uint32_t current_=0;
     std::uint64_t heartbeatAt_=0;
-    bool sentHeartbeat_=false,needsClear_=false;
+    bool sentHeartbeat_=false,needsClear_=false,touchQueued_=false;
 };
 }

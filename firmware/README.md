@@ -1,16 +1,17 @@
-# KoKo H1.2 RC | installed source baseline
+# KoKo firmware | H2.9 Stable installed
 
 ## Current state (2026-12-19)
 
-H1.2 RC is the recovered active baseline; H28 physical WSS/ACK/LCD/Stop/reconnect feasibility was demonstrated, followed by exact H1 restoration. See [H2 physical evidence](../docs/H2-PHYSICAL-EVIDENCE.md). The trial application is not a permanent OTA image. Files below are retained in their reviewed paths to avoid invalidating toolchain/build evidence, not reorganized by renaming immediately after physical verification.
+H2.9 Stable is the installed permanent OTA1 VALID image; complete physical trial, exact protected storage comparison, acceptance and reboot telemetry are documented in [H2 physical evidence](../docs/H2-PHYSICAL-EVIDENCE.md). H1.2 RC remains the saved recovery baseline, not the current firmware. Files below are retained in their reviewed paths to avoid invalidating toolchain/build evidence, not reorganized by renaming immediately after physical verification.
 
 - `KoKoH1/`: offline stable diagnostic renderer and LCD.
 - `device/`: portable device/v1 codec, policy, session, TTL and render pipeline.
 - `radio-review/`: pinned SDK radio/TLS adapter and flash deny wrappers.
 - `h2-trial/`: temporary pending-OTA-only diagnostic build.
+- `h2-stable/`: Accepted H29 PENDING/VALID implementation; all application flash writes denied. See [stable runbook](../docs/H2-STABLE.md).
 - `tests/`: native/mocked regression sources; `tools/`: compile/review and explicitly gated historical recovery tools.
 
-Do not invoke historical H27/H28 install/retry scripts again. New physical activation needs a new reviewed artifact and approval. The following H1-specific description remains relevant to the installed H1 baseline.
+Do not invoke historical H27/H28 install/retry scripts again. New physical activation needs a new reviewed artifact and approval. The following H1-specific description is retained for the historical recovery baseline, not normal H29 operations.
 
 
 The sketch under KoKoH1 matches the reviewed RC source. See [hardware evidence](../docs/H1-PHYSICAL-EVIDENCE.md). No upload is needed. Keep binary output, snapshots, credentials and installation scripts outside this tree.

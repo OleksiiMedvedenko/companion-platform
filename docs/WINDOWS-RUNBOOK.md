@@ -1,10 +1,21 @@
 # Windows development runbook
 
-## 2026-12-19 | H1.2 RC restored after H28
+## Historical: H1.2 RC restored after H28
 
-No reinstall required. The earlier stage and select steps are obsolete. Keep backups and build output outside this repository. For a future compile-only review, run `powershell.exe -NoProfile -File .\firmware\tools\Build-KoKoH1-Review.ps1` from the mapped project root. See [firmware](../firmware/README.md). For H2.1 use the [offline commands](../contracts/device/v1/README.md).
+This is a historical recovery baseline; H29 Stable is now installed VALID. The earlier stage and select steps are obsolete. Keep backups and build output outside this repository. For a future compile-only review, run `powershell.exe -NoProfile -File .\firmware\tools\Build-KoKoH1-Review.ps1` from the mapped project root. See [firmware](../firmware/README.md). For H2.1 use the [offline commands](../contracts/device/v1/README.md).
 
 Reference commands, not a batch to execute. Use the existing installation. Work from the repository root unless noted. Exact owner-specific paths, archived deployment scripts and prior transcripts belong under ignored docs/local/; raw device backups stay outside the repository. No hardware writes or OTA changes are authorized by this runbook.
+
+## Active H2.9 Stable operation
+
+See [H2 Stable](H2-STABLE.md). H29 is already permanently installed in OTA1 VALID; do not repeat installation or acceptance. From the repository root, start Host in one PowerShell and provision from another:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Start-KoKoHost.ps1 -AiProvider fake
+py -3.12 -B scripts/connect-koko.py --port COM3
+```
+
+Pair using the physical LCD hold/release prompt and existing local DPAPI profile; no password re-entry. After an ordinary cold boot the volatile Wi-Fi configuration must be provisioned again. `--monitor` on Deploy-H29-Stable.py reads VALID telemetry without reset. Compile-only `--stable` remains available for source review, but do not rebuild/substitute the accepted pinned artifact for routine use. Host remains scoped; no changes to network/firewall. No historical retry/restore script is valid for H29.
 
 ## 1. Baseline development and regression
 

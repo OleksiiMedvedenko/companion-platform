@@ -16,5 +16,7 @@ struct Provision {
 };
 }
 extern "C" bool koko_network_worker_start(const koko::radio::Provision*);
+extern "C" bool koko_network_worker_start_stable(const koko::radio::Provision*);
 extern "C" void koko_network_worker_stop();
+extern "C" bool koko_network_worker_quiesced();
 extern "C" koko::device::DevicePipe* koko_network_pipe();

@@ -84,6 +84,7 @@ public:
     bool visible(std::uint64_t now) { return ready(now) && display_.visible(now); }
     bool heartbeatReady() const { return stage_ == Stage::ready && !waiting_; }
     bool welcomed() const { return stage_ == Stage::ready; }
+    bool leased() const { return stage_ == Stage::ready && hasLease_; }
     bool armed() const { return armed_; }
     bool muted() const { return muted_; }
 

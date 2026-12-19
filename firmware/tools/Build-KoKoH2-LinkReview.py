@@ -1,6 +1,7 @@
 """Link the radio, TLS date, framing and display code using the existing Windows toolchain.
 Build only. Default sketch has no radio start path; --trial stages a separate
-locally gated trial with no OTA confirmation.
+locally gated trial with no OTA confirmation; --stable builds the reviewed
+pending/valid candidate with the same deny-only flash policy.
 No USB, upload, network connections, package installation or deployment.
 """
 import argparse
@@ -81,31 +82,35 @@ def find_gcc(tools):
     raise RuntimeError("Pinned Xtensa compiler missing")
 
 
-def native_policy_checks(gcc, stage, repo, trial=False):
+def native_policy_checks(gcc, stage, repo, trial=False, stable=False):
     # Compile new tests as target objects; Windows cannot execute Xtensa.
-    names=("provision_packet_test", "network_diagnostics_test") if trial else ("device_pump_test", "device_pump_probe")
+    if stable:
+        names=("stable_lifecycle_test", "retry_schedule_test", "device_pump_test", "provision_packet_test")
+    else:
+        names=("provision_packet_test", "network_diagnostics_test") if trial else ("device_pump_test", "device_pump_probe")
     for name in names:
         run([gcc,"-std=gnu++17","-Os","-Wall","-Wextra","-Werror","-c","-I",repo/"firmware",
              repo/"firmware/tests"/(name+".cpp"),"-o",stage/(name+".o")])
     print(f"PASS {len(names)} Xtensa test/probe objects (not executed)", flush=True)
 
 
-def inspect_elf(elf, nm, objdump, report, trial=False):
+def inspect_elf(elf, nm, objdump, report, trial=False, stable=False):
     symbols=run([nm,"-C",elf])
-    required=["__wrap_"+name for name in WRAPS]+ROOTS+REQUIRED_LINK
+    roots=ROOTS+(["koko_network_worker_start_stable", "koko_network_worker_quiesced"] if stable else [])
+    required=["__wrap_"+name for name in WRAPS]+roots+REQUIRED_LINK
     missing=[name for name in required if not re.search(r"(?m)^[0-9a-fA-F]+ [TtWw] "+re.escape(name)+r"$",symbols)]
     if missing:
         raise RuntimeError("Missing linked symbol(s): "+", ".join(missing))
     unwrapped=[name for name in WRAPS if re.search(r"(?m)^[0-9a-fA-F]+ [TtWw] "+re.escape(name)+r"$",symbols)]
     if unwrapped:
         raise RuntimeError("Unwrapped write/NVS API in linked image: "+", ".join(unwrapped))
-    lines=["H2.8 TRIAL REVIEW - NOT APPROVED" if trial else "H2.6 LINK REVIEW - NOT DEPLOYABLE", "ELF SHA256="+read_hash(elf),
+    lines=["H2.9 STABLE CANDIDATE - NOT APPROVED" if stable else "H2.8 TRIAL REVIEW - NOT APPROVED" if trial else "H2.6 LINK REVIEW - NOT DEPLOYABLE", "ELF SHA256="+read_hash(elf),
            "All candidate link roots, radio/TLS symbols and wrapper symbols present."]
     lines.extend(line for line in symbols.splitlines() if any(line.endswith(" "+name) for name in required))
     # Retain exact callers, not just symbol presence. Direct/raw alternatives
     # and same-object/indirect calls still need human review.
     disasm=run([objdump,"-d","-C",elf])
-    interesting=set(WRAPS+["__wrap_"+name for name in WRAPS]+ROOTS+REQUIRED_LINK+
+    interesting=set(WRAPS+["__wrap_"+name for name in WRAPS]+roots+REQUIRED_LINK+
                     ["esp_phy_load_cal_data_from_nvs","esp_phy_store_cal_data_to_nvs",
                      "esp_phy_erase_cal_data_in_nvs","spi_flash_write","spi_flash_erase_range",
                      "esp_ota_mark_app_valid_cancel_rollback"])
@@ -139,14 +144,18 @@ def inspect_elf(elf, nm, objdump, report, trial=False):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--trial", action="store_true",help="Compile actual local-consent H28 diagnostic trial. Do not flash.")
-    trial=parser.parse_args().trial
-    name="KoKoH28Trial" if trial else "KoKoH26LinkReview"
-    stem="H28-trial" if trial else "H26-link"
+    mode=parser.add_mutually_exclusive_group()
+    mode.add_argument("--trial", action="store_true",help="Compile actual local-consent H28 diagnostic trial. Do not flash.")
+    mode.add_argument("--stable", action="store_true",help="Compile H29 pending/valid candidate. Do not flash.")
+    args=parser.parse_args()
+    trial,stable=args.trial,args.stable
+    live_candidate=trial or stable
+    name="KoKoH29Stable" if stable else "KoKoH28Trial" if trial else "KoKoH26LinkReview"
+    stem="H29-stable" if stable else "H28-trial" if trial else "H26-link"
     SCRATCH.mkdir(exist_ok=True)
     if not ARDUINO.is_dir():
         raise RuntimeError("Existing ArduinoCLI installation missing")
-    print("H2.8 TRIAL BUILD ONLY - NO USB / NO FLASH" if trial else "H2.6 FULL LINK ONLY - DO NOT FLASH; NO USB; RADIO NEVER STARTS",flush=True)
+    print("H2.9 STABLE CANDIDATE BUILD ONLY - NO USB / NO FLASH" if stable else "H2.8 TRIAL BUILD ONLY - NO USB / NO FLASH" if trial else "H2.6 FULL LINK ONLY - DO NOT FLASH; NO USB; RADIO NEVER STARTS",flush=True)
     with mapped_root(PROJECT.parent.parent) as base:
         repo=base/PROJECT.parent.name/PROJECT.name
         arduino=base/"ArduinoCLI"
@@ -176,8 +185,9 @@ def main():
         prefix=gcc.name.removesuffix("g++.exe")
         nm=gcc.with_name(prefix+"nm.exe")
         objdump=gcc.with_name(prefix+"objdump.exe")
+        roots=ROOTS+(["koko_network_worker_start_stable", "koko_network_worker_quiesced"] if stable else [])
         flags=" ".join(["-Wl,--wrap="+w+" -Wl,--undefined=__wrap_"+w for w in WRAPS]+
-                       ["-Wl,--undefined="+r for r in ROOTS])
+                       ["-Wl,--undefined="+r for r in roots])
         with tempfile.TemporaryDirectory(prefix=stem.lower()+"-",dir=scratch) as tmp:
             stage=Path(tmp)
             # Do not touch the installed/deployable H1 sketch or prior builds.
@@ -187,16 +197,20 @@ def main():
             (sketch/(name+".ino")).write_text("// Compile only. Deployment requires separate review and explicit approval.\n",encoding="utf-8")
             shutil.copyfile(repo/"firmware/KoKoH1/partitions.csv",sketch/"partitions.csv")
             for path in (repo/"firmware/radio-review").glob("*"):
-                if path.suffix in (".hpp",".cpp") and not (trial and path.name=="ReviewMain.cpp"): shutil.copyfile(path,src/path.name)
+                if path.suffix in (".hpp",".cpp") and not (live_candidate and path.name=="ReviewMain.cpp"): shutil.copyfile(path,src/path.name)
             for relative in ("KoKoH1/src","device"):
                 dst=src/relative
                 dst.mkdir(parents=True,exist_ok=True)
                 for header in (repo/"firmware"/relative).glob("*.hpp"):
                     shutil.copyfile(header,dst/header.name)
-            if trial:
-                shutil.copyfile(repo/"firmware/h2-trial/TrialMain.cpp",src/"TrialMain.cpp")
+            if live_candidate:
                 shutil.copyfile(repo/"firmware/KoKoH1/src/OtaReview.cpp",src/"KoKoH1/src/OtaReview.cpp")
-            native_policy_checks(gcc,stage,repo,trial)
+                if stable:
+                    for path in (repo/"firmware/h2-stable").glob("*"):
+                        if path.suffix in (".hpp",".cpp"): shutil.copyfile(path,src/path.name)
+                else:
+                    shutil.copyfile(repo/"firmware/h2-trial/TrialMain.cpp",src/"TrialMain.cpp")
+            native_policy_checks(gcc,stage,repo,trial,stable)
             build=stage/"build"
             subprocess.run([str(x) for x in cli+["compile","--clean","--fqbn",FQBN,
                 "--build-property","compiler.c.elf.extra_flags="+flags,
@@ -210,15 +224,15 @@ def main():
             if app.stat().st_size>5177344 or read_hash(parts)!=PARTITION_HASH:
                 raise RuntimeError("App size or partition mismatch")
             report=stage/(stem+"-review.txt")
-            inspect_elf(elf,nm,objdump,report,trial)
+            inspect_elf(elf,nm,objdump,report,trial,stable)
             with report.open("a",encoding="utf-8") as handle:
                 handle.write(f"\nFQBN: {FQBN}\nflags: {flags}\napp bytes: {app.stat().st_size}\n"
                              f"app SHA256: {read_hash(app)}\npartitions SHA256: {read_hash(parts)}\n"
                              f"{core}\n{libs}\n"+
-                             ("Local app binary retained for separate deployment review; no bootloader/partition/merged image.\n" if trial else "No bootloader, app image or partition binary retained. Never deploy ELF.\n"))
+                             ("Local app binary retained for separate deployment review; no bootloader/partition/merged image.\n" if live_candidate else "No bootloader, app image or partition binary retained. Never deploy ELF.\n"))
             shutil.copyfile(report,scratch/(stem+"-review.txt"))
-            if trial:
-                output=scratch/"H28-trial-app.bin"
+            if live_candidate:
+                output=scratch/(stem+"-app.bin")
                 # Copy only the application. No generated upload offsets are trusted.
                 shutil.copyfile(app,output)
                 if read_hash(output)!=read_hash(app):raise RuntimeError("Retained app hash differs")

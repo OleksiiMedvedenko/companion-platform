@@ -1,0 +1,33 @@
+name: Firmware policy CI
+on:
+  push:
+    paths:
+      - 'firmware/**'
+      - 'contracts/device/v1/**'
+      - 'contracts/v1/reaction-command.schema.json'
+      - 'scripts/provision-h2-trial.py'
+      - 'scripts/connect-koko.py'
+      - 'scripts/verify-h29-native.py'
+      - '.github/workflows/firmware-ci.yml'
+  pull_request:
+    paths:
+      - 'firmware/**'
+      - 'contracts/device/v1/**'
+      - 'contracts/v1/reaction-command.schema.json'
+      - 'scripts/provision-h2-trial.py'
+      - 'scripts/connect-koko.py'
+      - 'scripts/verify-h29-native.py'
+      - '.github/workflows/firmware-ci.yml'
+permissions:
+  contents: read
+jobs:
+  native-policy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: g++ --version
+      - run: python -B scripts/verify-h29-native.py

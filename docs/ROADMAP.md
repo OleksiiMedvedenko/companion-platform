@@ -4,7 +4,7 @@ Baseline: 2026-12-13. Adapted into English from the supplied engineering bluepri
 
 ## Current priority — 2026-12-19
 
-H2.8 physical feasibility passed (see [H2 physical evidence](H2-PHYSICAL-EVIDENCE.md)). H1 recovered exactly; temporary H28 is not a permanent deployment. The next increment is stable H2 lifecycle/pairing/storage safety, authenticated LCD behavior mapping and existing Studio physical operator controls. Then proceed with A2, H3/H4 under ADR-0013 and existing task IDs, including PC/local voice evaluation, physical audio, head sensing and safely bounded motion. Do not reorder milestones or close broader release/acceptance gates merely because the display transport works. Entries at the end of this roadmap are chronological checkpoints, not current commands.
+H2.8 feasibility and H2.9 permanent OTA1 acceptance passed (see [H2 physical evidence](H2-PHYSICAL-EVIDENCE.md)). H2.9 target review, extended reconnect, physical display/LCD/Stop, exact full flash readback and fresh VALID reboot are observed; [ADR-0018](adr/0018-guarded-permanent-firmware.md) defines the write boundary. Full power-cycle, VALID re-provisioning and extended soak remain open. Next: authenticated LCD behavior mapping and existing Studio physical operator controls, with no new firmware flash necessary for host-side routing. Then proceed with A2, H3/H4 under ADR-0013 and existing task IDs, including PC/local voice evaluation, physical audio, head sensing and safely bounded motion. Do not reorder milestones or close broader release/acceptance gates merely because the display transport works. Entries at the end of this roadmap are chronological checkpoints, not current commands.
 
 ## Product and constraints
 

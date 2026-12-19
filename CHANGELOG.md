@@ -1,5 +1,29 @@
 # Changelog
 
+## 2026-12-19 | H2.9 Stable accepted
+
+- Complete physical reconnect, applied display ACK, two LCD events and both Stop paths after one metadata-only retry.
+- Confirm OTA1 VALID via explicit owner approval, exact pre/post 16 MiB readback and second-sector-only write; observe fresh VALID telemetry after reset.
+- Record current operational runbook, recovery baseline and pending power-cycle/soak; no new firmware build or runtime changes. Next authenticated LCD behavior and Studio physical integration.
+
+## 2026-12-19 | H2.9 first physical trial and one reattempt
+
+- Record exact staged image, real reconnect (4 to 8 attempts), authenticated fresh session and physical applied greeting; LCD review stopped before eligibility.
+- Add one explicit metadata-only retry of the same pinned H29 image after full exact readback, with no automatic retry and no app writes. Report each admitted LCD tap and abort on session loss.
+- Add six synthetic tests; no new firmware build or target operation by this change. VALID and physical LCD/Stop review remain open.
+
+## 2026-12-19 | H2.9 reviewed deployment and acceptance tools
+
+- Record actual H29 Windows build and independently checked app/ELF/report hashes, checksum, wrapper symbols and exact write ranges.
+- Add hash-pinned install/exercise/accept/restore/monitor tool, guided owner LCD/reconnect/Stop checks and private review receipt. Explicit authorization for each write, no automatic retry.
+- Add existing gateway Host launcher and synthetic deployment tests; runtime firmware image unchanged. Physical PENDING trial and VALID reboot pending.
+
+## 2026-12-19 | H2.9 Stable candidate
+
+- Separate pending/VALID read-only firmware entry point, boot-local LCD grant/short release/Stop policy, bounded reconnect and current-session trial-review evidence.
+- Preserve all NVS/flash deny wrappers and existing wire revision. Test PC-only exact PENDING-to-VALID metadata plan; no deployment/acceptance adapter or hardware operation yet.
+- Reuse the private PC DPAPI pairing with a one-command USB provisioner; add Linux native regression and Firmware policy CI. Target build and physical acceptance remain open.
+
 ## 2026-12-19 | Repository regression and browser CI runner fix
 
 - Record 142/142 backend and 56/56 Studio tests, successful lint/typecheck/build and seven local checkpoint commits.

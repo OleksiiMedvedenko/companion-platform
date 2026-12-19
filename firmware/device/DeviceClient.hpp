@@ -10,8 +10,11 @@ class DeviceClient {
 public:
     bool heartbeatReady() const { return window_.heartbeatReady(); }
     bool welcomed() const { return window_.welcomed(); }
+    bool leased() const { return window_.leased(); }
+    bool armed() const { return window_.armed(); }
+    bool applied() const { return applied_; }
     bool start(bool authenticated, Uuid device, Uuid boot, std::uint64_t now, WireOutput& out) {
-        out.clear(); pending_ = false; generation_ = 0; session_ = {};
+        out.clear(); pending_ = applied_ = false; generation_ = 0; session_ = {};
         if (displayed_ || !window_.start(authenticated,device,boot,now) || !helloFrame(out,device,boot)) {
             window_.close(); return false;
         }
@@ -28,7 +31,7 @@ public:
         return true;
     }
     template<class Submit> bool disconnect(Submit submit) {
-        window_.close(); pending_ = false; session_ = {};
+        window_.close(); pending_ = applied_ = false; session_ = {};
         return clear(submit);
     }
     template<class Submit> bool receive(std::string_view text, std::uint64_t now, Submit submit, WireOutput& out) {
@@ -84,6 +87,7 @@ public:
             else if (!clear(submit)) return fail(submit);
         }
         if (!displayAck(out,window_.outbound(clock()),frame,ack)) return fail(submit);
+        if (ack == AckResult::applied) applied_ = true;
         return true;
     }
 private:
@@ -98,6 +102,6 @@ private:
     Uuid session_{};
     GatewayFrame pendingFrame_{};
     std::uint64_t generation_ = 0;
-    bool pending_ = false, displayed_ = false;
+    bool pending_ = false, displayed_ = false, applied_ = false;
 };
 }

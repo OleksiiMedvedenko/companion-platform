@@ -40,3 +40,20 @@ First H28 boot provision passed, radio counters `assoc=1 ip=1`, WSS `tcp=1 tls=1
 Observed heap during connected test 154,492–154,540 bytes, PSRAM 8,189,852–8,189,932 bytes. No latency percentile, continuous frame-rate, extended stability, physical audio, head touch, RGB, camera or movement measurements. The app retained no permanent gateway/Wi-Fi credentials on-device. No H28 OTA VALID confirmation. Results are evidence from the owner console/manual observation; not a full release qualification.
 
 Next: current [status](STATUS.md), [roadmap](ROADMAP.md), and [runbook](WINDOWS-RUNBOOK.md). Raw console logs, ELF and flash snapshots remain local/private. Do not rerun historical H28 procedures.
+
+
+## H2.9 permanent OTA1 acceptance — 2026-12-19
+
+See [H2 Stable](H2-STABLE.md) for precise build and runbook. Initial exact install and live reconnect/display passed, but local STOP was reported before eligibility; actual LCD gesture duration unknown. One separately approved retry selected NEW by writing only second OTA metadata sector, with exact full candidate checks before and after the write. First retry exercise timed out before two taps; next exercise succeeded on the same PENDING boot without additional flash writes.
+
+| Test | Owner evidence | Result |
+|---|---|---|
+| Reconnect beyond historical cap | 6 → 10 attempts while Host stopped, different disarmed/muted session, no stale ACK | PASS |
+| Display command | Applied ACK and owner confirmed visible expression | PASS |
+| LCD input | Two separately admitted short taps, touchCount=2 | PASS events; no autonomous expression mapping yet |
+| Host Stop | Same session, disarmed/muted; owner confirmed neutral pose | PASS |
+| Local Stop | HOLD_STOP at 290176 ms, READY at 300349 ms after hold/release; PENDING, STOPPED, zero guard denies | PASS |
+| Acceptance | Explicit owner keyword, fresh READY at 344543 ms; entire exact PENDING flash before metadata write; second 4 KiB verified; entire expected VALID flash after write | PASS; protected storage unchanged |
+| Reboot | Two VALID/IDLE/locked telemetry samples at 6040 and 8044 ms, error=0, guard_denies=0, heap=264208, PSRAM=8230096 | PASS |
+
+H29 is no longer a trial; ordinary boot selects accepted OTA1. Factory OTA0 is retained. The final state is not a full hardware or production release qualification: physical power removal/reboot, post-accept offline tap and fresh VALID network session, extended soak and future feature gates remain open. No device audio, motion or autonomous reaction implementation. Raw logs/backups, private identity and binaries stay local.

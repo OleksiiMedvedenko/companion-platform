@@ -14,6 +14,7 @@ One canonical documentation tree. Start with [STATUS](STATUS.md), then [ROADMAP]
 | [FACE-DESIGN](FACE-DESIGN.md) | Renderer design and visual debt |
 | [AI-ARCHITECTURE](AI-ARCHITECTURE.md), [A1-LOCAL-AI](A1-LOCAL-AI.md) | AI architecture and implemented A1 evidence |
 | [H2-PHYSICAL-EVIDENCE](H2-PHYSICAL-EVIDENCE.md) | Actual H28 transport, output/input, Stop/reconnect and exact H1 restoration |
+| [H2-STABLE](H2-STABLE.md) | H29 accepted firmware, physical evidence, daily provisioning and operating limits |
 | [H2-DEVICE-DESIGN](H2-DEVICE-DESIGN.md) | Design decisions and historical proposals; `contracts/device/v1` is the wire specification |
 | [history/](history/) | Archived status and trial instructions; not executable runbooks |
 | [VOICE-EVALUATION](VOICE-EVALUATION.md), [UPSTREAM-REFERENCES](UPSTREAM-REFERENCES.md) | Research and future evaluation |

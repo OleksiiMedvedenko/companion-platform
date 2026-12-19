@@ -32,7 +32,7 @@ struct Harness {
     std::uint64_t time=0;
     std::uint32_t epoch=0;
     Harness(){assert(parseUuid(device,d)&&parseUuid(boot,b));}
-    bool step(){return pump.step([&]{return time;},std::ref(screen),d,b,344656,8230096);}
+    bool step(const Uuid* tap=nullptr){return pump.step([&]{return time;},std::ref(screen),d,b,344656,8230096,tap);}
     void inbound(std::string_view text){assert(pipe.receive(epoch,time,text));}
     std::string outgoing(){
         DevicePipe::Outgoing m{};
@@ -83,5 +83,21 @@ int main(){
         assert(!h.pipe.receive(h.epoch,h.time,reaction())&&h.pipe.epoch()==0);
         assert(h.step()&&h.screen.pose==Expression::neutral);
     }
-    std::cout<<"PASS bounded device pump: hello, heartbeat, applied ACK, TTL offline, batched Stop, stale epoch, queue age/overflow\n";
+    {
+        Harness h;h.ready();assert(!h.pump.reviewReady());
+        h.time=30;h.inbound(reaction());assert(h.step());assert(h.outgoing().find("applied")!=std::string::npos);
+        assert(!h.pump.reviewReady());
+        Uuid tap=h.b;tap[15]^=1;h.time=35;assert(h.step(&tap));
+        assert(h.outgoing().find("device.touch")!=std::string::npos);
+        assert(!h.pump.reviewReady());
+        h.time=40;h.inbound(control(5,2,1,false));assert(h.step());h.outgoing();
+        assert(h.pump.reviewReady()&&h.screen.pose==Expression::neutral);
+        h.pipe.close(h.epoch);assert(!h.pump.reviewReady());assert(h.step());
+        assert(!h.pump.reviewReady());
+    }
+    {
+        Harness h;h.ready();h.time=30;h.inbound(reaction());h.inbound(control(5,2,1,false));
+        assert(h.step());assert(!h.pump.reviewReady()); // Stop canceled the pending display
+    }
+    std::cout<<"PASS bounded device pump: hello, heartbeat, applied ACK, TTL offline, batched Stop, stale epoch, queue age/overflow, fresh review evidence\n";
 }

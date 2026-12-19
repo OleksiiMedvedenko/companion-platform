@@ -1,6 +1,6 @@
-"""One-shot volatile USB provisioner for a separately approved H27/H28 trial.
+"""One-shot volatile USB provisioner for a separately approved H27/H28 trial or H29 candidate.
 Never flashes, sets eFuses, installs trust, starts Host or stores Wi-Fi data.
-Use only after physical trial approval/boot; do not send to H1/factory.
+Use only after physical candidate approval/boot; do not send to H1/factory.
 """
 import argparse
 import binascii
@@ -142,7 +142,7 @@ if __name__=="__main__":
     parser.add_argument("--send",action="store_true",required=True)
     parser.add_argument("--config",type=Path,required=True)
     parser.add_argument("--port",default="COM3")
-    parser.add_argument("--revision",choices=("H27","H28"),default="H27")
+    parser.add_argument("--revision",choices=("H27","H28","H29"),default="H27")
     parser.add_argument("--wifi-profile",type=Path,help="Local user-bound DPAPI profile under KoKoBackup")
     args=parser.parse_args()
     try:
