@@ -1,7 +1,7 @@
-import { defaultColor, display, isColor, matrixDots, transformContour } from "./faceModel.ts";
+import { blendContour, defaultColor, display, ease, isColor, matrixDots, transformContour } from "./faceModel.ts";
 import type { Contour, FaceStyle, Point } from "./faceModel.ts";
 import type { FaceFrame } from "./faceAnimation.ts";
-import { hollowDots, silentSpeech, speechContours } from "./speechModel.ts";
+import { hollowDots, silentSpeech, speechContours, speechExpressionBend } from "./speechModel.ts";
 import type { SpeechFrame } from "./speechModel.ts";
 import { sampleTear } from "./tearAnimation.ts";
 type Context = CanvasRenderingContext2D;
@@ -330,17 +330,22 @@ export function renderFace(ctx: Context, frame: FaceFrame, requestedColor: strin
     fillContour(ctx, transformContour(pose.right, 219 + gaze.x, y, settle, eyeOpen * settle), style, color, gradient);
     const mouthX = 160 + gaze.x * 0.4;
     const mouthY = 159 + gaze.y * 0.55 + breath * 0.7 - expressionBounce * 0.4;
-    const smile = expression === "happy" || expression === "affection" ? 3 : 0;
+    const smile = speechExpressionBend(pose);
     const talking = speechContours(speech, mouthX, mouthY, smile, style === "pixel" ? 7 : 5);
     if (talking) {
+        const opening = ease((speech.openness - 0.075) / 0.28);
+        const resting = transformContour(pose.mouth, mouthX, mouthY, 1 + breath * 0.025, 1);
+        const outer = blendContour(resting, talking.outer, opening);
+        const inner = transformContour(talking.inner, mouthX * (1 - opening), mouthY * (1 - opening),
+            Math.max(0.01, opening), Math.max(0.01, opening));
         if (style === "pixel") {
-            dots(ctx, hollowDots(talking.outer, talking.inner), gradient);
+            dots(ctx, hollowDots(outer, inner), gradient);
         }
         else {
-            path(ctx, talking.outer);
-            ctx.moveTo(...talking.inner[0]!);
-            for (let i = 1; i < talking.inner.length; i += 3) {
-                ctx.bezierCurveTo(...talking.inner[i]!, ...talking.inner[i + 1]!, ...talking.inner[i + 2]!);
+            path(ctx, outer);
+            ctx.moveTo(...inner[0]!);
+            for (let i = 1; i < inner.length; i += 3) {
+                ctx.bezierCurveTo(...inner[i]!, ...inner[i + 1]!, ...inner[i + 2]!);
             }
             ctx.closePath();
             ctx.fillStyle = gradient;

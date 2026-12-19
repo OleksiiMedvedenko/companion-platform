@@ -54,3 +54,24 @@ test("cancel replaces playback and stale callbacks cannot affect a new turn", ()
     assert.equal(calls.length, 4);
     assert.equal(states.at(-1), "idle");
 });
+
+test("voice presentation follows actual start and boundary events", () => {
+    const calls = [];
+    const events = [];
+    const voice = new LocalVoice({
+        getVoices: () => [local],
+        cancel: () => {},
+        speak: (item) => calls.push(item),
+    }, (text) => ({ text }), () => {}, {
+        start: (text) => events.push(["start", text]),
+        boundary: (index) => events.push(["boundary", index]),
+        end: () => events.push(["end"]),
+    });
+    voice.reply(result, choice);
+    calls[0].onstart();
+    calls[0].onboundary({ charIndex: 2 });
+    voice.stop();
+    calls[0].onboundary({ charIndex: 3 });
+    calls[0].onend();
+    assert.deepEqual(events, [["start", "Привіт!"], ["boundary", 2], ["end"]]);
+});

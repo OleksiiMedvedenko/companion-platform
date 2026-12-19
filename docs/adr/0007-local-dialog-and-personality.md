@@ -20,3 +20,5 @@ The simulator needs three-language text dialogue without a physical device or a 
 Local dialogue can be tested independently of external services. Marker detection is deliberately limited to known examples; it is not a general language classifier or a measured accuracy claim. The fake provider is a fixture, not an intelligent conversation engine. Provider streaming, history, real language detection, structured tools, full tutor behavior, action dispatch and per-profile settings are deferred to their roadmap tasks.
 
 Revisit the provider adapter at AC-022/023 and persona packs at AC-031/033. Do not import upstream code or dependencies without an adoption review.
+
+The local marker list now covers additional common requests in all three languages. The Ollama adapter makes one corrective request for clearly mismatched writing systems within the existing deadline. This check excludes code snippets and cannot distinguish Polish from English by script alone. Short or mixed input can still retain the previous locale.

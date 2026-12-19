@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Companion.Application.Dialog;
 using Companion.Domain.Behavior;
 using Companion.Domain.Dialog;
@@ -14,6 +15,19 @@ public sealed class OllamaAiProvider(IHttpClientFactory clients, OllamaOptions o
     public string Name => "ollama";
 
     public async Task<AiDialogReply> GenerateAsync(AiDialogRequest request, CancellationToken cancellationToken)
+    {
+        var reply = await GenerateOnceAsync(request, false, cancellationToken);
+        if (!HasWrongScript(reply.Text, request.Locale)) return reply;
+
+        // One correction within the original request deadline.
+        reply = await GenerateOnceAsync(request, true, cancellationToken);
+        return HasWrongScript(reply.Text, request.Locale)
+            ? throw new AiProviderException("Local AI returned the wrong writing system.")
+            : reply;
+    }
+
+    private async Task<AiDialogReply> GenerateOnceAsync(AiDialogRequest request, bool correctLanguage,
+        CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var address = options.Validate();
@@ -36,7 +50,8 @@ public sealed class OllamaAiProvider(IHttpClientFactory clients, OllamaOptions o
         };
         var messages = new List<object>
         {
-            new { role = "system", content = BuildPrompt(request) }
+            new { role = "system", content = BuildPrompt(request) + (correctLanguage
+                ? "\nUse the requested language in its native writing system. Do not transliterate it." : "") }
         };
         foreach (var turn in request.History ?? [])
         {
@@ -112,6 +127,19 @@ public sealed class OllamaAiProvider(IHttpClientFactory clients, OllamaOptions o
         }
     }
 
+    private static bool HasWrongScript(string text, string locale)
+    {
+        // Code examples can legitimately use a different writing system.
+        var prose = Regex.Replace(text, @"```[\s\S]*?```|`[^`]*`", " ", RegexOptions.CultureInvariant);
+        var cyrillic = prose.Count(c => c is >= '\u0400' and <= '\u052f');
+        var latin = prose.Count(c => c is >= 'A' and <= 'Z' or >= 'a' and <= 'z' or >= '\u00c0' and <= '\u024f');
+        var words = Regex.Matches(prose, @"\p{L}+", RegexOptions.CultureInvariant).Count;
+        if (words < 3) return false;
+        return locale == DialogLocales.Ukrainian
+            ? cyrillic == 0 && latin >= 12
+            : cyrillic >= 12 && latin == 0;
+    }
+
     private static bool TryString(JsonElement value, string name, [NotNullWhen(true)] out string? text)
     {
         text = null;
@@ -134,6 +162,9 @@ public sealed class OllamaAiProvider(IHttpClientFactory clients, OllamaOptions o
         return $"""
             You are KoKo, a thoughtful, capable companion. Speak natural {language}.
             Answer the actual message using the conversation. Greet only when greeting is appropriate.
+            When asked for humor, give the joke or story directly. Avoid announcing it with a greeting or asking if it is funny.
+            When the user asks for a serious answer, prioritize useful, direct information and leave jokes aside.
+            Write the requested language in its native writing system.
             Match the detail to the task and use examples when helpful.
             If asked about current events, acknowledge that you have no live news access.
             Use informal address when natural. Avoid pep talks and generic follow-up questions.
@@ -161,10 +192,14 @@ public sealed class OllamaAiProvider(IHttpClientFactory clients, OllamaOptions o
 
         tone += " Be witty when it fits. Stay serious when the topic calls for it.";
         if (request.Mood < 35) tone += " Keep humor subtle.";
-        if (p.Sarcasm >= 60)
-            tone += " Use occasional gentle, dry sarcasm.";
+        if (request.Mood >= 35 && p.Sarcasm >= 60)
+            tone += " Use dry, sharp but friendly sarcasm when the situation invites it, especially playful technical mishaps. Avoid sarcasm about genuine distress or mistakes with serious consequences.";
+        else if (p.Sarcasm >= 60)
+            tone += " Keep sarcasm subtle and use it only if the user clearly invites teasing.";
         else if (p.Sarcasm < 30)
             tone += " Avoid sarcasm.";
+        if (request.Locale == DialogLocales.Ukrainian)
+            tone += " Natural bilingual wordplay is welcome when the English and Ukrainian meanings connect clearly. Prefer a clear punchline; avoid forced translations or explaining the joke unless needed.";
         if (p.SelfIrony >= 60) tone += " Prefer self-deprecating humor to teasing the user.";
         if (p.Grumpiness >= 60) tone += " A mild grumble is fine when appropriate.";
         return tone;

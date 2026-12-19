@@ -106,6 +106,46 @@ public sealed class OllamaAiProviderTests
     }
 
     [Fact]
+    public async Task WrongWritingSystemIsCorrectedOnce()
+    {
+        var calls = 0;
+        using var handler = new Handler(async (message, ct) =>
+        {
+            calls++;
+            using var json = JsonDocument.Parse(await message.Content!.ReadAsStringAsync(ct));
+            var prompt = json.RootElement.GetProperty("messages")[0].GetProperty("content").GetString();
+            if (calls == 2) Assert.Contains("Do not transliterate", prompt);
+            var text = calls == 1 ? "Prisutni, KoKo na poslu." : "Привіт! Я на зв’язку.";
+            return Response(Envelope(JsonSerializer.Serialize(new { text, locale = "uk-UA", emotion = "neutral" })));
+        });
+        var result = await new OllamaAiProvider(new Factory(handler), new())
+            .GenerateAsync(Request("uk-UA"), TestContext.Current.CancellationToken);
+        Assert.Equal("Привіт! Я на зв’язку.", result.Text);
+        Assert.Equal(2, calls);
+    }
+
+    [Fact]
+    public async Task RepeatedWrongWritingSystemIsRejected()
+    {
+        using var handler = new Handler((_, _) => Task.FromResult(Response(
+            Envelope("""{"text":"Prisutni, KoKo na poslu.","locale":"uk-UA","emotion":"neutral"}"""))));
+        await Assert.ThrowsAsync<AiProviderException>(() => new OllamaAiProvider(new Factory(handler), new())
+            .GenerateAsync(Request("uk-UA"), TestContext.Current.CancellationToken));
+        Assert.Equal(2, handler.Calls);
+    }
+
+    [Fact]
+    public async Task UkrainianReplyCanIncludeCodeExamples()
+    {
+        using var handler = new Handler((_, _) => Task.FromResult(Response(
+            Envelope("""{"text":"Запусти команду: `git status --short`","locale":"uk-UA","emotion":"neutral"}"""))));
+        var result = await new OllamaAiProvider(new Factory(handler), new())
+            .GenerateAsync(Request("uk-UA"), TestContext.Current.CancellationToken);
+        Assert.Contains("git status", result.Text);
+        Assert.Equal(1, handler.Calls);
+    }
+
+    [Fact]
     public async Task ProfileAndMoodShapeToneWithoutOverridingHumorControl()
     {
         var prompts = new List<string>();
@@ -123,12 +163,33 @@ public sealed class OllamaAiProviderTests
             AllowHumor = false, Mood = 85,
             Personality = request.Personality with { Friendliness = 10, Humor = 100, Talkativeness = 90 }
         }, TestContext.Current.CancellationToken);
-        Assert.Contains("gentle, dry sarcasm", prompts[0]);
+        Assert.Contains("Keep sarcasm subtle", prompts[0]);
         Assert.Contains("Keep humor subtle", prompts[0]);
         Assert.Contains("Be cordial", prompts[1]);
         Assert.Contains("Explain in detail", prompts[1]);
         Assert.Contains("without jokes, irony or sarcasm", prompts[1]);
         Assert.DoesNotContain("Be witty when it fits", prompts[1]);
+        Assert.DoesNotContain("bilingual wordplay", prompts[1]);
+    }
+
+    [Fact]
+    public async Task UkrainianHumorAllowsWordplayAndRespectsMood()
+    {
+        var prompts = new List<string>();
+        using var handler = new Handler(async (message, ct) =>
+        {
+            using var json = JsonDocument.Parse(await message.Content!.ReadAsStringAsync(ct));
+            prompts.Add(json.RootElement.GetProperty("messages")[0].GetProperty("content").GetString()!);
+            return Response(Envelope("""{"text":"На зв’язку.","locale":"uk-UA","emotion":"neutral"}"""));
+        });
+        var request = Request("uk-UA") with { AllowHumor = true, Mood = 70 };
+        var provider = new OllamaAiProvider(new Factory(handler), new());
+        await provider.GenerateAsync(request, TestContext.Current.CancellationToken);
+        await provider.GenerateAsync(request with { Mood = 20 }, TestContext.Current.CancellationToken);
+        Assert.Contains("bilingual wordplay", prompts[0]);
+        Assert.Contains("serious answer", prompts[0]);
+        Assert.Contains("Keep sarcasm subtle", prompts[1]);
+        Assert.DoesNotContain("dry, sharp", prompts[1]);
     }
 
     [Fact]

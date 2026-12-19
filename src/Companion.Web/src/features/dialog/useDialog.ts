@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getPetState } from "../../services/companionApi";
 import { sendDialog } from "../../services/dialogApi";
 import type { DialogSettings } from "../../contracts/dialog";
@@ -6,29 +6,44 @@ import type { Locale } from "../../localization/messages";
 import { DialogSession, initialDialog } from "./dialogSession";
 import { LocalVoice, localVoices, silent } from "./localVoice";
 import type { VoiceChoice, VoiceStatus } from "./localVoice";
+import { VoiceMotion } from "../face/voiceMotion";
 
 export function useDialog(generation: number | null) {
     const [snapshot, setSnapshot] = useState(initialDialog);
     const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
     const [choice, setChoice] = useState(silent);
     const [status, setStatus] = useState<VoiceStatus>("idle");
+    const [emotion, setEmotion] = useState<"neutral" | "happy" | null>(null);
+    const [preview, setPreview] = useState<"neutral" | "happy" | null>(null);
+    const previewTimer = useRef<number | undefined>(undefined);
     const player = useRef<LocalVoice | null>(null);
     const session = useRef<DialogSession | null>(null);
     const epoch = useRef(0);
+    const mouth = useRef(new VoiceMotion());
+    const readSpeech = useCallback((now: number) => mouth.current.sample(now), []);
 
     function stop() {
         epoch.current++;
         player.current?.stop();
+        mouth.current.reset();
+        window.clearTimeout(previewTimer.current);
+        setEmotion(null);
+        setPreview(null);
         setStatus("idle");
     }
 
     useEffect(() => {
+        const voiceMotion = mouth.current;
         const current = new DialogSession({ send: sendDialog, read: getPetState }, setSnapshot);
         session.current = current;
         const synth = window.speechSynthesis;
         const refresh = () => setVoices(localVoices(synth.getVoices()));
         if (synth && typeof SpeechSynthesisUtterance !== "undefined") {
-            player.current = new LocalVoice(synth, (text) => new SpeechSynthesisUtterance(text), setStatus);
+            player.current = new LocalVoice(synth, (text) => new SpeechSynthesisUtterance(text), setStatus, {
+                start: (text) => voiceMotion.start(text, performance.now()),
+                boundary: (index) => voiceMotion.boundary(index, performance.now()),
+                end: () => voiceMotion.end(),
+            });
             refresh();
             synth.addEventListener("voiceschanged", refresh);
         }
@@ -38,6 +53,8 @@ export function useDialog(generation: number | null) {
             session.current = null;
             player.current?.stop();
             player.current = null;
+            voiceMotion.reset();
+            window.clearTimeout(previewTimer.current);
         };
     }, []);
 
@@ -58,7 +75,8 @@ export function useDialog(generation: number | null) {
 
     return {
         ...snapshot,
-        voices, choice, status, stop,
+        voices, choice, status, stop, readSpeech,
+        expression: status === "speaking" ? emotion : preview,
         choose: (value: VoiceChoice) => {
             stop();
             setChoice(value);
@@ -72,7 +90,14 @@ export function useDialog(generation: number | null) {
             stop();
             const token = epoch.current;
             return session.current?.send(text, settings, (result) => {
-                if (token === epoch.current && !document.hidden) player.current?.reply(result, choice);
+                if (token !== epoch.current || document.hidden) return;
+                if (result.outcome === "completed") {
+                    setEmotion(result.emotion);
+                    setPreview(result.emotion);
+                    window.clearTimeout(previewTimer.current);
+                    previewTimer.current = window.setTimeout(() => setPreview(null), 3500);
+                }
+                player.current?.reply(result, choice);
             });
         },
         cancel: () => { stop(); session.current?.cancel(); },

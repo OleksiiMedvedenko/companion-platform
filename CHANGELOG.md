@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-19 | Situational humor
+
+- Give higher-sarcasm profiles more room for friendly dry wit in playful contexts, with restraint at low mood or during serious requests.
+- Allow clear Ukrainian–English wordplay when it fits. Keep humor opt-out and existing personality values intact.
+
+## 2026-12-19 | Dialogue language routing
+
+- Expand Ukrainian, Polish and English request markers, including common humor requests.
+- Retry once within the existing deadline when a reply clearly uses the wrong writing system. Ask for jokes directly without a generic introduction.
+
+## 2026-12-19 | Studio dialogue facial presentation
+
+- Connect local browser speech events to the Live simulation mouth and show completed dialogue emotion.
+- Blend speaking mouth contours into the current pose and preserve its curvature. Physical firmware remains unchanged.
+
 ## 2026-12-19 | Dialogue personality and mood
 
 - Apply the Host personality traits and current simulated mood to local dialogue style.

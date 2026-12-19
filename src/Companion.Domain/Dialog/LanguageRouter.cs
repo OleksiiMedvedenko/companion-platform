@@ -21,17 +21,25 @@ public sealed partial class LanguageRouter
     private static readonly HashSet<string> UkrainianWords = new(StringComparer.Ordinal)
     {
         "привіт", "добрий", "доброго", "день", "ранку", "дякую", "як", "справи", "будь", "ласка",
-        "можеш", "розкажи", "сьогодні", "мені", "хочу", "українською", "працюєш", "що", "робиш"
+        "можеш", "розкажи", "сьогодні", "мені", "хочу", "українською", "працюєш", "що", "робиш",
+        "щось", "веселе", "смішне", "жарт", "жарти", "поясни", "чому", "зроби", "скажеш",
+        "твій", "настрій", "зараз", "допоможи", "потрібно", "треба", "будьласка", "говори", "відповідай",
+        "ти", "це", "тебе", "мене", "маєш", "увазі", "розповідай", "підкажи", "допомога"
     };
     private static readonly HashSet<string> PolishWords = new(StringComparer.Ordinal)
     {
         "cześć", "czesc", "dzień", "dzien", "dobry", "dziękuję", "dziekuje", "jak", "się", "sie",
-        "masz", "proszę", "prosze", "możesz", "mozesz", "dzisiaj", "chcę", "chce", "polsku", "robisz", "działa", "dziala"
+        "masz", "proszę", "prosze", "możesz", "mozesz", "dzisiaj", "chcę", "chce", "polsku", "robisz", "działa", "dziala",
+        "powiedz", "opowiedz", "mi", "coś", "cos", "śmiesznego", "smiesznego", "zabawnego", "żart", "zart",
+        "dlaczego", "wyjaśnij", "wyjasnij", "pomóż", "pomoz", "dziękuję", "czego", "twoj", "twój", "nastrój"
     };
     private static readonly HashSet<string> EnglishWords = new(StringComparer.Ordinal)
     {
         "hello", "good", "morning", "thank", "thanks", "how", "are", "you", "please", "could",
-        "would", "today", "want", "english", "doing", "tell", "what", "working"
+        "would", "today", "want", "english", "doing", "tell", "what", "working",
+        "me", "something", "funny", "joke", "jokes", "story", "explain", "why", "can", "make",
+        "say", "about", "write", "help", "your", "my", "this", "that", "please", "give", "some",
+        "does", "with", "and", "for", "the", "could", "speak"
     };
 
     public LanguageSelection Select(string text, LanguageMode mode, string? tutorLocale,

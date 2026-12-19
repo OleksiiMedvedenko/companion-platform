@@ -67,7 +67,9 @@ export function App() {
                 </nav>
                 {view === "live" ? (
                     <>
-                        <HostStatus t={t} host={liveHost} />
+                        <HostStatus t={t} host={liveHost}
+                            dialogueExpression={generation === null ? null : dialog.expression}
+                            readSpeech={generation === null ? undefined : dialog.readSpeech} />
                         <DialogPanel t={dialogMessages[locale]} dialog={dialog}
                             allowed={generation !== null && !host.pending} online={online} />
                     </>

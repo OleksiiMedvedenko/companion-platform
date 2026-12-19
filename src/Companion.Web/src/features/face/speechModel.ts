@@ -1,5 +1,5 @@
 import { clamp, lerp, matrixDots, sampleContour, containsPoint, transformContour } from "./faceModel.ts";
-import type { Contour, Point } from "./faceModel.ts";
+import type { Contour, FacePose, Point } from "./faceModel.ts";
 
 export type SpeechShape = "wide" | "round" | "small" | "closed";
 export type SpeechFrame = { openness: number; shape: SpeechShape; spread?: number; asymmetry?: number };
@@ -72,6 +72,14 @@ export function advanceArticulation(
 export function articulationFrame(state: Articulation): SpeechFrame {
     if (state.openness < 0.075) return silentSpeech;
     return { openness: state.openness, shape: "wide", spread: state.spread, asymmetry: state.asymmetry };
+}
+
+export function speechExpressionBend(pose: FacePose): number {
+    const mouth = pose.mouth;
+    const corner = mouth[0]?.[1] ?? 0;
+    const top = mouth[3]?.[1] ?? 0;
+    const bottom = mouth[9]?.[1] ?? 0;
+    return clamp(((top + bottom) / 2 - corner - 6) / 5.5, -1, 1) * 3;
 }
 
 function oval(rx: number, ry: number, smile: number): Contour {

@@ -4,10 +4,19 @@ Last update: 2026-12-19 | Release: v0.1 Foundation + languages (release gate rem
 
 ## Current verification
 
-177 .NET tests and 72 Studio tests passed, with lint, typecheck and Vite build.
+187 .NET tests and 75 Studio tests passed, with lint, typecheck and Vite build.
 The real isolated loopback gateway probe passed, including explicit dialogue mode,
 correlated expression and Stop. Physical dialogue acceptance remains open.
 H3 head motion follows read-only hardware review and separate motion approval.
+## Dialogue and speech preview increment
+
+Language markers cover common UK/PL/EN requests. The Ollama adapter retries clear
+writing-system mismatches once within the existing deadline. Studio speech
+presentation follows local browser speech events and blends the current face pose.
+Owner confirmed mouth motion in Studio. Ukrainian humor and situational sarcasm
+remain a qualitative refinement task under AC-022/023. Real local samples confirmed
+language switching, with uneven humor quality. Physical speech remains unimplemented.
+
 ## Local dialogue evaluation
 
 The Ollama adapter now uses the configured personality and current simulated

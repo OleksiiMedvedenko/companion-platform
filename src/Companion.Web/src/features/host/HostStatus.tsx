@@ -3,12 +3,18 @@ import type { Messages } from "../../localization/messages";
 import { RobotFace } from "../face/RobotFace";
 import { defaultColor, palette } from "../face/faceModel";
 import type { FaceStyle } from "../face/faceModel";
+import type { SpeechFrame } from "../face/speechModel";
 import { reactionExpression } from "./livePolicy";
 import type { useHostState } from "./useHostState";
 
-type Props = { t: Messages; host: ReturnType<typeof useHostState> };
+type Props = {
+    t: Messages;
+    host: ReturnType<typeof useHostState>;
+    dialogueExpression: "neutral" | "happy" | null;
+    readSpeech?: (now: number) => SpeechFrame;
+};
 
-export function HostStatus({ t, host }: Props) {
+export function HostStatus({ t, host, dialogueExpression, readSpeech }: Props) {
     const [style, setStyle] = useState<FaceStyle>("pixel");
     const [color, setColor] = useState(defaultColor);
     const [motion, setMotion] = useState(true);
@@ -17,7 +23,8 @@ export function HostStatus({ t, host }: Props) {
     const online = host.status === "online" && state !== null;
     const blocked = !online || state.isStopped || host.localHold;
     const active = blocked ? null : host.active;
-    const expression = reactionExpression(active);
+    const expression = active ? reactionExpression(active) : !blocked && !state?.isMuted
+        ? dialogueExpression ?? "neutral" : "neutral";
     const eventDisabled = blocked || host.pending;
     const output = !online ? t[host.status] : state.isStopped ? t.stopped :
         host.localHold ? t.localHold : state.isMuted ? t.muted : t.ready;
@@ -44,6 +51,7 @@ export function HostStatus({ t, host }: Props) {
                             color={color}
                             style={style}
                             motion={motion && !blocked}
+                            readSpeech={blocked || state?.isMuted ? undefined : readSpeech}
                             label={`${t.face}: ${t[expression]}`}
                         />
                     </button>

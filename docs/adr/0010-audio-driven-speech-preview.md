@@ -22,4 +22,17 @@ Browser speech synthesis is convenient but does not generally expose its audio w
 
 ## Consequences
 
+### Live Studio dialogue presentation
+
+The Live simulation can show the latest completed dialogue emotion briefly and
+retain it during explicitly enabled local speech. Browser speech synthesis
+does not expose PCM, so the mouth follows start, end and available word
+boundaries with a smoothed text-based estimate. Stop, mute and hidden tabs
+clear the presentation. Reduced motion keeps a static face.
+
+Speech contours blend from the current expression pose as the mouth opens,
+and their curvature follows the blended pose. This remains a browser
+presentation. Physical speech and mouth synchronization require the audio
+and firmware gates.
+
 The preview works offline without the host after the Studio assets are served. The samples are synthetic test fixtures, not a selected character voice; Ukrainian speech and genuine phoneme timing remain open. No device safety or production audio claim follows from a browser preview.

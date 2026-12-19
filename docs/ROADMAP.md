@@ -22,10 +22,18 @@ PC voice research may overlap H3 preparation but no H3/H4 device activation with
 
 Head motion belongs to H3 motion, after read-only hardware review and separate motion approval. Start with one bounded axis and verify power, limits, watchdog, neutral, Stop and disconnect. Later AC-031/032 behavior can select small emotion-linked head turns and varied idle looking around, with cooldowns, no-action outcomes and no stale commands. Keep gaze and head motion independently controllable.
 
+Voice quality backlog (AC-020/021/024, v0.3): add natural Ukrainian speech and replace the robotic PC voices with higher-quality Ukrainian, Polish and English options. Audition locally with native-language samples, assess pronunciation, latency, license and offline availability, and retain interruption and language matching. Evaluate audio timing and mouth cues with the selected voices. Physical audio and lip sync remain separately gated for H4. Keep this work alongside H3 head motion preparation.
+
 For AC-031/032, include repeated petting as a contextual example. Depending on
 mood and recent reactions, KoKo may respond with a light sarcastic remark,
 show a facial reaction or stay quiet. Evaluate anti-repeat behavior and
 stop/mute handling before enabling speech through the audio gate.
+
+
+### Dialogue quality backlog
+
+- **AC-022/023 — Ukrainian humor refinement:** evaluate natural Ukrainian punchlines, situational dry sarcasm, self-irony and clear Ukrainian–English wordplay across varied turns. Avoid forced metaphors, invented personal observations and repetitive greetings. Compare humor on/off, serious follow-ups and profile/mood changes. Keep examples broad and record owner reading feedback. Quality remains model-dependent; no fixed joke templates.
+- **Next delivery:** continue H2 reliability and UX checks from the current priority table, then complete A2 physical dialogue acceptance. Preserve H213 and use manual Studio verification. Voice quality and head motion remain separately planned below their existing gates.
 
 ## Product and constraints
 
