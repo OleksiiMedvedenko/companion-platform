@@ -30,3 +30,37 @@ dist/
 __pycache__/
 .DS_Store
 Thumbs.db
+
+# Local engineering handoffs and device backup data (prefer sibling folders).
+/KoKo-Local-Knowledge*/
+/KoKoBackup/
+/ArduinoCLI/
+# Generated ESP32 review/diagnostic artifacts and local credentials.
+KoKoH1-build-*/
+KoKoH1-guard-review-*.zip
+KoKoH1-build-review*.zip
+KoKoH1-static-evidence-*/
+KoKoH1-static-evidence-*.zip
+KoKo-Local-Knowledge*.zip
+H1-stage-*/
+*.elf
+*.uf2
+/firmware/**/*.map
+/firmware/**/build/
+/firmware/**/credentials.local.*
+/firmware/**/secrets.local.*
+*.p12
+*.jks
+*.gguf
+
+# Private evidence and historical handoffs, never versioned.
+/docs/local/
+
+# Owner-local trial packages, captures and pairing directories.
+/KoKo-Temp/
+**/H27-private/
+**/H2-private/
+KoKo-H*.zip
+H2*-trial-evidence.zip
+H2*-link-evidence.zip
+*.etl
