@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-19 | Repository regression and browser CI runner fix
+
+- Record 142/142 backend and 56/56 Studio tests, successful lint/typecheck/build and seven local checkpoint commits.
+- Pin Integration CI to Ubuntu 24.04 for the existing Playwright 1.57.0 dependency; preserve browser/isolation tests and dependency versions. Remote rerun pending.
+
 ## 2026-12-19 | H2.8 physical feasibility checkpoint and workspace consolidation
 
 - Record actual authenticated display ACK, admitted LCD events, disarm/mute on Stop, fresh reconnect after Host restart and byte-exact H1 storage recovery.

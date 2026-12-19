@@ -133,3 +133,7 @@ H28 PC-only profile change: six PC pacing/profile mock tests PASS; no USB or rea
 ## H2.8 physical feasibility checkpoint | 2026-12-19
 
 See [H2 physical evidence](H2-PHYSICAL-EVIDENCE.md) for complete exact-image, LAN, authenticated session, ACK, two LCD events, Stop state, fresh reconnect and byte-exact H1 restoration results. PC Wi-Fi DPAPI profile was actually decrypted and provision accepted on owner Windows. Ten H28 synthetic deployment tests, six H27 deployment tests and six PC pacing/profile tests passed in the last increments; two target object probes compiled but were not executed. No firmware rewrite at repository checkpoint. Full current backend/frontend regression and permanent device acceptance remain open.
+
+## Repository checkpoint and integration runner correction | 2026-12-19
+
+Owner Windows `dotnet test Companion.slnx -c Release`: 142 passed, zero failed/skipped. Studio `npm run lint`, `npm test` (56 passed, zero failed/skipped), `npm run build` (TypeScript and Vite 8.4.3) passed. Seven reviewed local commits were created with clean tree, ending at `d4f5396`. Subsequent GitHub Integration CI built .NET and Studio and installed Python requirements but stopped at Playwright 1.57.0 Chromium dependency installation on Ubuntu 26.04 x64; `verify-i0056.py` did not execute. Pin only the browser-and-isolation job to `ubuntu-24.04`; keep Playwright and all test steps unchanged. Remote workflow rerun and release gate remain pending. No firmware or hardware operations.

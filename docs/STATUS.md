@@ -6,7 +6,7 @@ Last update: 2026-12-19 | Release: v0.1 Foundation + languages (release gate rem
 
 | Area | State | Remaining work |
 |---|---|---|
-| Foundation / Studio | Existing I-006 browser/Production isolation gates passed previously; release gate open. | Complete release dependencies/CI/manual evidence; rerun regression at checkpoint. |
+| Foundation / Studio | Existing I-006 browser/Production isolation gates passed previously; local checkpoint regression PASS (142 .NET, 56 Studio, lint/typecheck/build). | Remote browser CI rerun on Ubuntu 24.04 pending; release gate open. |
 | A1 local AI | Local Ollama manual and backend verification passed. | A2 physical dialogue orchestration after stable H2. |
 | H0/H1 | H1.2 RC display/LCD diagnostic confirmed; exact H1 snapshot restored after H28. | Confirm H1 physical face/touch after latest restore; retain factory recovery. |
 | H2 transport feasibility | PASS physical authentic WSS, correlated display ACK, physical LCD events, Stop state and fresh reconnect. | Stable/reviewed H2 firmware lifecycle and persistence; production hardening, TTL/Stop visual and extended soak; no permanent H28 install. |
@@ -17,7 +17,7 @@ See [H2 physical evidence](H2-PHYSICAL-EVIDENCE.md) and [verification](VERIFICAT
 
 ## Next increment: stable H2 / AC-010–015
 
-1. Checkpoint the code and docs in scoped commits; rerun full backend/web and native/contract regression. Retain the prior six Git commits unchanged. No raw flash, build output or private identities in Git.
+1. Repository checkpoint complete: seven scoped commits ending at `d4f5396`; local backend/web, synthetic deployment and contract regression passed. Remote browser job failed during browser installation, not test execution. Pin its runner to Ubuntu 24.04; confirm rerun. Keep private evidence and builds outside Git.
 2. Review permanent device lifecycle: recoverable application acceptance, protected storage boundaries, provision/reconnect without retyping credentials or unsafe persistence, explicit Stop/Mute and operator controls in existing Studio. Freeze any protocol change jointly in `contracts/device/v1`. Implement no speculative firmware behavior or network trust bypass.
 3. Connect authenticated LCD events through the existing Application behavior engine with explicit LCD semantics, cultural/localization policy and TTL. Keep renderer presentation-only and reuse Studio Dot Matrix geometry. Validate actual device output and disconnect/reconnect again.
 4. Sequence A2, H3/H4 and voice/motion per [ROADMAP](ROADMAP.md) and ADR-0013; separately gate hardware activation. No milestone closure beyond the observed feasibility gate.
