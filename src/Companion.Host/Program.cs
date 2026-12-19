@@ -5,15 +5,20 @@ using Companion.Domain.Behavior;
 using Companion.Domain.Dialog;
 using Companion.Host.Contracts;
 using Companion.Host.Endpoints;
+using Companion.Host.Device;
 using Companion.Host.Providers;
 using Companion.Host.Security;
 using Companion.Host.Workers;
 
 var builder = WebApplication.CreateBuilder(args);
+using var gatewaySettings = GatewaySettings.Load(Environment.GetEnvironmentVariable("KOKO_DEVICE_GATEWAY_CONFIG"));
+if (gatewaySettings is not null)
+    builder.Configuration["AllowedHosts"] = "localhost;127.0.0.1;koko-gateway.local";
 
 builder.WebHost.ConfigureKestrel(options =>
 {
     options.Listen(IPAddress.Loopback, 5080);
+    if (gatewaySettings is not null) options.ListenDeviceGateway(5081, gatewaySettings);
     options.Limits.MaxRequestBodySize = 4096;
 });
 
@@ -22,6 +27,11 @@ builder.Services.ConfigureHttpJsonOptions(options => SimulationJson.Configure(op
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<BehaviorReducer>();
 builder.Services.AddSingleton<SimulationService>();
+if (gatewaySettings is not null)
+{
+    builder.Services.AddSingleton(gatewaySettings);
+    builder.Services.AddSingleton<DeviceGateway>();
+}
 if (builder.Environment.IsDevelopment())
 {
     builder.Services.AddSingleton(services => new SimulationEventQueue(
@@ -66,6 +76,8 @@ if (builder.Environment.IsDevelopment())
 }
 
 var app = builder.Build();
+
+if (gatewaySettings is not null) app.UseDeviceGateway(5081, 5080);
 
 app.Use(async (context, next) =>
 {

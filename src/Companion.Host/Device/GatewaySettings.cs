@@ -1,0 +1,92 @@
+using System.Net;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using System.Text;
+using System.Text.Json;
+using Microsoft.Extensions.Primitives;
+
+namespace Companion.Host.Device;
+
+// Explicit, private configuration. Never include the file contents in diagnostics.
+public sealed class GatewaySettings : IDisposable
+{
+    public const string WireRevision = "8110565515802933e8861006a314b6aae7e779f6a713ebbd369563618fc3c4bd";
+    private readonly byte[] _deviceDigest, _operatorDigest;
+    public Guid DeviceId { get; }
+    public X509Certificate2 Certificate { get; }
+    public IPAddress DeviceAddress { get; }
+
+    public GatewaySettings(Guid deviceId, byte[] deviceDigest, byte[] operatorDigest, X509Certificate2 certificate, IPAddress? deviceAddress = null)
+    {
+        if (deviceId == Guid.Empty || deviceDigest.Length != 32 || operatorDigest.Length != 32 ||
+            CryptographicOperations.FixedTimeEquals(deviceDigest, operatorDigest) || !certificate.HasPrivateKey ||
+            DateTime.UtcNow < certificate.NotBefore.ToUniversalTime() || DateTime.UtcNow >= certificate.NotAfter.ToUniversalTime())
+            throw new InvalidOperationException("Invalid device gateway configuration.");
+        DeviceAddress = ParseDeviceAddress((deviceAddress ?? IPAddress.Loopback).ToString());
+        DeviceId = deviceId;
+        _deviceDigest = (byte[])deviceDigest.Clone();
+        _operatorDigest = (byte[])operatorDigest.Clone();
+        Certificate = certificate;
+    }
+
+    public bool IsDevice(StringValues authorization) => Matches(authorization, _deviceDigest);
+    public bool IsOperator(StringValues authorization) => Matches(authorization, _operatorDigest);
+
+    private static bool Matches(StringValues authorization, byte[] digest)
+    {
+        // 32 random bytes, encoded as 64 lower-case hex characters. No URL tokens.
+        var text = authorization.Count == 1 ? authorization[0] : null;
+        if (text is null || text.Length != 71 || !text.StartsWith("Bearer ", StringComparison.Ordinal)) return false;
+        var token = text.AsSpan(7);
+        foreach (var c in token)
+            if (c is not (>= '0' and <= '9' or >= 'a' and <= 'f')) return false;
+        return CryptographicOperations.FixedTimeEquals(SHA256.HashData(Encoding.ASCII.GetBytes(text[7..])), digest);
+    }
+
+    // Default remains loopback. A separately reviewed private config can select
+    // exactly one RFC1918 IPv4 interface. No wildcard, DNS or public listener.
+    public static IPAddress ParseDeviceAddress(string text)
+    {
+        if (!IPAddress.TryParse(text, out var address) ||
+            address.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork || address.ToString() != text)
+            throw new FormatException("Invalid gateway bind address.");
+        var bytes = address.GetAddressBytes();
+        if (!address.Equals(IPAddress.Loopback) && bytes[0] != 10 &&
+            !(bytes[0] == 172 && bytes[1] is >= 16 and <= 31) &&
+            !(bytes[0] == 192 && bytes[1] == 168))
+            throw new FormatException("Gateway bind must be loopback or private IPv4.");
+        return address;
+    }
+
+    // No environment variable -> no certificate loading and no gateway listener.
+    public static GatewaySettings? Load(string? path)
+    {
+        if (string.IsNullOrEmpty(path)) return null;
+        try
+        {
+            if (!Path.IsPathFullyQualified(path) || new FileInfo(path).Length > 4096) throw new FormatException();
+            using var json = JsonDocument.Parse(File.ReadAllBytes(path));
+            var root = json.RootElement;
+            var device = root.GetProperty("deviceId").GetGuid();
+            var deviceDigest = Convert.FromHexString(root.GetProperty("deviceTokenSha256").GetString()!);
+            var operatorDigest = Convert.FromHexString(root.GetProperty("operatorTokenSha256").GetString()!);
+            var pfx = root.GetProperty("certificatePfx").GetString()!;
+            if (!Path.IsPathFullyQualified(pfx)) throw new FormatException();
+            var password = root.GetProperty("certificatePassword").GetString();
+            var address = root.TryGetProperty("deviceAddress", out var bind)
+                ? ParseDeviceAddress(bind.GetString() ?? throw new FormatException()) : IPAddress.Loopback;
+            var cert = X509CertificateLoader.LoadPkcs12FromFile(pfx, password);
+            try { return new(device, deviceDigest, operatorDigest, cert, address); }
+            catch { cert.Dispose(); throw; }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException or
+                                     FormatException or ArgumentException or CryptographicException or
+                                     KeyNotFoundException or InvalidOperationException)
+        {
+            // Avoid leaking configuration paths, contents or certificate secrets.
+            throw new InvalidOperationException("Device gateway private configuration is invalid.");
+        }
+    }
+
+    public void Dispose() => Certificate.Dispose();
+}

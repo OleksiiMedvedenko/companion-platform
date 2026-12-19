@@ -1,0 +1,327 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "H2.1b candidate device messages",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "type": {
+          "const": "device.hello"
+        },
+        "seq": {
+          "const": 1
+        },
+        "deviceId": {
+          "$ref": "#/$defs/id"
+        },
+        "bootId": {
+          "$ref": "#/$defs/id"
+        },
+        "contractHash": {
+          "$ref": "#/$defs/hash"
+        },
+        "capabilities": {
+          "const": [
+            "lcd",
+            "lcdTouch"
+          ]
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "seq",
+        "deviceId",
+        "bootId",
+        "contractHash",
+        "capabilities"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "type": {
+          "const": "gateway.welcome"
+        },
+        "seq": {
+          "const": 1
+        },
+        "sessionId": {
+          "$ref": "#/$defs/id"
+        },
+        "deviceId": {
+          "$ref": "#/$defs/id"
+        },
+        "bootId": {
+          "$ref": "#/$defs/id"
+        },
+        "contractHash": {
+          "$ref": "#/$defs/hash"
+        },
+        "hostId": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "seq",
+        "sessionId",
+        "deviceId",
+        "bootId",
+        "contractHash",
+        "hostId"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "type": {
+          "const": "device.heartbeat"
+        },
+        "seq": {
+          "$ref": "#/$defs/seq"
+        },
+        "sessionId": {
+          "$ref": "#/$defs/id"
+        },
+        "uptimeMs": {
+          "$ref": "#/$defs/safe"
+        },
+        "freeHeap": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 16777216
+        },
+        "freePsram": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8388608
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "seq",
+        "sessionId",
+        "uptimeMs",
+        "freeHeap",
+        "freePsram"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "type": {
+          "const": "gateway.heartbeat"
+        },
+        "seq": {
+          "$ref": "#/$defs/seq"
+        },
+        "sessionId": {
+          "$ref": "#/$defs/id"
+        },
+        "anchorSeq": {
+          "$ref": "#/$defs/seq"
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "seq",
+        "sessionId",
+        "anchorSeq"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "type": {
+          "const": "device.touch"
+        },
+        "seq": {
+          "$ref": "#/$defs/seq"
+        },
+        "sessionId": {
+          "$ref": "#/$defs/id"
+        },
+        "eventId": {
+          "$ref": "#/$defs/id"
+        },
+        "surface": {
+          "const": "lcd"
+        },
+        "gesture": {
+          "const": "tap"
+        },
+        "uptimeMs": {
+          "$ref": "#/$defs/safe"
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "seq",
+        "sessionId",
+        "eventId",
+        "surface",
+        "gesture",
+        "uptimeMs"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "type": {
+          "const": "gateway.control"
+        },
+        "seq": {
+          "$ref": "#/$defs/seq"
+        },
+        "sessionId": {
+          "$ref": "#/$defs/id"
+        },
+        "controlRevision": {
+          "$ref": "#/$defs/seq"
+        },
+        "outputGeneration": {
+          "$ref": "#/$defs/safe"
+        },
+        "armed": {
+          "type": "boolean"
+        },
+        "stopped": {
+          "type": "boolean"
+        },
+        "muted": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "seq",
+        "sessionId",
+        "controlRevision",
+        "outputGeneration",
+        "armed",
+        "stopped",
+        "muted"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "armed": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "stopped": {
+                "const": false
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "stopped": {
+                "const": true
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "type": {
+          "const": "device.ack"
+        },
+        "seq": {
+          "$ref": "#/$defs/seq"
+        },
+        "sessionId": {
+          "$ref": "#/$defs/id"
+        },
+        "controlSeq": {
+          "$ref": "#/$defs/seq"
+        },
+        "controlRevision": {
+          "$ref": "#/$defs/seq"
+        },
+        "outputGeneration": {
+          "$ref": "#/$defs/safe"
+        },
+        "result": {
+          "enum": [
+            "applied",
+            "rejected"
+          ]
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "seq",
+        "sessionId",
+        "controlSeq",
+        "controlRevision",
+        "outputGeneration",
+        "result"
+      ]
+    },
+    {
+      "$ref": "display.schema.json"
+    }
+  ],
+  "$defs": {
+    "id": {
+      "$ref": "display.schema.json#/$defs/id"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4294967295
+    },
+    "safe": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

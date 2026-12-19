@@ -1,0 +1,111 @@
+using System.Net;
+using System.Net.WebSockets;
+using Companion.Application.Simulation;
+using Companion.Host.Contracts.Device;
+
+namespace Companion.Host.Device;
+
+public sealed record GatewayStatus(bool Connected, Guid? SessionId, bool Armed, bool Muted,
+    long TouchCount, int? FreeHeap, int? FreePsram, string? LastDisplayAck);
+
+// The only entry point on the dedicated TLS listener. The regular Host routes
+// are never dispatched here. Local operator credentials are separate.
+public sealed class DeviceGateway(GatewaySettings settings, SimulationService simulation, TimeProvider clock)
+{
+    private readonly object _gate = new();
+    private readonly Guid _hostId = Guid.NewGuid();
+    private GatewaySession? _active;
+    private bool _accepting;
+
+    public async Task HandleAsync(HttpContext context)
+    {
+        if (!context.Request.IsHttps || context.Request.Path != "/device/v1/ws" || context.Request.QueryString.HasValue)
+        { context.Response.StatusCode = 404; return; }
+        if (context.Request.Headers.ContainsKey("Origin") || !settings.IsDevice(context.Request.Headers.Authorization))
+        { context.Response.StatusCode = 401; return; }
+        if (!context.WebSockets.IsWebSocketRequest)
+        { context.Response.StatusCode = 400; return; }
+        lock (_gate)
+        {
+            if (_accepting) { context.Response.StatusCode = 409; return; }
+            _accepting = true;
+        }
+        GatewaySession? session = null;
+        WebSocket? socket = null;
+        try
+        {
+            socket = await context.WebSockets.AcceptWebSocketAsync();
+            using var helloBudget = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
+            helloBudget.CancelAfter(TimeSpan.FromSeconds(2));
+            var hello = await GatewayWire.Receive(socket, helloBudget.Token) as DeviceHello;
+            var ingress = new DeviceIngress();
+            var id = Guid.NewGuid();
+            if (hello is null || !ingress.Open(hello, settings.DeviceId, GatewaySettings.WireRevision, id))
+                throw new DeviceProtocolException(WebSocketCloseStatus.PolicyViolation);
+            await GatewayWire.Send(socket, new { v = 1, type = "gateway.welcome", seq = 1, sessionId = id,
+                hostId = _hostId, deviceId = hello.DeviceId, bootId = hello.BootId, contractHash = GatewaySettings.WireRevision }, context.RequestAborted);
+            session = new(socket, ingress, id, simulation, clock);
+            lock (_gate) { _active = session; }
+            await session.RunAsync(context.RequestAborted);
+        }
+        catch (DeviceProtocolException error)
+        {
+            if (socket is not null)
+            {
+                using var budget = new CancellationTokenSource(TimeSpan.FromMilliseconds(500));
+                try { await socket.CloseOutputAsync(error.Code, "Device session rejected", budget.Token); }
+                catch (Exception closeError) when (closeError is OperationCanceledException or WebSocketException or InvalidOperationException) { }
+            }
+        }
+        catch (Exception error) when (error is OperationCanceledException or WebSocketException or IOException)
+        {
+            // No frame or credential is logged. A disposed socket fails closed.
+        }
+        finally
+        {
+            session?.Disconnect();
+            socket?.Dispose();
+            lock (_gate) { _active = null; _accepting = false; }
+        }
+    }
+
+    public async Task HandleOperatorAsync(HttpContext context)
+    {
+        // Local operator capability is not auto-exposed through Studio/browser APIs.
+        if (!IPAddress.IsLoopback(context.Connection.RemoteIpAddress ?? IPAddress.None) ||
+            context.Request.Headers.ContainsKey("Origin") || context.Request.QueryString.HasValue ||
+            !settings.IsOperator(context.Request.Headers.Authorization))
+        { context.Response.StatusCode = 401; return; }
+        if (HttpMethods.IsGet(context.Request.Method) && context.Request.Path == "/device/operator/status")
+        { await context.Response.WriteAsJsonAsync(Status(), context.RequestAborted); return; }
+        if (!HttpMethods.IsPost(context.Request.Method) || (context.Request.ContentLength ?? 0) != 0 ||
+            context.Request.Headers.ContainsKey("Transfer-Encoding"))
+        { context.Response.StatusCode = 400; return; }
+        var action = context.Request.Path.Value switch
+        {
+            "/device/operator/arm" => "arm",
+            "/device/operator/stop" => "stop",
+            "/device/operator/greet" => "greet",
+            _ => null
+        };
+        if (action is null) { context.Response.StatusCode = 404; return; }
+        bool accepted;
+        lock (_gate)
+        {
+            accepted = action switch
+            {
+                "arm" => _active?.RequestArm() == true,
+                "stop" => _active?.RequestStop() == true,
+                "greet" => _active?.RequestGreeting() == true,
+                _ => false
+            };
+        }
+        context.Response.StatusCode = accepted ? 202 : 409;
+        await context.Response.WriteAsJsonAsync(new { accepted }, context.RequestAborted);
+    }
+
+    private GatewayStatus Status()
+    {
+        lock (_gate) { return _active?.Status() ?? new(false, null, false, true, 0, null, null, null); }
+    }
+}

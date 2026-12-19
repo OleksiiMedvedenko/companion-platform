@@ -1,0 +1,277 @@
+using System.Net.WebSockets;
+using Companion.Application.Simulation;
+using Companion.Domain.Behavior;
+using Companion.Host.Contracts.Device;
+
+namespace Companion.Host.Device;
+
+// A connection-scoped single writer. Operator requests are bounded latches, not
+// queues. Only the existing application service can produce a ReactionCommand.
+internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Guid sessionId,
+    SimulationService simulation, TimeProvider clock)
+{
+    private static readonly TimeSpan Lease = TimeSpan.FromSeconds(6);
+    private static readonly TimeSpan Window = TimeSpan.FromSeconds(2);
+    private readonly object _gate = new();
+    private readonly HashSet<Guid> _touchIds = new(256);
+    private bool _connected = true, _armRequested, _armed, _muted = true, _hasHeartbeat, _stopPending;
+    private long _armGeneration, _heartbeatAt, _touchCount;
+    private int? _heap, _psram;
+    private string? _lastAck;
+    private long? _greetingAt;
+    private long _greetingGeneration;
+    private uint _outSeq = 1, _controlRevision, _anchor;
+    private long _uptime = -1;
+    private int _commands;
+    private Snapshot? _sent;
+    private PendingControl? _pendingControl;
+    private DisplayFrame? _pendingDisplay;
+    private long? _displayStarted;
+
+    internal GatewayStatus Status()
+    {
+        lock (_gate) { return new(_connected, sessionId, _armed, _muted, _touchCount, _heap, _psram, _lastAck); }
+    }
+
+    internal bool RequestArm()
+    {
+        lock (_gate)
+        {
+            var state = simulation.GetState();
+            if (!_connected || !_hasHeartbeat || _stopPending || _pendingControl is not null ||
+                clock.GetElapsedTime(_heartbeatAt) >= Lease || state.IsStopped)
+                return false;
+            _armGeneration = state.OutputGeneration;
+            _armRequested = true;
+            return true;
+        }
+    }
+
+    internal bool RequestStop()
+    {
+        lock (_gate)
+        {
+            if (!_connected) return false;
+            _stopPending = true;
+            Disarm();
+            return true;
+        }
+    }
+
+    internal bool RequestGreeting()
+    {
+        lock (_gate)
+        {
+            var state = simulation.GetState();
+            if (!_connected || !_armed || !_armRequested || state.IsStopped ||
+                state.OutputGeneration != _armGeneration || _greetingAt.HasValue ||
+                (_displayStarted is { } started && clock.GetElapsedTime(started) < Window)) return false;
+            _greetingAt = clock.GetTimestamp();
+            _greetingGeneration = state.OutputGeneration;
+            return true;
+        }
+    }
+
+    internal void Disconnect()
+    {
+        lock (_gate) { _connected = false; Disarm(); _muted = true; }
+    }
+
+    // Called with _gate held.
+    private void Disarm() { _armRequested = false; _armed = false; _greetingAt = null; }
+
+    internal async Task RunAsync(CancellationToken token)
+    {
+        using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(token);
+        var began = clock.GetTimestamp();
+        Task<DeviceInbound?>? receive = null;
+        try
+        {
+            receive = GatewayWire.Receive(socket, lifetime.Token);
+            while (!lifetime.IsCancellationRequested)
+            {
+                // Recheck local safety before handling ordinary inbound events/output.
+                CheckDeadlines(began);
+                await SynchronizeControl(lifetime.Token);
+                if (receive.IsCompleted)
+                {
+                    var message = await receive;
+                    if (message is null) break;
+                    if (!ingress.Admit(message)) throw new DeviceProtocolException(WebSocketCloseStatus.ProtocolError);
+                    await Handle(message, lifetime.Token);
+                    receive = GatewayWire.Receive(socket, lifetime.Token);
+                    continue;
+                }
+                await TryGreeting(lifetime.Token);
+                await Task.WhenAny(receive, Task.Delay(TimeSpan.FromMilliseconds(20), lifetime.Token));
+            }
+            await TryClose(WebSocketCloseStatus.NormalClosure);
+        }
+        catch (DeviceProtocolException error) { await TryClose(error.Code); }
+        catch (Exception error) when (error is OperationCanceledException or WebSocketException or IOException)
+        { /* socket failure is a disconnect, never replay */ }
+        finally
+        {
+            Disconnect(); ingress.Close(); lifetime.Cancel();
+            if (receive is not null)
+            {
+                if (!receive.IsCompleted) socket.Abort();
+                try { await receive; }
+                catch (Exception error) when (error is OperationCanceledException or WebSocketException or IOException or DeviceProtocolException) { }
+            }
+        }
+    }
+
+    private async Task TryClose(WebSocketCloseStatus code)
+    {
+        Disconnect();
+        using var budget = new CancellationTokenSource(TimeSpan.FromMilliseconds(500));
+        try { await socket.CloseOutputAsync(code, "Device session closed", budget.Token); }
+        catch (Exception error) when (error is OperationCanceledException or WebSocketException or InvalidOperationException) { }
+    }
+
+    private void CheckDeadlines(long began)
+    {
+        lock (_gate)
+        {
+            if (clock.GetElapsedTime(_hasHeartbeat ? _heartbeatAt : began) >= Lease ||
+                (_pendingControl is { } control && clock.GetElapsedTime(control.SentAt) >= Window))
+                throw new DeviceProtocolException(WebSocketCloseStatus.PolicyViolation);
+            if (_displayStarted is { } started && clock.GetElapsedTime(started) >= Window)
+            { _displayStarted = null; _pendingDisplay = null; }
+        }
+    }
+
+    private uint NextSequence()
+    {
+        if (_outSeq == uint.MaxValue) throw new DeviceProtocolException(WebSocketCloseStatus.ProtocolError);
+        return ++_outSeq;
+    }
+
+    private async Task SynchronizeControl(CancellationToken token)
+    {
+        Snapshot desired;
+        PendingControl pending;
+        lock (_gate)
+        {
+            var state = simulation.GetState();
+            if ((_sent is { Armed: true } previousArm && previousArm.Generation != state.OutputGeneration) ||
+                (_armRequested && (state.IsStopped || _armGeneration != state.OutputGeneration)))
+            { _stopPending = true; Disarm(); }
+            var arm = _armRequested && !_stopPending && _hasHeartbeat && !state.IsStopped;
+            // New sessions are disarmed/muted until explicit owner arm.
+            desired = new(arm, !arm || state.IsMuted, state.OutputGeneration);
+            if (_sent == desired)
+            {
+                if (!desired.Armed && _pendingControl is null) _stopPending = false;
+                return;
+            }
+            if (!_hasHeartbeat && _sent is null) return;
+            if (state.OutputGeneration is < 0 or > DisplayExchange.MaxGeneration ||
+                (_sent is { } ordered && state.OutputGeneration < ordered.Generation) || _controlRevision == uint.MaxValue)
+                throw new DeviceProtocolException(WebSocketCloseStatus.ProtocolError);
+            if (_sent is { } previous && (previous.Generation != desired.Generation || !arm))
+            { _pendingDisplay = null; _displayStarted = null; _greetingAt = null; }
+            _armed = false; _muted = true; // wait for application ACK even if arm was requested
+            _sent = desired;
+            pending = new(NextSequence(), ++_controlRevision, desired, clock.GetTimestamp());
+            _pendingControl = pending;
+        }
+        await GatewayWire.Send(socket, new { v = 1, type = "gateway.control", seq = pending.Seq, sessionId,
+            controlRevision = pending.Revision, outputGeneration = desired.Generation,
+            armed = desired.Armed, stopped = !desired.Armed, muted = desired.Muted }, token);
+    }
+
+    private async Task Handle(DeviceInbound message, CancellationToken token)
+    {
+        switch (message)
+        {
+            case DeviceHeartbeat hb:
+                if (hb.UptimeMs < _uptime) throw new DeviceProtocolException(WebSocketCloseStatus.PolicyViolation);
+                _uptime = hb.UptimeMs;
+                // Echo before publishing this anchor to the writer/owner.
+                var stamp = clock.GetTimestamp();
+                await GatewayWire.Send(socket, new { v = 1, type = "gateway.heartbeat", seq = NextSequence(), sessionId,
+                    anchorSeq = hb.Seq }, token);
+                lock (_gate)
+                {
+                    _hasHeartbeat = true; _heartbeatAt = stamp; _anchor = hb.Seq;
+                    _heap = hb.FreeHeap; _psram = hb.FreePsram;
+                }
+                break;
+            case DeviceTouch touch:
+                lock (_gate)
+                {
+                    if (_touchIds.Contains(touch.EventId)) return;
+                    if (_touchIds.Count >= 256) throw new DeviceProtocolException(WebSocketCloseStatus.PolicyViolation);
+                    _touchIds.Add(touch.EventId); _touchCount++;
+                }
+                // LCD touch is diagnostic only in this frozen review revision.
+                break;
+            case DeviceControlAck ack:
+                lock (_gate)
+                {
+                    if (_pendingControl is not { } expected || ack.ControlSeq != expected.Seq ||
+                        ack.ControlRevision != expected.Revision || ack.OutputGeneration != expected.State.Generation) return;
+                    if (ack.Result != "applied") throw new DeviceProtocolException(WebSocketCloseStatus.PolicyViolation);
+                    var state = simulation.GetState();
+                    _armed = _armRequested && expected.State.Armed && !state.IsStopped &&
+                        state.OutputGeneration == expected.State.Generation;
+                    _muted = !_armed || expected.State.Muted || state.IsMuted;
+                    if (!expected.State.Armed) _stopPending = false;
+                    _pendingControl = null;
+                }
+                break;
+            case DeviceDisplayAck display:
+                lock (_gate)
+                {
+                    if (_armed && _armRequested && !_stopPending && _pendingDisplay is { } frame && _displayStarted is { } started &&
+                        clock.GetElapsedTime(started) < Window && DisplayExchange.Matches(frame, display.Ack))
+                    { _lastAck = display.Ack.Result; _pendingDisplay = null; }
+                }
+                break;
+            default: throw new DeviceProtocolException(WebSocketCloseStatus.ProtocolError);
+        }
+    }
+
+    private async Task TryGreeting(CancellationToken token)
+    {
+        DisplayFrame? frame;
+        lock (_gate)
+        {
+            if (_greetingAt is not { } requested) return;
+            _greetingAt = null; // no retry, queue or stale replay
+            var state = simulation.GetState();
+            if (!_armed || !_armRequested || !_hasHeartbeat || _pendingControl is not null ||
+                state.IsStopped || state.OutputGeneration != _greetingGeneration || state.OutputGeneration != _armGeneration ||
+                clock.GetElapsedTime(_heartbeatAt) >= Window || clock.GetElapsedTime(requested) >= Window ||
+                _displayStarted is { }) return;
+            if (_commands >= 256 || _outSeq == uint.MaxValue) throw new DeviceProtocolException(WebSocketCloseStatus.ProtocolError);
+            var issueStamp = clock.GetTimestamp(); // conservative: capture before actual issuance
+            var result = simulation.Process(new(Guid.NewGuid(), Guid.NewGuid(), clock.GetUtcNow(), PetEventKind.DesktopLogin),
+                token, expectedGeneration: _greetingGeneration);
+            if (result.Command is not { } command) return;
+            state = simulation.GetState();
+            if (_sent is not { } current || state.OutputGeneration != current.Generation || state.IsMuted != current.Muted ||
+                !current.Armed || state.IsStopped) return;
+            frame = DisplayExchange.Prepare(command, state, clock.GetUtcNow(), clock.GetElapsedTime(issueStamp),
+                sessionId, _outSeq + 1, _anchor, true, true);
+            if (frame is null) return;
+            _outSeq++; _commands++; _displayStarted = issueStamp; _pendingDisplay = frame; _lastAck = null;
+        }
+        // Final policy check at dispatch. If the sequence was reserved and policy
+        // changed, close rather than leaving a gap or sending stale output.
+        lock (_gate)
+        {
+            var state = simulation.GetState();
+            if (!_armed || !_armRequested || _stopPending || state.IsStopped ||
+                state.OutputGeneration != frame.Command.OutputGeneration ||
+                !frame.Command.IsExecutable(state, clock.GetUtcNow()))
+                throw new DeviceProtocolException(WebSocketCloseStatus.PolicyViolation);
+        }
+        await GatewayWire.Send(socket, frame, token);
+    }
+
+    private sealed record Snapshot(bool Armed, bool Muted, long Generation);
+    private sealed record PendingControl(uint Seq, uint Revision, Snapshot State, long SentAt);
+}
