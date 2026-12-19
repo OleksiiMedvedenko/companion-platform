@@ -89,16 +89,25 @@ public sealed class DeviceGateway(GatewaySettings settings, SimulationService si
             _ => null
         };
         if (action is null) { context.Response.StatusCode = 404; return; }
+        // Browser bridge actions are bound to the exact observed session. Legacy
+        // authenticated CLI requests may omit the header; a supplied one is strict.
+        Guid? expectedSession = null;
+        if (context.Request.Headers.TryGetValue("X-KoKo-Session", out var sessionHeader))
+        {
+            if (sessionHeader.Count != 1 || !Guid.TryParseExact(sessionHeader[0], "D", out var session) || session == Guid.Empty)
+            { context.Response.StatusCode = 400; return; }
+            expectedSession = session;
+        }
         bool accepted;
         lock (_gate)
         {
-            accepted = action switch
+            accepted = (expectedSession is null || _active?.Status().SessionId == expectedSession) && (action switch
             {
                 "arm" => _active?.RequestArm() == true,
                 "stop" => _active?.RequestStop() == true,
                 "greet" => _active?.RequestGreeting() == true,
                 _ => false
-            };
+            });
         }
         context.Response.StatusCode = accepted ? 202 : 409;
         await context.Response.WriteAsJsonAsync(new { accepted }, context.RequestAborted);

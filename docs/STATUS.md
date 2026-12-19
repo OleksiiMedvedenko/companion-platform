@@ -1,6 +1,6 @@
 # Engineering status
 
-Last update: 2026-12-19 | Release: v0.1 Foundation + languages (release gate remains open) | Active increment: H2.9 Stable installed and accepted OTA1 VALID; physical H2 review and reboot PASS. Next: LCD behavior routing and existing Studio physical controls.
+Last update: 2026-12-19 | Release: v0.1 Foundation + languages (release gate remains open) | Active increment: H2.10 Physical KoKo Studio operator PASS (Windows build, actual connected GUI/ACK/LCD/Stop state). H2.11 authenticated LCD reaction routing next; H2.9 firmware unchanged.
 
 ## Current checkpoint
 
@@ -15,11 +15,11 @@ Last update: 2026-12-19 | Release: v0.1 Foundation + languages (release gate rem
 
 See [H2 physical evidence](H2-PHYSICAL-EVIDENCE.md) and [verification](VERIFICATION.md). Historical H28 recovery matched all 16 MiB of the saved H1 image. H29 acceptance compared the entire live PENDING and final VALID images; only reviewed OTA1/second metadata sectors differ from the H1 snapshot. Factory OTA0 and protected storage remain unchanged in observed readbacks. H29 is the current installed firmware; no further installation/acceptance/retry operations needed. This does not prove every runtime path. No voice, motors, camera, head sensor or new behavior engine was enabled. The local gateway is available only through the dedicated authenticated TLS route; development APIs and Ollama remain loopback-only.
 
-## Next increment: authenticated LCD behavior / AC-010–015
+## Next increment: Physical KoKo Studio / AC-010–015
 
 1. Repository checkpoint complete: seven scoped commits ending at `d4f5396`; local backend/web, synthetic deployment and contract regression passed. Remote browser job failed during browser installation, not test execution. Pin its runner to Ubuntu 24.04; confirm rerun. Keep private evidence and builds outside Git.
 2. H2.9 permanent acceptance completed ([runbook](H2-STABLE.md), [ADR-0018](adr/0018-guarded-permanent-firmware.md)). Preserve this exact build and recovery. Confirm ordinary full power-cycle/offline tap and VALID re-pairing as a short smoke check; no flash writes. Keep extended soak and autonomous pairing/time gates open.
-3. Connect authenticated LCD events through the existing Application behavior engine with explicit LCD semantics, cultural/localization policy and TTL. Keep renderer presentation-only and reuse Studio Dot Matrix geometry. Validate actual device output and disconnect/reconnect again.
+3. [H2.10 physical Studio smoke](H2-STUDIO.md) passed for connected GUI, applied ACK, eight LCD events and disarmed/muted Stop state. H2.11: connect authenticated LCD events through the existing Application behavior engine with explicit LCD semantics, cultural/localization policy and TTL. Keep renderer presentation-only and reuse Studio Dot Matrix geometry.
 4. Sequence A2, H3/H4 and voice/motion per [ROADMAP](ROADMAP.md) and ADR-0013; separately gate hardware activation. No milestone closure beyond the observed feasibility gate.
 
 ## Backlog and history

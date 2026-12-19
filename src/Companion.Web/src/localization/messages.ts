@@ -52,7 +52,7 @@ const en = {
     motionHint: "Random blinks, subtle breathing and glances. Turn off to pause all motion.",
     reset: "Reset preview",
     host: "Host connection",
-    hostHint: "Live Simulation controls the browser face only. To test KoKo, tap its physical screen.",
+    hostHint: "Simulated events and face stay in the browser. Host Stop and mute also affect a connected robot.",
     checking: "Connecting",
     offline: "Host unavailable",
     online: "Connected",
@@ -80,7 +80,7 @@ const en = {
     wink: "Wink",
     skeptical: "Skeptical",
     thinking: "Thinking",
-    next: "Foundation release review comes next.",
+    next: "Next: physical LCD reactions.",
     reduced: "Reduced motion preference is active."
 };
 type Messages = typeof en;
@@ -137,7 +137,7 @@ const pl: Messages = {
     motionHint: "Losowe mrugnięcia, oddech i spojrzenia. Wyłącz, aby zatrzymać animacje.",
     reset: "Resetuj podgląd",
     host: "Połączenie z hostem",
-    hostHint: "Ta symulacja steruje tylko twarzą w przeglądarce. Aby sprawdzić KoKo, dotknij ekranu robota.",
+    hostHint: "Zdarzenia i mimika symulacji pozostają w przeglądarce. Stop i wyciszenie hosta działają także na połączonego robota.",
     checking: "Łączenie",
     offline: "Host niedostępny",
     online: "Połączono",
@@ -165,7 +165,7 @@ const pl: Messages = {
     wink: "Oczko",
     skeptical: "Sceptycyzm",
     thinking: "Zamyślenie",
-    next: "Następnie przegląd wydania podstawowego.",
+    next: "Następnie reakcje na fizyczny LCD.",
     reduced: "Aktywna preferencja ograniczonego ruchu."
 };
 const uk: Messages = {
@@ -221,7 +221,7 @@ const uk: Messages = {
     motionHint: "Випадкове моргання, дихання та погляди. Вимкніть, щоб зупинити анімації.",
     reset: "Скинути перегляд",
     host: "З’єднання з хостом",
-    hostHint: "Симуляція керує лише обличчям у браузері. Для тесту KoKo торкнися екрана самого робота.",
+    hostHint: "Симуляція показує події та міміку в браузері. Stop і вимкнення звуку хоста також діють на підключеного робота.",
     checking: "З’єднання",
     offline: "Хост недоступний",
     online: "Підключено",
@@ -249,7 +249,7 @@ const uk: Messages = {
     wink: "Підморгування",
     skeptical: "Скепсис",
     thinking: "Задумливість",
-    next: "Далі — перевірка базового випуску.",
+    next: "Далі — реакції на фізичні дотики.",
     reduced: "Увімкнено обмеження руху."
 };
 export const messages: Record<Locale, Messages> = { "en-US": en, "pl-PL": pl, "uk-UA": uk };

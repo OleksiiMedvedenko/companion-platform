@@ -106,7 +106,9 @@ try
         Check(Control(initial, false), "Initial disarm");
         await AckControl(ws, first, 3, initial);
         Check(await Post("greet") == HttpStatusCode.Conflict, "Disarmed output blocked");
-        await Arm();
+        Check(await Post("arm", Guid.NewGuid().ToString("D")) == HttpStatusCode.Conflict, "Stale operator session denied");
+        Check(await Post("arm", "invalid") == HttpStatusCode.BadRequest, "Malformed operator session denied");
+        await Until(async () => await Post("arm", first.ToString("D")) == HttpStatusCode.Accepted, "Session-bound arm");
         var arm = await Receive(ws);
         Check(Control(arm, true), "Explicit arm control");
         await AckControl(ws, first, 4, arm);
@@ -115,7 +117,7 @@ try
         await Send(ws, new { v=1, type="device.heartbeat", sessionId=first, seq=5, uptimeMs=200, freeHeap=344656, freePsram=8230096 });
         echo = await Receive(ws);
         Check(Type(echo) == "gateway.heartbeat" && echo.GetProperty("anchorSeq").GetInt32() == 5, "Fresh anchor");
-        Check(await Post("greet") == HttpStatusCode.Accepted, "Explicit greeting requested");
+        Check(await Post("greet", first.ToString("D")) == HttpStatusCode.Accepted, "Session-bound greeting requested");
         var reaction = await Receive(ws);
         var command = reaction.GetProperty("command");
         Check(Type(reaction) == "device.reaction" && reaction.GetProperty("anchorSeq").GetInt32() == 5 &&
@@ -142,6 +144,8 @@ try
     {
         var second = await Connect(ws, wire);
         Check(first != second, "Fresh session ID");
+        Check(await Post("stop", first.ToString("D")) == HttpStatusCode.Conflict, "Old session cannot stop fresh device");
+        Check(await Post("greet", first.ToString("D")) == HttpStatusCode.Conflict, "Old session cannot greet fresh device");
         await Send(ws, new { v=1, type="device.heartbeat", sessionId=first, seq=2, uptimeMs=300, freeHeap=1, freePsram=1 });
         await Closed(ws, WebSocketCloseStatus.ProtocolError);
     }
@@ -162,9 +166,11 @@ try
     }
     Console.WriteLine("PASS real .NET WSS: heartbeat, disarm/arm ACK, Application command, LCD telemetry, Studio Stop, fresh reconnect, malformed/oversize close");
 
-    async Task<HttpStatusCode> Post(string action)
+    async Task<HttpStatusCode> Post(string action, string? session = null)
     {
-        using var response = await http.PostAsync(local + "/device/operator/" + action, null, token);
+        using var request = new HttpRequestMessage(HttpMethod.Post, local + "/device/operator/" + action);
+        if (session is not null) request.Headers.Add("X-KoKo-Session", session);
+        using var response = await http.SendAsync(request, token);
         return response.StatusCode;
     }
     async Task<JsonElement> Status()
@@ -175,7 +181,6 @@ try
         return document.RootElement.Clone();
     }
     async Task<bool> StatusFlag(string name, bool expected) => (await Status()).GetProperty(name).GetBoolean() == expected;
-    async Task Arm() => await Until(async () => await Post("arm") == HttpStatusCode.Accepted, "Arm request");
 }
 finally { await app.StopAsync(CancellationToken.None); }
 

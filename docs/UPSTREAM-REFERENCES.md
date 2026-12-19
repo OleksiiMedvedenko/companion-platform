@@ -132,3 +132,7 @@ H2.4: **Adapt APIs only**, no driver source copied. ESP-IDF [Wi-Fi API](https://
 H2.5: **Adapt APIs only**, no copied upstream implementation: Mbed TLS 4 migration guide (https://github.com/Mbed-TLS/mbedtls/blob/development/docs/4.0-migration-guide.md), ESP-IDF v6 migration (https://docs.espressif.com/projects/esp-idf/en/stable/esp32/migration-guides/release-6.x/6.0/security.html), Mbed TLS base64 API (https://arm-software.github.io/CMSIS-mbedTLS/latest/base64_8h.html). Installed binary core remains pinned; official documented APIs, actual local compile required. No package added.
 
 H2.6: original bounded SPSC bridge using standard C++ acquire/release atomics and existing FreeRTOS task API from the installed pinned ESP32-S3 SDK. Reuse fixed M5GFX renderer and .NET Kestrel routing; no upstream code copied, no new runtime packages. Optional existing Python cryptography test library used for explicit offline identity creation, not installed by source sync.
+
+## 2026-12-19 | H2.10 physical Studio
+
+REF-010/011: reuse the existing pinned Vite/React toolchain and adapt opt-in server-side loopback request boundary and cancellable UI lifecycle. REF-005/006: retain application-owned behavior, separate physical telemetry/control from local preview and reuse the exact existing wire revision. No upstream code or dependencies imported. See ADR-0019.

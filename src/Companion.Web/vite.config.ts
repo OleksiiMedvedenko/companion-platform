@@ -1,5 +1,6 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+import { physicalDevicePlugin } from "./server/physicalDevice.mjs";
 
 const proxy = {
     "/api": "http://127.0.0.1:5080",
@@ -7,7 +8,7 @@ const proxy = {
 };
 
 export default defineConfig({
-    plugins: [react()],
+    plugins: [react(), physicalDevicePlugin()],
     server: { host: "127.0.0.1", port: 5173, strictPort: true, proxy },
     preview: { host: "127.0.0.1", port: 4173, strictPort: true, proxy },
 });

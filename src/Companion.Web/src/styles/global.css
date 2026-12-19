@@ -472,3 +472,20 @@ footer {
         grid-template-columns: 1fr;
     }
 }
+
+.physical-controls {
+    display: grid;
+    gap: 12px;
+    margin-top: 20px;
+}
+.physical-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.physical-actions button {
+    flex: 1 1 150px;
+}
+.physical-controls [role="status"].small {
+    min-height: 1.4em;
+}

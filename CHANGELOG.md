@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-19 | H2.10 physical Studio operator
+
+- Add opt-in Physical KoKo view to the existing React Studio with connection, LCD count, memory telemetry, latest display ACK and explicit Arm/Greet/Stop.
+- Reuse authenticated local operator route via strict Vite development middleware; keep credentials server-side, session-bind commands, prohibit preview and cross-origin control. No firmware or dependency changes.
+- Owner Windows Node 66/66, .NET loopback probe, lint/typecheck/build and actual physical Studio connection/ACK/eight taps/Stop state PASS. Next: authenticated LCD behavior routing.
+
 ## 2026-12-19 | H2.9 Stable accepted
 
 - Complete physical reconnect, applied display ACK, two LCD events and both Stop paths after one metadata-only retry.

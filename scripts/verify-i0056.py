@@ -90,8 +90,8 @@ def start_host(name, log_name):
 
 def verify_studio_build(page, expect):
     expect(
-        page.get_by_text("I-005.6 / QUALITY", exact=True),
-        "Studio preview is not the I-005.6 build. Run npm run build in src/Companion.Web.",
+        page.get_by_role("button", name="Physical KoKo", exact=True),
+        "Studio preview is missing the current Physical KoKo view. Run npm run build in src/Companion.Web.",
     ).to_be_visible(timeout=10000)
 
 
@@ -136,6 +136,12 @@ def browser_checks(playwright):
         with start_host("Development", "development") as host:
             page.goto(STUDIO_URL, wait_until="domcontentloaded")
             verify_studio_build(page, expect)
+            page.get_by_role("button", name="Physical KoKo", exact=True).click()
+            expect(page.get_by_text("Physical controls disabled", exact=True)).to_be_visible(timeout=10000)
+            for action in ("Arm display", "Greet", "Stop robot output"):
+                expect(page.get_by_role("button", name=action, exact=True)).to_be_disabled()
+            page.get_by_role("button", name="Live simulation", exact=True).click()
+            print("PASS: Built preview cannot activate physical operator controls")
             expect(page.get_by_text("Connected", exact=True)).to_be_visible(timeout=15000)
             expect(page.get_by_role("meter", name="Mood")).to_have_attribute("value", "50")
             expect(page.locator("#profile-title")).to_have_text("Personality profile")
@@ -263,7 +269,8 @@ def production_checks():
     with start_host("Production", "production"):
         require(status(f"{HOST_URL}/health") == 200, "Production health responds")
         for path, method in [("/api/state", "GET"), ("/api/personality", "GET"),
-                             ("/api/sim/events", "POST"), ("/api/chat", "POST")]:
+                             ("/api/sim/events", "POST"), ("/api/chat", "POST"),
+                             ("/api/physical-device/status", "GET")]:
             require(status(f"{HOST_URL}{path}", method) == 404,
                     f"Production does not expose {method} {path}")
             require(status(f"{HOST_URL}{path}", method, STUDIO_URL) == 403,
