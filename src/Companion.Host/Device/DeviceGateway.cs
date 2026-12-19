@@ -8,6 +8,8 @@ namespace Companion.Host.Device;
 public sealed record GatewayStatus(bool Connected, Guid? SessionId, bool Armed, bool Muted,
     long TouchCount, int? FreeHeap, int? FreePsram, string? LastDisplayAck);
 
+public sealed record GatewayPhysicalStatus(GatewayStatus Status, long LcdReactionsApplied);
+
 // The only entry point on the dedicated TLS listener. The regular Host routes
 // are never dispatched here. Local operator credentials are separate.
 public sealed class DeviceGateway(GatewaySettings settings, SimulationService simulation, TimeProvider clock)
@@ -78,6 +80,8 @@ public sealed class DeviceGateway(GatewaySettings settings, SimulationService si
         { context.Response.StatusCode = 401; return; }
         if (HttpMethods.IsGet(context.Request.Method) && context.Request.Path == "/device/operator/status")
         { await context.Response.WriteAsJsonAsync(Status(), context.RequestAborted); return; }
+        if (HttpMethods.IsGet(context.Request.Method) && context.Request.Path == "/device/operator/physical-status")
+        { await context.Response.WriteAsJsonAsync(PhysicalStatus(), context.RequestAborted); return; }
         if (!HttpMethods.IsPost(context.Request.Method) || (context.Request.ContentLength ?? 0) != 0 ||
             context.Request.Headers.ContainsKey("Transfer-Encoding"))
         { context.Response.StatusCode = 400; return; }
@@ -111,6 +115,11 @@ public sealed class DeviceGateway(GatewaySettings settings, SimulationService si
         }
         context.Response.StatusCode = accepted ? 202 : 409;
         await context.Response.WriteAsJsonAsync(new { accepted }, context.RequestAborted);
+    }
+
+    private GatewayPhysicalStatus PhysicalStatus()
+    {
+        lock (_gate) { return _active?.PhysicalStatus() ?? new(new(false, null, false, true, 0, null, null, null), 0); }
     }
 
     private GatewayStatus Status()

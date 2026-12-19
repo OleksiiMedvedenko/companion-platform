@@ -9,7 +9,8 @@ public sealed class BehaviorReducer
 
     public BehaviorTransition Apply(PetState state, PetEventKind kind, DateTimeOffset now, double? randomSample = null) => kind switch
     {
-        PetEventKind.HeadTouch => ApplyTouch(state, now),
+        PetEventKind.HeadTouch => ApplyTouch(state, now, 8, 5),
+        PetEventKind.LcdTap => ApplyTouch(state, now, 3, 2),
         PetEventKind.DesktopLogin => ApplyLogin(state, now),
         PetEventKind.Mute => SetMute(state, true),
         PetEventKind.Unmute => SetMute(state, false),
@@ -36,7 +37,7 @@ public sealed class BehaviorReducer
                 Revision = checked(state.Revision + 1)
             }, null);
 
-    private static BehaviorTransition ApplyTouch(PetState state, DateTimeOffset now)
+    private static BehaviorTransition ApplyTouch(PetState state, DateTimeOffset now, int moodIncrease, int boredomDecrease)
     {
         if (IsCoolingDown(state.LastTouchAt, now, TouchCooldown))
         {
@@ -45,8 +46,8 @@ public sealed class BehaviorReducer
 
         var updated = state with
         {
-            Mood = Math.Clamp(state.Mood + 8, 0, 100),
-            Boredom = Math.Clamp(state.Boredom - 5, 0, 100),
+            Mood = Math.Clamp(state.Mood + moodIncrease, 0, 100),
+            Boredom = Math.Clamp(state.Boredom - boredomDecrease, 0, 100),
             Emotion = Emotion.Happy,
             LastTouchAt = now,
             LastInteractionAt = now,

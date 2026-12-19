@@ -80,7 +80,7 @@ const en = {
     wink: "Wink",
     skeptical: "Skeptical",
     thinking: "Thinking",
-    next: "Next: physical LCD reactions.",
+    next: "Next: physical expression and media integration.",
     reduced: "Reduced motion preference is active."
 };
 type Messages = typeof en;
@@ -165,7 +165,7 @@ const pl: Messages = {
     wink: "Oczko",
     skeptical: "Sceptycyzm",
     thinking: "Zamyślenie",
-    next: "Następnie reakcje na fizyczny LCD.",
+    next: "Następnie integracja fizycznej mimiki i multimediów.",
     reduced: "Aktywna preferencja ograniczonego ruchu."
 };
 const uk: Messages = {
@@ -249,7 +249,7 @@ const uk: Messages = {
     wink: "Підморгування",
     skeptical: "Скепсис",
     thinking: "Задумливість",
-    next: "Далі — реакції на фізичні дотики.",
+    next: "Далі — фізична міміка та мультимедіа.",
     reduced: "Увімкнено обмеження руху."
 };
 export const messages: Record<Locale, Messages> = { "en-US": en, "pl-PL": pl, "uk-UA": uk };

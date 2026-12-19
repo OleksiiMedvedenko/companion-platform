@@ -6,6 +6,7 @@ export type DeviceStatus = {
     armed: boolean;
     muted: boolean;
     touchCount: number;
+    lcdReactionsApplied: number;
     freeHeap: number | null;
     freePsram: number | null;
     lastDisplayAck: DisplayAck | null;
@@ -23,12 +24,12 @@ function integer(value: unknown, maximum: number): value is number {
 export function isDeviceStatus(value: unknown): value is DeviceStatus {
     if (!value || typeof value !== "object" || Array.isArray(value)) return false;
     const s = value as Record<string, unknown>;
-    const keys = ["connected", "sessionId", "armed", "muted", "touchCount", "freeHeap", "freePsram", "lastDisplayAck"];
+    const keys = ["connected", "sessionId", "armed", "muted", "touchCount", "lcdReactionsApplied", "freeHeap", "freePsram", "lastDisplayAck"];
     return Object.keys(s).length === keys.length && keys.every((key) => Object.hasOwn(s, key)) &&
         typeof s.connected === "boolean" && typeof s.armed === "boolean" && typeof s.muted === "boolean" &&
         (s.connected ? isSessionId(s.sessionId) : (s.sessionId === null || isSessionId(s.sessionId))) &&
         (s.connected || (!s.armed && s.muted)) &&
-        integer(s.touchCount, 256) && (s.freeHeap === null || integer(s.freeHeap, 2147483647)) &&
+        integer(s.touchCount, 256) && integer(s.lcdReactionsApplied, s.touchCount) && (s.freeHeap === null || integer(s.freeHeap, 2147483647)) &&
         (s.freePsram === null || integer(s.freePsram, 2147483647)) &&
         (s.lastDisplayAck === null || s.lastDisplayAck === "applied" || s.lastDisplayAck === "rejected" ||
             s.lastDisplayAck === "expired" || s.lastDisplayAck === "duplicate");

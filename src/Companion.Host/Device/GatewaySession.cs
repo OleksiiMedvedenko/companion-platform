@@ -21,7 +21,8 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
     private long? _greetingAt;
     private long _greetingGeneration;
     private uint _outSeq = 1, _controlRevision, _anchor;
-    private long _uptime = -1;
+    private long _uptime = -1, _lastTouchUptime = -1, _lcdReactionsApplied;
+    private bool _pendingLcd;
     private int _commands;
     private Snapshot? _sent;
     private PendingControl? _pendingControl;
@@ -31,6 +32,11 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
     internal GatewayStatus Status()
     {
         lock (_gate) { return new(_connected, sessionId, _armed, _muted, _touchCount, _heap, _psram, _lastAck); }
+    }
+
+    internal GatewayPhysicalStatus PhysicalStatus()
+    {
+        lock (_gate) { return new(Status(), _lcdReactionsApplied); }
     }
 
     internal bool RequestArm()
@@ -138,7 +144,7 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
                 (_pendingControl is { } control && clock.GetElapsedTime(control.SentAt) >= Window))
                 throw new DeviceProtocolException(WebSocketCloseStatus.PolicyViolation);
             if (_displayStarted is { } started && clock.GetElapsedTime(started) >= Window)
-            { _displayStarted = null; _pendingDisplay = null; }
+            { _displayStarted = null; _pendingDisplay = null; _pendingLcd = false; }
         }
     }
 
@@ -171,7 +177,7 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
                 (_sent is { } ordered && state.OutputGeneration < ordered.Generation) || _controlRevision == uint.MaxValue)
                 throw new DeviceProtocolException(WebSocketCloseStatus.ProtocolError);
             if (_sent is { } previous && (previous.Generation != desired.Generation || !arm))
-            { _pendingDisplay = null; _displayStarted = null; _greetingAt = null; }
+            { _pendingDisplay = null; _pendingLcd = false; _displayStarted = null; _greetingAt = null; }
             _armed = false; _muted = true; // wait for application ACK even if arm was requested
             _sent = desired;
             pending = new(NextSequence(), ++_controlRevision, desired, clock.GetTimestamp());
@@ -200,13 +206,7 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
                 }
                 break;
             case DeviceTouch touch:
-                lock (_gate)
-                {
-                    if (_touchIds.Contains(touch.EventId)) return;
-                    if (_touchIds.Count >= 256) throw new DeviceProtocolException(WebSocketCloseStatus.PolicyViolation);
-                    _touchIds.Add(touch.EventId); _touchCount++;
-                }
-                // LCD touch is diagnostic only in this frozen review revision.
+                await ReactToTouch(touch, token);
                 break;
             case DeviceControlAck ack:
                 lock (_gate)
@@ -227,7 +227,11 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
                 {
                     if (_armed && _armRequested && !_stopPending && _pendingDisplay is { } frame && _displayStarted is { } started &&
                         clock.GetElapsedTime(started) < Window && DisplayExchange.Matches(frame, display.Ack))
-                    { _lastAck = display.Ack.Result; _pendingDisplay = null; }
+                    {
+                        _lastAck = display.Ack.Result;
+                        if (_pendingLcd && display.Ack.Result == "applied") _lcdReactionsApplied++;
+                        _pendingDisplay = null; _pendingLcd = false;
+                    }
                 }
                 break;
             default: throw new DeviceProtocolException(WebSocketCloseStatus.ProtocolError);
@@ -241,24 +245,64 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
         {
             if (_greetingAt is not { } requested) return;
             _greetingAt = null; // no retry, queue or stale replay
-            var state = simulation.GetState();
-            if (!_armed || !_armRequested || !_hasHeartbeat || _pendingControl is not null ||
-                state.IsStopped || state.OutputGeneration != _greetingGeneration || state.OutputGeneration != _armGeneration ||
-                clock.GetElapsedTime(_heartbeatAt) >= Window || clock.GetElapsedTime(requested) >= Window ||
-                _displayStarted is { }) return;
-            if (_commands >= 256 || _outSeq == uint.MaxValue) throw new DeviceProtocolException(WebSocketCloseStatus.ProtocolError);
-            var issueStamp = clock.GetTimestamp(); // conservative: capture before actual issuance
-            var result = simulation.Process(new(Guid.NewGuid(), Guid.NewGuid(), clock.GetUtcNow(), PetEventKind.DesktopLogin),
-                token, expectedGeneration: _greetingGeneration);
-            if (result.Command is not { } command) return;
-            state = simulation.GetState();
-            if (_sent is not { } current || state.OutputGeneration != current.Generation || state.IsMuted != current.Muted ||
-                !current.Armed || state.IsStopped) return;
-            frame = DisplayExchange.Prepare(command, state, clock.GetUtcNow(), clock.GetElapsedTime(issueStamp),
-                sessionId, _outSeq + 1, _anchor, true, true);
-            if (frame is null) return;
-            _outSeq++; _commands++; _displayStarted = issueStamp; _pendingDisplay = frame; _lastAck = null;
+            frame = PrepareReaction(new(Guid.NewGuid(), Guid.NewGuid(), clock.GetUtcNow(), PetEventKind.DesktopLogin),
+                _greetingGeneration, requested, true, token);
         }
+        if (frame is not null) await SendReaction(frame, token);
+    }
+
+    private async Task ReactToTouch(DeviceTouch touch, CancellationToken token)
+    {
+        DisplayFrame? frame;
+        lock (_gate)
+        {
+            if (_touchIds.Contains(touch.EventId)) return;
+            if (_touchIds.Count >= 256) throw new DeviceProtocolException(WebSocketCloseStatus.PolicyViolation);
+            _touchIds.Add(touch.EventId); _touchCount++;
+
+            // A touch belongs to the current heartbeat interval, not a future
+            // arm or a previous session. Count suppressed taps as telemetry.
+            var fresh = _uptime >= 0 && touch.UptimeMs >= _uptime &&
+                touch.UptimeMs - _uptime < 2000 && touch.UptimeMs >= _lastTouchUptime;
+            if (fresh) _lastTouchUptime = touch.UptimeMs;
+            frame = PrepareReaction(new(touch.EventId, touch.EventId, clock.GetUtcNow(), PetEventKind.LcdTap),
+                _armGeneration, clock.GetTimestamp(), fresh && !_greetingAt.HasValue, token);
+        }
+        if (frame is not null) await SendReaction(frame, token);
+    }
+
+    // Called with _gate held by the single connection writer.
+    private DisplayFrame? PrepareReaction(SimulationEvent input, long generation, long requested,
+        bool eligible, CancellationToken token)
+    {
+        var state = simulation.GetState();
+        var allowed = eligible && _connected && _armed && _armRequested && !_stopPending && _hasHeartbeat &&
+            _pendingControl is null && !state.IsStopped && state.OutputGeneration == generation &&
+            state.OutputGeneration == _armGeneration && clock.GetElapsedTime(_heartbeatAt) < Window &&
+            clock.GetElapsedTime(requested) < Window && !_displayStarted.HasValue;
+        if (!allowed)
+        {
+            if (input.Kind == PetEventKind.LcdTap)
+                simulation.Process(input, token, expectedGeneration: generation, expired: true);
+            return null;
+        }
+        if (_commands >= 256 || _outSeq == uint.MaxValue) throw new DeviceProtocolException(WebSocketCloseStatus.ProtocolError);
+        var issueStamp = clock.GetTimestamp();
+        var result = simulation.Process(input, token, expectedGeneration: generation);
+        if (result.Command is not { } command) return null;
+        state = simulation.GetState();
+        if (_sent is not { } current || state.OutputGeneration != current.Generation || state.IsMuted != current.Muted ||
+            !current.Armed || state.IsStopped) return null;
+        var frame = DisplayExchange.Prepare(command, state, clock.GetUtcNow(), clock.GetElapsedTime(issueStamp),
+            sessionId, _outSeq + 1, _anchor, true, true);
+        if (frame is null) return null;
+        _outSeq++; _commands++; _displayStarted = issueStamp; _pendingDisplay = frame; _lastAck = null;
+        _pendingLcd = input.Kind == PetEventKind.LcdTap;
+        return frame;
+    }
+
+    private async Task SendReaction(DisplayFrame frame, CancellationToken token)
+    {
         // Final policy check at dispatch. If the sequence was reserved and policy
         // changed, close rather than leaving a gap or sending stale output.
         lock (_gate)
@@ -266,6 +310,8 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
             var state = simulation.GetState();
             if (!_armed || !_armRequested || _stopPending || state.IsStopped ||
                 state.OutputGeneration != frame.Command.OutputGeneration ||
+                _sent is not { } current || state.IsMuted != current.Muted ||
+                clock.GetElapsedTime(_heartbeatAt) >= Window ||
                 !frame.Command.IsExecutable(state, clock.GetUtcNow()))
                 throw new DeviceProtocolException(WebSocketCloseStatus.PolicyViolation);
         }

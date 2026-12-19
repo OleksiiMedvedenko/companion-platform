@@ -33,6 +33,17 @@ public sealed class BehaviorReducerTests
     }
 
     [Fact]
+    public void LcdTapUsesDistinctScoresAndSharedTouchCooldown()
+    {
+        var first = _reducer.Apply(new(), PetEventKind.LcdTap, _now);
+        Assert.Equal(new Reaction(Emotion.Happy, FaceAnimation.Blush), first.Reaction);
+        Assert.Equal(53, first.State.Mood);
+        Assert.Equal(48, first.State.Boredom);
+        Assert.Null(_reducer.Apply(first.State, PetEventKind.HeadTouch, _now.AddSeconds(1)).Reaction);
+        Assert.NotNull(_reducer.Apply(first.State, PetEventKind.LcdTap, _now.AddSeconds(2)).Reaction);
+    }
+
+    [Fact]
     public void TouchCooldownSuppressesRepeatedEventsUntilBoundary()
     {
         var first = _reducer.Apply(new(), PetEventKind.HeadTouch, _now);

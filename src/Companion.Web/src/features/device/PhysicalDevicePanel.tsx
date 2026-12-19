@@ -22,6 +22,7 @@ export function PhysicalDevicePanel({ locale }: { locale: Locale }) {
             </div>
             <div className="metrics physical-metrics">
                 <div><p>{t.taps}</p><strong>{connected ? status.touchCount : t.none}</strong></div>
+                <div><p>{t.reactions}</p><strong>{connected ? status.lcdReactionsApplied : t.none}</strong></div>
                 <div><p>{t.heap}</p><strong className="metric-text">{connected ? memory(status.freeHeap) : t.none}</strong></div>
                 <div><p>{t.psram}</p><strong className="metric-text">{connected ? memory(status.freePsram) : t.none}</strong></div>
                 <div><p>{t.ack}</p><strong className="metric-text">{connected && status.lastDisplayAck ? t[status.lastDisplayAck] : t.none}</strong></div>

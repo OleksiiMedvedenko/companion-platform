@@ -24,7 +24,7 @@ export function loadOperator(path) {
 export function requestOperator(token, action, session) {
     return new Promise((resolve, reject) => {
         const upstream = request({
-            hostname: "127.0.0.1", port: 5080, path: `/device/operator/${action}`,
+            hostname: "127.0.0.1", port: 5080, path: `/device/operator/${action === "status" ? "physical-status" : action}`,
             method: action === "status" ? "GET" : "POST", agent: false,
             headers: {
                 Authorization: `Bearer ${token}`,
@@ -70,11 +70,14 @@ export function createPhysicalMiddleware(token, call = requestOperator) {
         try {
             const result = await call(token, action, session);
             if (action === "status" && result.status === 200) {
-                const s = result.body;
+                const s = result.body.status;
+                const lcdReactionsApplied = result.body.lcdReactionsApplied;
+                if (!s || !Number.isSafeInteger(lcdReactionsApplied) || lcdReactionsApplied < 0 ||
+                    lcdReactionsApplied > s.touchCount) throw new Error("Invalid physical status");
                 // Project the known status fields only; never relay arbitrary upstream content.
                 return { status: 200, body: {
                     connected: s.connected, sessionId: s.sessionId, armed: s.armed, muted: s.muted,
-                    touchCount: s.touchCount, freeHeap: s.freeHeap, freePsram: s.freePsram,
+                    touchCount: s.touchCount, lcdReactionsApplied, freeHeap: s.freeHeap, freePsram: s.freePsram,
                     lastDisplayAck: s.lastDisplayAck,
                 } };
             }

@@ -136,3 +136,7 @@ H2.6: original bounded SPSC bridge using standard C++ acquire/release atomics an
 ## 2026-12-19 | H2.10 physical Studio
 
 REF-010/011: reuse the existing pinned Vite/React toolchain and adapt opt-in server-side loopback request boundary and cancellable UI lifecycle. REF-005/006: retain application-owned behavior, separate physical telemetry/control from local preview and reuse the exact existing wire revision. No upstream code or dependencies imported. See ADR-0019.
+
+## 2026-12-19 | H2.11 LCD behavior and one-console launcher
+
+REF-005/006: retain layered renderer, application-owned state and authenticated session/TTL behavior. Reuse existing original affection geometry and approved wire pair; defer other physical expressions to a separate contract and firmware review. REF-010/011: reuse Vite and React without additional tooling dependencies. No upstream source or assets imported. See ADR-0020.

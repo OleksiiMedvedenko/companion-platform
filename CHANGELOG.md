@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-19 | H2.11 LCD reaction and combined launcher
+
+- Route authenticated physical LCD taps via Application to the existing Blush pose; preserve cooldown, Stop, TTL, bounded deduplication and H2.9 wire revision. Report matching applied LCD ACKs separately from total taps; keep legacy CLI status intact.
+- Add one-console Windows Host/Studio start, occupied-port refusal and optional explicit cold-boot pairing. Preserve standalone launch scripts, private configuration and scoped network rules.
+- Windows 145 .NET and 67 Node tests, lint/build, PowerShell parser, real WSS probe and owner physical LCD reaction/Stop passed. Launcher Ctrl+C cleanup not yet reported. All-expression audition is deferred to a separate reviewed wire/firmware increment. No flash writes or hardware activation in this patch.
+
 ## 2026-12-19 | H2.10 physical Studio operator
 
 - Add opt-in Physical KoKo view to the existing React Studio with connection, LCD count, memory telemetry, latest display ACK and explicit Arm/Greet/Stop.

@@ -10,6 +10,19 @@ public sealed class SimulationServiceTests
     private readonly ManualTimeProvider _clock = new(new(2026, 12, 13, 12, 0, 0, TimeSpan.Zero));
 
     [Fact]
+    public void SuppressedPhysicalTapCannotBeReplayedAfterArm()
+    {
+        var service = new SimulationService(new(), _clock);
+        var input = new SimulationEvent(Guid.NewGuid(), Guid.NewGuid(), _clock.GetUtcNow(), PetEventKind.LcdTap);
+        var denied = service.Process(input, TestContext.Current.CancellationToken, expectedGeneration: 0, expired: true);
+        Assert.Equal(EventOutcome.Suppressed, denied.Outcome);
+        Assert.Equal(0L, denied.State.Revision);
+        _clock.Advance(TimeSpan.FromSeconds(3));
+        Assert.Equal(EventOutcome.Duplicate, service.Process(input, TestContext.Current.CancellationToken, expectedGeneration: 0).Outcome);
+        Assert.Equal(0L, service.GetState().Revision);
+    }
+
+    [Fact]
     public void DuplicateDoesNotRepeatReactionAfterCooldown()
     {
         var service = new SimulationService(new(), _clock);

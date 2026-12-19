@@ -8,5 +8,6 @@ public enum PetEventKind
     Unmute = 4,
     Stop = 5,
     Resume = 6,
-    IdleCheck = 7
+    IdleCheck = 7,
+    LcdTap = 8
 }

@@ -12,8 +12,10 @@ import { physicalMessages } from "../src/localization/physicalMessages.ts";
 const token = "a".repeat(64);
 const first = "11111111-2222-4333-8444-555555555555";
 const second = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
-const status = { connected: true, sessionId: first, armed: false, muted: true, touchCount: 0,
+const status = { connected: true, sessionId: first, armed: false, muted: true, touchCount: 0, lcdReactionsApplied: 0,
     freeHeap: 150000, freePsram: 8200000, lastDisplayAck: null };
+const { lcdReactionsApplied, ...gatewayStatus } = status;
+const physicalWire = { status: gatewayStatus, lcdReactionsApplied };
 const browser = { Host: "127.0.0.1:5173", "Sec-Fetch-Site": "same-origin", "X-KoKo-Studio": "1" };
 const mutation = { ...browser, Origin: "http://127.0.0.1:5173", "X-KoKo-Session": first, "Content-Length": "0" };
 const tick = () => new Promise((resolve) => setImmediate(resolve));
@@ -36,7 +38,7 @@ async function serverFixture(t, middleware) {
 
 test("physical status rejects malformed or unsafe shapes and guards controls", () => {
     assert.equal(isDeviceStatus(status), true);
-    for (const invalid of [{ ...status, sessionId: null }, { ...status, touchCount: -1 }, { ...status, touchCount: 257 },
+    for (const invalid of [{ ...status, sessionId: null }, { ...status, touchCount: -1 }, { ...status, touchCount: 257 }, { ...status, lcdReactionsApplied: 1 }, { ...status, lcdReactionsApplied: -1 }, gatewayStatus,
         { ...status, lastDisplayAck: "anything" }, { ...status, token }, { ...status, freeHeap: Infinity }, { ...status, connected: false, armed: true }]) {
         assert.equal(isDeviceStatus(invalid), false);
     }
@@ -63,7 +65,7 @@ test("private operator configuration is opt-in and invalid secrets are not print
 
 test("real local middleware denies cross-origin, wrong Host, invalid methods, body, query and missing session", async (t) => {
     const seen = [];
-    const send = await serverFixture(t, createPhysicalMiddleware(token, async (...args) => { seen.push(args); return { status: 200, body: status }; }));
+    const send = await serverFixture(t, createPhysicalMiddleware(token, async (...args) => { seen.push(args); return { status: 200, body: physicalWire }; }));
     const root = "/api/physical-device/";
     const cases = [
         ["status", "GET", { ...browser, Host: "attacker.example" }, 403],
@@ -92,12 +94,25 @@ test("bridge disabled by default, forwards only allowlisted fields and exact ses
     const calls = [];
     const send = await serverFixture(t, createPhysicalMiddleware(token, async (credential, action, session) => {
         calls.push([credential, action, session]);
-        return action === "status" ? { status: 200, body: { ...status, secret: token } } : { status: 202, body: { accepted: true } };
+        return action === "status" ? { status: 200, body: { ...physicalWire, status: { ...gatewayStatus, secret: token }, secret: token } } : { status: 202, body: { accepted: true } };
     }));
     const result = await send("/api/physical-device/status", "GET", browser);
     assert.deepEqual(result.data, status); assert.equal(result.headers["cache-control"], "no-store");
     assert.deepEqual((await send("/api/physical-device/arm", "POST", mutation)).data, { accepted: true });
     assert.deepEqual(calls, [[token, "status", undefined], [token, "arm", first]]);
+});
+
+test("extended physical status distinguishes applied LCD reactions from taps and refuses legacy upstream", async (t) => {
+    let wire = { ...physicalWire, status: { ...gatewayStatus, touchCount: 2, lastDisplayAck: "applied" }, lcdReactionsApplied: 1 };
+    const send = await serverFixture(t, createPhysicalMiddleware(token, async () => ({ status: 200, body: wire })));
+    const path = "/api/physical-device/status";
+    const result = await send(path, "GET", browser);
+    assert.equal(result.code, 200);
+    assert.equal(isDeviceStatus(result.data), true);
+    assert.equal(result.data.touchCount, 2);
+    assert.equal(result.data.lcdReactionsApplied, 1);
+    wire = gatewayStatus;
+    assert.equal((await send(path, "GET", browser)).code, 502);
 });
 
 test("Stop follows one in-flight request and rejects queued arm/greet", async (t) => {

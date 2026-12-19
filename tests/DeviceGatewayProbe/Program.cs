@@ -83,6 +83,8 @@ try
     Check((await http.GetAsync(local + "/api/state", token)).IsSuccessStatusCode, "Existing simulation available locally");
     Check((await http.GetAsync(local + "/device/v1/ws", token)).StatusCode == HttpStatusCode.NotFound, "No device on development listener");
     Check((await http.GetAsync(local + "/device/operator/status", token)).StatusCode == HttpStatusCode.Unauthorized, "Operator requires auth");
+    Check((await http.GetAsync(local + "/device/operator/physical-status", token)).StatusCode == HttpStatusCode.Unauthorized, "Physical status requires auth");
+    Check((await https.GetAsync(secure + "/device/operator/physical-status", token)).StatusCode == HttpStatusCode.NotFound, "Physical status isolated from LAN");
     using (var wrong = new HttpRequestMessage(HttpMethod.Get, local + "/device/operator/status"))
     {
         wrong.Headers.Authorization = new AuthenticationHeaderValue("Bearer", deviceToken);
@@ -126,17 +128,63 @@ try
         await Send(ws, new { v=1, type="device.ack", sessionId=first, seq=6, commandId=command.GetProperty("id").GetGuid(),
             correlationId=command.GetProperty("correlationId").GetGuid(), outputGeneration=command.GetProperty("outputGeneration").GetInt64(), result="applied" });
         await Until(async () => (await Status()).GetProperty("lastDisplayAck").GetString() == "applied", "Correlated display ACK");
+        var behavior = app.Services.GetRequiredService<SimulationService>();
+        var greetedState = behavior.GetState();
+        Check((await PhysicalStatus()).GetProperty("lcdReactionsApplied").GetInt64() == 0, "Greeting is not an LCD reaction");
         await Send(ws, new { v=1, type="device.touch", sessionId=first, seq=7, eventId=Guid.NewGuid(), surface="lcd", gesture="tap", uptimeMs=201 });
-        await Until(async () => (await Status()).GetProperty("touchCount").GetInt64() == 1, "LCD diagnostic");
+        await Until(async () => (await Status()).GetProperty("touchCount").GetInt64() == 1, "LCD diagnostic during busy display");
+        Check(behavior.GetState() == greetedState, "Busy tap cannot update behavior");
+        await Task.Delay(TimeSpan.FromMilliseconds(2100), token);
+        await Send(ws, new { v=1, type="device.heartbeat", sessionId=first, seq=8, uptimeMs=2300, freeHeap=344656, freePsram=8230096 });
+        Check(Type(await Receive(ws)) == "gateway.heartbeat", "Fresh post-greeting anchor");
+        await Send(ws, new { v=1, type="device.touch", sessionId=first, seq=9, eventId=Guid.NewGuid(), surface="lcd", gesture="tap", uptimeMs=202 });
+        await Until(async () => (await Status()).GetProperty("touchCount").GetInt64() == 2, "Stale tap counted");
+        Check(behavior.GetState() == greetedState, "Stale tap cannot update behavior");
+
+        var tapId = Guid.NewGuid();
+        await Send(ws, new { v=1, type="device.touch", sessionId=first, seq=10, eventId=tapId, surface="lcd", gesture="tap", uptimeMs=2301 });
+        var blush = await Receive(ws);
+        var tapCommand = blush.GetProperty("command");
+        Check(Type(blush) == "device.reaction" && blush.GetProperty("anchorSeq").GetInt32() == 8 &&
+            tapCommand.GetProperty("correlationId").GetGuid() == tapId &&
+            tapCommand.GetProperty("payload").GetProperty("animation").GetString() == "blush" &&
+            blush.GetProperty("remainingMs").GetInt32() is > 10 and <= 2000, "Fresh LCD reaction via Application");
+        Check(behavior.GetState().Mood == greetedState.Mood + 3 && behavior.GetState().Boredom == greetedState.Boredom - 2,
+            "LCD-specific behavior semantics");
+        Check((await PhysicalStatus()).GetProperty("lcdReactionsApplied").GetInt64() == 0, "Receipt is not applied ACK");
+        await Send(ws, new { v=1, type="device.ack", sessionId=first, seq=11, commandId=tapCommand.GetProperty("id").GetGuid(),
+            correlationId=Guid.NewGuid(), outputGeneration=tapCommand.GetProperty("outputGeneration").GetInt64(), result="applied" });
+        await Send(ws, new { v=1, type="device.heartbeat", sessionId=first, seq=12, uptimeMs=2302, freeHeap=344656, freePsram=8230096 });
+        Check(Type(await Receive(ws)) == "gateway.heartbeat", "ACK ordering barrier");
+        Check((await PhysicalStatus()).GetProperty("lcdReactionsApplied").GetInt64() == 0, "Wrong correlation ignored");
+        await Send(ws, new { v=1, type="device.ack", sessionId=first, seq=13, commandId=tapCommand.GetProperty("id").GetGuid(),
+            correlationId=tapId, outputGeneration=tapCommand.GetProperty("outputGeneration").GetInt64(), result="applied" });
+        await Until(async () => (await PhysicalStatus()).GetProperty("lcdReactionsApplied").GetInt64() == 1, "Correlated LCD applied ACK");
+        var reactedState = behavior.GetState();
+        await Send(ws, new { v=1, type="device.touch", sessionId=first, seq=14, eventId=tapId, surface="lcd", gesture="tap", uptimeMs=2303 });
+        await Send(ws, new { v=1, type="device.touch", sessionId=first, seq=15, eventId=Guid.NewGuid(), surface="lcd", gesture="tap", uptimeMs=2304 });
+        await Send(ws, new { v=1, type="device.heartbeat", sessionId=first, seq=16, uptimeMs=2305, freeHeap=344656, freePsram=8230096 });
+        Check(Type(await Receive(ws)) == "gateway.heartbeat", "Duplicate and rapid tap ordering barrier");
+        Check((await Status()).GetProperty("touchCount").GetInt64() == 4 && behavior.GetState() == reactedState,
+            "Duplicate not counted, rapid tap counted but suppressed");
         // Existing Studio Stop goes through the actual SimulationEndpoints.
         using var stop = await http.PostAsJsonAsync(local + "/api/sim/events", new { v=1, id=Guid.NewGuid(), correlationId=Guid.NewGuid(),
             source="simulator", type="control.stop", ts=DateTimeOffset.UtcNow.ToString("O"), payload=new { } }, token);
         Check(stop.IsSuccessStatusCode, "Host Stop");
         var control = await Receive(ws);
         Check(Control(control, false) && control.GetProperty("outputGeneration").GetInt64() > command.GetProperty("outputGeneration").GetInt64(), "Stop invalidates physical generation");
-        await AckControl(ws, first, 8, control);
+        await AckControl(ws, first, 17, control);
         await Until(() => StatusFlag("armed", false), "Stopped");
         Check(await Post("arm") == HttpStatusCode.Conflict, "Global Stop outranks arm");
+        var stoppedState = behavior.GetState();
+        await Send(ws, new { v=1, type="device.touch", sessionId=first, seq=18, eventId=Guid.NewGuid(), surface="lcd", gesture="tap", uptimeMs=2306 });
+        await Send(ws, new { v=1, type="device.heartbeat", sessionId=first, seq=19, uptimeMs=2307, freeHeap=344656, freePsram=8230096 });
+        Check(Type(await Receive(ws)) == "gateway.heartbeat", "Disarmed tap ordering barrier");
+        var physical = await PhysicalStatus();
+        Check(physical.GetProperty("status").GetProperty("touchCount").GetInt64() == 5 &&
+            physical.GetProperty("lcdReactionsApplied").GetInt64() == 1 && behavior.GetState() == stoppedState,
+            "Disarmed tap counted, no reaction");
+        Check(!(await Status()).TryGetProperty("lcdReactionsApplied", out _), "Legacy CLI status shape unchanged");
         await ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "test", token);
     }
     await Until(() => StatusFlag("connected", false), "Disconnect");
@@ -144,6 +192,8 @@ try
     {
         var second = await Connect(ws, wire);
         Check(first != second, "Fresh session ID");
+        await Until(() => StatusFlag("connected", true), "Fresh session registered");
+        Check((await PhysicalStatus()).GetProperty("lcdReactionsApplied").GetInt64() == 0, "Fresh session reaction counter");
         Check(await Post("stop", first.ToString("D")) == HttpStatusCode.Conflict, "Old session cannot stop fresh device");
         Check(await Post("greet", first.ToString("D")) == HttpStatusCode.Conflict, "Old session cannot greet fresh device");
         await Send(ws, new { v=1, type="device.heartbeat", sessionId=first, seq=2, uptimeMs=300, freeHeap=1, freePsram=1 });
@@ -164,7 +214,7 @@ try
         await ws.SendAsync(new byte[4097].AsMemory(), WebSocketMessageType.Text, true, token);
         await Closed(ws, WebSocketCloseStatus.MessageTooBig);
     }
-    Console.WriteLine("PASS real .NET WSS: heartbeat, disarm/arm ACK, Application command, LCD telemetry, Studio Stop, fresh reconnect, malformed/oversize close");
+    Console.WriteLine("PASS real .NET WSS: heartbeat, disarm/arm ACK, Application greeting/LCD reaction, ACK correlation, stale/duplicate/rapid/disarmed tap suppression, Studio Stop, fresh reconnect, malformed/oversize close");
 
     async Task<HttpStatusCode> Post(string action, string? session = null)
     {
@@ -173,9 +223,10 @@ try
         using var response = await http.SendAsync(request, token);
         return response.StatusCode;
     }
-    async Task<JsonElement> Status()
+    Task<JsonElement> PhysicalStatus() => Status("physical-status");
+    async Task<JsonElement> Status(string route = "status")
     {
-        using var response = await http.GetAsync(local + "/device/operator/status", token);
+        using var response = await http.GetAsync(local + "/device/operator/" + route, token);
         response.EnsureSuccessStatusCode();
         using var document = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(token));
         return document.RootElement.Clone();

@@ -20,6 +20,13 @@ public sealed class SimulationEventValidatorTests
     }
 
     [Fact]
+    public void PhysicalLcdEventCannotBeInjectedThroughSimulator()
+    {
+        Assert.False(SimulationEventValidator.TryNormalize(ValidTouch() with
+        { Type = "sensor.lcd_touch", Payload = Parse("{}") }, out _, out _));
+    }
+
+    [Fact]
     public void LoginAcceptsOnlyAnEmptyObject()
     {
         var request = ValidTouch() with { Type = "desktop.login", Payload = Parse("{}") };
