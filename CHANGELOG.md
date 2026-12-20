@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-19 | Combined local startup
+
+- Add a single launcher for local Ollama, Host and Studio.
+- Record future voice-command language switching in the roadmap.
+
 ## 2026-12-19 | Microphone language correction
 
 - Default spoken-language selection to Ukrainian independently of reply language.

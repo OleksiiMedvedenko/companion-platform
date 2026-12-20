@@ -55,3 +55,11 @@ Restart Host and Studio, then test the microphone with Ukrainian selected.
 The reported short phrases passed on synthetic Ukrainian audio. Automatic
 mode can request a manual language choice when uncertain. Actual microphone
 accuracy and the cause of the earlier intermittent failure remain unverified.
+
+## Combined startup and language switching
+
+Run scripts/Start-KoKoAll.ps1 for local Ollama, Host and Studio. Add -Connect
+after a robot cold boot when provisioning is needed. See WINDOWS-RUNBOOK.md.
+Full startup needs owner-side verification because the test environment could
+not access the protected gateway profile. Future voice-command language
+switching is recorded in ROADMAP.md and remains unimplemented.

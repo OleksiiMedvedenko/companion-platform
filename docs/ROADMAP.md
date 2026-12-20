@@ -34,6 +34,16 @@ show a facial reaction or stay quiet. Evaluate anti-repeat behavior and
 stop/mute handling before enabling speech through the audio gate.
 
 
+### Language switching follow-up
+
+For AC-020/023, evaluate spoken requests to change speech recognition and
+reply language. Let the local model interpret varied phrasing as a structured
+intent with an allowlisted locale. Apply explicit requests, ask for
+clarification when ambiguous, and retain manual controls. Consider
+context-sensitive suggestions as an opt-in preference. Test multilingual
+commands and unintended switches before enabling automatic behavior.
+Current microphone and reply language controls remain independent.
+
 ### Dialogue quality backlog
 
 - **AC-022/023 — Ukrainian humor refinement:** evaluate natural Ukrainian punchlines, situational dry sarcasm, self-irony and clear Ukrainian–English wordplay across varied turns. Avoid forced metaphors, invented personal observations and repetitive greetings. Compare humor on/off, serious follow-ups and profile/mood changes. Keep examples broad and record owner reading feedback. Quality remains model-dependent; no fixed joke templates.

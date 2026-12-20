@@ -84,3 +84,11 @@ and an intermittent generic error. The microphone now defaults to Ukrainian
 with an independent language selector. Automatic mode reports uncertain
 language and the UI separates permission and service errors. Synthetic
 Ukrainian samples and loopback HTTP passed. Owner microphone review remains open.
+
+## Combined local launcher
+
+Start-KoKoAll delegates to the existing launcher with a local Ollama model
+on port 11435. Wrapper option tests and an isolated Ollama/model discovery
+check passed. Full startup verification was blocked in the test environment
+by access denied to the protected gateway profile. Owner-side startup remains
+to be verified. See WINDOWS-RUNBOOK.md.

@@ -1,4 +1,23 @@
 # Windows development runbook
+## Combined local startup
+
+From the repository root in the usual same-user PowerShell session run
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Start-KoKoAll.ps1
+```
+
+This starts a private Ollama server on 127.0.0.1:11435 with cloud disabled
+and models on D:, then Host and Studio. The default is qwen3.5:9b. Use
+`-Model gemma3:12b` or `-Model aya-expanse:8b` to select another installed model.
+The ordinary Ollama service on 11434 is left alone. An occupied KoKo port
+causes startup to stop without terminating the existing listener.
+
+Open http://127.0.0.1:5173. Ctrl+C stops the processes owned by the launcher.
+After a robot cold boot, add `-Connect` to provision H213 on COM3 and follow
+the physical LCD prompt. Use `-Port COM4` if needed. No firmware is flashed.
+Existing private gateway and operator profiles are still required.
+
 
 ## Active H2.13 Stable operation
 
