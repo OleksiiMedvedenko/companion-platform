@@ -9,6 +9,7 @@ using Companion.Host.Device;
 using Companion.Host.Providers;
 using Companion.Host.Security;
 using Companion.Host.Workers;
+using Companion.Host.Voice;
 
 var builder = WebApplication.CreateBuilder(args);
 using var gatewaySettings = GatewaySettings.Load(Environment.GetEnvironmentVariable("KOKO_DEVICE_GATEWAY_CONFIG"));
@@ -34,6 +35,10 @@ if (gatewaySettings is not null)
 }
 if (builder.Environment.IsDevelopment())
 {
+    builder.Services.AddSingleton<LocalPiperVoice>();
+    builder.Services.AddSingleton<LocalHolosVoice>();
+    builder.Services.AddSingleton<LocalTranscriber>();
+    builder.Services.AddSingleton<LocalSpeechVoice>();
     builder.Services.AddSingleton(services => new SimulationEventQueue(
         services.GetRequiredService<SimulationService>(), services.GetRequiredService<TimeProvider>()));
     builder.Services.AddHostedService<SimulationEventWorker>();
@@ -98,6 +103,27 @@ if (app.Environment.IsDevelopment())
 {
     app.MapSimulationEndpoints();
     app.MapDialogEndpoints();
+    app.MapTranscriptionEndpoints();
+    app.MapGet("/api/voice", (LocalSpeechVoice voice, HttpContext context) =>
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        return Results.Ok(new { voices = voice.Voices });
+    });
+    app.MapPost("/api/voice/{locale}", async (string locale, VoiceRequest request, LocalSpeechVoice voice,
+        SimulationService simulation, HttpContext context, CancellationToken cancellationToken) =>
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        var permission = simulation.GetDialogPermission();
+        if (!permission.Allowed || !voice.Locales.Contains(locale, StringComparer.Ordinal) ||
+            string.IsNullOrWhiteSpace(request.Text) || request.Text.Length > 600)
+            return Results.BadRequest();
+        var wav = await voice.SynthesizeAsync(locale, request.Text, cancellationToken);
+        return wav is null || simulation.GetDialogPermission() != permission
+            ? Results.StatusCode(StatusCodes.Status503ServiceUnavailable)
+            : Results.Bytes(wav, "audio/wav");
+    });
 }
 
 app.Run();
+
+public sealed record VoiceRequest(string? Text);

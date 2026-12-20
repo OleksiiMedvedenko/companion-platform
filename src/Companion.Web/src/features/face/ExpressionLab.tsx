@@ -82,11 +82,12 @@ export function ExpressionLab({ t }: { t: Messages }) {
                                 disabled={busy}
                                 onChange={(event) => {
                                     const value = event.target.value;
-                                    if (value === "en-US" || value === "pl-PL") setSampleLanguage(value);
+                                    if (value === "en-US" || value === "pl-PL" || value === "uk-UA") setSampleLanguage(value);
                                 }}
                             >
                                 <option value="en-US">English</option>
                                 <option value="pl-PL">Polski</option>
+                                <option value="uk-UA">Українська</option>
                             </select>
                         </label>
                         <div className="segmented">

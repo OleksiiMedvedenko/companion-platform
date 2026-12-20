@@ -1,5 +1,30 @@
 # Changelog
 
+## 2026-12-19 | Microphone language correction
+
+- Default spoken-language selection to Ukrainian independently of reply language.
+- Report uncertain automatic language detection and distinguish microphone and service failures.
+
+## 2026-12-19 | Local PC push-to-talk
+
+- Add explicit microphone capture in Studio, bounded local Whisper transcription and editable drafts.
+- Support automatic or selected Ukrainian, Polish and English. Keep physical audio and firmware unchanged.
+
+## 2026-12-19 | Custom Piper voices
+
+- Allow local per-language Piper models and display names through a JSON configuration.
+- Keep pinned defaults when no custom configuration is present; support optional model SHA-256 verification.
+
+## 2026-12-19 | Polish and English local voices
+
+- Add Piper Darkman (pl-PL) and Joe (en-US) alongside Oleksa, with pinned model and configuration hashes.
+- Remove browser voice playback and use Piper in dialogue and Expression Lab previews. Keep historical WAV fixtures unreferenced.
+
+## 2026-12-19 | Local Ukrainian voice
+
+- Add opt-in Piper Oleksa synthesis to Studio with local-only playback, cancellation and speech presentation.
+- Validate the pinned model and configuration when launching with `-PiperVoice`. Keep physical audio separate.
+
 ## 2026-12-19 | Situational humor
 
 - Give higher-sarcasm profiles more room for friendly dry wit in playful contexts, with restraint at low mood or during serious requests.
@@ -318,3 +343,15 @@
 - Restore missing I-006 topical documents and ADRs without replacing newer versions; mark historical guidance and link current evidence.
 - Record owner offline audit: 9/9 synthetic checks, real saved stage hashes and image-only change verified, both OTA CRCs valid; full post-boot comparison remains open.
 - No application, firmware source, device transport, dependency or release changes.
+
+## 2026-12-19 | Local voice auditions
+
+- Record Ryan High and MC Speech selections and their license limitations.
+- Add local HolosTTS and Ukrainian Qwen style audition tools and document latency.
+
+
+## 2026-12-19 | Selected local voices
+
+- Route Ukrainian Studio speech to HolosTTS Speaker_84 with a warm local worker.
+- Select Kusal Medium for English and retain MC Speech for Polish.
+- Verify local discovery, synthesis, cancellation and engine labels.

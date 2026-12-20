@@ -4,19 +4,19 @@ import { sendDialog } from "../../services/dialogApi";
 import type { DialogSettings } from "../../contracts/dialog";
 import type { Locale } from "../../localization/messages";
 import { DialogSession, initialDialog } from "./dialogSession";
-import { LocalVoice, localVoices, silent } from "./localVoice";
-import type { VoiceChoice, VoiceStatus } from "./localVoice";
+import { getPiperVoices, PiperVoice, silent } from "./piperVoice";
+import type { PiperVoiceInfo, VoiceChoice, VoiceStatus } from "./piperVoice";
 import { VoiceMotion } from "../face/voiceMotion";
 
 export function useDialog(generation: number | null) {
     const [snapshot, setSnapshot] = useState(initialDialog);
-    const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+    const [voices, setVoices] = useState<PiperVoiceInfo[]>([]);
     const [choice, setChoice] = useState(silent);
     const [status, setStatus] = useState<VoiceStatus>("idle");
     const [emotion, setEmotion] = useState<"neutral" | "happy" | null>(null);
     const [preview, setPreview] = useState<"neutral" | "happy" | null>(null);
     const previewTimer = useRef<number | undefined>(undefined);
-    const player = useRef<LocalVoice | null>(null);
+    const player = useRef<PiperVoice | null>(null);
     const session = useRef<DialogSession | null>(null);
     const epoch = useRef(0);
     const mouth = useRef(new VoiceMotion());
@@ -34,21 +34,18 @@ export function useDialog(generation: number | null) {
 
     useEffect(() => {
         const voiceMotion = mouth.current;
+        const discovery = new AbortController();
+        void getPiperVoices(discovery.signal).then((available) => {
+            if (!discovery.signal.aborted) setVoices(available);
+        });
+        player.current = new PiperVoice(setStatus, {
+            start: (text) => voiceMotion.start(text, performance.now()),
+            end: () => voiceMotion.end(),
+        });
         const current = new DialogSession({ send: sendDialog, read: getPetState }, setSnapshot);
         session.current = current;
-        const synth = window.speechSynthesis;
-        const refresh = () => setVoices(localVoices(synth.getVoices()));
-        if (synth && typeof SpeechSynthesisUtterance !== "undefined") {
-            player.current = new LocalVoice(synth, (text) => new SpeechSynthesisUtterance(text), setStatus, {
-                start: (text) => voiceMotion.start(text, performance.now()),
-                boundary: (index) => voiceMotion.boundary(index, performance.now()),
-                end: () => voiceMotion.end(),
-            });
-            refresh();
-            synth.addEventListener("voiceschanged", refresh);
-        }
         return () => {
-            synth?.removeEventListener("voiceschanged", refresh);
+            discovery.abort();
             current.dispose();
             session.current = null;
             player.current?.stop();
@@ -57,6 +54,14 @@ export function useDialog(generation: number | null) {
             window.clearTimeout(previewTimer.current);
         };
     }, []);
+
+    function play(text: string, locale: Locale) {
+        if (!voices.some((voice) => voice.locale === locale) || (choice.uri && choice.uri !== locale)) {
+            setStatus("unavailable");
+            return;
+        }
+        player.current?.play(text, locale);
+    }
 
     useEffect(() => {
         const current = session.current;
@@ -84,7 +89,7 @@ export function useDialog(generation: number | null) {
         audition: (locale: Locale, text: string) => {
             if (generation === null || document.hidden || snapshot.pending) return;
             stop();
-            player.current?.play(text, locale, choice.uri);
+            play(text, locale);
         },
         send: (text: string, settings: DialogSettings) => {
             stop();
@@ -96,8 +101,9 @@ export function useDialog(generation: number | null) {
                     setPreview(result.emotion);
                     window.clearTimeout(previewTimer.current);
                     previewTimer.current = window.setTimeout(() => setPreview(null), 3500);
+                    if (choice.enabled && result.privacyMode === "guest" && result.text)
+                        play(result.text, result.language.locale);
                 }
-                player.current?.reply(result, choice);
             });
         },
         cancel: () => { stop(); session.current?.cancel(); },

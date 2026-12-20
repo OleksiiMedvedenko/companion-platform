@@ -3,6 +3,8 @@ param(
     [string]$AiProvider = 'ollama',
     [ValidateSet('qwen3.5:9b', 'gemma3:12b', 'aya-expanse:8b')]
     [string]$LocalModel,
+    [switch]$PiperVoice,
+    [string]$PiperConfig,
     [switch]$Connect,
     [ValidateSet('H29', 'H212', 'H213')]
     [string]$Firmware = 'H29',
@@ -12,6 +14,7 @@ param(
 $ErrorActionPreference = 'Stop'
 if ($LocalModel -and $AiProvider -ne 'ollama') { throw 'LocalModel requires the ollama provider.' }
 . (Join-Path $PSScriptRoot 'KoKo-LaunchConfig.ps1')
+. (Join-Path $PSScriptRoot 'KoKo-PiperConfig.ps1')
 $project = Split-Path -Parent $PSScriptRoot
 $hostDir = Join-Path $project 'src\Companion.Host'
 $web = Join-Path $project 'src\Companion.Web'
@@ -36,7 +39,8 @@ if (-not (Test-Path -LiteralPath $hostExe -PathType Leaf)) {
 }
 
 $children = New-Object 'System.Collections.Generic.List[System.Diagnostics.Process]'
-$keys = @('KOKO_DEVICE_GATEWAY_CONFIG', 'KOKO_STUDIO_OPERATOR_CONFIG', 'ASPNETCORE_ENVIRONMENT', 'DOTNET_ENVIRONMENT', 'Ai__Provider',
+$keys = @('KOKO_DEVICE_GATEWAY_CONFIG', 'KOKO_STUDIO_OPERATOR_CONFIG', 'KOKO_HOLOS_DATA', 'KOKO_STT_DATA', 'KOKO_PIPER_PYTHON', 'KOKO_PIPER_MODEL_UK', 'KOKO_PIPER_MODEL_PL', 'KOKO_PIPER_MODEL_EN', 'KOKO_PIPER_NAME_UK', 'KOKO_PIPER_NAME_PL', 'KOKO_PIPER_NAME_EN',
+    'KOKO_PIPER_SPEED_UK', 'KOKO_PIPER_SPEED_PL', 'KOKO_PIPER_SPEED_EN', 'KOKO_PIPER_SPEAKER_UK', 'KOKO_PIPER_SPEAKER_PL', 'KOKO_PIPER_SPEAKER_EN', 'ASPNETCORE_ENVIRONMENT', 'DOTNET_ENVIRONMENT', 'Ai__Provider',
     'Ai__Ollama__BaseUrl', 'Ai__Ollama__Model', 'OLLAMA_HOST', 'OLLAMA_MODELS', 'OLLAMA_NO_CLOUD', 'TEMP', 'TMP')
 $original = @{}
 foreach ($key in $keys) { $original[$key] = [Environment]::GetEnvironmentVariable($key, 'Process') }
@@ -79,6 +83,43 @@ try {
         Write-Host "Local model ready: $LocalModel (D: storage, cloud disabled)."
     }
     Set-KoKoHostEnvironment -Config $config -AiProvider $AiProvider
+    foreach ($key in $keys | Where-Object { $_ -like 'KOKO_PIPER_*' }) {
+        [Environment]::SetEnvironmentVariable($key, $null, 'Process')
+    }
+    $env:KOKO_HOLOS_DATA = $null
+    $data = Join-Path (Split-Path -Parent $project) 'KoKo-Temp'
+    $env:KOKO_STT_DATA = $null
+    if ((Test-Path -LiteralPath (Join-Path $data 'stt-runtime\Scripts\python.exe') -PathType Leaf) -and
+        (Test-Path -LiteralPath (Join-Path $data 'whisper-small\model.bin') -PathType Leaf)) {
+        $env:KOKO_STT_DATA = $data
+        Write-Host 'Local push-to-talk transcription enabled.'
+    }
+    $pythonVoice = Join-Path $data 'piper-voice-runtime\Scripts\python.exe'
+    if (!$PiperConfig) {
+        $localConfig = Join-Path $data 'piper-voices\voices.local.json'
+        if (Test-Path -LiteralPath $localConfig -PathType Leaf) { $PiperConfig = $localConfig }
+    }
+    if ($PiperVoice -or $PiperConfig -or (Test-Path -LiteralPath $pythonVoice -PathType Leaf)) {
+        if ([IO.Path]::GetPathRoot($data) -ne 'D:\') { throw 'Piper data must be on D:.' }
+        if (!(Test-Path -LiteralPath $pythonVoice -PathType Leaf)) { throw 'Local Piper runtime is missing.' }
+        $voices = Get-KoKoPiperVoices -DataDirectory $data -ConfigPath $PiperConfig -RequireAll:$PiperVoice
+        foreach ($voice in $voices) {
+            [Environment]::SetEnvironmentVariable(('KOKO_PIPER_MODEL_' + $voice.Key), $voice.ModelPath, 'Process')
+            [Environment]::SetEnvironmentVariable(('KOKO_PIPER_NAME_' + $voice.Key), $voice.Name, 'Process')
+            [Environment]::SetEnvironmentVariable(('KOKO_PIPER_SPEED_' + $voice.Key), $voice.Speed, 'Process')
+            [Environment]::SetEnvironmentVariable(('KOKO_PIPER_SPEAKER_' + $voice.Key), [string]$voice.Speaker, 'Process')
+        }
+        $env:KOKO_PIPER_PYTHON = $pythonVoice
+        Write-Host 'Local Piper voices enabled for installed languages.'
+    }
+    $holosPython = Join-Path $data 'holos-runtime312\Scripts\python.exe'
+    $holosBundle = Join-Path $data 'hf-cache\hub\models--patriotyk--HolosTTS\snapshots\5d40fbaa99e55ebd3359a161bc86728ffdbd5c5f\onnx\holos_onnx.json'
+    if ((Test-Path -LiteralPath $holosPython -PathType Leaf) -and
+        (Test-Path -LiteralPath $holosBundle -PathType Leaf) -and
+        (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'synthesize-holos.py') -PathType Leaf)) {
+        $env:KOKO_HOLOS_DATA = $data
+        Write-Host 'Local HolosTTS Speaker_84 enabled for Ukrainian.'
+    }
     $backend = Start-Process -FilePath $hostExe -WorkingDirectory $hostDir -NoNewWindow -PassThru
     $children.Add($backend)
     Restore-KoKoEnvironment

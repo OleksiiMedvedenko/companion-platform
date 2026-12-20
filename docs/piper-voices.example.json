@@ -1,0 +1,15 @@
+{
+  "uk-UA": {
+    "name": "Oleksa",
+    "model": "uk_UA-oleksa-high/uk_UA-oleksa-high.onnx",
+    "speed": 1.18
+  },
+  "pl-PL": {
+    "name": "Darkman",
+    "model": "pl_PL-darkman-medium/pl_PL-darkman-medium.onnx"
+  },
+  "en-US": {
+    "name": "Joe",
+    "model": "en_US-joe-medium/en_US-joe-medium.onnx"
+  }
+}

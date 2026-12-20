@@ -6,6 +6,7 @@ import type { DialogMessages } from "../../localization/dialogMessages";
 import type { useDialog } from "./useDialog";
 import { PersonalityPanel } from "./PersonalityPanel";
 import { VoicePanel } from "./VoicePanel";
+import { PushToTalk } from "./PushToTalk";
 import "./dialog.css";
 
 const initialSettings: DialogSettings = { mode: "auto", tutorLocale: null, allowHumor: true, useContext: true };
@@ -81,6 +82,8 @@ export function DialogPanel({ t, dialog, allowed, online }: Props) {
                         locale={settings.mode === "ukrainian" ? "uk-UA" : settings.mode === "polish" ? "pl-PL" :
                             settings.mode === "english" ? "en-US" : settings.tutorLocale ?? dialog.lastReliableLocale ?? "uk-UA"}
                     />
+                    <PushToTalk t={t} enabled={allowed && !dialog.pending && dialog.status !== "speaking"}
+                        onText={(text) => setDraft((current) => [current.trim(), text].filter(Boolean).join(" ").slice(0, 600))} />
                     <div className="dialog-transcript" ref={transcript} role="log" tabIndex={0} aria-label={t.title}>
                         {dialog.turns.length === 0 && <p className="muted">{t.empty}</p>}
                         {dialog.turns.map(({ request, result }) => (

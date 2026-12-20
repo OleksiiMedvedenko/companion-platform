@@ -6,13 +6,24 @@ Last update: 2026-12-19 | Release: v0.1 Foundation + languages (release gate rem
 
 187 .NET tests and 75 Studio tests passed, with lint, typecheck and Vite build.
 The real isolated loopback gateway probe passed, including explicit dialogue mode,
-correlated expression and Stop. Physical dialogue acceptance remains open.
-H3 head motion follows read-only hardware review and separate motion approval.
+correlated expression and Stop. The owner reports physical dialogue checks passed.
+The owner reports H2/A2 everyday physical checks passed. Long soak telemetry has
+not been supplied. H3 head motion follows read-only review and separate approval.
+
+## Local PC voices
+
+The current PC preview also includes Polish Darkman and US English Joe.
+Studio uses local Piper synthesis for all three languages and no longer
+offers browser voices. Owner listening review for the new voices remains open.
+
+Piper 1.9.2 runs locally for Studio playback. Oleksa uses a 1.18 speed factor;
+pause editing from the earlier audition is not yet applied. Integrated listening
+review remains open. Physical audio and microphone remain unimplemented.
 ## Dialogue and speech preview increment
 
 Language markers cover common UK/PL/EN requests. The Ollama adapter retries clear
 writing-system mismatches once within the existing deadline. Studio speech
-presentation follows local browser speech events and blends the current face pose.
+presentation follows local playback and blends the current face pose.
 Owner confirmed mouth motion in Studio. Ukrainian humor and situational sarcasm
 remain a qualitative refinement task under AC-022/023. Real local samples confirmed
 language switching, with uneven humor quality. Physical speech remains unimplemented.
@@ -44,3 +55,32 @@ This checkpoint is applied only after the local H213 accepted full-image receipt
 | Storage | New acceptance evidence on D:; old C: recovery retained read-only. | Verified migration of older local backups and future provisioning storage; no deletion until separately approved. |
 
 Original H1/H29/H212 recovery and factory OTA0 remain intact in verified readbacks. H213 metadata-only final acceptance compares exact full PENDING and VALID images and records fresh boot telemetry. Do not repeat flash/install/acceptance for routine use. Full hardware safety is not proven. Daily operation: see [WINDOWS-RUNBOOK](WINDOWS-RUNBOOK.md) and [H213-EFFECTS](H213-EFFECTS.md). New-chat starting point: [NEXT-CHAT](NEXT-CHAT.md). Next milestones: [ROADMAP](ROADMAP.md). Historical evidence: [VERIFICATION](VERIFICATION.md) and [H2-PHYSICAL-EVIDENCE](H2-PHYSICAL-EVIDENCE.md).
+
+## Local voice audition checkpoint
+
+Ryan High and MC Speech passed local WAV synthesis and are selected in the owner configuration. Ukrainian remains Piper pending listening review of HolosTTS and Qwen. Qwen offline neutral synthesis passed on RTX 4070, with approximately 17 seconds per short sample. See LOCAL-VOICE-AUDITIONS.md for limitations and the next step.
+
+
+## Selected local voices
+
+The owner selected HolosTTS Speaker_84 for Ukrainian, Kusal Medium for English and MC Speech Medium for Polish. Host loopback synthesis and cancellation were checked. See ADR-0023 for voice rights and runtime limitations.
+
+
+## PC push-to-talk checkpoint
+
+The development Studio supports explicit hold-to-talk with local faster-whisper
+small. Audio is bounded to 15 seconds and kept in memory; transcription fills
+the draft without sending it. The launcher detects the D: runtime and model.
+187 .NET and 78 Studio tests, lint, typecheck, build, synthetic STT and a
+loopback HTTP smoke passed. Real microphone quality and language accuracy
+remain for owner review. One synthetic Ukrainian sample had word errors with
+both small and medium; medium was slower. See ADR-0024. Physical audio and
+H4 acceptance remain open.
+
+## PC speech language correction
+
+Owner testing exposed incorrect Polish output for short Ukrainian phrases
+and an intermittent generic error. The microphone now defaults to Ukrainian
+with an independent language selector. Automatic mode reports uncertain
+language and the UI separates permission and service errors. Synthetic
+Ukrainian samples and loopback HTTP passed. Owner microphone review remains open.

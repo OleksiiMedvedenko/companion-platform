@@ -140,3 +140,12 @@ REF-010/011: reuse the existing pinned Vite/React toolchain and adapt opt-in ser
 ## 2026-12-19 | H2.11 LCD behavior and one-console launcher
 
 REF-005/006: retain layered renderer, application-owned state and authenticated session/TTL behavior. Reuse existing original affection geometry and approved wire pair; defer other physical expressions to a separate contract and firmware review. REF-010/011: reuse Vite and React without additional tooling dependencies. No upstream source or assets imported. See ADR-0020.
+
+
+## 2026-12-19 | Local PC transcription
+
+Adapt faster-whisper 1.2.1 and the pinned Systran multilingual small model for
+AC-020/024. MIT project and model; local CPU int8, VAD and bounded PCM. See
+ADR-0024 for the exact revision and sample limitations. Medium was evaluated
+on one synthetic Ukrainian sample and deferred due to latency without a
+quality gain. No upstream source copied. Physical audio remains deferred.

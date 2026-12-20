@@ -4,6 +4,10 @@ Baseline: 2026-12-13. Adapted into English from the supplied engineering bluepri
 
 ## Current priority — 2026-12-19 (after H2.13 checkpoint)
 
+The owner reports everyday H2 reconnect and A2 physical dialogue checks passed.
+PC local voices and push-to-talk are implemented for Studio review. Long-duration soak measurements
+remain open as separate evidence. See [ADR-0022](adr/0022-local-ukrainian-piper-preview.md).
+
 H2.13 is the accepted physical display baseline after exact readback, owner visual confirmation and fresh VALID boot (see [STATUS](STATUS.md), [H213-EFFECTS](H213-EFFECTS.md), [VERIFICATION](VERIFICATION.md)). H1, H29 and H212 recovery remain available; do not reflash for routine software development. Keep the existing task identifiers, release gates and ADR-0013 sequencing. The following delivery sequence is a plan, not completed implementation.
 
 | Order | Workstream | Scope and completion evidence |
@@ -33,7 +37,7 @@ stop/mute handling before enabling speech through the audio gate.
 ### Dialogue quality backlog
 
 - **AC-022/023 — Ukrainian humor refinement:** evaluate natural Ukrainian punchlines, situational dry sarcasm, self-irony and clear Ukrainian–English wordplay across varied turns. Avoid forced metaphors, invented personal observations and repetitive greetings. Compare humor on/off, serious follow-ups and profile/mood changes. Keep examples broad and record owner reading feedback. Quality remains model-dependent; no fixed joke templates.
-- **Next delivery:** continue H2 reliability and UX checks from the current priority table, then complete A2 physical dialogue acceptance. Preserve H213 and use manual Studio verification. Voice quality and head motion remain separately planned below their existing gates.
+- **Next delivery:** review real PC push-to-talk in Ukrainian, Polish and English; measure recognition and latency on 10–20 owned phrases per language. Then evaluate bounded physical audio under H4 and separately prepare H3 read-only hardware review. Long-duration H2 soak remains separate. Preserve H213.
 
 ## Product and constraints
 

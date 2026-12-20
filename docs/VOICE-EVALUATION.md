@@ -1,5 +1,69 @@
 # Voice evaluation — AC-020/021/024
 
+## Custom local Piper voices
+
+Place each Piper `.onnx` model and its matching `.onnx.json` in a local
+directory on D:. Use `docs/piper-voices.example.json` as a template for
+`KoKo-Temp/piper-voices/voices.local.json` (the data directory is next to the
+repository). Edit each `name` and `model`. Relative paths are resolved from
+the configuration file; absolute local paths also work. An optional
+`sha256` field verifies the model file. Omit a locale to disable it.
+
+Optional `speed` accepts 0.5–2.0 (1.0 is normal speed). Optional `speaker`
+selects a nonnegative speaker ID in a multi-speaker Piper model. Use the
+model's speaker map to choose an ID. For example, add `"speed": 1.1,
+"speaker": 0` to an entry. Single-speaker models can omit `speaker`.
+
+The launcher detects this file automatically. Use `-PiperConfig <path>` for
+another file. `-PiperVoice` requires all three locales. Without a custom
+file, the launcher uses its pinned defaults. Restart Host and Studio after
+editing. Models are loaded locally; no download occurs at startup.
+
+Use the voice catalog at https://huggingface.co/rhasspy/piper-voices to find
+compatible voices. Check each MODEL_CARD and license before use. The matching
+JSON is supplied with the model and must keep the `.onnx.json` suffix.
+Other TTS engines require a separate adapter.
+
+## Three local voices — 2026-12-19
+
+Studio now uses Piper for all three locales, including the Expression Lab.
+Browser speech synthesis and its voice picker were removed. The original
+synthetic WAV fixtures remain tracked for historical test provenance and are
+no longer played by Studio.
+
+The provisional voices are [Oleksa](https://huggingface.co/rhasspy/piper-voices/tree/main/uk/uk_UA/oleksa/high),
+[Darkman](https://huggingface.co/rhasspy/piper-voices/tree/c6f97394e50f7b497d4c739188a49a0f1b532767/pl/pl_PL/darkman/medium)
+and [Joe](https://huggingface.co/rhasspy/piper-voices/tree/c6f97394e50f7b497d4c739188a49a0f1b532767/en/en_US/joe/medium).
+The Polish and English model cards list CC0 datasets and the rdh base.
+Their model SHA-256 values match the upstream LFS pointers at that revision.
+The launcher pins both model and configuration hashes. Piper runtime and
+models stay under the project-adjacent D: data directory.
+
+The launcher detects installed models automatically. `-PiperVoice` additionally
+requires all three. Studio matches replies by locale and allows a fixed voice
+for matching-language replies. Use Try voice to compare pronunciation and tone.
+Owner listening review for Darkman and Joe remains pending. No claim of
+identical character or final voice acceptance is made.
+
+## Ukrainian PC preview — 2026-12-19
+
+The owner selected Oleksa provisionally in [the audition](VOICE-AUDITION-20261218.md).
+The Studio integration uses Piper 1.9.2 and
+[Oleksa high](https://huggingface.co/rhasspy/piper-voices/tree/main/uk/uk_UA/oleksa/high).
+The model and configuration SHA-256 values are pinned in the launcher. Runtime
+and model files live under the project-adjacent `KoKo-Temp` on D:. The model card
+lists Apache 2.0 for its dataset; Piper is GPL-3.0-or-later. Review notices and
+redistribution separately. No audio or model files are committed.
+
+From the project root, add `-PiperVoice` to the usual `Start-KoKo.ps1` command.
+Open Live simulation, choose Piper · Oleksa · uk-UA or match by language, and
+use Try voice. Enable reading new replies explicitly. Stop cancels playback.
+The speed factor is 1.18. Pause shortening from the earlier audition is pending.
+
+An isolated Host request produced a valid 22,050 Hz WAV in approximately 2.2 s
+on the test PC. Integrated listening, privacy review of dependencies and longer
+utterances remain owner review items. No physical device was connected.
+
 **Checkpoint note (2026-12-16):** Historical candidate shortlist, not a new evaluation or installation. Voice remains deferred to its gated milestone; validate current licensing, availability and performance when work resumes.
 
 

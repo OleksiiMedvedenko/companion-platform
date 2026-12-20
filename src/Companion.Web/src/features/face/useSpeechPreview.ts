@@ -1,13 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { advanceArticulation, articulationFrame, initialArticulation, silentSpeech } from "./speechModel";
 import type { Articulation, SpeechFrame } from "./speechModel";
+import { synthesizePiper, voiceSamples } from "../dialog/piperVoice";
+import type { Locale } from "../../localization/messages";
 
-const samples = {
-    "en-US": new URL("../../assets/speech/en-US.wav", import.meta.url).href,
-    "pl-PL": new URL("../../assets/speech/pl-PL.wav", import.meta.url).href,
-};
-
-export type SampleLanguage = keyof typeof samples;
+export type SampleLanguage = Locale;
 
 type Session = {
     context: AudioContext;
@@ -62,8 +59,7 @@ export function useSpeechPreview() {
             active.current = session;
             setStatus("loading");
             await context.resume();
-            const response = await fetch(samples[locale], { signal: session.controller.signal });
-            if (!response.ok) throw new Error("Sample unavailable");
+            const response = await synthesizePiper(voiceSamples[locale], locale, session.controller.signal);
             const buffer = await context.decodeAudioData(await response.arrayBuffer());
             if (active.current !== session) return;
             const source = context.createBufferSource();
