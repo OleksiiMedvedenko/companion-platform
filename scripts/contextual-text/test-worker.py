@@ -28,6 +28,9 @@ cases = [
     {"text": "invalid", "locale": "xx", "history": []},
     {"text": "розкаєени муні щось цікаве", "locale": "uk-UA", "history": []},
     {"text": "opowec mi coś ciekawego", "locale": "pl-PL", "history": []},
+    {"text": "What does fandorix mean?", "locale": "en-US", "history": []},
+    {"text": "Що таке фандорікс?", "locale": "uk-UA", "history": []},
+    {"text": "Co oznacza fandoryks?", "locale": "pl-PL", "history": []},
 ]
 env = dict(os.environ, TEMP=str(data / "test-tmp"), TMP=str(data / "test-tmp"),
            HF_HOME=str(data / "context-hf-cache"), HF_HUB_OFFLINE="1",
@@ -50,4 +53,5 @@ assert all(len(edits) <= 2 for edits in outputs)
 assert {"source": "розкаєени", "candidate": "розкажи"} in outputs[14], outputs[14]
 assert {"source": "муні", "candidate": "мені"} in outputs[14], outputs[14]
 assert {"source": "opowec", "candidate": "opowiedz"} in tentative[15], tentative[15]
+assert not any(outputs[16:]), outputs[16:]
 print(f"Context worker smoke passed for {len(cases)} synthetic cases.")

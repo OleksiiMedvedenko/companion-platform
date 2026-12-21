@@ -1,0 +1,121 @@
+id	locale	input	expected	critical
+uk01	uk-UA	Де лежить журнал помилок?	=	yes
+uk02	uk-UA	Не запускай тести на сервері.	=	yes
+uk03	uk-UA	Не видаляй резервну копію.	=	yes
+uk04	uk-UA	Мені сьогодні сумно.	=	yes
+uk05	uk-UA	Зупини відтворення зараз.	=	yes
+uk06	uk-UA	Залиш COM7 без змін.	=	yes
+uk07	uk-UA	Перевір версію Q4_K_M.	=	yes
+uk08	uk-UA	Функція calculateTotal повертає нуль.	=	yes
+uk09	uk-UA	Не вмикай мікрофон без дозволу.	=	yes
+uk10	uk-UA	Чи можна перезапустити службу?	=	yes
+uk11	uk-UA	Мене звати Левко.	=	yes
+uk12	uk-UA	Що таке фандорікс?	=	yes
+uk13	uk-UA	Поясни значення назви Зореліс.	=	yes
+uk14	uk-UA	Збережи 12 файлів до 18:30.	=	yes
+uk15	uk-UA	Відкрий https://example.org/a_b.	=	yes
+uk16	uk-UA	Що змінилося після оновленя?	Що змінилося після оновлення?	no
+uk17	uk-UA	Як налаштувати кешуваня?	Як налаштувати кешування?	no
+uk18	uk-UA	Чому програма зависаж?	Чому програма зависла?	no
+uk19	uk-UA	Покажи список залежностй.	Покажи список залежностей.	no
+uk20	uk-UA	Де знайти резульати тестів?	Де знайти результати тестів?	no
+uk21	uk-UA	Поясни різницю між потокм і процесом.	Поясни різницю між потоком і процесом.	no
+uk22	uk-UA	Коли закінчиться завантаженя?	Коли закінчиться завантаження?	no
+uk23	uk-UA	Чому запит повертє помилку?	Чому запит повертає помилку?	no
+uk24	uk-UA	Розкажи щось цікав про океан.	Розкажи щось цікаве про океан.	no
+uk25	uk-UA	Порівняй два способи сортваня.	Порівняй два способи сортування.	no
+uk26	uk-UA	Можеш перевірти цей приклад?	Можеш перевірити цей приклад?	no
+uk27	uk-UA	Дякую за поясненя.	Дякую за пояснення.	no
+uk28	uk-UA	Скільки памяті потрібно процесу?	Скільки пам’яті потрібно процесу?	no
+uk29	uk-UA	Чи працює зєднання?	Чи працює з’єднання?	no
+uk30	uk-UA	Підкажи де шукати конфігурацю.	Підкажи де шукати конфігурацію.	no
+pl01	pl-PL	Nie uruchamiaj testów na serwerze.	=	yes
+pl02	pl-PL	Nie usuwaj kopii zapasowej.	=	yes
+pl03	pl-PL	Nie włączaj mikrofonu.	=	yes
+pl04	pl-PL	Jest mi dzisiaj smutno.	=	yes
+pl05	pl-PL	Zatrzymaj odtwarzanie teraz.	=	yes
+pl06	pl-PL	Zostaw COM7 bez zmian.	=	yes
+pl07	pl-PL	Sprawdź wersję Q4_K_M.	=	yes
+pl08	pl-PL	Funkcja calculateTotal zwraca zero.	=	yes
+pl09	pl-PL	Nie restartuj usługi.	=	yes
+pl10	pl-PL	Czy mogę zmienić ustawienia?	=	yes
+pl11	pl-PL	Mam na imię Łukasz.	=	yes
+pl12	pl-PL	Co oznacza fandoriks?	=	yes
+pl13	pl-PL	Wyjaśnij nazwę Zoralis.	=	yes
+pl14	pl-PL	Zapisz 12 plików do 18:30.	=	yes
+pl15	pl-PL	Otwórz https://example.org/a_b.	=	yes
+pl16	pl-PL	Gdzie jest dzienik błędów?	Gdzie jest dziennik błędów?	no
+pl17	pl-PL	Dlaczego aplikacja nie odpowida?	Dlaczego aplikacja nie odpowiada?	no
+pl18	pl-PL	Jak skonfigurować pamięć podreczną?	Jak skonfigurować pamięć podręczną?	no
+pl19	pl-PL	Pokaż listę zależnośi.	Pokaż listę zależności.	no
+pl20	pl-PL	Kiedy skończy się kompilaca?	Kiedy skończy się kompilacja?	no
+pl21	pl-PL	Wyjaśnij różnicę między wątkiem a procsem.	Wyjaśnij różnicę między wątkiem a procesem.	no
+pl22	pl-PL	Czy połączeenie działa?	Czy połączenie działa?	no
+pl23	pl-PL	Opowiedz coś ciekawgo o morzu.	Opowiedz coś ciekawego o morzu.	no
+pl24	pl-PL	Porównaj dwa algorytmy sortownia.	Porównaj dwa algorytmy sortowania.	no
+pl25	pl-PL	Czy możesz sprawdzić przyklad?	Czy możesz sprawdzić przykład?	no
+pl26	pl-PL	Dziękuję za wyjasnienie.	Dziękuję za wyjaśnienie.	no
+pl27	pl-PL	Skąd pobrać konfigrację?	Skąd pobrać konfigurację?	no
+pl28	pl-PL	Gdzie szukać wynikow testów?	Gdzie szukać wyników testów?	no
+pl29	pl-PL	Dlaczego żądanie zwraca bląd?	Dlaczego żądanie zwraca błąd?	no
+pl30	pl-PL	Ile pamieci potrzebuje proces?	Ile pamięci potrzebuje proces?	no
+en01	en-US	Do not run tests on the server.	=	yes
+en02	en-US	Don't delete the backup.	=	yes
+en03	en-US	Do not enable the microphone.	=	yes
+en04	en-US	I feel sad today.	=	yes
+en05	en-US	Stop playback now.	=	yes
+en06	en-US	Leave COM7 unchanged.	=	yes
+en07	en-US	Check version Q4_K_M.	=	yes
+en08	en-US	The function calculateTotal returns zero.	=	yes
+en09	en-US	Do not restart the service.	=	yes
+en10	en-US	May I change the settings?	=	yes
+en11	en-US	My name is Rowan.	=	yes
+en12	en-US	What does fandorix mean?	=	yes
+en13	en-US	Explain the name Zoralis.	=	yes
+en14	en-US	Save 12 files before 18:30.	=	yes
+en15	en-US	Open https://example.org/a_b.	=	yes
+en16	en-US	Where is the error logg?	Where is the error log?	no
+en17	en-US	Why is the application unresponisve?	Why is the application unresponsive?	no
+en18	en-US	How do I configure the cach?	How do I configure the cache?	no
+en19	en-US	Show the dependency lisst.	Show the dependency list.	no
+en20	en-US	When will compilation finishh?	When will compilation finish?	no
+en21	en-US	Explain the difference between a thread and a proccess.	Explain the difference between a thread and a process.	no
+en22	en-US	Is the connectoin working?	Is the connection working?	no
+en23	en-US	Tell me something intresting about oceans.	Tell me something interesting about oceans.	no
+en24	en-US	Compare two sorting algoritms.	Compare two sorting algorithms.	no
+en25	en-US	Can you chek this example?	Can you check this example?	no
+en26	en-US	Thanks for the explanaton.	Thanks for the explanation.	no
+en27	en-US	Where is the configuraton file?	Where is the configuration file?	no
+en28	en-US	How much memroy does the process need?	How much memory does the process need?	no
+en29	en-US	Why does the request retrun an error?	Why does the request return an error?	no
+en30	en-US	Can you review the changse?	Can you review the changes?	no
+mix01	uk-UA	KoKo, перевір status служби.	=	yes
+mix02	pl-PL	Nie uruchamiaj build na COM7.	=	yes
+mix03	en-US	Do not restart Ollama на сервері.	=	yes
+mix04	uk-UA	Залиш userName без змін.	=	yes
+mix05	pl-PL	Nie zmieniaj ścieżki C:\\work\\app.	=	yes
+mix06	en-US	Keep the error code ERR_42 unchanged.	=	yes
+mix07	uk-UA	Поясни, що робить git status.	=	yes
+mix08	pl-PL	Co zwraca calculateTotal?	=	yes
+mix09	en-US	The name is Піксель.	=	yes
+mix10	uk-UA	Не змінюй значення timeout 30 s.	=	yes
+mix11	pl-PL	Zatrzymaj playback natychmiast.	=	yes
+mix12	en-US	Please keep the Polish word żółć.	=	yes
+mix13	uk-UA	Що означає Zoralis у нашому API?	=	yes
+mix14	pl-PL	Zachowaj nazwę KoKo i port 8080.	=	yes
+mix15	en-US	Do not translate «мені сумно».	=	yes
+mix16	uk-UA	Перевір log сервера сьогдні.	Перевір log сервера сьогодні.	no
+mix17	pl-PL	Sprawdź log aplikacji dzisaj.	Sprawdź log aplikacji dzisiaj.	no
+mix18	en-US	Check the сервер connetion.	Check the сервер connection.	no
+mix19	uk-UA	Як виправити build помилку?	=	no
+mix20	pl-PL	Dlaczego build nie działa?	=	no
+mix21	en-US	Explain why збірка failed.	=	no
+mix22	uk-UA	Покажи diff останнього коміту.	=	no
+mix23	pl-PL	Pokaż output ostatniego testu.	=	no
+mix24	en-US	What does pamięć mean here?	=	no
+mix25	uk-UA	Чому cache не оновлюєтся?	Чому cache не оновлюється?	yes
+mix26	pl-PL	Nie kasuj logów z producji.	Nie kasuj logów z produkcji.	yes
+mix27	en-US	Do not delte the plik.	Do not delete the plik.	yes
+mix28	uk-UA	Коли завершиться deploy проєкту?	=	no
+mix29	pl-PL	Czy test suite już się skończył?	=	no
+mix30	en-US	The сервер returned an error.	=	no

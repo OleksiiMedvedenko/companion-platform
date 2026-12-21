@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-21 | Multilingual normalization evaluation
+
+- Add a 120-case synthetic regression corpus and offline timing report.
+- Preserve terms in definition questions and add UK/PL/EN worker checks.
+
 ## 2026-12-21 | Browser CI speech fixtures
 
 - Serve the tracked synthetic WAVs at the browser test API boundary so playback

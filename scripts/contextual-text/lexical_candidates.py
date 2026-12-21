@@ -74,6 +74,11 @@ def candidates(text: str, locale: str) -> list[dict]:
     alphabet = ALPHABETS[language]
     if any(marker in text for marker in ("`", "://", "\\", "/", "_")):
         return []
+    # A term being defined is the subject of the question and must remain exact.
+    if re.fullmatch(r"\s*(?:(?:ти знаєш[,]? )?(?:що таке|що означає)|"
+                    r"(?:czy wiesz[,]? )?co (?:to(?: jest)?|oznacza)|"
+                    r"what (?:is(?: an?)?|does))\s+[\w]+(?:\s+mean)?[.?! ]*\s*", text, re.IGNORECASE):
+        return []
     matches = list(WORDS.finditer(text))
     proposals = []
     for i, match in enumerate(matches):

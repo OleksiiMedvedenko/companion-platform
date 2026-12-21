@@ -1,5 +1,18 @@
 # Engineering status
 
+## Browser CI and normalization regression set (2026-12-21)
+
+The browser/Production isolation suite passed locally after switching the
+Expression Lab playback test to tracked synthetic WAV responses. CI has no
+speech models; remote confirmation remains pending. Real synthesis needs a
+configured-host test.
+
+The offline 120-case normalization set matched 86 targets versus 69 unchanged
+inputs. It missed 32 corrections and made two incorrect edits. Definition
+questions now preserve the requested term. The set informed development and
+cannot serve as independent acceptance evidence. See
+[results](ai/multilingual-t9-results.md) for timings and limitations.
+
 ## Multilingual input normalization review (2026-12-21)
 
 The existing offline worker now returns selected and uncertain candidate
@@ -16,8 +29,8 @@ model or hardware code was added.
 smoke cases, a 53-case offline review and an isolated Host probe. Twelve real
 Qwen Host prompts were compared with correction off and on; the final sample
 understood the canonical request, but factual hallucinations and awkward
-Polish remained. A 120-case independent holdout, owner speech and latency
-p95 gate are still open. See [design](ai/multilingual-normalization-design.md),
+Polish remained. Independent acceptance, owner speech and the end-to-end latency
+p95 gate remain open. See [design](ai/multilingual-normalization-design.md),
 [results](ai/multilingual-t9-results.md) and [rollout](ai/multilingual-t9-rollout.md).
 
 Last update: 2026-12-21 | Release: v0.1 Foundation + languages (release gate remains open).

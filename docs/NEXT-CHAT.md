@@ -5,9 +5,10 @@
 Read `docs/ai/multilingual-normalization-design.md` and
 `docs/ai/multilingual-t9-results.md`. Original chat text and qualified
 correction readings are now separate. The canonical synthetic Ukrainian
-phrase is repaired, but model factuality and a frozen 120-case multilingual
-holdout remain open. `-NoContextualText` is the rollback switch. Preserve the
-existing uncommitted changes and use D: for all generated data.
+phrase is repaired. The 120-case synthetic set yielded 86 exact matches and
+two incorrect edits. It informed development and now serves as a regression
+set. A fresh independent evaluation and model factuality remain open.
+`-NoContextualText` is the rollback switch. Use D: for all generated data.
 
 ## Current contextual text review
 

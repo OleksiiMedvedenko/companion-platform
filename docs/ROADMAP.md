@@ -11,8 +11,9 @@ fallback with missing assets and long-reply speech cancellation. Real speech
 and factuality evaluation remain open. See ADR-0026 and STATUS.md.
 
 2026-12-21 AC-022/023: qualified multilingual input readings are an
-experimental development slice. Complete the independent 120-case UK/PL/EN
-and mixed-language intent/safety holdout, owner STT samples and p95 latency
+experimental development slice. The 120-case synthetic regression set yielded
+86 exact matches and two incorrect edits. Complete a fresh independent
+intent/safety evaluation, owner STT samples and end-to-end p95 latency
 measurement before promoting broader ambiguity handling. Factuality and
 natural dialogue quality remain separate from spelling repair.
 

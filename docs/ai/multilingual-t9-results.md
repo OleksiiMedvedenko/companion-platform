@@ -1,5 +1,26 @@
 # Multilingual normalization results
 
+## Synthetic 120-case evaluation
+
+The offline worker was evaluated on 30 Ukrainian, 30 Polish, 30 English and
+30 mixed cases in `scripts/contextual-text/holdout.tsv`. Exact target matches
+were 19/30, 19/30, 22/30 and 26/30 respectively, or 86/120 overall. Leaving
+all inputs unchanged matched 69/120. The worker missed 32 corrections and
+made two incorrect edits. These included changing a Ukrainian verb to a
+different meaning and a Polish compilation term to an unrelated word.
+
+No flagged critical case was changed to an incorrect target. This automated
+flag is based on exact strings and cannot establish semantic safety. The
+worker-only evaluation applies proposed edits without the Host validation layer.
+Per-request p95 was 0.563 s UK, 0.500 s PL, 0.438 s EN and 0.313 s mixed on
+the local machine, excluding startup. Results depend on hardware.
+
+The corpus was inspected during development and informed a guard for questions
+about unknown terms. It is now a regression set. A fresh, independently authored
+set and Host-level evaluation are still needed before closing the quality gate.
+Run `python -I -B scripts/contextual-text/evaluate-holdout.py <D: KoKo-Temp>`
+with the installed context runtime. The synthetic report stays on D:.
+
 Status: provisional evidence, 2026-12-21. Quality gate open.
 
 ## Commands and outcomes
