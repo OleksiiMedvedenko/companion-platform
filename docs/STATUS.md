@@ -1,5 +1,11 @@
 # Engineering status
 
+## H3 display integration candidate (2026-12-21)
+
+The display access mock passed. The M5GFX integration candidate awaits target
+compilation and full linking because Windows Arduino recipes failed on paths
+with spaces. See H3-HARDWARE-REVIEW.md for the failed build and limitations.
+
 ## H3 camera lifecycle candidate (2026-12-21)
 
 The SDK binding and lifecycle controller compile for ESP32-S3. Native mock

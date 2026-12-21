@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-21 | H3 display access candidate
+
+- Add scoped display access and M5GFX adapter with DMA completion.
+- Test display contention with native mocks and stage an inert link review.
+- Record the Windows Arduino path blocker and reject unsupported paths early.
+
 ## 2026-12-21 | H3 camera lifecycle candidate
 
 - Add scoped camera lifecycle, SDK binding and bounded frame copying.

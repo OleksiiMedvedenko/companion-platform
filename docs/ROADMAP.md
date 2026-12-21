@@ -1,5 +1,9 @@
 # Engineering roadmap
 
+H3 display integration (2026-12-21) — shared display access candidate and
+native contention test added. Resolve Windows toolchain paths for the inert
+full-link review. Camera and motion hardware gates remain open.
+
 H3 camera lifecycle (2026-12-21) — compile-only SDK binding and native mock
 tests cover start, frame handling, cancellation and stop. Next map M5GFX bus
 access, audit SDK cleanup and link the guarded target. Motion remains a

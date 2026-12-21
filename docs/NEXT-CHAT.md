@@ -2,6 +2,10 @@
 
 ## Latest H3 preparation
 
+DisplayAccess and M5DisplayAdapter are candidates. Native mock passed. Full
+linking is blocked by Windows Arduino path handling. See H3-HARDWARE-REVIEW.md.
+No device access or flashing was performed.
+
 CameraSession.hpp and SdkCameraAdapter.hpp provide a compile-only lifecycle
 candidate. Read the camera session section in H3-HARDWARE-REVIEW.md. Next map
 M5GFX bus access and audit SDK failure cleanup and stop latency.

@@ -181,3 +181,20 @@ the display lease. Avoid holding the gate across frame waits. The stop path must
 remain responsive while a capture is pending. A busy camera stop needs an owner
 retry and must prevent new captures. No camera task or display integration is
 enabled in the current candidate.
+
+## Display access and link review candidate
+
+DisplayAccess.hpp wraps display initialization, touch reads and presentation
+with the same gate used by camera initialization and head reads. The M5GFX
+adapter waits for destination DMA after presentation. Callers must inspect the
+busy result and defer the operation. Native mock tests passed for contention
+and failure. Hardware ownership and M5GFX behavior remain unverified.
+
+Build-KoKoH3-LinkReview.py stages an inert sketch and requests a complete link.
+The installed Windows Arduino recipes failed on paths containing spaces. A
+temporary junction also failed during platform discovery and was removed.
+Arduino CLI attempted installation of its bundled discovery tools during that
+attempt. The script now rejects space-containing paths before invoking CLI and
+accepts explicit existing D: paths via --arduino and --scratch. Full linking
+and the M5GFX adapter compilation remain unverified. No image was retained or
+uploaded. No device was accessed.
