@@ -1,5 +1,14 @@
 # Engineering status
 
+## H3 partial link and initialization review (2026-12-21)
+
+The ESP32-S3 partial link resolved four camera API symbols with 67 SDK symbols
+still unresolved. Direct init/deinit relocations show GPIO, SCCB/I2C, DMA and
+allocation effects. Indirect paths and flash-write isolation remain unverified.
+Five SDK/review tests passed. The generic compiler's earlier big-endian object
+was corrected by selecting the ESP32-S3 toolchain and validating ELF metadata.
+No device was accessed. See [H3 review](H3-HARDWARE-REVIEW.md).
+
 ## H3 interface compilation (2026-12-21)
 
 The head-touch read and camera interface probe compiled to an ESP32-S3 object.

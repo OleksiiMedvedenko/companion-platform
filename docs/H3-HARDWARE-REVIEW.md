@@ -49,10 +49,31 @@ included in firmware CI and awaits remote confirmation.
 Run `python -I -B firmware/tools/Compile-KoKoH3-Probe.py` on the existing
 Windows D: installation. Objects are created in a temporary D: directory and
 removed after compilation. The successful interface object SHA-256 was
-`2bcd6b6d1b509393e6ec4770526414d2f29a3ec10d3ca814780385d438141299`.
+`1931cd57af79ea9a2670b07eb840090848df43a069848acf7dd53b76b77d8b96`
+using the ESP32-S3 compiler. The earlier generic Xtensa invocation emitted a
+big-endian object and did not establish ESP32-S3 compatibility. The probe now
+checks the ELF class, byte order, machine and relocatable type.
 Three SDK inventory tests also passed. No linked firmware image was produced.
 
-Next is an initialization side-effect review and a bounded link-only probe.
+## Partial link and initialization review
+
+Run `python -I -B firmware/tools/Compile-KoKoH3-Probe.py --link-only`.
+The ESP32-S3 relocatable link resolved the four camera API entry points from
+the pinned archive. It retained 67 unresolved symbols for the rest of the SDK.
+This is not a full firmware link. Temporary objects were removed on D:.
+
+`python -I -B firmware/tools/Review-KoKoH3-Init.py` inspects direct
+`R_XTENSA_ASM_EXPAND` relocations from camera init/deinit. The local archive
+exposed GPIO configuration, SCCB/I2C setup and teardown, DMA allocation and
+release, heap allocation and task delays. The partial link also included NVS
+symbols from the archive. Direct relocation traversal did not establish an
+NVS write path from these roots. Indirect callbacks, ROM functions and SDK
+internals remain outside this check, so flash-write isolation is unproven.
+No motor or power isolation claim follows from these results.
+
+Five SDK and review tests passed. Next review the exact K151 pin map and shared
+I2C ownership, then build a bounded initialization candidate with flash-write
+guards and a full link audit.
 Any physical read requires a separate reviewed build and owner approval.
 Motion, calibration and power switching remain a separate H3 gate. H4 audio is
 separately gated.

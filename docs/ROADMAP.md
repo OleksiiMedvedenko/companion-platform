@@ -5,8 +5,9 @@ Baseline: 2026-12-13. Adapted into English from the supplied engineering bluepri
 ## Current priority — 2026-12-19 (after H2.13 checkpoint)
 
 2026-12-21 H3 / AC-010–015: source review and local SDK inventory completed.
-The compile-only head-touch and camera interface probe passed. Next review
-initialization side effects and perform a bounded link-only probe. See
+The ESP32-S3 interface probe and camera partial link passed. Direct init/deinit
+effects were reviewed. Next verify K151 pin mapping and shared I2C ownership
+before a guarded initialization build. See
 [H3 hardware review](H3-HARDWARE-REVIEW.md). Game reactions are deferred at the
 owner's request. Physical motion and audio remain separate gates.
 

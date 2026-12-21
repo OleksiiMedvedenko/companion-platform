@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-21 | H3 partial link and initialization review
+
+- Select the ESP32-S3 toolchain and validate little-endian Xtensa ELF objects.
+- Partially link the camera API and inspect direct initialization relocations.
+- Record unresolved dependencies and limits of the static review.
+
 ## 2026-12-21 | H3 interface probe
 
 - Cross-compile the Si12T read and camera interface checks for ESP32-S3.
