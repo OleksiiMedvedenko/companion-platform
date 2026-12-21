@@ -1,5 +1,9 @@
 # KoKo intelligence priorities
 
+## Historical decision
+
+This earlier brain-first sequence is retained for later evaluation. See [hardware foundation plan](../HARDWARE-FOUNDATION-PLAN.md) and [current handoff](../NEXT-CHAT.md) for the proposed priority.
+
 ## Decision
 
 Make dialogue quality the primary workstream. Park camera development at the

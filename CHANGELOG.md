@@ -1,5 +1,10 @@
 # Changelog
 
+## Handoff documentation
+
+- Consolidate the current handoff and preserve previous checkpoints.
+- Clarify the proposed hardware-first sequence and historical brain plan.
+
 ## Hardware foundation plan
 
 - Document staged head motion, camera, audio, expressions and integrated tests.

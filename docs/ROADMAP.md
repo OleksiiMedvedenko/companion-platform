@@ -8,7 +8,7 @@ microphone, voice and expressions before further brain refinement. See
 the brain-first order only after approval. Existing task IDs and release gates
 remain in force. No flashing or peripheral activation is authorized by this plan.
 
-## Owner priority — 2026-12-21
+## Historical priority - brain evaluation (2026-12-21)
 
 Dialogue intelligence is the primary workstream. Measure the current local
 model, improve the largest verified failures, then design persistent memory.
