@@ -57,6 +57,21 @@ context-sensitive suggestions as an opt-in preference. Test multilingual
 commands and unintended switches before enabling automatic behavior.
 Current microphone and reply language controls remain independent.
 
+### Owner ideas and acceptance notes
+
+Keep these examples visible when reviewing the corresponding milestones.
+Examples describe desired behavior and do not prescribe fixed dialogue.
+
+| Idea | Milestone and current state |
+|---|---|
+| Turn the head with an emotion, and occasionally look around while waiting. Keep eye gaze independent from head motion. | H3 motion, then AC-031/032. Planned. Verify power, limits, watchdog, neutral, Stop and disconnect before physical movement. Idle behavior may choose no action. |
+| Respond differently to repeated petting. Sometimes squint, show affection, make a friendly sarcastic remark, or stay quiet. | BEH-001 / AC-031/032. Planned beyond the existing tap reaction. Use mood, recent reactions and humor settings, with a separate rate limit. |
+| Keep a witty, occasionally sarcastic companion character. Serious requests should receive direct, useful answers. Humor can use natural UK/PL/EN wordplay and self-irony. | AC-022/023. Profile and tone guidance exist; qualitative evaluation remains open. Test changes of mood and humor settings across turns. |
+| Interpret varied spoken requests to change language, such as asking to switch to Ukrainian. Ask when ambiguous and retain manual controls. | AC-020/023. Planned. Recognition and reply language are currently independent controls. |
+| Remember useful information across sessions with owner control. | AC-030/033/034. SQLite, permissions, provenance, export/delete and guest isolation are planned. |
+| React naturally after power-on and reconnect with minimal manual steps. | H2 reliability and UX. Everyday reconnect was owner-confirmed; automatic provisioning/activation convenience remains subject to secure pairing and explicit output policy. |
+| Keep replies in the requested language, including Ukrainian rather than Russian. | AC-023. Language checks and retry exist; detection is imperfect and needs continued testing. |
+
 ### Dialogue quality backlog
 
 - **AC-022/023 — Ukrainian humor refinement:** evaluate natural Ukrainian punchlines, situational dry sarcasm, self-irony and clear Ukrainian–English wordplay across varied turns. Avoid forced metaphors, invented personal observations and repetitive greetings. Compare humor on/off, serious follow-ups and profile/mood changes. Keep examples broad and record owner reading feedback. Quality remains model-dependent; no fixed joke templates.
