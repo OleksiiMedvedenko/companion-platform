@@ -1,5 +1,12 @@
 # KoKo — start here (H2.13 checkpoint)
 
+## Latest H3 preparation
+
+Read H3-HARDWARE-REVIEW.md. K151 pin mapping and compile-only configuration
+passed target checks. Next review shared I2C ownership and teardown before any
+hardware trial. Make local commits as work completes. Push only when the owner
+requests it at the end of the day.
+
 ## Current H3 preparation
 
 Read `docs/H3-HARDWARE-REVIEW.md`. The ESP32-S3 partial link and direct-call

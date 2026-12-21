@@ -77,3 +77,28 @@ guards and a full link audit.
 Any physical read requires a separate reviewed build and owner approval.
 Motion, calibration and power switching remain a separate H3 gate. H4 audio is
 separately gated.
+
+## K151 pin map and shared bus review
+
+The pinned REF-003 board configuration specifies camera D0–D7 as
+39, 40, 41, 42, 15, 16, 48, 47, with VSYNC 46, HREF 38 and PCLK 45.
+It uses an external 20 MHz clock and the existing I2C bus on SDA 12,
+SCL 11, port 1. The source leaves camera power-down, reset and clock output
+unconnected. These values describe the upstream board configuration. The actual
+unit has not been electrically verified.
+
+K151Pins.hpp checks camera pins against a selected set of board pins.
+InterfaceProbe.cpp constructs a compile-only RGB565 QVGA candidate with one
+PSRAM frame buffer. Its numeric port check does not establish bus ownership.
+The upstream board shares I2C with the display, power expander and head touch.
+The installed M5GFX source warns that shared transactions need serialization.
+The camera archive contains SCCB setup and teardown paths that can interact
+with the bus. Bus deletion ownership and coordination with M5GFX remain
+unproven. Do not initialize this candidate on the device until those paths are
+reviewed and tested with mocks.
+
+The ESP32-S3 compile and target assertions passed. The relocatable camera link
+resolved four API symbols and retained 68 unresolved symbols. This is a partial
+link only. No device, serial port, camera or motor was accessed. Next, establish
+bus ownership and serialization and audit the complete linked initialization
+path before proposing a separately approved physical trial.

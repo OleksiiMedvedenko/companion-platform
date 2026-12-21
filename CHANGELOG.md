@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-21 | H3 K151 configuration review
+
+- Add pinned camera pins and a compile-only RGB565 configuration candidate.
+- Check pin conflicts and shared port selection in target assertions.
+- Record partial-link evidence and unresolved I2C ownership risks.
+
 ## 2026-12-21 | H3 partial link and initialization review
 
 - Select the ESP32-S3 toolchain and validate little-endian Xtensa ELF objects.

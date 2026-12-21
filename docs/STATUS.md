@@ -1,5 +1,12 @@
 # Engineering status
 
+## H3 K151 pin map (2026-12-21)
+
+The compile-only camera candidate and pin assertions passed on ESP32-S3.
+Partial linking resolved four camera API symbols with 68 dependencies remaining.
+Shared I2C ownership and serialization remain unverified. No hardware was
+accessed. See H3-HARDWARE-REVIEW.md for the next audit and limitations.
+
 ## H3 partial link and initialization review (2026-12-21)
 
 The ESP32-S3 partial link resolved four camera API symbols with 67 SDK symbols

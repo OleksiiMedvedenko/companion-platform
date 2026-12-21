@@ -1,5 +1,9 @@
 # Engineering roadmap
 
+H3 preparation (2026-12-21) — K151 pin mapping and compile-only camera
+configuration checked. Next audit shared I2C ownership, serialization and full
+initialization linkage. Physical capture and motion remain separately gated.
+
 Baseline: 2026-12-13. Adapted into English from the supplied engineering blueprint, Markdown roadmap and repository instructions. Product-neutral naming and task prefix `AC-` replace the original project naming; numeric task IDs and release gates are retained. The source documents remain outside this repository. This is a working specification, not a claim of completed functionality.
 
 ## Current priority — 2026-12-19 (after H2.13 checkpoint)

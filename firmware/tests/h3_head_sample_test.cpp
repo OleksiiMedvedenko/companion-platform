@@ -1,4 +1,5 @@
 #include "../h3-review/HeadSample.hpp"
+#include "../h3-review/K151Pins.hpp"
 #include <cassert>
 
 constexpr bool all_samples_valid() {
@@ -12,6 +13,10 @@ constexpr bool all_samples_valid() {
 static_assert(all_samples_valid());
 
 int main() {
+    static_assert(koko::h3::k151_camera_data[7] == 47);
+    static_assert(koko::h3::valid_shared_port(1));
+    static_assert(!koko::h3::valid_shared_port(0));
+    static_assert(!koko::h3::disjoint_pins(std::array{12}, koko::h3::k151_reserved_pins));
     using koko::h3::decode_head_sample;
     static_assert(decode_head_sample(0x39)[0] == 1);
     static_assert(decode_head_sample(0x39)[1] == 2);
