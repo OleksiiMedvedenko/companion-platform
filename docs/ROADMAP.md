@@ -5,7 +5,8 @@ Baseline: 2026-12-13. Adapted into English from the supplied engineering bluepri
 ## Current priority — 2026-12-19 (after H2.13 checkpoint)
 
 2026-12-21 H3 / AC-010–015: source review and local SDK inventory completed.
-Next is a compile-only head-touch and camera interface probe. See
+The compile-only head-touch and camera interface probe passed. Next review
+initialization side effects and perform a bounded link-only probe. See
 [H3 hardware review](H3-HARDWARE-REVIEW.md). Game reactions are deferred at the
 owner's request. Physical motion and audio remain separate gates.
 

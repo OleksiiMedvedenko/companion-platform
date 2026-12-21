@@ -1,5 +1,12 @@
 # Engineering status
 
+## H3 interface compilation (2026-12-21)
+
+The head-touch read and camera interface probe compiled to an ESP32-S3 object.
+Exhaustive decoder and frame boundary assertions compiled for the target;
+three SDK inventory tests passed. No linking, device access or flashing took
+place. Native CI execution is pending. See [H3 review](H3-HARDWARE-REVIEW.md).
+
 ## H3 source review (2026-12-21)
 
 The read-only source and installed SDK inventory is complete. Three inventory

@@ -35,7 +35,24 @@ Keep camera capture off by default, release every acquired frame and bound
 buffer sizes and timeouts. Review SDK initialization and flash write paths before
 any target build is proposed for deployment.
 
-Next slice is a compile-only head-touch and camera interface probe with mocked
-negative tests and an audit of initialization side effects. Any physical read
-requires a separate reviewed build and owner approval. Motion, calibration and
-power switching remain a separate H3 gate. H4 audio is separately gated.
+## Compile-only interface probe
+
+`firmware/h3-review/InterfaceProbe.cpp` compiled to an Xtensa ESP32-S3 object
+with the installed 15.2.0 toolchain and pinned SDK. It checks camera function
+signatures, validates bounded RGB565 frame metadata, and compiles an I2C
+output-register read against the SDK. It has no runtime entry point or bus,
+camera or motor initialization. The Si12T register and bit layout were derived
+from the pinned REF-003 driver. The portable decoder covers all 256 raw values
+and frame boundary assertions compiled for the target. Native execution is
+included in firmware CI and awaits remote confirmation.
+
+Run `python -I -B firmware/tools/Compile-KoKoH3-Probe.py` on the existing
+Windows D: installation. Objects are created in a temporary D: directory and
+removed after compilation. The successful interface object SHA-256 was
+`2bcd6b6d1b509393e6ec4770526414d2f29a3ec10d3ca814780385d438141299`.
+Three SDK inventory tests also passed. No linked firmware image was produced.
+
+Next is an initialization side-effect review and a bounded link-only probe.
+Any physical read requires a separate reviewed build and owner approval.
+Motion, calibration and power switching remain a separate H3 gate. H4 audio is
+separately gated.

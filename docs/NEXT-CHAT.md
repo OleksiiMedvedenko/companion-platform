@@ -2,9 +2,9 @@
 
 ## Current H3 preparation
 
-Read `docs/H3-HARDWARE-REVIEW.md`. The local SDK inventory passed. Next is a
-compile-only head-touch and camera interface probe with initialization side-effect
-review. Physical access, flashing and motion require separate approval. Game
+Read `docs/H3-HARDWARE-REVIEW.md`. The local SDK inventory and target object
+compilation passed. Next is an initialization side-effect review and a bounded
+link-only probe. Physical access, flashing and motion require separate approval. Game
 reactions are deferred.
 
 ## Current multilingual normalization increment

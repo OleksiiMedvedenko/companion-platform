@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-21 | H3 interface probe
+
+- Cross-compile the Si12T read and camera interface checks for ESP32-S3.
+- Add portable sample decoding and frame bounds checks to native firmware CI.
+
 ## 2026-12-21 | H3 read-only preparation
 
 - Record pinned hardware references and the servo power initialization risk.
