@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-21 | Brain evaluation priority
+
+- Record the owner’s priorities for dialogue, memory and hardware checks.
+- Document the local evaluation build and park camera integration.
+
 ## 2026-12-21 | Dialogue quality follow-up
 
 - Record owner feedback and plan continuity, humor and language evaluations.

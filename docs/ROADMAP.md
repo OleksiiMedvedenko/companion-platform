@@ -1,5 +1,12 @@
 # Engineering roadmap
 
+## Owner priority — 2026-12-21
+
+Dialogue intelligence is the primary workstream. Measure the current local
+model, improve the largest verified failures, then design persistent memory.
+Park H3 camera work. Keep H4 audio and H3 motion as separate capability checks.
+Cloud selection remains open. See [brain priorities](ai/brain-priorities.md).
+
 Dialogue quality follow-up (2026-12-21) — record owner feedback on Ukrainian
 humor, grammar and lost joke context. Compare session history and local/cloud
 providers with synthetic fixtures and measured token budgets. Cloud evaluation

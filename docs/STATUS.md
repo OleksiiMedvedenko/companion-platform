@@ -1,5 +1,12 @@
 # Engineering status
 
+## Brain evaluation priority (2026-12-21)
+
+The owner prioritized dialogue quality and capability measurement. The local
+DialogueEvaluation Release build passed with zero warnings and errors. Ollama
+reported qwen3.5:9b on loopback port 11435. No new inference results or hardware
+tests are claimed. See [brain priorities](ai/brain-priorities.md).
+
 ## Dialogue owner feedback (2026-12-21)
 
 The owner reported awkward Ukrainian humor and failure to explain a prior joke.

@@ -1,5 +1,13 @@
 # KoKo — start here (H2.13 checkpoint)
 
+## Current priority — brain evaluation
+
+Read `docs/ai/brain-priorities.md`. Start with repeatable local dialogue
+evaluation using the existing harness and synthetic cases. The Release harness
+build passed with zero warnings and errors. Live model quality has not yet been
+measured in this increment. Camera work is parked, and hardware checks remain
+separate. No cloud dispatch or flashing is authorized by this plan.
+
 ## Dialogue quality follow-up
 
 Read `docs/ai/dialogue-quality-follow-up.md` for owner feedback, the context
