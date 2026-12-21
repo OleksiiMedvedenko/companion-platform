@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-21 | H3 shared bus gate candidate
+
+- Add scoped nonblocking bus coordination and native mock tests.
+- Compile the test for ESP32-S3 and configure native CI coverage.
+
 ## 2026-12-21 | H3 SCCB ownership clarification
 
 - Check the ownership flag and conditional branch in the SDK binary.

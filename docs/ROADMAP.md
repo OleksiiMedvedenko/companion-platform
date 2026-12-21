@@ -1,5 +1,9 @@
 # Engineering roadmap
 
+H3 coordination (2026-12-21) — scoped nonblocking bus gate candidate tested
+with native mocks and compiled for ESP32-S3. Next review actual call sites and
+camera cleanup before full linking. Hardware gates remain open.
+
 H3 follow-up (2026-12-21) — ownership guard found in the installed SCCB binary.
 Retain the SDK candidate; verify borrowed-bus cleanup and serialization with
 mocks before full initialization linkage. See REF-033.

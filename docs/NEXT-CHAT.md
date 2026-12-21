@@ -2,6 +2,10 @@
 
 ## Latest H3 preparation
 
+SharedBusGate.hpp passed a native mock test and target compilation. Review
+actual display/touch call sites and SDK failure cleanup next. The gate has no
+hardware integration.
+
 Read H3-HARDWARE-REVIEW.md. K151 pin mapping passed target checks. The SCCB
 follow-up found an ownership guard in the installed binary. Next verify borrowed
 cleanup and shared-bus serialization with mocks. Make local commits as work

@@ -1,5 +1,11 @@
 # Engineering status
 
+## H3 shared bus gate candidate (2026-12-21)
+
+Native MSVC mock test passed and ESP32-S3 compilation passed. The scoped gate
+is compile-only and has no hardware integration. SDK cleanup and actual
+serialization remain unverified. See H3-HARDWARE-REVIEW.md.
+
 ## H3 SCCB ownership clarification (2026-12-21)
 
 The pinned binary contains an ownership flag and a conditional branch before

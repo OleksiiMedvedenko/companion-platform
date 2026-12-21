@@ -127,3 +127,18 @@ code imported. Exact equivalence to the SDK binary is unproven. Next verify
 failure and teardown with mocks and establish serialization with display and
 touch, then audit full linked initialization and flash guards. No hardware trial
 is approved by this review.
+
+## Shared bus coordination candidate
+
+SharedBusGate.hpp provides a nonblocking, scoped application lease for
+synchronous participants. It leaves bus ownership with the caller. A failed
+lease must defer the operation without touching the bus. The native mock test
+covers competing display, touch and camera operations, early exit and scope
+unwinding. MSVC executed the test locally; ESP32-S3 compiled it. CI is configured
+to run the native test with UBSan.
+
+The gate is a candidate and is not connected to M5GFX or the camera SDK.
+It cannot serialize library-internal operations unless all relevant call paths
+participate. No SDK cleanup or device behavior was tested by these mocks.
+Next map display and touch call sites, verify camera failure/cleanup behavior,
+and establish the required execution context before full linking.
