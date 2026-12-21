@@ -67,7 +67,7 @@ export class DialogSession {
         const generation = this.generation;
         if (this.disposed || this.active || generation === null || !validText(text)) return false;
         const request: DialogRequest = {
-            v: 1, correlationId: this.id(), text: text.trim(), mode: settings.mode,
+            v: 1, correlationId: this.id(), text, mode: settings.mode,
             tutorLocale: settings.tutorLocale, allowHumor: settings.allowHumor,
             lastReliableLocale: this.snapshot.lastReliableLocale,
         };

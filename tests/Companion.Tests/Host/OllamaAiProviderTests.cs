@@ -4,6 +4,7 @@ using System.Text.Json;
 using Companion.Application.Dialog;
 using Companion.Domain.Behavior;
 using Companion.Host.Providers;
+using Companion.Host.Context;
 using Xunit;
 
 namespace Companion.Tests.Host;
@@ -22,6 +23,89 @@ public sealed class OllamaAiProviderTests
 
     private static HttpResponseMessage Response(string body, HttpStatusCode status = HttpStatusCode.OK) =>
         new(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+
+    private sealed class StubNormalizer(ContextResolution result) : IInputNormalizer
+    {
+        public Task<ContextResolution> ResolveAsync(AiDialogRequest request, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return Task.FromResult(result);
+        }
+    }
+
+    [Fact]
+    public async Task SendsOriginalAndQualifiedSuggestionWithoutReplacingTheUserTurn()
+    {
+        const string original = "що цікавого муні розкажеш";
+        const string suggestion = "що цікавого мені розкажеш";
+        using var handler = new Handler(async (message, ct) =>
+        {
+            using var json = JsonDocument.Parse(await message.Content!.ReadAsStringAsync(ct));
+            var messages = json.RootElement.GetProperty("messages");
+            Assert.Contains("likely spelling repair", messages[0].GetProperty("content").GetString());
+            using var user = JsonDocument.Parse(messages[messages.GetArrayLength() - 1].GetProperty("content").GetString()!);
+            Assert.Equal(original, user.RootElement.GetProperty("originalUserText").GetString());
+            Assert.Equal(suggestion, user.RootElement.GetProperty("correctedReading").GetString());
+            Assert.Equal("uncalibrated_selected", user.RootElement.GetProperty("suggestionStatus").GetString());
+            return Response(Envelope("""{"text":"Привіт.","locale":"uk-UA","emotion":"neutral"}"""));
+        });
+        var result = new ContextResolution(original, suggestion, Edits: [new("муні", "мені")]);
+        await new OllamaAiProvider(new Factory(handler), new(), new StubNormalizer(result))
+            .GenerateAsync(Request("uk-UA") with { Text = original }, TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task RejectsNormalizerSuggestionThatDoesNotMatchItsEdits()
+    {
+        const string original = "не вимикай KoKo";
+        using var handler = new Handler(async (message, ct) =>
+        {
+            using var json = JsonDocument.Parse(await message.Content!.ReadAsStringAsync(ct));
+            Assert.Equal(original, json.RootElement.GetProperty("messages")[1].GetProperty("content").GetString());
+            return Response(Envelope("""{"text":"Залишаю ввімкненим.","locale":"uk-UA","emotion":"neutral"}"""));
+        });
+        var invalid = new ContextResolution(original, "вимикай KoKo", Edits: [new("не", "")]);
+        await new OllamaAiProvider(new Factory(handler), new(), new StubNormalizer(invalid))
+            .GenerateAsync(Request("uk-UA") with { Text = original }, TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task PrefersFullReadingOverPartialCorrection()
+    {
+        const string original = "розкаєени муні щось цікаве";
+        using var handler = new Handler(async (message, ct) =>
+        {
+            using var json = JsonDocument.Parse(await message.Content!.ReadAsStringAsync(ct));
+            using var user = JsonDocument.Parse(json.RootElement.GetProperty("messages")[1].GetProperty("content").GetString()!);
+            var readings = user.RootElement.GetProperty("possibleReadings");
+            Assert.Equal(1, readings.GetArrayLength());
+            Assert.Equal("розкажи мені щось цікаве", readings[0].GetString());
+            return Response(Envelope("""{"text":"Цікавинка: у восьминога три серця.","locale":"uk-UA","emotion":"neutral"}"""));
+        });
+        var accepted = new ContextEdit("муні", "мені");
+        var tentative = new ContextEdit("розкаєени", "розкажи");
+        var resolution = new ContextResolution(original, "розкаєени мені щось цікаве",
+            Edits: [accepted], Alternatives: [new("розкажи мені щось цікаве", [accepted, tentative])]);
+        await new OllamaAiProvider(new Factory(handler), new(), new StubNormalizer(resolution), allowAmbiguous: true)
+            .GenerateAsync(Request("uk-UA") with { Text = original }, TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task WithholdsAmbiguousReadingsWhenExperimentalGateIsOff()
+    {
+        const string original = "де дивитися помлку в збірці?";
+        using var handler = new Handler(async (message, ct) =>
+        {
+            using var json = JsonDocument.Parse(await message.Content!.ReadAsStringAsync(ct));
+            Assert.Equal(original, json.RootElement.GetProperty("messages")[1].GetProperty("content").GetString());
+            return Response(Envelope("""{"text":"Покажи першу помилку збірки.","locale":"uk-UA","emotion":"neutral"}"""));
+        });
+        var option = new ContextEdit("помлку", "помилку");
+        var resolution = new ContextResolution(original,
+            Alternatives: [new("де дивитися помилку в збірці?", [option])]);
+        await new OllamaAiProvider(new Factory(handler), new(), new StubNormalizer(resolution), allowAmbiguous: false)
+            .GenerateAsync(Request("uk-UA") with { Text = original }, TestContext.Current.CancellationToken);
+    }
 
     [Theory]
     [InlineData("uk-UA", "Привіт")]
@@ -46,6 +130,9 @@ public sealed class OllamaAiProviderTests
             Assert.Contains(locale switch { "uk-UA" => "Ukrainian", "pl-PL" => "Polish", _ => "English" },
                 messages[0].GetProperty("content").GetString());
             Assert.Contains("Greet only when greeting is appropriate", messages[0].GetProperty("content").GetString());
+            Assert.Contains("Check the premise", messages[0].GetProperty("content").GetString());
+            Assert.Contains("Never invent definitions", messages[0].GetProperty("content").GetString());
+            Assert.Equal(0.35, root.GetProperty("options").GetProperty("temperature").GetDouble());
             Assert.Equal("user", messages[1].GetProperty("role").GetString());
             Assert.Equal(Request(locale).Text, messages[1].GetProperty("content").GetString());
             Assert.Contains("without jokes, irony or sarcasm", messages[0].GetProperty("content").GetString());
@@ -279,6 +366,139 @@ public sealed class OllamaAiProviderTests
     [InlineData("http://127.0.0.1:11434", "qwen3:8b", 31)]
     public void InvalidConfigurationFailsClosed(string url, string model, int timeout) =>
         Assert.Throws<InvalidOperationException>(() => new OllamaOptions { BaseUrl = url, Model = model, TimeoutSeconds = timeout }.Validate());
+
+    [Theory]
+    [InlineData("uk-UA", "А чому так відбувається?", true, true)]
+    [InlineData("pl-PL", "Czy to prawda?", true, true)]
+    [InlineData("en-US", "Are you sure?", true, true)]
+    [InlineData("uk-UA", "А чому так відбувається?", false, false)]
+    [InlineData("en-US", "Why is the sky blue?", true, false)]
+    public async Task ReassessesOnlyShortFollowUpsWithHistory(string locale, string text, bool history, bool review)
+    {
+        const string previous = "Unverified \"quote\"";
+        using var handler = new Handler(async (message, ct) =>
+        {
+            using var json = JsonDocument.Parse(await message.Content!.ReadAsStringAsync(ct));
+            var root = json.RootElement;
+            var messages = root.GetProperty("messages");
+            Assert.DoesNotContain("Unverified", messages[0].GetProperty("content").GetString());
+            var latest = messages[messages.GetArrayLength() - 1];
+            Assert.Equal("user", latest.GetProperty("role").GetString());
+            if (review)
+            {
+                Assert.Equal(2, messages.GetArrayLength());
+                Assert.Equal(0.25, root.GetProperty("options").GetProperty("temperature").GetDouble());
+                using var data = JsonDocument.Parse(latest.GetProperty("content").GetString()!);
+                Assert.Equal(previous, data.RootElement.GetProperty("unverifiedReply").GetString());
+                Assert.Equal(text, data.RootElement.GetProperty("userFollowUp").GetString());
+            }
+            else Assert.Equal(text, latest.GetProperty("content").GetString());
+            return Response(Envelope(JsonSerializer.Serialize(new { text = "OK", locale, emotion = "neutral" })));
+        });
+        var request = Request(locale) with { Text = text, History = history ? [new("Question", previous)] : null };
+        await new OllamaAiProvider(new Factory(handler), new()).GenerateAsync(request, TestContext.Current.CancellationToken);
+        Assert.Equal(1, handler.Calls);
+    }
+
+    [Theory]
+    [InlineData("uk-UA", "Розкажи щось цікаве про космос.", true)]
+    [InlineData("uk-UA", "Розкажи жарт про космос.", false)]
+    [InlineData("uk-UA", "Розкажи щось цікаве про чорні діри в космосі.", false)]
+    [InlineData("en-US", "Tell a funny joke about the rings of Saturn.", false)]
+    [InlineData("uk-UA", "Як виправити помилку збірки?", false)]
+    [InlineData("pl-PL", "Powiedz coś ciekawego o kosmosie.", true)]
+    [InlineData("en-US", "Tell me an interesting fact about Saturn.", true)]
+    [InlineData("en-US", "Tell me something interesting about databases.", false)]
+    public async Task AttachesLocalEvidenceOnlyForMatchingTopics(string locale, string text, bool expected)
+    {
+        using var handler = new Handler(async (message, ct) =>
+        {
+            using var json = JsonDocument.Parse(await message.Content!.ReadAsStringAsync(ct));
+            var messages = json.RootElement.GetProperty("messages");
+            var prompt = messages[0].GetProperty("content").GetString()!;
+            Assert.Equal(expected, prompt.Contains("offline reference", StringComparison.Ordinal));
+            Assert.Equal(text, messages[1].GetProperty("content").GetString());
+            return Response(Envelope(JsonSerializer.Serialize(new { text = "OK", locale, emotion = "neutral" })));
+        });
+        await new OllamaAiProvider(new Factory(handler), new()).GenerateAsync(Request(locale) with { Text = text },
+            TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task RechecksUnsupportedVacuumClaimWithLocalEvidence()
+    {
+        using var handler = new Handler(async (message, ct) =>
+        {
+            using var json = JsonDocument.Parse(await message.Content!.ReadAsStringAsync(ct));
+            var system = json.RootElement.GetProperty("messages")[0].GetProperty("content").GetString();
+            Assert.Contains("NASA", system);
+            Assert.DoesNotContain("Unverified", system);
+            return Response(Envelope("""{"text":"Помилився.","locale":"uk-UA","emotion":"neutral"}"""));
+        });
+        var request = Request("uk-UA") with
+        {
+            Text = "А чому так відбувається?",
+            History = [new("Космос", "Unverified: на Місяці очі можуть луснути через різницю тиску.")]
+        };
+        await new OllamaAiProvider(new Factory(handler), new()).GenerateAsync(request, TestContext.Current.CancellationToken);
+    }
+
+    [Theory]
+    [InlineData("Дождь падает потому, что капли в облаках становятся тяжелыми.", true)]
+    [InlineData("Дощ падає, тому що краплі в хмарі ростуть.", false)]
+    [InlineData("У коді є змінна `count`.", false)]
+    public async Task RetriesRussianProseForUkrainian(string first, bool retry)
+    {
+        var calls = 0;
+        using var handler = new Handler((message, ct) =>
+        {
+            calls++;
+            var text = calls == 1 ? first : "Дощ падає, бо краплі ростуть.";
+            return Task.FromResult(Response(Envelope(JsonSerializer.Serialize(
+                new { text, locale = "uk-UA", emotion = "neutral" }))));
+        });
+        var reply = await new OllamaAiProvider(new Factory(handler), new())
+            .GenerateAsync(Request("uk-UA"), TestContext.Current.CancellationToken);
+        Assert.Equal(retry ? 2 : 1, calls);
+        Assert.Equal(retry ? "Дощ падає, бо краплі ростуть." : first, reply.Text);
+    }
+
+    [Fact]
+    public async Task RepeatedRussianReplyFailsClosed()
+    {
+        using var handler = new Handler((message, ct) => Task.FromResult(Response(Envelope(
+            JsonSerializer.Serialize(new { text = "Дождь падает потому, что капли растут.", locale = "uk-UA", emotion = "neutral" })))));
+        await Assert.ThrowsAsync<AiProviderException>(() => new OllamaAiProvider(new Factory(handler), new())
+            .GenerateAsync(Request("uk-UA"), TestContext.Current.CancellationToken));
+        Assert.Equal(2, handler.Calls);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RetriesIncompleteProseOnce(bool recovers)
+    {
+        var calls = 0;
+        using var handler = new Handler((message, ct) =>
+        {
+            calls++;
+            var text = calls > 1 && recovers
+                ? "Перевір журнал збірки."
+                : "Перевір журнал збірки та зверни увагу на";
+            return Task.FromResult(Response(Envelope(JsonSerializer.Serialize(
+                new { text, locale = "uk-UA", emotion = "neutral" }))));
+        });
+        var provider = new OllamaAiProvider(new Factory(handler), new());
+        if (recovers)
+        {
+            var reply = await provider.GenerateAsync(Request("uk-UA"), TestContext.Current.CancellationToken);
+            Assert.Equal("Перевір журнал збірки.", reply.Text);
+        }
+        else
+            await Assert.ThrowsAsync<AiProviderException>(() =>
+                provider.GenerateAsync(Request("uk-UA"), TestContext.Current.CancellationToken));
+        Assert.Equal(2, handler.Calls);
+    }
 
     private sealed class Factory(Handler handler) : IHttpClientFactory
     {

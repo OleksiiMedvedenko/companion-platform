@@ -69,6 +69,15 @@ test("session sends only the current text and last reliable locale, not history"
     assert.equal(snapshot().lastReliableLocale, null);
     assert.equal(snapshot().turns.length, 0);
 });
+test("session retains the submitted wording and spacing", async () => {
+    const original = "  розкаєени муні щось цікаве  ";
+    const { session, snapshot } = setup(async (sent) => {
+        assert.equal(sent.text, original);
+        return reply(sent);
+    });
+    assert.equal(await session.send(original, settings), true);
+    assert.equal(snapshot().turns[0].request.text, original);
+});
 test("session sends bounded recent completed turns only with consent and clears them", async () => {
     const sent = [];
     const { session } = setup(async (r) => {

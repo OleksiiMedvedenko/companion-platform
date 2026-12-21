@@ -40,7 +40,7 @@ public static class DialogRequestValidator
             errors["history"] = ["History must contain at most three bounded, nonempty turns."];
         if (errors.Count != 0) return false;
 
-        input = new(request.CorrelationId.GetValueOrDefault(), request.Text!.Trim(), request.Mode,
+        input = new(request.CorrelationId.GetValueOrDefault(), request.Text!, request.Mode,
             request.TutorLocale, request.LastReliableLocale, request.AllowHumor, request.History);
         return true;
     }

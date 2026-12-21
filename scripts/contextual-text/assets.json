@@ -1,0 +1,62 @@
+[
+  {
+    "sha256": "d66ed8cd4f2a93b358c245e50736fa389ed4f35c0bae7aad0b32abb20c62b579",
+    "path": "xlm-roberta-experiment/config.json"
+  },
+  {
+    "sha256": "6fd4797bc397c3b8b55d6bb5740366b57e6a3ce91c04c77f22aafc0c128e6feb",
+    "path": "xlm-roberta-experiment/model.safetensors"
+  },
+  {
+    "sha256": "cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865",
+    "path": "xlm-roberta-experiment/sentencepiece.bpe.model"
+  },
+  {
+    "sha256": "994f46754c5bf4014f1aa92d34b1374319c3a6b3f702105cd5b742beaecd18ce",
+    "path": "xlm-roberta-experiment/tokenizer_config.json"
+  },
+  {
+    "sha256": "a898ea75433890f6610f4e470b8ebeb0c21dce5c8dd61f892eb09eb5919d2e2c",
+    "path": "xlm-roberta-experiment/tokenizer.json"
+  },
+  {
+    "sha256": "e746c882dd6f303c2c46e7452804b9201115a6942cfeb15f18f8edf774d2e24e",
+    "path": "dialog-dictionaries/en_US.aff"
+  },
+  {
+    "sha256": "f0b1a234bd178bdd01875b2a392a9647f888b8fe879f79c52aae62c2759b3647",
+    "path": "dialog-dictionaries/en_US.dic"
+  },
+  {
+    "sha256": "df84246204e3c54cd24aebbc23714235f5fc41d754d53b65444a2afbf070130f",
+    "path": "dialog-dictionaries/license.txt"
+  },
+  {
+    "sha256": "82973651651aa930335c865b339b98db376ca3dbf3a661b70b9eeb71fdf41dca",
+    "path": "dialog-dictionaries/pl_PL.aff"
+  },
+  {
+    "sha256": "c0848440599eb88e5aca500418d5f389e562ec2c157b63dbe39d354658ffba49",
+    "path": "dialog-dictionaries/pl_PL.dic"
+  },
+  {
+    "sha256": "168b4c01cb841f766a72f310b065c04d09cff46376c37a81d799593ce751c371",
+    "path": "dialog-dictionaries/README_en_US.txt"
+  },
+  {
+    "sha256": "e691ed1e79934293b0cd6996a14af1520ff893c02f920c09ed0c90aa5f0a8abc",
+    "path": "dialog-dictionaries/README_pl_PL.txt"
+  },
+  {
+    "sha256": "664436fee625b4a3e712483947d1711a2f467670f4c389bcf10abca2a564e1dc",
+    "path": "dialog-dictionaries/README_uk_UA.txt"
+  },
+  {
+    "sha256": "2219dd15e9802adebc45722c60943b1472640260491af38dd3e43b07e75585e6",
+    "path": "dialog-dictionaries/uk_UA.aff"
+  },
+  {
+    "sha256": "2e5a9e67be63bdb089b3459addb5d71113319d13768e277bcae20f3cc1ad5a93",
+    "path": "dialog-dictionaries/uk_UA.dic"
+  }
+]

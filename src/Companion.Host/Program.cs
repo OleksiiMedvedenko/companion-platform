@@ -4,6 +4,7 @@ using Companion.Application.Simulation;
 using Companion.Domain.Behavior;
 using Companion.Domain.Dialog;
 using Companion.Host.Contracts;
+using Companion.Host.Context;
 using Companion.Host.Endpoints;
 using Companion.Host.Device;
 using Companion.Host.Providers;
@@ -58,6 +59,12 @@ if (builder.Environment.IsDevelopment())
             builder.Services.AddSingleton(DialogDeadline.Default);
             break;
         case "ollama":
+            if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("KOKO_CONTEXT_DATA")))
+            {
+                builder.Services.AddSingleton<LocalContextResolver>();
+                builder.Services.AddSingleton<IInputNormalizer>(services => services.GetRequiredService<LocalContextResolver>());
+                builder.Services.AddHostedService(services => services.GetRequiredService<LocalContextResolver>());
+            }
             var ollama = builder.Configuration.GetSection("Ai:Ollama").Get<OllamaOptions>() ?? new();
             var baseAddress = ollama.Validate();
             builder.Services.AddSingleton(ollama);
@@ -108,6 +115,13 @@ if (app.Environment.IsDevelopment())
     {
         context.Response.Headers.CacheControl = "no-store";
         return Results.Ok(new { voices = voice.Voices });
+    });
+    app.MapPost("/api/voice/uk-UA/prepare", async (LocalHolosVoice voice, SimulationService simulation,
+        CancellationToken cancellationToken) =>
+    {
+        if (!simulation.GetDialogPermission().Allowed) return Results.BadRequest();
+        return await voice.PrepareAsync(cancellationToken)
+            ? Results.NoContent() : Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
     });
     app.MapPost("/api/voice/{locale}", async (string locale, VoiceRequest request, LocalSpeechVoice voice,
         SimulationService simulation, HttpContext context, CancellationToken cancellationToken) =>

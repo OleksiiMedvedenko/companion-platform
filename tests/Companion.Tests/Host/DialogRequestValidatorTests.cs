@@ -10,12 +10,12 @@ public sealed class DialogRequestValidatorTests
     private static DialogRequest Valid() => new() { Version = 1, CorrelationId = Guid.NewGuid(), Text = " Hello " };
 
     [Fact]
-    public void NormalizesValidRequest()
+    public void PreservesValidRequestText()
     {
         Assert.True(DialogRequestValidator.TryNormalize(Valid(), out var input, out var errors));
         Assert.Empty(errors);
         Assert.NotNull(input);
-        Assert.Equal("Hello", input.Text);
+        Assert.Equal(" Hello ", input.Text);
         Assert.Equal(LanguageMode.Auto, input.Mode);
     }
 
