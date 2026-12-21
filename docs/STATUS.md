@@ -1,5 +1,13 @@
 # Engineering status
 
+## H3 source review (2026-12-21)
+
+The read-only source and installed SDK inventory is complete. Three inventory
+unit tests passed, and the local SDK hashes matched. No device was accessed.
+Head touch, camera operation, power isolation and motion remain unverified.
+See [H3 hardware review](H3-HARDWARE-REVIEW.md) for the next compile-only probe.
+Game reactions remain deferred.
+
 ## Browser CI and normalization regression set (2026-12-21)
 
 The browser/Production isolation suite passed locally after switching the

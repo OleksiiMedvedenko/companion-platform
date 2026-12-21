@@ -1,5 +1,12 @@
 # KoKo — start here (H2.13 checkpoint)
 
+## Current H3 preparation
+
+Read `docs/H3-HARDWARE-REVIEW.md`. The local SDK inventory passed. Next is a
+compile-only head-touch and camera interface probe with initialization side-effect
+review. Physical access, flashing and motion require separate approval. Game
+reactions are deferred.
+
 ## Current multilingual normalization increment
 
 Read `docs/ai/multilingual-normalization-design.md` and

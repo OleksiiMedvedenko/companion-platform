@@ -1,5 +1,16 @@
 # Upstream reference review
 
+## H3 hardware review — 2026-12-21
+
+| Reference | Revision and license | Decision |
+|---|---|---|
+| REF-003 — [M5Stack firmware](https://github.com/m5stack/StackChan/tree/1f49cfe8a7e77130f996eaeeeef251fe644f9d7e/firmware) | `1f49cfe8a7e77130f996eaeeeef251fe644f9d7e`, MIT firmware license; bundled drivers have separate notices. | Adapt interface concepts for touch and camera; defer driver import and motion. Review exact third-party notices before reuse. |
+| REF-004 — [StackChan BSP](https://github.com/m5stack/StackChan-BSP/tree/e2f3b02dbe7f28e26a02adc72bef3aa2c545e4a0) | `e2f3b02dbe7f28e26a02adc72bef3aa2c545e4a0`, MIT; Arduino package. | Reference only. Its `begin()` enables servo power, so it is unsuitable for the read-only path. |
+| REF-032 — [OpenAI live StackChan example](https://github.com/openai/openai-live-esp32/tree/a5c9e253c2a53b7d1913b81b1c4c6606f1178eef/examples/stackchan) | `a5c9e253c2a53b7d1913b81b1c4c6606f1178eef`, Apache-2.0 repository with third-party notices. ESP-IDF 5.5.6 example. | Reference only. Motion bounds and power handling are specific to its implementation; cloud and SDK integration deferred. |
+
+No source or dependencies imported. Compatibility with the current Arduino SDK
+and actual board is unverified. See [H3 review](H3-HARDWARE-REVIEW.md).
+
 Last reviewed: 2026-12-14 | Increment: I-005.2
 
 Review existing implementations before introducing new abstractions or device-specific features. Keep the local .NET host and roadmap as the architectural baseline. This review identifies reference candidates; it does not adopt external code or dependencies.

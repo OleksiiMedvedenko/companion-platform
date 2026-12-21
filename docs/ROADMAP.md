@@ -4,6 +4,11 @@ Baseline: 2026-12-13. Adapted into English from the supplied engineering bluepri
 
 ## Current priority — 2026-12-19 (after H2.13 checkpoint)
 
+2026-12-21 H3 / AC-010–015: source review and local SDK inventory completed.
+Next is a compile-only head-touch and camera interface probe. See
+[H3 hardware review](H3-HARDWARE-REVIEW.md). Game reactions are deferred at the
+owner's request. Physical motion and audio remain separate gates.
+
 2026-12-20 owner decision for AC-020/021/022/023/024. Include contextual
 text processing in builds and enable it by default for local Ollama launches.
 Release checks must verify packaged worker files, the D: language installation,

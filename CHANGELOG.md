@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-21 | H3 read-only preparation
+
+- Record pinned hardware references and the servo power initialization risk.
+- Add a read-only SDK inventory with hash checks and three unit tests.
+
 ## 2026-12-21 | Multilingual normalization evaluation
 
 - Add a 120-case synthetic regression corpus and offline timing report.
