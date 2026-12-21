@@ -1,5 +1,48 @@
 # Changelog
 
+## 2026-12-21 | Qualified multilingual input readings
+
+- Preserve submitted chat text and pass validated spelling readings to local
+  Ollama as separate user data; do not silently replace the original.
+- Extend bounded local candidates for long typos and rescore after a clear
+  first repair. Protect negation and technical identifiers at the Host edge.
+- Add offline worker, Host and real-model comparison probes. Record remaining
+  factual hallucinations, Polish ambiguity and the open holdout gate.
+
+## 2026-12-20 | Spoken dialogue and default correction
+
+- Enable installed contextual correction in Windows Ollama launches and
+  publish the worker with Host. Keep a comparison switch.
+- Reduce masked scoring work and recover displaced Ukrainian word boundaries.
+  Ask about isolated unknown terms and reassess short factual follow-ups.
+- Start Ukrainian voice preparation when auto-read is enabled. Split long
+  speech, prefetch one clip and cancel pending playback on Stop.
+
+## 2026-12-20 | Optional contextual text processing
+
+- Add a local, bounded spelling candidate and contextual scoring worker.
+- Validate proposals in the Host and preserve the original on failure.
+- Add an opt-in launcher switch, pinned D: installer and offline tests.
+- Record synthetic results and remaining semantic and latency limitations.
+
+
+## 2026-12-20 | Contextual correction experiment
+
+- Add a guarded local transcript correction prototype to the evaluation tool.
+- Record false corrections, latency and the decision to defer live adoption.
+
+
+## 2026-12-20 | Local dialogue robustness review
+
+- Add a repeatable local dialogue evaluation with live synthetic session history.
+- Record prompt and model comparisons, including unresolved hallucinations.
+
+
+## 2026-12-19 | Automatic speech language comparison
+
+- Compare Ukrainian and Polish decoding scores when Auto detects related languages.
+- Keep manual selection for uncertain results.
+
 ## 2026-12-19 | Combined local startup
 
 - Add a single launcher for local Ollama, Host and Studio.
@@ -360,3 +403,8 @@
 - Route Ukrainian Studio speech to HolosTTS Speaker_84 with a warm local worker.
 - Select Kusal Medium for English and retain MC Speech for Polish.
 - Verify local discovery, synthesis, cancellation and engine labels.
+
+### Unreleased dialogue review
+
+- Retry Ukrainian dialogue once when common Russian prose markers are detected.
+- Improve instructions for joke explanations and user corrections.

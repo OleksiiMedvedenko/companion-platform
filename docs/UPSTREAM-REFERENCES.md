@@ -149,3 +149,18 @@ AC-020/024. MIT project and model; local CPU int8, VAD and bounded PCM. See
 ADR-0024 for the exact revision and sample limitations. Medium was evaluated
 on one synthetic Ukrainian sample and deferred due to latency without a
 quality gain. No upstream source copied. Physical audio remains deferred.
+
+
+## Contextual text evaluation and adoption
+
+| Reference | Revision and license | Decision |
+|---|---|---|
+| REF-026 — [XLM-R base](https://huggingface.co/FacebookAI/xlm-roberta-base/tree/e73636d4f797dec63c3081bb6ed5c7b0bb3f2089) | `e73636d4f797dec63c3081bb6ed5c7b0bb3f2089`, MIT model card; asset hashes in `scripts/contextual-text/assets.json`. | Adapted as the default CPU masked-language scorer for local Ollama launches. Local safetensors only; no remote code. |
+| REF-027 — [LibreOffice dictionaries](https://github.com/LibreOffice/dictionaries/tree/79195b017e6d70151337856c59e7d13d311d6630) | `79195b017e6d70151337856c59e7d13d311d6630`. UK MPL 1.1, PL lists GPL 2/LGPL 2.1/MPL 1.1/Apache 2.0/CC BY 4.0, EN SCOWL terms. Original notices and license files are downloaded with the dictionaries. | Integrated as local read-only spelling data. Preserve notices when redistributing. |
+| REF-028 — [wordfreq](https://github.com/rspeer/wordfreq) | PyPI 3.1.1 wheel SHA-256 `4b1c6ecffc6198be3396d5cf871c4423ca71c907c231348d352dd54d62b97473`. Apache-2.0 code; frequency data has CC BY-SA 4.0 attribution and additional source notices. | Integrated as a local candidate prior. Preserve upstream attribution and review data terms before redistribution. |
+| REF-029 — [Spylls](https://github.com/zverok/spylls) | PyPI 0.1.7 wheel SHA-256 `0c7fa4b66615f390bd12fd37939b85934c012309fd3cce8584844c54270b7776`, MIT. | Integrated for read-only Hunspell lookup in Python 3.12. |
+| REF-030 — [Transformers](https://github.com/huggingface/transformers/tree/47b0e478f324b54f177ea7998a0791870fdd0324) and [PyTorch](https://github.com/pytorch/pytorch/tree/ba56102387ef21a3b04b357e5b183d48f0afefc7) | Transformers 4.57.3 Apache-2.0, PyTorch 2.8.0 CPU BSD-3-Clause. Versions pinned in requirements. | Integrated in the isolated local Python runtime. CPU avoids taking GPU memory from Ollama. |
+| REF-031 — [Speliuk](https://github.com/BonySmoke/speliuk) | PyPI 0.0.2 package is MIT; exact source revision and full asset rights remain unverified. Its cited [KenLM model](https://huggingface.co/Yehor/kenlm-uk) is CC BY-NC-SA 4.0. | Deferred. No package or model imported. See [feasibility](ai/speliuk-feasibility.md); require pinned source and isolated benchmark before adoption. |
+
+This is an experimental AC-022/023 increment supporting AI-005/006.
+The owner enabled this stage by default for local Ollama launches. Held-out accuracy and latency review continues.

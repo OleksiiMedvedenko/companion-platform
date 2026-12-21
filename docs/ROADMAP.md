@@ -4,6 +4,18 @@ Baseline: 2026-12-13. Adapted into English from the supplied engineering bluepri
 
 ## Current priority — 2026-12-19 (after H2.13 checkpoint)
 
+2026-12-20 owner decision for AC-020/021/022/023/024. Include contextual
+text processing in builds and enable it by default for local Ollama launches.
+Release checks must verify packaged worker files, the D: language installation,
+fallback with missing assets and long-reply speech cancellation. Real speech
+and factuality evaluation remain open. See ADR-0026 and STATUS.md.
+
+2026-12-21 AC-022/023: qualified multilingual input readings are an
+experimental development slice. Complete the independent 120-case UK/PL/EN
+and mixed-language intent/safety holdout, owner STT samples and p95 latency
+measurement before promoting broader ambiguity handling. Factuality and
+natural dialogue quality remain separate from spelling repair.
+
 The owner reports everyday H2 reconnect and A2 physical dialogue checks passed.
 PC local voices and push-to-talk are implemented for Studio review. Long-duration soak measurements
 remain open as separate evidence. See [ADR-0022](adr/0022-local-ukrainian-piper-preview.md).

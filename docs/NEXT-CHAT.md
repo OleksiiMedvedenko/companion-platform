@@ -1,5 +1,18 @@
 # KoKo — start here (H2.13 checkpoint)
 
+## Current multilingual normalization increment
+
+Read `docs/ai/multilingual-normalization-design.md` and
+`docs/ai/multilingual-t9-results.md`. Original chat text and qualified
+correction readings are now separate. The canonical synthetic Ukrainian
+phrase is repaired, but model factuality and a frozen 120-case multilingual
+holdout remain open. `-NoContextualText` is the rollback switch. Preserve the
+existing uncommitted changes and use D: for all generated data.
+
+## Current contextual text review
+
+See [CONTEXTUAL-TEXT](CONTEXTUAL-TEXT.md) and ADR-0026. The Ollama launchers enable contextual text by default. Review spoken UK/PL/EN phrases, unknown terms and long audio playback after restart. See [local facts](LOCAL-FACTS.md). No hardware changes were made.
+
 Use this handoff after the H2.13 checkpoint commits and push. The repository is authoritative; do not replay archived commands or ingest the long chat. Start by reading AGENTS.md, docs/STATUS.md and docs/ROADMAP.md; inspect git status/log and the relevant code before proposing changes. If this file is supplied independently, confirm the checkpoint and fresh VALID telemetry actually completed; do not infer acceptance from a candidate build.
 
 ## Owner and working style
@@ -63,3 +76,16 @@ after a robot cold boot when provisioning is needed. See WINDOWS-RUNBOOK.md.
 Full startup needs owner-side verification because the test environment could
 not access the protected gateway profile. Future voice-command language
 switching is recorded in ROADMAP.md and remains unimplemented.
+
+## Auto language retest
+
+Restart KoKo to load the updated Whisper worker, select Automatic in Local
+microphone, and repeat Ukrainian, Polish and English phrases. Check accuracy
+and latency. Manual language selection remains available.
+
+## Dialogue robustness follow-up
+
+The LLM rewrite from ADR-0025 remains evaluation-only. ADR-0026 covers the
+separate live spelling algorithm. Keep raw drafts editable. Check the first
+spoken phrase, Stop mid-reply, subsequent playback, and factual accuracy.
+Use `-NoContextualText` for comparison. Keep model assets on D:.

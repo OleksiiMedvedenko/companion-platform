@@ -1,10 +1,30 @@
 # Engineering status
 
-Last update: 2026-12-19 | Release: v0.1 Foundation + languages (release gate remains open).
+## Multilingual input normalization review (2026-12-21)
+
+The existing offline worker now returns selected and uncertain candidate
+readings while Studio and Host retain the original submitted text. Host
+revalidates edits and protects critical words and technical identifiers.
+The existing `-NoContextualText` option bypasses it. A second contextual
+pass repaired the synthetic `розкаєени муні щось цікаве` to
+`розкажи мені щось цікаве`; all uncertain alternatives remain disabled in
+live dialogue after a paired build-question regression. The experimental
+`KOKO_CONTEXT_AMBIGUOUS=1` switch can test Ukrainian alternatives. No new
+model or hardware code was added.
+
+241 .NET and 82 Studio tests passed, with lint, typecheck, build, 16 worker
+smoke cases, a 53-case offline review and an isolated Host probe. Twelve real
+Qwen Host prompts were compared with correction off and on; the final sample
+understood the canonical request, but factual hallucinations and awkward
+Polish remained. A 120-case independent holdout, owner speech and latency
+p95 gate are still open. See [design](ai/multilingual-normalization-design.md),
+[results](ai/multilingual-t9-results.md) and [rollout](ai/multilingual-t9-rollout.md).
+
+Last update: 2026-12-21 | Release: v0.1 Foundation + languages (release gate remains open).
 
 ## Current verification
 
-187 .NET tests and 75 Studio tests passed, with lint, typecheck and Vite build.
+223 .NET tests and 81 Studio tests passed, with lint, typecheck and Vite build.
 The real isolated loopback gateway probe passed, including explicit dialogue mode,
 correlated expression and Stop. The owner reports physical dialogue checks passed.
 The owner reports H2/A2 everyday physical checks passed. Long soak telemetry has
@@ -92,3 +112,207 @@ on port 11435. Wrapper option tests and an isolated Ollama/model discovery
 check passed. Full startup verification was blocked in the test environment
 by access denied to the protected gateway profile. Owner-side startup remains
 to be verified. See WINDOWS-RUNBOOK.md.
+
+## Automatic speech language review
+
+Owner reports Polish and English samples acceptable, with occasional Polish
+transcription of Ukrainian in Auto. The worker now compares Ukrainian and
+Polish candidate decoding scores for related language detections. Four
+language tests and the local synthetic STT test passed. Six synthetic
+samples selected the expected locale. Real microphone retesting and latency
+measurement remain open.
+
+## Dialogue robustness review
+
+Four 34-case local Qwen passes completed with valid structured replies. Manual
+review found persistent invented meanings, misread technical phrases and uneven
+humor control. Gemma and Aya each completed 14 difficult cases and also invented
+unknown terms. No experimental prompt was promoted. See
+[DIALOGUE-ROBUSTNESS](DIALOGUE-ROBUSTNESS.md) for reproduction and limitations.
+Next evaluate a conservative correction approach with false-correction checks.
+## Earlier contextual correction experiment
+
+The local correction prototype completed the 34-case Qwen run and ten-case
+Gemma and Aya comparisons. Ten guard checks passed. The prototype sometimes
+corrupted valid words and failed the original noisy follow-up. It remains in the
+evaluation tool only. See ADR-0025 and DIALOGUE-ROBUSTNESS.md for commands,
+results and limitations. Next evaluate a verified dictionary or contextual
+interpretation with explicit false-correction checks.
+
+## Default contextual text and long-reply voice review
+
+The Windows Ollama launchers enable correction when the D: installation
+is present. Use `-NoContextualText` to compare. Original drafts stay visible.
+The published Host includes the contextual worker and Holos script.
+See [contextual text](CONTEXTUAL-TEXT.md) and [local fact notes](LOCAL-FACTS.md).
+
+- 223 .NET tests, 81 Studio tests, lint, typecheck and Vite build passed.
+  The launcher option test and explicit data-present check passed.
+- 14 worker cases, five speech language tests, synthetic STT with silence,
+  a long Holos WAV and an isolated Host with a loopback Ollama stub passed.
+  The stub received a corrected spelling and a known term. The adapter
+  requested context for an unfamiliar synthetic term without forwarding it.
+- A 537-character synthetic reply previously failed synthesis. Warm Host
+  produced that full WAV in 2.27 seconds and its 113-character opening in
+  0.53 seconds in one run. Local warm-up took 5.92 seconds. Studio prepares
+  one clip ahead and cancels pending clips on Stop. Browser playback with
+  the owner's speaker and real microphone retesting remain open.
+- Masked scoring now projects only the selected tokens. One Ukrainian
+  boundary case with history went from 7.72 to 1.09 seconds in local trials.
+  Replaying the 53 synthetic inputs preserved prior edit decisions. These
+  measurements are illustrative, not accuracy or latency guarantees.
+- Real local Qwen samples corrected a false premise on follow-up. Unrelated
+  invented details, awkward Ukrainian and mistaken corrections remain possible.
+  The bounded thinking-mode experiment exhausted its token limit in six
+  probes and remains disabled. No hardware gate changed.
+
+Next review held-out owner speech, sentence transitions, Stop during
+prefetch, first-audio latency and factual follow-ups. Preserve local-only
+processing and measure false corrections before expanding the rules.
+
+## Dialogue language and continuity review
+
+Added a bounded Ukrainian prose check for common Russian language markers.
+One retry is allowed before rejecting a repeated mismatch. The prompt now asks
+the model to explain the actual previous joke and accept user corrections.
+227 .NET tests passed, including Russian retry and rejection cases.
+Language heuristics can miss mixed or ambiguous text. Live model review remains open.
+
+## 2026-12-20 local model comparison
+
+Ran Qwen 3.5 9B, Gemma 3 12B and Aya Expanse 8B on the same 12 cases through
+the current Ollama adapter, followed by eight repeated cases per model.
+All 60 adapter calls completed. The harness supplies conversation history but
+does not run Studio, microphone recognition or the contextual worker. This is
+a small manual review, not a statistically reliable ranking.
+
+Qwen had the best overall technical clarification in this sample and a useful
+unknown-term response, but invented meanings for typos and once reversed the
+CI/local distinction. It also missed the original open request in one noisy
+case. Gemma produced a clear Oct 31 / Dec 25 joke and explained it, but sometimes
+returned incomplete or very short replies. Aya was quick but often generic,
+invented definitions and claimed to have checked sources it could not access.
+All three sometimes mishandled uncertain words. None is ready for an
+unconditional quality claim.
+
+Median first-pass adapter latency across 12 cases, including initial load,
+was 1.11 s for Qwen, 2.04 s for Gemma and 1.17 s for Aya. Model loading,
+sampling and machine load affect timing. Reports are in D: KoKo-Temp as
+review-*.jsonl and review-repeat-*.jsonl.
+
+Keep Qwen as the provisional default. Evaluate held-out multi-turn conversations
+with the complete pipeline before changing the default. Prioritize grounded
+answers, language consistency, clarification and truthful uncertainty.
+
+## 2026-12-20 full local review
+
+- Release .NET: 227 passed. Studio: 81 tests, lint, typecheck and build passed.
+- STT language: 5 passed. Real synthetic STT, silence and invalid input passed.
+  Holos worker passed including 600-character audio and invalid input.
+  Piper configuration and combined launcher checks passed.
+- Browser and Production isolation gate passed with real loopback Host,
+  built Studio and configured local Piper voices. The initial browser run
+  lacked voice configuration; the rerun passed. Playwright and Chromium are
+  installed in D: KoKo-Temp for this review. Node was v26.15.0, outside the
+  supported 22/24 range, so this is not release-toolchain evidence.
+- Real Host dialogue: 8 sequential turns per configuration, Qwen without
+  and with contextual correction, and Gemma with correction. All 24 requests
+  completed. Reports are in D: KoKo-Temp/pipeline-review.jsonl.
+- Qwen with correction still invented a grammar joke and an explanation;
+  without correction it interpreted the noisy open request as a place name.
+  Gemma handled the code clarification but sometimes ended mid-sentence.
+  Both contextual configurations asked about the unknown term.
+- The first HTTP harness encoded Unicode as escapes and hit 413. It was
+  corrected to use UTF-8 and the Studio request-size limit before the
+  successful rerun. No inference about Studio failures follows from that run.
+- Live owner speech, physical hardware and exhaustive factual accuracy remain
+  unverified. Keep the current model default pending broader held-out review.
+
+## 2026-12-20 response completion review
+
+The Ollama adapter now retries once when prose of 30 or more characters lacks
+terminal punctuation. A repeated mismatch is rejected within the existing
+deadline. This is a conservative heuristic and cannot detect all incomplete
+or semantically incorrect replies. It can also retry a valid unpunctuated reply.
+
+229 .NET tests passed. Nine selected real adapter cases each passed for Qwen
+and Gemma after the change. A separate 72-response experiment compared English
+and Ukrainian instructions on eight short conversations per model. Neither
+variant reliably resolved invented facts or missed context, so the production
+prompt and default model remain unchanged. Reports are on D: in KoKo-Temp.
+The evaluation did not establish general conversational quality.
+
+## Local candidate review
+
+Tested Mistral Small 3.2 24B, MamayLM v2 12B Q4, Gemma 4 12B,
+Lapa 0.1.2 Q4 and Qwen 3.5 27B and Qwen 3 30B MoE. Each used the same
+ten short conversation scenarios. The latter five ran twice. These were direct
+local Ollama JSON-schema requests with a prompt resembling KoKo, without the
+Host correction layer. Reports and timings are in D: KoKo-Temp.
+
+Mistral invented a definition for an unknown word and failed to explain a joke.
+Mamay had natural phrasing but fabricated facts and sometimes left jokes
+unfinished. Gemma 4 often added irrelevant material and cut replies short.
+Lapa invented a botanical definition for the unknown term. Qwen 27B had
+approximately 15.2 s median latency and still produced inconsistent facts.
+Qwen 30B MoE had 9 JSON parsing failures in 40 requests and invented a
+definition for the unknown term. These samples are small and not a formal ranking.
+
+All six candidate models were removed using Ollama from their individual
+test stores. The original model store was untouched. No candidate met the
+conversation quality bar. Keep Qwen 3.5 9B provisional and prioritize a
+held-out evaluation of the existing pipeline before downloading more models.
+
+## Local model cleanup and thinking-mode review
+
+Removed previously evaluated Gemma 3 12B and Aya Expanse 8B from the
+KoKo-Temp Ollama store after the owner requested removal of unsuccessful
+models. Qwen 3.5 9B remains. Six prior isolated trial stores contain no model
+files. Free space increased by approximately 12.3 GiB.
+
+Compared Qwen 3.5 9B on six direct synthetic inputs with thinking disabled and
+enabled, num_predict 1024 and identical JSON schema. The non-thinking calls
+completed, but invented an unknown-term definition in one case. All six
+thinking calls returned done_reason length and empty final content, around
+13.8 seconds each. This direct probe did not exercise the Host context worker.
+Thinking mode remains disabled. Report: D: KoKo-Temp/think-review.jsonl.
+No satisfactory model or conversational quality gate has been established.
+
+## Local model review: Ministral, Qwen 3, Qwen 2.5 and Q8
+
+Ran two direct Ollama conversations per case against Ministral 3 14B,
+Qwen 3 14B, Qwen 2.5 14B and Qwen 3.5 9B Q8, plus the existing Q4
+baseline. Each used the same eight short synthetic scenarios in UK, PL
+and EN, with up to three sequential turns. This was direct model inference
+with a simplified prompt and JSON schema, not the full Studio/Host pipeline.
+
+Ministral invented medication for an unknown word and misread a build as
+machinery. Qwen 3 14B fabricated the word meaning and failed the build
+and false-premise cases. Qwen 2.5 14B invented unknown-word meanings and
+misread the build. Qwen 3.5 Q8 asked about the unknown word once but
+proposed a fabricated alternative on repetition. Joke quality remained weak.
+The existing Q4 baseline invented a drug definition on both attempts.
+This sample does not establish a satisfactory model or a broad ranking.
+
+All four newly downloaded candidates were removed from separate stores
+using Ollama. The existing Qwen Q4 remains. Detailed reports are in D:
+KoKo-Temp/model-trial-*-results.jsonl and ollama-models-results.jsonl.
+Earlier, pre-existing Gemma 3 and Aya models were also removed at the
+owner's request, recovering approximately 12.3 GiB.
+
+## Bielik and Ukrainian model research
+
+Tested official SpeakLeash Bielik 11B v3.2 Q4 using two runs of eight
+synthetic conversation scenarios against local Ollama. This was direct
+inference using a simplified JSON prompt, not the Host pipeline. It
+answered a Polish compilation question usefully in both samples and
+answered English in English. Ukrainian failures included repeated greetings,
+invented definitions for a made-up word, an incorrect false-premise answer
+and misreading a build as mechanical. The Polish evidence is limited to one
+question per run. Removed the test model from its isolated store.
+
+Zoria 31B is a potential Ukrainian-focused candidate. Its authors report
+leaderboard results awaiting independent confirmation, using FP8 rather than
+the Q4 GGUF. The Q4 download from Hugging Face was stopped after an estimated
+download time exceeding two hours; the isolated partial files were removed.
+Zoria remains untested. Source: https://huggingface.co/zoria-lm/Zoria-GGUF.
