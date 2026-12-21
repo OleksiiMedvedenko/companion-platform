@@ -1,5 +1,13 @@
 # Engineering roadmap
 
+## Proposed hardware-first sequence
+
+The owner requested a detailed foundation plan covering head motion, camera,
+microphone, voice and expressions before further brain refinement. See
+[hardware foundation plan](HARDWARE-FOUNDATION-PLAN.md). This proposal supersedes
+the brain-first order only after approval. Existing task IDs and release gates
+remain in force. No flashing or peripheral activation is authorized by this plan.
+
 ## Owner priority — 2026-12-21
 
 Dialogue intelligence is the primary workstream. Measure the current local

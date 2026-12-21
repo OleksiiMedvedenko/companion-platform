@@ -1,5 +1,10 @@
 # Changelog
 
+## Hardware foundation plan
+
+- Document staged head motion, camera, audio, expressions and integrated tests.
+- Preserve H2.13 and existing gates; request approval before changing priority.
+
 ## 2026-12-21 | Brain evaluation priority
 
 - Record the owner’s priorities for dialogue, memory and hardware checks.

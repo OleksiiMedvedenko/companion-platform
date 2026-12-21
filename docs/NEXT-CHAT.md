@@ -1,5 +1,12 @@
 # KoKo — start here (H2.13 checkpoint)
 
+## Proposed next priority
+
+Read [hardware foundation plan](HARDWARE-FOUNDATION-PLAN.md), STATUS and ROADMAP.
+If approved, start with the inert H3/H4 baseline, toolchain and safety review.
+Do not flash, power motors or capture media without separate scoped approval.
+The earlier brain-first priority remains pending the owner's decision.
+
 ## Current priority — brain evaluation
 
 Read `docs/ai/brain-priorities.md`. Start with repeatable local dialogue

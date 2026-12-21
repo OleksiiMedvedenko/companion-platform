@@ -1,5 +1,12 @@
 # Engineering status
 
+## Hardware foundation proposal
+
+The detailed [hardware foundation plan](HARDWARE-FOUNDATION-PLAN.md) is ready
+for owner review. H2.13 remains the accepted display baseline. H3/H4 physical
+capabilities remain unverified. No new builds, hardware tests or flashes were
+performed for this documentation change.
+
 ## Brain evaluation priority (2026-12-21)
 
 The owner prioritized dialogue quality and capability measurement. The local

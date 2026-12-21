@@ -1,0 +1,69 @@
+# KoKo hardware foundation — proposed plan for owner approval
+
+## Decision requested
+
+Prioritize a staged, integrated hardware foundation before further open-ended dialogue tuning. Keep the current H2.13 image and local dialogue pipeline as the working baseline. Build and verify a guarded candidate for display, head touch and motion, camera, microphone and speaker. Enable each physical capability separately after its own review. Combine them only after the individual gates pass. Then return to measured dialogue quality and memory improvements.
+
+This proposal changes the brain-first ordering in the current roadmap. Existing release gates and task IDs remain in force. It grants no permission to flash, energize motors, capture media or enable autonomous movement. Each physical trial needs an explicit owner decision on the exact artifact and test scope.
+
+## Evidence and limits
+
+| Area | Evidence available | Still open |
+|---|---|---|
+| Display and transport | H2.13 exact readback, fresh VALID boot, 12/12 expression ACKs, four touches and reactions, both Stops; owner confirmed visual effects and everyday H2/A2 checks. | Long 2 h and mixed 8 h soak, cold-boot pairing/time and loss recovery measurements. Boot provisioning requires an explicit physical grant. |
+| Camera and shared buses | K151 pin checks, ESP32-S3 compile and partial link; native mocks cover frame return, cancellation, contention and faults. SCCB binary has an ownership guard. | Full link and M5GFX integration blocked by Windows toolchain paths with spaces. Actual shared-bus serialization, SDK cleanup, stop latency and physical capture unverified. |
+| Head touch and motion | Upstream board and BSP review, head-read candidate; factory operation reported by owner. | Actual board wiring, touch behavior, servo rail defaults, calibration, safe limits, watchdog and disconnect behavior unverified. BSP initialization can enable servo power. No motor trial approved. |
+| Speech | PC push-to-talk faster-whisper and local TTS exist; [local auditions](LOCAL-VOICE-AUDITIONS.md) record owner selection of Ukrainian Speaker_84, Piper Kusal English and MC Speech Polish. PC mouth preview is separate from physical audio. | Physical mic/speaker interfaces and power, codec setup, acoustic feedback, audio quality and physical lip sync unverified. Verify current installed voice configuration before testing. |
+| Dialogue | Local provider and contextual text pipeline, synthetic regression cases and owner feedback exist. | Humor, factuality, continuity and language errors remain; 120-case development set had 86 exact matches and two incorrect edits. This is not a held-out result. |
+
+Evidence sources include [status](STATUS.md), [H213 effects](H213-EFFECTS.md), [physical evidence](H2-PHYSICAL-EVIDENCE.md), [A2](A2-DIALOGUE-EXPRESSIONS.md), [H3 review](H3-HARDWARE-REVIEW.md), [voice evaluation](VOICE-EVALUATION.md), [contextual text](CONTEXTUAL-TEXT.md) and [brain priorities](ai/brain-priorities.md). Historical checkpoint sections may describe older acceptance states; use the latest evidence and owner reports above.
+
+## Stage 1 — establish the baseline and safety boundary
+
+Under H3 / AC-010–015 and H4 / AC-021/024, inventory the actual K151 board revision, power arrangement, camera, touch, servo and audio interfaces against the pinned SDK and upstream references. Check the existing H2.13 recovery image, hashes, partition boundaries and recovery procedure on D:. Preserve factory and recovery data. Record what can be verified without energizing peripherals. Identify every initialization path that could power a servo or start a camera or microphone.
+
+Define the test firmware capabilities and host contract before implementation. Start disarmed with motors disabled, no capture and no recording. Require explicit permission per capability and session. Specify authenticated commands, bounded queues and buffers, TTL, generation, ACK/error, stop priority and disconnect behavior. Document emergency stop and independent physical power isolation where available. Establish power and thermal measurement points and agree acceptable limits from hardware documentation and calibration. Exit with a reviewed wiring and safety checklist and rollback plan.
+
+## Stage 2 — build an inert integrated candidate
+
+Resolve the toolchain path issue using explicit existing D: paths. Pin the toolchain and dependencies, complete the full target link, audit initialization and flash scope, and record image hashes. Integrate the display, touch, camera and audio interfaces behind disabled capabilities. Keep shared display/touch/camera bus operations on one owner context; verify DMA completion, borrowed SCCB cleanup and bounded cancellation. Keep capture waits outside the bus lease. Faulted sessions require explicit recovery.
+
+Test native and host fakes for startup, failed initialization, busy bus, frame return, cancellation, expired and duplicate commands, stale ACKs, disconnect and Stop. Test that disabled capabilities cannot be activated by startup or model output. Build the actual target and retain redacted evidence on D:. A compile or mock pass does not establish hardware behavior. Request approval of the exact candidate before any flash.
+
+## Stage 3 — display, touch and camera, one capability at a time
+
+After approved flashing and a fresh valid boot, verify display geometry, all existing expressions, touch, Stop, recovery and no regression against H2.13. Keep motors and audio off. Record heap/PSRAM, frame time, ACK latency and reconnect behavior. If the checkpoint fails, stop and use the reviewed recovery procedure.
+
+Read the head touch sensor separately from LCD touch. Verify touch, release, debouncing, simultaneous access and missing-sensor behavior with servo power disabled. Confirm that a touch event cannot arm motion. Check RGB output if the verified board exposes it, under its own power limit.
+
+With separate capture permission, test a single camera frame and a local preview. Confirm orientation, dimensions, color and freshness; check cancellation, repeated start/stop, failed capture and memory recovery. No continuous streaming, saving or face recognition by default. Camera failure must leave display and Stop responsive. Add a visible capture indicator and ensure disconnect stops capture. No inference about camera quality from mocks.
+
+## Stage 4 — bounded head motion
+
+Review servo power, mechanical clearance, neutral position and safe per-axis ranges on the actual unit. Keep the unit supported. Agree a physical stop method and test power isolation before motion. Request separate owner approval for one axis and a small bounded excursion. Verify direction, current, mechanical clearance, watchdog, stop and disconnect before expanding range or adding the second axis. Never send raw motor commands from a model.
+
+Add allowlisted actions for a small nod, turn toward a requested direction and return to neutral. Test limits, duplicate/expired commands, interrupted moves and loss of host. After these pass, allow small emotion-linked movements and varied idle looking around with cooldowns and a no-action outcome. Gaze and head movement remain independently controllable. No automatic face tracking in this stage.
+
+## Stage 5 — microphone, speaker and speech
+
+Confirm the actual audio interface, codec, power budget and SDK support. Test speaker playback with a short known sample at low volume and microphone capture with explicit push-to-talk. Compare local transcription in UK/PL/EN against known phrases, noise and pauses. Record latency, clipping and intelligibility. Keep raw audio in bounded transient buffers and out of Git and logs. Verify release, cancellation, mute and disconnect clear pending audio.
+
+Start half-duplex to avoid the speaker being transcribed by the microphone. Route approved local TTS through a bounded audio path; align mouth movement with actual playback and stop it when playback stops. Check each locale and voice independently. Measure start latency and lip-sync drift. Test no-microphone, no-speaker, busy and interrupted playback cases. Wake words, continuous listening and echo cancellation remain separate decisions.
+
+## Stage 6 — integrated physical demonstration and reliability
+
+Run a short owner-supervised sequence: connect and arm explicitly, say “подивись на мене”, transcribe locally, resolve the allowlisted intent, turn within calibrated bounds, show an expression, and speak. Use fresh generation/TTL and ACKs; a missing or ambiguous intent asks for clarification. Camera capture is a separately authorized snapshot. Check a spoken Stop and physical Stop, mute, disconnect during motion/audio, reboot and reconnection. Stop must preempt output and stale commands must never replay.
+
+Test combinations of head motion, display, camera and audio for shared-bus contention, power peaks, heat, memory pressure and timing. Then run the existing 2 h and mixed 8 h soak with owner agreement, redacted metrics and explicit failure criteria. Record measured baselines and agreed limits for latency, temperature, current, memory and stop response. No gate passes from simulation alone. Keep failed capabilities disabled and retain recovery evidence.
+
+## Stage 7 — improve the brain on the verified foundation
+
+Resume AI-001–008 and AC-022/023 with fresh held-out UK/PL/EN conversations. Measure factual correctness, coherence, context retention, correction precision, latency, humor on/off and owner preference. Include unknown words, typos, code switching, serious follow-ups, prior jokes and refusal to invent facts. Compare the current local baseline against candidates with identical prompts and budgets; report failures and resource use. Avoid accumulating fixed prompts and phrase templates. Keep original input alongside qualified corrections.
+
+Design persistent memory under AC-033/034 with explicit consent, provenance, scope, retention, export/delete and guest isolation. First measure short session context separately from long-term memory. Cloud comparisons need explicit provider, data and spending approval. Keep personality settings and safety arbitration outside model control. Revisit spontaneous reactions after the hardware and dialogue gates, with context-weighted randomness and a no-action outcome.
+
+## Review and acceptance
+
+Each stage ends with evidence, limitations and a decision to proceed. Record exact commands, test counts, revisions, hashes and observed physical results in status and the relevant ADR or review. Keep large artifacts on D: and private data outside Git. Make scoped local commits; push only on owner request. Existing release gates, long soak and production isolation checks remain open until evidenced.
+
+Approval requested for the sequence and scope above. The next implementation task after approval is the inert H3/H4 baseline and toolchain review. Physical flashing, motor power, camera and audio trials each require their own explicit approval.
