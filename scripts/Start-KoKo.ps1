@@ -5,6 +5,8 @@ param(
     [string]$LocalModel,
     [switch]$PiperVoice,
     [string]$PiperConfig,
+    [switch]$ContextualText,
+    [switch]$NoContextualText,
     [switch]$Connect,
     [ValidateSet('H29', 'H212', 'H213')]
     [string]$Firmware = 'H29',
@@ -39,7 +41,7 @@ if (-not (Test-Path -LiteralPath $hostExe -PathType Leaf)) {
 }
 
 $children = New-Object 'System.Collections.Generic.List[System.Diagnostics.Process]'
-$keys = @('KOKO_DEVICE_GATEWAY_CONFIG', 'KOKO_STUDIO_OPERATOR_CONFIG', 'KOKO_HOLOS_DATA', 'KOKO_STT_DATA', 'KOKO_PIPER_PYTHON', 'KOKO_PIPER_MODEL_UK', 'KOKO_PIPER_MODEL_PL', 'KOKO_PIPER_MODEL_EN', 'KOKO_PIPER_NAME_UK', 'KOKO_PIPER_NAME_PL', 'KOKO_PIPER_NAME_EN',
+$keys = @('KOKO_DEVICE_GATEWAY_CONFIG', 'KOKO_STUDIO_OPERATOR_CONFIG', 'KOKO_HOLOS_DATA', 'KOKO_STT_DATA', 'KOKO_CONTEXT_DATA', 'KOKO_PIPER_PYTHON', 'KOKO_PIPER_MODEL_UK', 'KOKO_PIPER_MODEL_PL', 'KOKO_PIPER_MODEL_EN', 'KOKO_PIPER_NAME_UK', 'KOKO_PIPER_NAME_PL', 'KOKO_PIPER_NAME_EN',
     'KOKO_PIPER_SPEED_UK', 'KOKO_PIPER_SPEED_PL', 'KOKO_PIPER_SPEED_EN', 'KOKO_PIPER_SPEAKER_UK', 'KOKO_PIPER_SPEAKER_PL', 'KOKO_PIPER_SPEAKER_EN', 'ASPNETCORE_ENVIRONMENT', 'DOTNET_ENVIRONMENT', 'Ai__Provider',
     'Ai__Ollama__BaseUrl', 'Ai__Ollama__Model', 'OLLAMA_HOST', 'OLLAMA_MODELS', 'OLLAMA_NO_CLOUD', 'TEMP', 'TMP')
 $original = @{}
@@ -88,6 +90,7 @@ try {
     }
     $env:KOKO_HOLOS_DATA = $null
     $data = Join-Path (Split-Path -Parent $project) 'KoKo-Temp'
+    Set-KoKoContextEnvironment -Data $data -AiProvider $AiProvider -Disabled:$NoContextualText -Required:$ContextualText
     $env:KOKO_STT_DATA = $null
     if ((Test-Path -LiteralPath (Join-Path $data 'stt-runtime\Scripts\python.exe') -PathType Leaf) -and
         (Test-Path -LiteralPath (Join-Path $data 'whisper-small\model.bin') -PathType Leaf)) {

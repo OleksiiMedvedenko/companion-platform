@@ -55,6 +55,18 @@ export function useDialog(generation: number | null) {
         };
     }, []);
 
+    const warmHolos = choice.enabled && (!choice.uri || choice.uri === "uk-UA") &&
+        voices.some((voice) => voice.locale === "uk-UA" && voice.engine === "HolosTTS");
+    useEffect(() => {
+        if (!warmHolos || generation === null || document.hidden) return;
+        const controller = new AbortController();
+        // Warm the model without sending text or playing sound. Normal synthesis can still start it.
+        void fetch("/api/voice/uk-UA/prepare", {
+            method: "POST", cache: "no-store", signal: controller.signal,
+        }).catch(() => undefined);
+        return () => controller.abort();
+    }, [warmHolos, generation]);
+
     function play(text: string, locale: Locale) {
         if (!voices.some((voice) => voice.locale === locale) || (choice.uri && choice.uri !== locale)) {
             setStatus("unavailable");

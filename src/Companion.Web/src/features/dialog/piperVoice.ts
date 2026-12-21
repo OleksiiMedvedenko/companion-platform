@@ -45,6 +45,23 @@ export async function synthesizePiper(text: string, locale: Locale, signal: Abor
     return response;
 }
 
+export function speechChunks(text: string): string[] {
+    const parts: string[] = [];
+    let rest = text.trim();
+    while (rest.length > 150) {
+        const window = rest.slice(0, 151);
+        const breaks = [...window.matchAll(/[.!?…](?=\s)|\n/gu)];
+        const sentence = breaks.filter((match) => match.index >= 30).at(-1);
+        let cut = sentence ? sentence.index + 1 : window.search(/\s+\S*$/u);
+        if (cut < 30 || cut > 150) cut = 150;
+        if (/[\uD800-\uDBFF]/u.test(rest[cut - 1]!)) cut--;
+        parts.push(rest.slice(0, cut).trim());
+        rest = rest.slice(cut).trimStart();
+    }
+    if (rest) parts.push(rest);
+    return parts;
+}
+
 export class PiperVoice {
     private active: AbortController | null = null;
     private audio: HTMLAudioElement | null = null;
@@ -61,6 +78,12 @@ export class PiperVoice {
         if (!this.active) return;
         this.active.abort();
         this.active = null;
+        this.releaseAudio();
+        this.events.end();
+        this.publish("idle");
+    }
+
+    private releaseAudio(): void {
         if (this.audio) {
             this.audio.onplaying = this.audio.onended = this.audio.onerror = null;
             this.audio.pause();
@@ -69,8 +92,6 @@ export class PiperVoice {
         }
         if (this.url) URL.revokeObjectURL(this.url);
         this.url = null;
-        this.events.end();
-        this.publish("idle");
     }
 
     play(text: string, locale: Locale): void {
@@ -82,21 +103,45 @@ export class PiperVoice {
     }
 
     private async start(text: string, locale: Locale, current: AbortController): Promise<void> {
+        const parts = speechChunks(text);
+        const load = async (part: string) => {
+            try {
+                const response = await synthesizePiper(part, locale, current.signal);
+                return await response.blob();
+            } catch {
+                return null;
+            }
+        };
         try {
-            const response = await synthesizePiper(text, locale, current.signal);
-            const blob = await response.blob();
-            if (this.active !== current) return;
-            this.url = URL.createObjectURL(blob);
-            const audio = new Audio(this.url);
-            this.audio = audio;
-            audio.onplaying = () => { if (this.active === current) this.events.start(text); };
-            audio.onended = () => { if (this.active === current) this.stop(); };
-            audio.onerror = () => {
+            let pending: Promise<Blob | null> | null = parts.length ? load(parts[0]!) : null;
+            for (const [index, part] of parts.entries()) {
+                const blob = await pending;
                 if (this.active !== current) return;
-                this.stop();
-                this.publish("failed");
-            };
-            await audio.play();
+                if (!blob) throw new Error("Voice unavailable.");
+                this.url = URL.createObjectURL(blob);
+                const audio = new Audio(this.url);
+                this.audio = audio;
+                const next = parts[index + 1];
+                const ended = new Promise<void>((resolve, reject) => {
+                    const finish = () => resolve();
+                    current.signal.addEventListener("abort", finish, { once: true });
+                    audio.onplaying = () => {
+                        if (this.active === current && this.audio === audio) this.events.start(part);
+                    };
+                    audio.onended = () => {
+                        current.signal.removeEventListener("abort", finish);
+                        resolve();
+                    };
+                    audio.onerror = () => reject(new Error("Playback failed."));
+                    void audio.play().catch(reject);
+                });
+                pending = next && this.active === current ? load(next) : null;
+                await ended;
+                if (this.active !== current) return;
+                this.releaseAudio();
+                if (next) this.events.end();
+            }
+            if (this.active === current) this.stop();
         } catch {
             if (this.active !== current) return;
             this.stop();

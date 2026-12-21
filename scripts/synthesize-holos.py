@@ -6,8 +6,23 @@ import json
 import os
 from pathlib import Path
 import sys
+import re
 
 REVISION = "5d40fbaa99e55ebd3359a161bc86728ffdbd5c5f"
+
+
+def speech_parts(text, limit=150):
+    text = text.strip()
+    while len(text) > limit:
+        breaks = [m.end() for m in re.finditer(r"[.!?…](?=\s)|\n", text[:limit + 1])
+                  if 30 <= m.end() <= limit]
+        cut = breaks[-1] if breaks else text.rfind(" ", 30, limit + 1)
+        if cut < 0:
+            cut = limit
+        yield text[:cut].strip()
+        text = text[cut:].lstrip()
+    if text:
+        yield text
 
 
 def main():
@@ -52,9 +67,19 @@ def main():
             if not isinstance(text, str) or not text.strip() or len(text) > 600:
                 raise ValueError("Invalid text")
             with contextlib.redirect_stdout(sys.stderr):
-                audio = model.generate(ipa(stress(text)), voice=voice, speed=1.1)
                 buffer = io.BytesIO()
-                sf.write(buffer, audio, model.sample_rate, format="WAV", subtype="PCM_16")
+                with sf.SoundFile(buffer, mode="w", samplerate=model.sample_rate, channels=1,
+                                  format="WAV", subtype="PCM_16") as output:
+                    for part in speech_parts(text):
+                        phonemes = ipa(stress(part))
+                        if not phonemes.strip():
+                            continue
+                        audio = model.generate(phonemes, voice=voice, speed=1.1)
+                        output.write(audio)
+                        if output.tell() * 2 + 44 > 8 * 1024 * 1024:
+                            raise ValueError("Audio too large")
+                    if not output.tell():
+                        raise ValueError("Empty audio")
                 wav = buffer.getvalue()
             if len(wav) > 8 * 1024 * 1024:
                 raise ValueError("Audio too large")

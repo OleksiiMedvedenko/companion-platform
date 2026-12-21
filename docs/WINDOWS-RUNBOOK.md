@@ -13,6 +13,13 @@ and models on D:, then Host and Studio. The default is qwen3.5:9b. Use
 The ordinary Ollama service on 11434 is left alone. An occupied KoKo port
 causes startup to stop without terminating the existing listener.
 
+Ollama launches enable contextual spelling when installed. Look for
+`Local context worker is ready.` before checking repairs. Use
+`-NoContextualText` for comparison. Missing data leaves the original
+dialogue text intact. For installation, see [CONTEXTUAL-TEXT](CONTEXTUAL-TEXT.md).
+Enable Read new replies aloud after clearing the session. This warms
+the local Ukrainian voice when applicable.
+
 Open http://127.0.0.1:5173. Ctrl+C stops the processes owned by the launcher.
 After a robot cold boot, add `-Connect` to provision H213 on COM3 and follow
 the physical LCD prompt. Use `-Port COM4` if needed. No firmware is flashed.

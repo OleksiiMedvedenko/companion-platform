@@ -1,6 +1,6 @@
 import { test, mock } from "node:test";
 import assert from "node:assert/strict";
-import { getPiperVoices, isVoiceLocale, PiperVoice, synthesizePiper } from "../src/features/dialog/piperVoice.ts";
+import { getPiperVoices, isVoiceLocale, PiperVoice, speechChunks, synthesizePiper } from "../src/features/dialog/piperVoice.ts";
 
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 
@@ -62,3 +62,59 @@ test("failed local synthesis stops presentation and reports failure", async () =
         assert.deepEqual(events, ["speaking", "end", "idle", "failed"]);
     } finally { fetch.mock.restore(); }
 });
+
+test("long speech keeps every word, sentence breaks and surrogate pairs", () => {
+    const text = "Перевір журнал збірки та звір версії. ".repeat(15).trim();
+    const parts = speechChunks(text);
+    assert.ok(parts.length > 1 && parts.every((part) => part.length <= 150 && part.endsWith(".")));
+    assert.equal(parts.join(" "), text);
+    const token = "а".repeat(149) + "😀" + "б".repeat(200);
+    assert.equal(speechChunks(token).join(""), token);
+    assert.ok(speechChunks(token).every((part) => part.isWellFormed()));
+});
+
+for (const cancel of [false, true]) {
+    test(cancel ? "stop discards prefetched audio" : "plays chunks in order with one prefetched clip", async () => {
+        const text = "Знайди першу помилку в журналі збірки. ".repeat(12).trim();
+        const parts = speechChunks(text);
+        const fetched = [], played = [], clips = [], states = [];
+        const original = globalThis.Audio;
+        const fetch = mock.method(globalThis, "fetch", async (_, options) => {
+            fetched.push(JSON.parse(options.body).text);
+            return new Response(new Uint8Array(44), { headers: { "Content-Type": "audio/wav" } });
+        });
+        globalThis.Audio = class {
+            async play() { clips.push(this); this.onplaying(); }
+            pause() {}
+            removeAttribute() {}
+        };
+        try {
+            const voice = new PiperVoice((state) => states.push(state), {
+                start: (part) => played.push(part), end: () => {},
+            });
+            voice.play(text, "uk-UA");
+            await tick();
+            assert.equal(clips.length, 1);
+            assert.deepEqual(fetched, parts.slice(0, 2));
+            if (cancel) {
+                const late = clips[0].onended;
+                voice.stop();
+                late();
+                await tick();
+                assert.equal(clips.length, 1);
+            } else {
+                for (let i = 0; i < parts.length; i++) {
+                    clips[i].onended();
+                    await tick();
+                }
+                assert.deepEqual(played, parts);
+                assert.deepEqual(fetched, parts);
+            }
+            assert.deepEqual(states, ["speaking", "idle"]);
+        } finally {
+            fetch.mock.restore();
+            if (original) globalThis.Audio = original;
+            else delete globalThis.Audio;
+        }
+    });
+}

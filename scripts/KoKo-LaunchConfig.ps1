@@ -30,3 +30,28 @@ function Get-KoKoStudioConfig {
     }
     return $config
 }
+
+function Set-KoKoContextEnvironment {
+    param([string]$Data, [string]$AiProvider, [switch]$Disabled, [switch]$Required)
+    $env:KOKO_CONTEXT_DATA = $null
+    if ($Disabled -or $AiProvider -ne 'ollama') {
+        if ($Required) { throw 'ContextualText requires Ollama and cannot be disabled.' }
+        return
+    }
+    $missing = [IO.Path]::GetPathRoot($Data) -ne 'D:\'
+    foreach ($file in @('context-runtime\Scripts\python.exe', 'xlm-roberta-experiment\config.json',
+            'xlm-roberta-experiment\model.safetensors', 'xlm-roberta-experiment\tokenizer.json',
+            'dialog-dictionaries\uk_UA.aff', 'dialog-dictionaries\uk_UA.dic',
+            'dialog-dictionaries\pl_PL.aff', 'dialog-dictionaries\pl_PL.dic',
+            'dialog-dictionaries\en_US.aff', 'dialog-dictionaries\en_US.dic')) {
+        if (!(Test-Path -LiteralPath (Join-Path $Data $file) -PathType Leaf)) { $missing = $true }
+    }
+    if ($missing) {
+        $message = 'Local context files missing on D:. Run Install-KoKoContext.ps1.'
+        if ($Required) { throw $message }
+        Write-Warning "$message Using original text."
+        return
+    }
+    $env:KOKO_CONTEXT_DATA = $Data
+    Write-Host 'Local contextual text processing enabled.'
+}

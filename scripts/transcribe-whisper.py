@@ -23,6 +23,23 @@ def select_language(probabilities):
     return code if score >= 0.25 and score >= overall * 0.8 and score >= runner_up * 1.3 else None
 
 
+def select_slavic_language(scores):
+    """Compare Ukrainian and Polish decoding scores for short utterances."""
+    ranked = sorted(((code, score) for code, score in scores.items()
+                     if code in ("uk", "pl") and score is not None), key=lambda item: item[1], reverse=True)
+    if len(ranked) != 2 or ranked[0][1] - ranked[1][1] < 0.15:
+        return None
+    return ranked[0][0]
+
+
+def decode_candidate(model, audio, language, options):
+    segments, _ = model.transcribe(audio, language=language, **options)
+    segments = [segment for segment in segments if segment.no_speech_prob < 0.6]
+    if not segments:
+        return [], None
+    return segments, sum(segment.avg_logprob for segment in segments) / len(segments)
+
+
 def transcribe(model, np, line):
     if len(line) > 650000:
         raise ValueError("Request too large")
@@ -43,14 +60,23 @@ def transcribe(model, np, line):
         if len(pcm) != frames * 2:
             raise ValueError("Truncated audio")
     audio = np.frombuffer(pcm, dtype="<i2").astype(np.float32) / 32768.0
-    options = dict(beam_size=1, vad_filter=True, condition_on_previous_text=False, max_new_tokens=128)
+    # Use a wider search for explicit Ukrainian. Auto compares both languages on equal terms.
+    options = dict(beam_size=3 if language == "uk" else 1, vad_filter=True,
+                   condition_on_previous_text=False, max_new_tokens=128)
     segments, info = model.transcribe(audio, language=None if language == "auto" else language, **options)
     if language == "auto":
-        language = select_language(info.all_language_probs)
-        if language is None:
-            return {"error": "language_uncertain"}
-        if language != info.language:
-            segments, _ = model.transcribe(audio, language=language, **options)
+        if info.language in ("uk", "pl", "ru", "be"):
+            candidates = {code: decode_candidate(model, audio, code, options) for code in ("uk", "pl")}
+            language = select_slavic_language({code: value[1] for code, value in candidates.items()})
+            if language is None:
+                return {"error": "language_uncertain"}
+            segments = candidates[language][0]
+        else:
+            language = select_language(info.all_language_probs)
+            if language is None:
+                return {"error": "language_uncertain"}
+            if language != info.language:
+                segments, _ = model.transcribe(audio, language=language, **options)
     text = " ".join(segment.text.strip() for segment in segments
                     if segment.no_speech_prob < 0.6).strip()[:600]
     confidence = (dict(info.all_language_probs or []).get(language, 0)

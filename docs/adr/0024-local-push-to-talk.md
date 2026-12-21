@@ -37,3 +37,24 @@ reports uncertainty for manual selection. Reply language remains independent.
 The UI distinguishes microphone permission, device, service and empty-input
 failures. Synthetic tests of the reported phrases passed with Ukrainian
 selected. Real microphone verification remains pending.
+
+## Automatic Ukrainian and Polish comparison
+
+Owner review found occasional Polish transcription of Ukrainian speech.
+For Ukrainian, Polish, Russian or Belarusian detection, Auto now compares
+Ukrainian and Polish decoding scores and requires a margin of 0.15. An
+unclear comparison requests manual selection. English retains normal
+language detection. This adds decoding time and may misroute unsupported
+languages. The returned confidence is the original detector probability,
+which can be low when comparison selects Ukrainian.
+
+Six synthetic samples selected the expected locale, including the reported
+Ukrainian phrases. This small test does not establish real microphone
+accuracy. Ukrainian word errors remain possible. Review with real speech.
+
+## Explicit Ukrainian decoding
+
+Use beam size 3 for manually selected Ukrainian. Leave Auto comparison,
+Polish and English at 1. In a nine-phrase synthetic comparison, a merged
+opening was recovered but other words still failed, including a project
+noun. Real microphone accuracy and the speed trade-off remain under review.

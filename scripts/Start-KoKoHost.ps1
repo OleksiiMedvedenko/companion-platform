@@ -1,11 +1,14 @@
 param(
     [ValidateSet('fake', 'ollama')]
-    [string]$AiProvider = 'ollama'
+    [string]$AiProvider = 'ollama',
+    [switch]$NoContextualText
 )
 $ErrorActionPreference = 'Stop'
 $project = Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot 'KoKo-LaunchConfig.ps1')
 Set-KoKoHostEnvironment -Config (Get-KoKoHostConfig) -AiProvider $AiProvider
+$data = Join-Path (Split-Path -Parent $project) 'KoKo-Temp'
+Set-KoKoContextEnvironment -Data $data -AiProvider $AiProvider -Disabled:$NoContextualText
 Push-Location $project
 try {
     Write-Host "Starting KoKo Host with $AiProvider. Ctrl+C stops it. Existing scoped gateway only."

@@ -9,14 +9,18 @@ $entry = Join-Path $dir 'Start-KoKoAll.ps1'
 $stub = Join-Path $dir 'Start-KoKo.ps1'
 try {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Start-KoKoAll.ps1') -Destination $entry
-    [IO.File]::WriteAllText($stub, @'
-param($AiProvider, $LocalModel, [switch]$Connect, $Firmware, $Port)
-[PSCustomObject]@{ Provider = $AiProvider; Model = $LocalModel; Connect = [bool]$Connect; Firmware = $Firmware; Port = $Port }
-'@)
+    $stubSource = @"
+param(`$AiProvider, `$LocalModel, [switch]`$NoContextualText, [switch]`$ContextualText, [switch]`$Connect, `$Firmware, `$Port)
+[PSCustomObject]@{ Disabled = [bool]`$NoContextualText; Required = [bool]`$ContextualText; Provider = `$AiProvider; Model = `$LocalModel; Connect = [bool]`$Connect; Firmware = `$Firmware; Port = `$Port }
+"@
+    [IO.File]::WriteAllText($stub, $stubSource)
     $default = & $entry
     if ($default.Provider -ne 'ollama' -or $default.Model -ne 'qwen3.5:9b' -or $default.Connect) {
         throw 'Default launch options failed.'
     }
+    if ($default.Disabled -or $default.Required) { throw 'Unexpected context override.' }
+    if (!(& $entry -NoContextualText).Disabled) { throw 'Disable option lost.' }
+    if (!(& $entry -ContextualText).Required) { throw 'Required option lost.' }
     $paired = & $entry -Model 'gemma3:12b' -Connect -Port COM4
     if ($paired.Model -ne 'gemma3:12b' -or !$paired.Connect -or $paired.Firmware -ne 'H213' -or $paired.Port -ne 'COM4') {
         throw 'Pairing options failed.'
@@ -24,6 +28,16 @@ param($AiProvider, $LocalModel, [switch]$Connect, $Firmware, $Port)
     $rejected = $false
     try { & $entry -Model 'unknown' | Out-Null } catch { $rejected = $true }
     if (!$rejected) { throw 'Unknown model was accepted.' }
+    . (Join-Path $PSScriptRoot 'KoKo-LaunchConfig.ps1')
+    $priorData = $env:KOKO_CONTEXT_DATA
+    try {
+        Set-KoKoContextEnvironment -Data $dir -AiProvider ollama
+        if ($env:KOKO_CONTEXT_DATA) { throw 'Missing runtime was enabled.' }
+        Set-KoKoContextEnvironment -Data $scratch -AiProvider fake
+        if ($env:KOKO_CONTEXT_DATA) { throw 'Fake provider started context processing.' }
+        Set-KoKoContextEnvironment -Data $scratch -AiProvider ollama -Disabled
+        if ($env:KOKO_CONTEXT_DATA) { throw 'Disabled context was enabled.' }
+    } finally { $env:KOKO_CONTEXT_DATA = $priorData }
     Write-Output 'PASS combined launcher options'
 }
 finally {
