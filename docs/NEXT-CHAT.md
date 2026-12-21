@@ -1,5 +1,11 @@
 # KoKo — start here (H2.13 checkpoint)
 
+## Dialogue quality follow-up
+
+Read `docs/ai/dialogue-quality-follow-up.md` for owner feedback, the context
+limit and the proposed provider comparison. Cloud tests need explicit approval
+and a spending limit. H3 remains open as described below.
+
 ## Latest H3 preparation
 
 DisplayAccess and M5DisplayAdapter are candidates. Native mock passed. Full

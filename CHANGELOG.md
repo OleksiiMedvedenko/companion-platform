@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-21 | Dialogue quality follow-up
+
+- Record owner feedback and plan continuity, humor and language evaluations.
+- Document indicative API costs and memory/privacy milestones.
+
 ## 2026-12-21 | H3 display access candidate
 
 - Add scoped display access and M5GFX adapter with DMA completion.

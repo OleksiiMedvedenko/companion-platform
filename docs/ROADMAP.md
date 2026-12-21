@@ -1,5 +1,11 @@
 # Engineering roadmap
 
+Dialogue quality follow-up (2026-12-21) — record owner feedback on Ukrainian
+humor, grammar and lost joke context. Compare session history and local/cloud
+providers with synthetic fixtures and measured token budgets. Cloud evaluation
+requires explicit approval. Persistent memory remains under AC-033/034.
+See [evaluation plan](ai/dialogue-quality-follow-up.md).
+
 H3 display integration (2026-12-21) — shared display access candidate and
 native contention test added. Resolve Windows toolchain paths for the inert
 full-link review. Camera and motion hardware gates remain open.

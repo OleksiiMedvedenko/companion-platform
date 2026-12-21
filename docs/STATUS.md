@@ -1,5 +1,12 @@
 # Engineering status
 
+## Dialogue owner feedback (2026-12-21)
+
+The owner reported awkward Ukrainian humor and failure to explain a prior joke.
+Session context delivery and persistent memory need separate evaluation.
+Provider comparison and cost estimates are recorded in
+[dialogue-quality-follow-up](ai/dialogue-quality-follow-up.md). No cloud calls ran.
+
 ## H3 display integration candidate (2026-12-21)
 
 The display access mock passed. The M5GFX integration candidate awaits target
