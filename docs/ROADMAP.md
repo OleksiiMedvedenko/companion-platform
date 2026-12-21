@@ -1,7 +1,10 @@
 # Engineering roadmap
 
-H3 SCCB audit (2026-12-21) — borrowed-bus teardown may delete the shared bus.
-Evaluate explicit ownership and serialization before full initialization linkage.
+H3 follow-up (2026-12-21) — ownership guard found in the installed SCCB binary.
+Retain the SDK candidate; verify borrowed-bus cleanup and serialization with
+mocks before full initialization linkage. See REF-033.
+
+H3 SCCB audit (2026-12-21) — direct calls required a follow-up ownership review.
 
 H3 preparation (2026-12-21) — K151 pin mapping and compile-only camera
 configuration checked. Next audit shared I2C ownership, serialization and full

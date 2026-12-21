@@ -93,9 +93,8 @@ PSRAM frame buffer. Its numeric port check does not establish bus ownership.
 The upstream board shares I2C with the display, power expander and head touch.
 The installed M5GFX source warns that shared transactions need serialization.
 The camera archive contains SCCB setup and teardown paths that can interact
-with the bus. Bus deletion ownership and coordination with M5GFX remain
-unproven. Do not initialize this candidate on the device until those paths are
-reviewed and tested with mocks.
+with the bus. The follow-up below identifies an ownership guard. Coordination
+with M5GFX remains unverified. Keep the candidate off the device pending review.
 
 The ESP32-S3 compile and target assertions passed. The relocatable camera link
 resolved four API symbols and retained 68 unresolved symbols. This is a partial
@@ -109,9 +108,12 @@ Run `python -I -B firmware/tools/Review-KoKoH3-Sccb.py` against the pinned SDK.
 Direct Xtensa relocations show SCCB_Init calling i2c_new_master_bus,
 SCCB_Use_Port conditionally calling SCCB_Deinit, and SCCB_Deinit calling
 i2c_master_get_bus_handle, i2c_master_bus_rm_device and i2c_del_master_bus.
-The disassembly contains a branch to deletion after a successful handle lookup.
-The borrowed-port path therefore cannot be assumed to preserve a shared bus.
-This static check does not prove runtime state or cover indirect calls.
+The earlier audit inferred a borrowed-bus deletion risk from these calls.
+The follow-up mapped the literal relocation to sccb_owns_i2c_port and found
+a conditional branch before deletion. SCCB_Use_Port clears ownership in the
+corresponding binary path. The earlier inference was too strong. The structural
+check now records this guard, and the pinned upstream source agrees with the
+ownership design. Runtime state and indirect calls remain unverified.
 
 The installed M5GFX 0.3.1 common.inl identifies foreign buses and leaves them
 owned by the application, while requiring the application to serialize access.
@@ -119,8 +121,9 @@ The inspected file SHA-256 is
 `F366FF4C563A345ED16E11B1E4665CBF4D1FDAF563B0A1E487F97DCA48C2860A`.
 No common lock or camera ownership contract has been established.
 
-Keep the camera candidate compile-only. Next evaluate a pinned camera driver
-with an explicit borrowed-bus lifecycle and test that failure and teardown
-preserve the owner bus. Verify serialization with display and touch, then audit
-the full linked initialization path and flash guards. No hardware trial is approved
-by this review.
+Keep the camera candidate compile-only. Retain the installed SDK as the candidate
+for borrowed-bus operation. REF-033 provides a source-level comparison, with no
+code imported. Exact equivalence to the SDK binary is unproven. Next verify
+failure and teardown with mocks and establish serialization with display and
+touch, then audit full linked initialization and flash guards. No hardware trial
+is approved by this review.

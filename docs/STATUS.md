@@ -1,5 +1,12 @@
 # Engineering status
 
+## H3 SCCB ownership clarification (2026-12-21)
+
+The pinned binary contains an ownership flag and a conditional branch before
+bus deletion. The prior borrowed-bus risk assessment was too strong. Eight
+review tests passed. Runtime teardown and shared-bus serialization remain open.
+See H3-HARDWARE-REVIEW.md and REF-033.
+
 ## H3 SCCB lifecycle (2026-12-21)
 
 Direct SDK relocations show a possible bus deletion path during SCCB teardown.

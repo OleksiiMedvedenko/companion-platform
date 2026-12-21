@@ -175,3 +175,9 @@ quality gain. No upstream source copied. Physical audio remains deferred.
 
 This is an experimental AC-022/023 increment supporting AI-005/006.
 The owner enabled this stage by default for local Ollama launches. Held-out accuracy and latency review continues.
+
+## H3 camera ownership comparison
+
+| Reference | Revision and license | Decision |
+|---|---|---|
+| REF-033 — [Espressif camera SCCB](https://github.com/espressif/esp32-camera/blob/823cf9d4056e47a926a095d9f7a3a250a9ee99cd/driver/sccb-ng.c) | `823cf9d4056e47a926a095d9f7a3a250a9ee99cd`, Apache-2.0. Manifest requires ESP-IDF >=5.1 and esp_jpeg ^1.3.1. | Reference only. Source explicitly tracks bus ownership. Installed SDK binary has a corresponding flag and guard. Exact source-to-binary equivalence and runtime behavior remain unverified. No source or package imported. |

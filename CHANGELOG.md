@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-21 | H3 SCCB ownership clarification
+
+- Check the ownership flag and conditional branch in the SDK binary.
+- Correct the earlier teardown assessment and record the upstream comparison.
+
 ## 2026-12-21 | H3 SCCB lifecycle audit
 
 - Add a reproducible direct-relocation check and two unit tests.

@@ -3,17 +3,14 @@
 ## Latest H3 preparation
 
 Read H3-HARDWARE-REVIEW.md. K151 pin mapping passed target checks. The SCCB
-audit found a possible shared-bus deletion path. Next evaluate a driver with
-explicit borrowed-bus ownership and serialized access. Make local commits as
-work completes. Push only when the owner requests it at the end of the day.
+follow-up found an ownership guard in the installed binary. Next verify borrowed
+cleanup and shared-bus serialization with mocks. Make local commits as work
+completes. Push only when the owner requests it at the end of the day.
 
 ## Current H3 preparation
 
-Read `docs/H3-HARDWARE-REVIEW.md`. The ESP32-S3 partial link and direct-call
-initialization review passed. Next verify K151 pin mapping and shared I2C
-ownership before a guarded initialization build. Physical access, flashing and
-motion require separate approval. Game
-reactions are deferred.
+The ESP32-S3 partial link and K151 pin checks passed. Physical access, flashing
+and motion require separate approval. Game reactions are deferred.
 
 ## Current multilingual normalization increment
 

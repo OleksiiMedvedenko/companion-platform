@@ -4,6 +4,7 @@ import argparse
 import importlib.util
 import json
 from pathlib import Path
+import re
 import subprocess
 
 SPEC = importlib.util.spec_from_file_location("h3_init", Path(__file__).with_name("Review-KoKoH3-Init.py"))
@@ -27,6 +28,16 @@ def lifecycle_calls(graph: dict[str, set[str]]) -> dict[str, list[str]]:
     return result
 
 
+def ownership_evidence(disassembly: str, relocations: str) -> bool:
+    # Check the pinned binary for the flag reference and a conditional read
+    # before the deletion call. This is a structural check, not a control-flow proof.
+    literal = re.search(r"RELOCATION RECORDS FOR \[\.literal\.SCCB_Deinit\]:\s*\n(.*?)(?:\n\s*\n|\Z)", relocations, re.S)
+    body = re.search(r"^[0-9a-fA-F]+ <SCCB_Deinit>:\s*\n(.*?)(?=\nDisassembly of section |\n[0-9a-fA-F]+ <|\Z)", disassembly, re.M | re.S)
+    if not literal or not body or not re.search(r"00000010\s+R_XTENSA_32\s+\.bss\.sccb_owns_i2c_port\b", literal[1]):
+        return False
+    return bool(re.search(r"literal\.SCCB_Deinit\+0x10.*?\bl8ui\b.*?\bbeqz\b.*?R_XTENSA_ASM_EXPAND\s+i2c_del_master_bus\b", body[1], re.S))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--arduino", type=Path, default=review.inventory.DEFAULT)
@@ -37,8 +48,12 @@ def main() -> None:
     objdump = arduino / "data/packages/esp32/tools/esp-x32/2512/bin/xtensa-esp32s3-elf-objdump.exe"
     archive = arduino / review.inventory.SDK / "lib/libespressif__esp32-camera.a"
     output = subprocess.check_output([str(objdump), "-dr", str(archive)], text=True, errors="replace")
-    print(json.dumps({"scope": "direct relocations only", "calls": lifecycle_calls(review.call_graph(output))}, indent=2))
-    print("A borrowed port may reach bus deletion. Runtime ownership and branch behavior remain unverified.")
+    relocations = subprocess.check_output([str(objdump), "-r", str(archive)], text=True, errors="replace")
+    guarded = ownership_evidence(output, relocations)
+    if not guarded:
+        raise RuntimeError("Ownership guard evidence changed; inspect the pinned binary")
+    print(json.dumps({"scope": "direct relocations and structural guard check", "calls": lifecycle_calls(review.call_graph(output)), "ownership_guard_evidence": guarded}, indent=2))
+    print("Ownership flag guards deletion in the inspected path. Runtime behavior and serialization remain unverified.")
 
 
 if __name__ == "__main__":

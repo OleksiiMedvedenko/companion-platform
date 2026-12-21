@@ -10,6 +10,15 @@ SPEC.loader.exec_module(review)
 
 
 class SccbReviewTests(unittest.TestCase):
+    def test_ownership_guard_requires_flag_and_branch(self):
+        disassembly = ("00000000 <SCCB_Deinit>:\n.literal.SCCB_Deinit+0x10\n"
+                       "l8ui\nbeqz\nR_XTENSA_ASM_EXPAND i2c_del_master_bus\n")
+        relocations = ("RELOCATION RECORDS FOR [.literal.SCCB_Deinit]:\n"
+                       "00000010 R_XTENSA_32 .bss.sccb_owns_i2c_port\n")
+        self.assertTrue(review.ownership_evidence(disassembly, relocations))
+        self.assertFalse(review.ownership_evidence(disassembly.replace("beqz", "nop"), relocations))
+        self.assertFalse(review.ownership_evidence(disassembly, relocations.replace("owns", "other")))
+
     def test_lifecycle_calls_are_reported(self):
         graph = {name: set(calls) for name, calls in review.EXPECTED.items()}
         self.assertIn("i2c_del_master_bus", review.lifecycle_calls(graph)["SCCB_Deinit"])
