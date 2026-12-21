@@ -210,13 +210,30 @@ def browser_checks(playwright):
             before = canvas.evaluate("node => node.toDataURL()")
             page.wait_for_timeout(300)
             require(before == canvas.evaluate("node => node.toDataURL()"), "Reduced-motion canvas stays static")
-            for locale in ("en-US", "pl-PL"):
+            # CI has no installed speech models. Exercise browser decoding and
+            # playback with the tracked synthetic WAVs at the API boundary.
+            samples = {locale: WEB / f"src/assets/speech/{locale}.wav"
+                       for locale in ("en-US", "pl-PL")}
+            sample_requests = []
+
+            def serve_sample(route):
+                locale = route.request.url.rsplit("/", 1)[-1]
+                if route.request.method != "POST" or locale not in samples:
+                    route.abort()
+                    return
+                sample_requests.append(locale)
+                route.fulfill(status=200, content_type="audio/wav", path=str(samples[locale]))
+
+            page.route("**/api/voice/*", serve_sample)
+            for locale in samples:
                 page.get_by_label("Sample language").select_option(locale)
                 page.get_by_role("button", name="Play voice sample", exact=True).click()
                 expect(page.get_by_text("Playing local sample…", exact=True)).to_be_visible(timeout=5000)
                 page.get_by_role("button", name="Stop", exact=True).click()
                 expect(page.get_by_role("button", name="Play voice sample", exact=True)).to_be_enabled()
-            print("PASS: Both checked-in synthetic audio fixtures play and stop")
+            require(sample_requests == ["en-US", "pl-PL"], "Both voice preview requests use the selected locale")
+            page.unroute("**/api/voice/*", serve_sample)
+            print("PASS: Both checked-in synthetic audio fixtures play and stop via browser")
             page.set_viewport_size({"width": 320, "height": 780})
             require(page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "Expression lab fits 320 px")
             page.set_viewport_size({"width": 1280, "height": 900})

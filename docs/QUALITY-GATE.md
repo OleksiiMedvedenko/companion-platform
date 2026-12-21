@@ -49,6 +49,11 @@ powershell -NoProfile -File .\scripts\smoke-i0055.ps1
 
 ## Automated browser and Production checks
 
+The Expression Lab playback check intercepts the two voice synthesis requests
+with the tracked synthetic EN/PL WAV fixtures. It verifies browser decoding,
+playback and Stop without requiring voice models on the CI runner. Real local
+synthesis and listening quality require a separate configured-host check.
+
 Integration CI builds both applications with .NET 10 and Node 24, installs Python 3.12 and the pinned test-only Playwright dependency, then runs the browser suite. No Python media runtime is introduced. CI uploads local logs and screenshots as evidence.
 
 To reproduce locally with Python 3.12 installed, from the repository root after building both applications, stop the host and Vite preview. Ports 5080 and 4173 must be free. Vite preview serves the generated `dist` directory; rebuild Studio after applying any patch. The runner checks the I-005.6 screen marker and prints the actual idle response outcome and receipt on failure:

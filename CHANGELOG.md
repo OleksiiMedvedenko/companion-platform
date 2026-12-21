@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-21 | Browser CI speech fixtures
+
+- Serve the tracked synthetic WAVs at the browser test API boundary so playback
+  checks run on model-free CI hosts. Retain real browser decoding and Stop checks.
+
 ## 2026-12-21 | Qualified multilingual input readings
 
 - Preserve submitted chat text and pass validated spelling readings to local
