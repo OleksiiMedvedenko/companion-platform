@@ -74,8 +74,12 @@ def main() -> None:
         bus_test = [str(compiler), "-std=gnu++17", "-Wall", "-Wextra", "-Werror", "-c",
                     str(ROOT / "firmware/tests/h3_shared_bus_test.cpp"), "-o", str(Path(temporary) / "bus-test.o")]
         subprocess.run(bus_test, check=True, env=dict(os.environ, TEMP=temporary, TMP=temporary))
+        camera_test = [str(compiler), "-std=gnu++17", "-Wall", "-Wextra", "-Werror", "-c",
+                       str(ROOT / "firmware/tests/h3_camera_session_test.cpp"), "-o", str(Path(temporary) / "camera-test.o")]
+        subprocess.run(camera_test, check=True, env=dict(os.environ, TEMP=temporary, TMP=temporary))
         print("PASS target compilation of exhaustive constexpr and boundary assertions")
         print("PASS target compilation of shared bus gate tests")
+        print("PASS target compilation of camera session tests")
         if args.link_only:
             linker = compiler.with_name("xtensa-esp32s3-elf-ld.exe")
             nm = compiler.with_name("xtensa-esp32s3-elf-nm.exe")

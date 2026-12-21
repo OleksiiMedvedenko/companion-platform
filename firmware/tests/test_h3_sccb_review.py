@@ -10,6 +10,14 @@ SPEC.loader.exec_module(review)
 
 
 class SccbReviewTests(unittest.TestCase):
+    def test_frame_path_rejects_direct_bus_calls(self):
+        graph = {"esp_camera_fb_get": {"cam_take"}, "cam_take": set(), "esp_camera_fb_return": set()}
+        self.assertEqual(review.frame_bus_calls(graph), [])
+        graph["cam_take"].add("SCCB_Read")
+        self.assertEqual(review.frame_bus_calls(graph), ["SCCB_Read"])
+        with self.assertRaises(ValueError):
+            review.frame_bus_calls({})
+
     def test_ownership_guard_requires_flag_and_branch(self):
         disassembly = ("00000000 <SCCB_Deinit>:\n.literal.SCCB_Deinit+0x10\n"
                        "l8ui\nbeqz\nR_XTENSA_ASM_EXPAND i2c_del_master_bus\n")

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-21 | H3 camera lifecycle candidate
+
+- Add scoped camera lifecycle, SDK binding and bounded frame copying.
+- Test cancellation, cleanup and fault states with native fakes.
+- Check direct frame paths for bus calls and compile for ESP32-S3.
+
 ## 2026-12-21 | H3 shared bus gate candidate
 
 - Add scoped nonblocking bus coordination and native mock tests.

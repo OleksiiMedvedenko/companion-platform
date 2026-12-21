@@ -1,5 +1,12 @@
 # Engineering status
 
+## H3 camera lifecycle candidate (2026-12-21)
+
+The SDK binding and lifecycle controller compile for ESP32-S3. Native mock
+tests cover frame return, cancellation and failure states. The SDK partial link
+is not a full firmware link. Display integration, cleanup on real SDK failure,
+stop latency and physical capture remain unverified. See H3-HARDWARE-REVIEW.md.
+
 ## H3 shared bus gate candidate (2026-12-21)
 
 Native MSVC mock test passed and ESP32-S3 compilation passed. The scoped gate

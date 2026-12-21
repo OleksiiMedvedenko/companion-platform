@@ -38,6 +38,14 @@ def ownership_evidence(disassembly: str, relocations: str) -> bool:
     return bool(re.search(r"literal\.SCCB_Deinit\+0x10.*?\bl8ui\b.*?\bbeqz\b.*?R_XTENSA_ASM_EXPAND\s+i2c_del_master_bus\b", body[1], re.S))
 
 
+def frame_bus_calls(graph: dict[str, set[str]]) -> list[str]:
+    roots = ("esp_camera_fb_get", "esp_camera_fb_return")
+    if not all(root in graph for root in roots):
+        raise ValueError("Frame entry points missing")
+    calls = review.reachable_calls(graph, roots)
+    return sorted(name for name in calls if "sccb" in name.lower() or "i2c" in name.lower())
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--arduino", type=Path, default=review.inventory.DEFAULT)
@@ -52,7 +60,11 @@ def main() -> None:
     guarded = ownership_evidence(output, relocations)
     if not guarded:
         raise RuntimeError("Ownership guard evidence changed; inspect the pinned binary")
-    print(json.dumps({"scope": "direct relocations and structural guard check", "calls": lifecycle_calls(review.call_graph(output)), "ownership_guard_evidence": guarded}, indent=2))
+    graph = review.call_graph(output)
+    frame_calls = frame_bus_calls(graph)
+    if frame_calls:
+        raise RuntimeError("Frame path has direct bus calls; review capture serialization")
+    print(json.dumps({"scope": "direct relocations and structural guard check", "calls": lifecycle_calls(graph), "ownership_guard_evidence": guarded, "frame_bus_calls": frame_calls}, indent=2))
     print("Ownership flag guards deletion in the inspected path. Runtime behavior and serialization remain unverified.")
 
 

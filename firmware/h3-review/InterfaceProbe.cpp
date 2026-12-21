@@ -1,6 +1,7 @@
 // Compile-only probe. No bus creation, camera initialization or runtime entry point.
 #include "HeadSample.hpp"
 #include "K151Pins.hpp"
+#include "SdkCameraAdapter.hpp"
 #include <driver/i2c_master.h>
 #include <esp_camera.h>
 #include <type_traits>
@@ -9,6 +10,17 @@ namespace koko::h3 {
 static_assert(std::is_same_v<decltype(&esp_camera_init), esp_err_t (*)(const camera_config_t*)>);
 static_assert(std::is_same_v<decltype(&esp_camera_fb_get), camera_fb_t* (*)()>);
 static_assert(std::is_same_v<decltype(&esp_camera_fb_return), void (*)(camera_fb_t*)>);
+
+// Compile the binding without providing a runtime entry point.
+CameraResult probe_camera_session(CameraSession<SdkCameraAdapter>& session, int operation,
+                                  std::uint8_t* output, std::size_t capacity, std::size_t& written) {
+    switch (operation) {
+    case 0: return session.start();
+    case 1: return session.capture(output, capacity, written);
+    case 2: return session.stop();
+    default: return CameraResult::invalid_state;
+    }
+}
 
 // Describe a candidate only. The numeric port does not establish bus ownership.
 bool describe_camera_config(int shared_port, camera_config_t& config) {
@@ -42,8 +54,11 @@ bool describe_camera_config(int shared_port, camera_config_t& config) {
 
 // A caller must supply an already authorized bus device. This only selects the
 // output register and reads it. No sensitivity or power registers are written.
-esp_err_t read_head_sample(i2c_master_dev_handle_t device, std::array<std::uint8_t, 3>& result) {
+esp_err_t read_head_sample(SharedBusGate& gate, i2c_master_dev_handle_t device,
+                           std::array<std::uint8_t, 3>& result) {
     if (!device) return ESP_ERR_INVALID_ARG;
+    SharedBusGate::Lease lease(gate);
+    if (!lease) return ESP_ERR_TIMEOUT;
     constexpr std::uint8_t output_register = 0x10;
     std::uint8_t raw = 0;
     const auto status = i2c_master_transmit_receive(device, &output_register, 1, &raw, 1, 100);

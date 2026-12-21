@@ -2,6 +2,10 @@
 
 ## Latest H3 preparation
 
+CameraSession.hpp and SdkCameraAdapter.hpp provide a compile-only lifecycle
+candidate. Read the camera session section in H3-HARDWARE-REVIEW.md. Next map
+M5GFX bus access and audit SDK failure cleanup and stop latency.
+
 SharedBusGate.hpp passed a native mock test and target compilation. Review
 actual display/touch call sites and SDK failure cleanup next. The gate has no
 hardware integration.

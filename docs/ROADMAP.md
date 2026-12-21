@@ -1,5 +1,10 @@
 # Engineering roadmap
 
+H3 camera lifecycle (2026-12-21) — compile-only SDK binding and native mock
+tests cover start, frame handling, cancellation and stop. Next map M5GFX bus
+access, audit SDK cleanup and link the guarded target. Motion remains a
+separate safety gate.
+
 H3 coordination (2026-12-21) — scoped nonblocking bus gate candidate tested
 with native mocks and compiled for ESP32-S3. Next review actual call sites and
 camera cleanup before full linking. Hardware gates remain open.

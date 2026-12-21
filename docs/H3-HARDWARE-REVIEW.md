@@ -142,3 +142,42 @@ It cannot serialize library-internal operations unless all relevant call paths
 participate. No SDK cleanup or device behavior was tested by these mocks.
 Next map display and touch call sites, verify camera failure/cleanup behavior,
 and establish the required execution context before full linking.
+
+## Camera session and cleanup candidate
+
+CameraSession.hpp coordinates explicit start, bounded RGB565 copying and stop.
+SdkCameraAdapter.hpp binds the installed camera API for compile review only.
+Every acquired frame token is returned, including invalid or cancelled frames.
+Initialization or teardown failure faults the session and prevents automatic
+retry. A stop request invalidates pending captures. A busy stop must be retried
+after the current operation finishes. A new explicit start is required after
+successful stop. The caller must enforce one session for the SDK singleton.
+
+Start and stop take the shared bus lease. Frame acquisition uses a separate
+operation lease to avoid holding I2C while waiting for DMA. The pinned SDK's
+direct frame call graph contains no SCCB or I2C calls. Indirect calls and
+external SDK functions remain outside this check. Frame acquisition may block;
+stop latency and SDK cleanup after failed initialization require further audit.
+The caller must ignore output when capture returns cancelled.
+
+Native fake tests cover busy access, invalid frames, insufficient buffers,
+return of frame tokens, stop during capture and faulted lifecycle states.
+The head-read probe now takes the shared lease. M5GFX has no integration with
+this gate yet. Its display initialization and any internal touch/power access
+must be mapped before claiming serialization. No physical capture occurred.
+
+## Display integration review
+
+The current H2 stable entry point calls display.init() in setup(),
+display.getTouch() in loop(), and canvas.pushSprite() in render(). Rendering
+can also be invoked by show(), including the stop path. These calls currently
+belong to the Arduino loop context. Network work runs separately. The H2 image
+has not been modified by this H3 review.
+
+For a future H3 integration, keep display and touch on the same owner context.
+Route camera initialization and teardown through that context, using the same
+gate. Review M5GFX transfer completion and internal bus access before releasing
+the display lease. Avoid holding the gate across frame waits. The stop path must
+remain responsive while a capture is pending. A busy camera stop needs an owner
+retry and must prevent new captures. No camera task or display integration is
+enabled in the current candidate.
