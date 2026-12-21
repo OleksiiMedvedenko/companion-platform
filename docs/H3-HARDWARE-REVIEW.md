@@ -102,3 +102,25 @@ resolved four API symbols and retained 68 unresolved symbols. This is a partial
 link only. No device, serial port, camera or motor was accessed. Next, establish
 bus ownership and serialization and audit the complete linked initialization
 path before proposing a separately approved physical trial.
+
+## SCCB lifecycle audit
+
+Run `python -I -B firmware/tools/Review-KoKoH3-Sccb.py` against the pinned SDK.
+Direct Xtensa relocations show SCCB_Init calling i2c_new_master_bus,
+SCCB_Use_Port conditionally calling SCCB_Deinit, and SCCB_Deinit calling
+i2c_master_get_bus_handle, i2c_master_bus_rm_device and i2c_del_master_bus.
+The disassembly contains a branch to deletion after a successful handle lookup.
+The borrowed-port path therefore cannot be assumed to preserve a shared bus.
+This static check does not prove runtime state or cover indirect calls.
+
+The installed M5GFX 0.3.1 common.inl identifies foreign buses and leaves them
+owned by the application, while requiring the application to serialize access.
+The inspected file SHA-256 is
+`F366FF4C563A345ED16E11B1E4665CBF4D1FDAF563B0A1E487F97DCA48C2860A`.
+No common lock or camera ownership contract has been established.
+
+Keep the camera candidate compile-only. Next evaluate a pinned camera driver
+with an explicit borrowed-bus lifecycle and test that failure and teardown
+preserve the owner bus. Verify serialization with display and touch, then audit
+the full linked initialization path and flash guards. No hardware trial is approved
+by this review.

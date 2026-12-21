@@ -2,10 +2,10 @@
 
 ## Latest H3 preparation
 
-Read H3-HARDWARE-REVIEW.md. K151 pin mapping and compile-only configuration
-passed target checks. Next review shared I2C ownership and teardown before any
-hardware trial. Make local commits as work completes. Push only when the owner
-requests it at the end of the day.
+Read H3-HARDWARE-REVIEW.md. K151 pin mapping passed target checks. The SCCB
+audit found a possible shared-bus deletion path. Next evaluate a driver with
+explicit borrowed-bus ownership and serialized access. Make local commits as
+work completes. Push only when the owner requests it at the end of the day.
 
 ## Current H3 preparation
 

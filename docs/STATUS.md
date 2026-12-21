@@ -1,5 +1,11 @@
 # Engineering status
 
+## H3 SCCB lifecycle (2026-12-21)
+
+Direct SDK relocations show a possible bus deletion path during SCCB teardown.
+The reproducible audit passed; shared ownership and serialization remain open.
+See H3-HARDWARE-REVIEW.md. No hardware access was performed.
+
 ## H3 K151 pin map (2026-12-21)
 
 The compile-only camera candidate and pin assertions passed on ESP32-S3.

@@ -1,5 +1,8 @@
 # Engineering roadmap
 
+H3 SCCB audit (2026-12-21) — borrowed-bus teardown may delete the shared bus.
+Evaluate explicit ownership and serialization before full initialization linkage.
+
 H3 preparation (2026-12-21) — K151 pin mapping and compile-only camera
 configuration checked. Next audit shared I2C ownership, serialization and full
 initialization linkage. Physical capture and motion remain separately gated.

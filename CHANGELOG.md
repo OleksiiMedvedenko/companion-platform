@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-21 | H3 SCCB lifecycle audit
+
+- Add a reproducible direct-relocation check and two unit tests.
+- Record shared-bus teardown and serialization risks.
+
 ## 2026-12-21 | H3 K151 configuration review
 
 - Add pinned camera pins and a compile-only RGB565 configuration candidate.
