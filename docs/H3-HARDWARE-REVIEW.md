@@ -194,7 +194,18 @@ Build-KoKoH3-LinkReview.py stages an inert sketch and requests a complete link.
 The installed Windows Arduino recipes failed on paths containing spaces. A
 temporary junction also failed during platform discovery and was removed.
 Arduino CLI attempted installation of its bundled discovery tools during that
-attempt. The script now rejects space-containing paths before invoking CLI and
-accepts explicit existing D: paths via --arduino and --scratch. Full linking
-and the M5GFX adapter compilation remain unverified. No image was retained or
-uploaded. No device was accessed.
+attempt.
+
+## Full link and image audit (2026-12-22)
+
+The script now maps the common D: parent to a temporary space-free drive and
+blocks package downloads. The inert link passed and repeated with the same hash:
+418,672 of 5,177,344 bytes, ELF SHA256
+`f7b8053b2cac88bfe77c14ad133bd677f7bfd6a0026fb71158e7ca3e20d75f88`. `setup()` and
+`loop()` are empty, no code outside the probes references them, and every guarded
+flash and NVS writer resolves to its deny wrapper. A test sketch that called a probe
+from setup, a pointer and a constructor was rejected.
+
+This is static evidence. Indirect calls, ROM and direct register writes are not
+modelled. The hash may change with another drive letter. No app image was retained
+or uploaded, and no device was accessed.
