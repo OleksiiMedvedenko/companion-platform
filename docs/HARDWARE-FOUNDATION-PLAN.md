@@ -101,7 +101,8 @@ each task separately. One operator works with the physical robot, with the owner
 | 2.2 | Head sensor setup and reads, inert audio module | 1.5 |
 | 2.3 | Host contract support and fakes | 1.5 |
 | 2.4 | Integrated image, target build and audit | 2.1–2.3 |
-| 2.5 | Independent review; exact artifact proposed to the owner | 2.4 |
+| 2.6 | Return tool from H3 to H2.13, tested offline | 1.5 |
+| 2.5 | Independent review; exact artifact proposed to the owner | 2.4, 2.6 |
 | 3–6 | Physical stages above, each trial separately approved | 2.5 |
 | 7 | Dialogue quality and memory | 6 |
 

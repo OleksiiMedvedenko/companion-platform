@@ -2,8 +2,21 @@
 
 ## Hardware foundation stage 1 (2026-12-22)
 
-The owner approved the [plan and task split](HARDWARE-FOUNDATION-PLAN.md). Stage 1
-is in progress: build audit, safety baseline, draft contract and recovery copy.
+The owner approved the [plan and task split](HARDWARE-FOUNDATION-PLAN.md). Engineering
+work for stage 1 is complete; stage 2 waits for the owner's review of:
+
+- the [safety baseline](H3-H4-SAFETY-BASELINE.md), including its section 6 questions;
+- the [draft capability contract](../contracts/device/v2-capabilities/WIRE.md) and
+  [ADR-0027](adr/0027-device-capability-contract.md), questions O-1 to O-8.
+
+Evidence: the inert H3 link repeated with one ELF hash and passed the image audit;
+31 H3 Python tests passed; the draft contract verifier passed 55 scenarios and 37
+removed-rule checks. This proves internal consistency, not firmware or Host behavior.
+Native C++, .NET and Studio suites were not run because their code did not change.
+A verified H2.12 recovery copy and a rebuilt H2.13 VALID image are stored on D:.
+
+Open before the first H3 flash: a failed H3 trial is expected to boot factory
+firmware, which powers the servo rail, and no reviewed tool restores H2.13 from H3.
 H2.13 remains the accepted display baseline. No device access or flash.
 
 ## Previous brain evaluation priority (2026-12-21)

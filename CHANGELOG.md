@@ -3,6 +3,9 @@
 ## 2026-12-22 | Hardware foundation approved
 
 - Record owner approval, source findings and the stage task split.
+- Link the inert H3 image and audit its calls, constructors, size and hashes.
+- Add the H3/H4 safety and recovery baseline.
+- Draft the device capability contract, ADR-0027 and its verifier. Not frozen.
 
 ## Handoff documentation
 
