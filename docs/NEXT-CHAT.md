@@ -2,10 +2,9 @@
 
 ## Current decision
 
-The owner requested a hardware foundation plan before further brain refinement.
-The [detailed plan](HARDWARE-FOUNDATION-PLAN.md) is proposed for approval. Confirm
-the owner's decision before changing the active sequence. Approval of the plan
-does not authorize flashing, motor power or media capture.
+The owner approved the [hardware foundation plan](HARDWARE-FOUNDATION-PLAN.md) on
+2026-12-22. Work task by task from its task table, using subagents on disjoint
+files. The approval does not authorize flashing, motor power or media capture.
 
 ## Read in order
 
@@ -26,7 +25,7 @@ sequence and remain useful for the later dialogue work.
   reconnect and A2 dialogue checks passed. Long soak remains open.
 - H3 pin checks, target compilation, partial link and native mocks passed.
   Camera, shared-bus behavior, head touch and motion remain physically unverified.
-  Full link is blocked by Windows Arduino path handling.
+  The inert full link passes; see the plan findings.
 - PC push-to-talk and local voices exist. Speaker_84 was approved for Ukrainian;
   Kusal and MC Speech were provisionally accepted for English and Polish.
   Physical microphone, speaker and lip sync remain unverified.
@@ -36,13 +35,10 @@ sequence and remain useful for the later dialogue work.
 
 ## Next task
 
-If the owner approves the plan, begin with the inert H3/H4 baseline, pinned
-toolchain and safety review. Resolve the full-link blocker using explicit D:
-paths, audit initialization and verify shared-bus ownership. Keep motors and
-capture disabled. Report commands, results and remaining blockers in STATUS.
-Request separate approval for an exact flash artifact and each physical trial.
-If the owner chooses brain-first, use the evaluation harness and held-out cases
-described in the brain priorities document.
+Check STATUS for the current stage 1 task. The owner reads the safety baseline and
+the draft capability contract before stage 2 starts. Keep motors and capture
+disabled. Request separate approval for an exact flash artifact and each physical
+trial. The [brain priorities](ai/brain-priorities.md) resume in stage 7.
 
 ## Daily operation and constraints
 

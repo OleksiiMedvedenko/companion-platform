@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22 | Hardware foundation approved
+
+- Record owner approval, source findings and the stage task split.
+
 ## Handoff documentation
 
 - Consolidate the current handoff and preserve previous checkpoints.

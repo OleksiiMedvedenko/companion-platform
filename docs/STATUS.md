@@ -1,11 +1,10 @@
 # Engineering status
 
-## Hardware foundation proposal
+## Hardware foundation stage 1 (2026-12-22)
 
-The detailed [hardware foundation plan](HARDWARE-FOUNDATION-PLAN.md) is ready
-for owner review. H2.13 remains the accepted display baseline. H3/H4 physical
-capabilities remain unverified. No new builds, hardware tests or flashes were
-performed for this documentation change.
+The owner approved the [plan and task split](HARDWARE-FOUNDATION-PLAN.md). Stage 1
+is in progress: build audit, safety baseline, draft contract and recovery copy.
+H2.13 remains the accepted display baseline. No device access or flash.
 
 ## Previous brain evaluation priority (2026-12-21)
 

@@ -1,12 +1,11 @@
 # Engineering roadmap
 
-## Proposed hardware-first sequence
+## Active hardware-first sequence
 
-The owner requested a detailed foundation plan covering head motion, camera,
-microphone, voice and expressions before further brain refinement. See
-[hardware foundation plan](HARDWARE-FOUNDATION-PLAN.md). This proposal supersedes
-the brain-first order only after approval. Existing task IDs and release gates
-remain in force. No flashing or peripheral activation is authorized by this plan.
+The owner approved the [hardware foundation plan](HARDWARE-FOUNDATION-PLAN.md)
+on 2026-12-22. It replaces the brain-first order. Work follows its task table,
+starting with stage 1. Existing task IDs and release gates remain in force.
+Flashing and every peripheral trial need separate approval.
 
 ## Historical priority - brain evaluation (2026-12-21)
 

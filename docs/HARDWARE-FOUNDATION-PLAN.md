@@ -1,17 +1,35 @@
-# KoKo hardware foundation — proposed plan for owner approval
+# KoKo hardware foundation plan
 
-## Decision requested
+## Decision
+
+Approved by the owner on 2026-12-22, including the task split below. The approval
+covers code, documentation, builds and local commits. It does not cover flashing,
+motor power, camera or audio trials, soak tests, push or cloud use.
 
 Prioritize a staged, integrated hardware foundation before further open-ended dialogue tuning. Keep the current H2.13 image and local dialogue pipeline as the working baseline. Build and verify a guarded candidate for display, head touch and motion, camera, microphone and speaker. Enable each physical capability separately after its own review. Combine them only after the individual gates pass. Then return to measured dialogue quality and memory improvements.
 
-This proposal changes the brain-first ordering in the current roadmap. Existing release gates and task IDs remain in force. It grants no permission to flash, energize motors, capture media or enable autonomous movement. Each physical trial needs an explicit owner decision on the exact artifact and test scope.
+This plan changes the brain-first ordering in the current roadmap. Existing release gates and task IDs remain in force. It grants no permission to flash, energize motors, capture media or enable autonomous movement. Each physical trial needs an explicit owner decision on the exact artifact and test scope.
+
+## Findings that shaped this revision
+
+Source and file review on 2026-12-22, not verified on the unit:
+
+- The H3 full link passed using a temporary space-free drive mapping.
+- The servo rail is switched by the base I/O expander. Vendor initialization turns
+  it on, so it stays unused. Its state after boot and warm reset is read first in stage 3.
+- M5GFX display startup also changes the camera and audio amplifier reset lines.
+  Disabled means not configured and not used; it does not mean unpowered.
+- Vendor code configures the head sensor before reading it. The current probe only reads.
+- The vendor library supports an INA226 current monitor. Use it if present on the unit.
+- Recovery files and the H2.13 application match their recorded hashes. The full
+  image is on C:. Keep the original and add a verified copy on D:.
 
 ## Evidence and limits
 
 | Area | Evidence available | Still open |
 |---|---|---|
 | Display and transport | H2.13 exact readback, fresh VALID boot, 12/12 expression ACKs, four touches and reactions, both Stops; owner confirmed visual effects and everyday H2/A2 checks. | Long 2 h and mixed 8 h soak, cold-boot pairing/time and loss recovery measurements. Boot provisioning requires an explicit physical grant. |
-| Camera and shared buses | K151 pin checks, ESP32-S3 compile and partial link; native mocks cover frame return, cancellation, contention and faults. SCCB binary has an ownership guard. | Full link and M5GFX integration blocked by Windows toolchain paths with spaces. Actual shared-bus serialization, SDK cleanup, stop latency and physical capture unverified. |
+| Camera and shared buses | K151 pin checks, ESP32-S3 compile and partial link; native mocks cover frame return, cancellation, contention and faults. SCCB binary has an ownership guard. | Linked image audit and M5GFX runtime integration. Actual shared-bus serialization, SDK cleanup, stop latency and physical capture unverified. |
 | Head touch and motion | Upstream board and BSP review, head-read candidate; factory operation reported by owner. | Actual board wiring, touch behavior, servo rail defaults, calibration, safe limits, watchdog and disconnect behavior unverified. BSP initialization can enable servo power. No motor trial approved. |
 | Speech | PC push-to-talk faster-whisper and local TTS exist; [local auditions](LOCAL-VOICE-AUDITIONS.md) record owner selection of Ukrainian Speaker_84, Piper Kusal English and MC Speech Polish. PC mouth preview is separate from physical audio. | Physical mic/speaker interfaces and power, codec setup, acoustic feedback, audio quality and physical lip sync unverified. Verify current installed voice configuration before testing. |
 | Dialogue | Local provider and contextual text pipeline, synthetic regression cases and owner feedback exist. | Humor, factuality, continuity and language errors remain; 120-case development set had 86 exact matches and two incorrect edits. This is not a held-out result. |
@@ -66,4 +84,25 @@ Design persistent memory under AC-033/034 with explicit consent, provenance, sco
 
 Each stage ends with evidence, limitations and a decision to proceed. Record exact commands, test counts, revisions, hashes and observed physical results in status and the relevant ADR or review. Keep large artifacts on D: and private data outside Git. Make scoped local commits; push only on owner request. Existing release gates, long soak and production isolation checks remain open until evidenced.
 
-Approval requested for the sequence and scope above. The next implementation task after approval is the inert H3/H4 baseline and toolchain review. Physical flashing, motor power, camera and audio trials each require their own explicit approval.
+## Tasks
+
+Run tasks one stage at a time. Subagents may work in parallel only on disjoint files.
+The lead reviews every result, runs shared checks, updates status files and commits
+each task separately. One operator works with the physical robot, with the owner present.
+
+| Task | Result | Depends on |
+|---|---|---|
+| 1.1 | H3 build script, linked-image audit and tests | — |
+| 1.2 | Wiring, power, risk and recovery baseline | — |
+| 1.3 | Draft capability contract and ADR | — |
+| 1.4 | Verified recovery copy on D: | — |
+| 1.5 | Independent review of stage 1; owner reads 1.2 and 1.3 | 1.1–1.4 |
+| 2.1 | Firmware grants, Stop, shared bus and camera control | 1.5 |
+| 2.2 | Head sensor setup and reads, inert audio module | 1.5 |
+| 2.3 | Host contract support and fakes | 1.5 |
+| 2.4 | Integrated image, target build and audit | 2.1–2.3 |
+| 2.5 | Independent review; exact artifact proposed to the owner | 2.4 |
+| 3–6 | Physical stages above, each trial separately approved | 2.5 |
+| 7 | Dialogue quality and memory | 6 |
+
+The stage 2 image contains no motor control.
