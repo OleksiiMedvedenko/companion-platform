@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DRAFT device media connection text messages",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["v", "type", "seq", "sessionId", "deviceId", "bootId", "grantId", "contractHash"],
+      "properties": {
+        "v": { "const": 1 },
+        "type": { "const": "media.hello" },
+        "seq": { "const": 1 },
+        "sessionId": { "$ref": "message.schema.json#/$defs/id" },
+        "deviceId": { "$ref": "message.schema.json#/$defs/id" },
+        "bootId": { "$ref": "message.schema.json#/$defs/id" },
+        "grantId": { "$ref": "message.schema.json#/$defs/id" },
+        "contractHash": { "$ref": "message.schema.json#/$defs/hash" }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["v", "type", "seq", "sessionId", "deviceId", "bootId", "grantId", "contractHash"],
+      "properties": {
+        "v": { "const": 1 },
+        "type": { "const": "media.welcome" },
+        "seq": { "const": 1 },
+        "sessionId": { "$ref": "message.schema.json#/$defs/id" },
+        "deviceId": { "$ref": "message.schema.json#/$defs/id" },
+        "bootId": { "$ref": "message.schema.json#/$defs/id" },
+        "grantId": { "$ref": "message.schema.json#/$defs/id" },
+        "contractHash": { "$ref": "message.schema.json#/$defs/hash" }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["v", "type", "seq", "sessionId", "commandId"],
+      "properties": {
+        "v": { "const": 1 },
+        "type": { "const": "media.ready" },
+        "seq": { "type": "integer", "minimum": 2, "maximum": 4294967295 },
+        "sessionId": { "$ref": "message.schema.json#/$defs/id" },
+        "commandId": { "$ref": "message.schema.json#/$defs/id" }
+      }
+    }
+  ]
+}

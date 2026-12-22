@@ -1,0 +1,520 @@
+[
+  {"name": "starts disabled", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "capture", "grant": "g1", "expect": ["rejected:disabled"]},
+    {"at": 11, "send": "nod", "grant": "g1", "expect": ["rejected:disabled"]},
+    {"at": 12, "local": "touch", "expect": []}
+  ]},
+  {"name": "arm does not grant and grant needs arm", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 4, "send": "stop", "expect": ["control"]},
+    {"at": 5, "send": "grant", "capability": "camera", "expect": ["rejected:disarmed"]},
+    {"at": 6, "send": "arm", "expect": ["control"]},
+    {"at": 7, "send": "capture", "grant": "g1", "expect": ["rejected:disabled"]}
+  ]},
+  {"name": "not advertised", "capabilities": ["headTouch", "camera", "speaker", "microphone"], "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "motion", "expect": ["rejected:unsupported"]},
+    {"at": 11, "send": "nod", "grant": "g1", "expect": ["rejected:unsupported"]},
+    {"at": 12, "send": "grant", "capability": "headTouch", "expect": ["applied"]}
+  ]},
+  {"name": "uncalibrated motion", "calibrated": false, "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "motion", "expect": ["rejected:notCalibrated"]}
+  ]},
+  {"name": "head touch only under grant", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "headTouch", "id": "g1", "duration": 3000, "expect": ["applied"]},
+    {"at": 20, "local": "touch", "expect": ["headTouch"]},
+    {"at": 2019, "local": "touch", "expect": []},
+    {"at": 2020, "local": "touch", "expect": ["headTouch"]},
+    {"at": 4100, "local": "touch", "expect": []}
+  ]},
+  {"name": "touch cannot enable motion", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "headTouch", "id": "g1", "expect": ["applied"]},
+    {"at": 20, "local": "touch", "expect": ["headTouch"]},
+    {"at": 21, "send": "nod", "grant": "g1", "expect": ["rejected:disabled"]}
+  ]},
+  {"name": "grant is per capability", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "camera", "id": "g1", "expect": ["applied"]},
+    {"at": 10, "local": "mediaOpen", "expect": []},
+    {"at": 20, "send": "nod", "grant": "g1", "expect": ["rejected:disabled"]},
+    {"at": 21, "send": "listen", "grant": "g1", "expect": ["rejected:disabled"]}
+  ]},
+  {"name": "one snapshot", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "camera", "id": "g1", "expect": ["applied"]},
+    {"at": 10, "local": "mediaOpen", "expect": []},
+    {"at": 20, "send": "capture", "id": "c1", "grant": "g1", "indicator": true, "expect": []},
+    {"at": 21, "local": "cameraReady", "expect": ["applied"]},
+    {"at": 22, "send": "capture", "grant": "g1", "expect": ["rejected:busy"]},
+    {"at": 100, "local": "cameraStopped", "indicator": false, "expect": []},
+    {"at": 200, "local": "mediaDone", "capability": "camera", "expect": ["end:completed"]}
+  ]},
+  {"name": "grant expiry", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "camera", "id": "g1", "duration": 1000, "expect": ["applied"]},
+    {"at": 10, "local": "mediaOpen", "expect": []},
+    {"at": 980, "send": "capture", "grant": "g1", "expect": []},
+    {"at": 989, "local": "cameraReady", "expect": ["applied"]},
+    {"at": 990, "local": "tick", "expect": ["end:canceled:grantExpired"]},
+    {"at": 991, "local": "cameraStopped", "expect": []},
+    {"at": 992, "send": "capture", "grant": "g1", "expect": ["rejected:disabled"]}
+  ]},
+  {"name": "old grant cannot be reused", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "motion", "id": "g1", "expect": ["applied"]},
+    {"at": 20, "send": "grant", "capability": "motion", "id": "g2", "expect": ["applied"]},
+    {"at": 21, "send": "nod", "grant": "g1", "expect": ["rejected:disabled"]},
+    {"at": 22, "send": "nod", "grant": "g2", "expect": ["applied"]},
+    {"at": 23, "send": "grant", "capability": "motion", "id": "g3", "expect": ["rejected:busy"]}
+  ]},
+  {"name": "duplicate grant does not extend", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "headTouch", "id": "g1", "duration": 1000, "expect": ["applied"]},
+    {"at": 500, "send": "grant", "capability": "headTouch", "id": "g1", "duration": 300000, "expect": ["duplicate"]},
+    {"at": 1000, "local": "touch", "expect": []}
+  ]},
+  {"name": "duplicate command", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "motion", "id": "g1", "expect": ["applied"]},
+    {"at": 20, "send": "nod", "id": "m1", "grant": "g1", "expect": ["applied"]},
+    {"at": 100, "local": "moveDone", "expect": ["end:completed"]},
+    {"at": 110, "send": "nod", "id": "m1", "grant": "g1", "expect": ["duplicate"]}
+  ]},
+  {"name": "start deadline", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "motion", "id": "g1", "expect": ["applied"]},
+    {"at": 1000, "local": "heartbeat", "expect": []},
+    {"at": 1100, "send": "nod", "grant": "g1", "set": {"remainingMs": 111}, "expect": ["applied"]},
+    {"at": 1200, "local": "moveDone", "expect": ["end:completed"]},
+    {"at": 1201, "send": "nod", "grant": "g1", "set": {"remainingMs": 211}, "expect": ["expired"]}
+  ]},
+  {"name": "stale anchor", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "motion", "id": "g1", "expect": ["applied"]},
+    {"at": 1000, "local": "heartbeat", "expect": []},
+    {"at": 1010, "send": "nod", "grant": "g1", "set": {"anchorSeq": 2}, "expect": ["rejected:staleAnchor"]}
+  ]},
+  {"name": "stop preempts motion", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "motion", "id": "g1", "expect": ["applied"]},
+    {"at": 20, "send": "turn", "grant": "g1", "expect": ["applied"]},
+    {"at": 30, "send": "stop", "expect": ["control", "end:canceled:stop"]},
+    {"at": 40, "send": "nod", "grant": "g1", "expect": ["rejected:disarmed"]},
+    {"at": 50, "send": "arm", "expect": ["control"]},
+    {"at": 60, "send": "nod", "grant": "g1", "expect": ["rejected:disabled"]}
+  ]},
+  {"name": "stop during blocked acquisition", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "camera", "id": "g1", "expect": ["applied"]},
+    {"at": 10, "local": "mediaOpen", "expect": []},
+    {"at": 20, "send": "capture", "grant": "g1", "expect": []},
+    {"at": 25, "local": "cameraReady", "expect": ["applied"]},
+    {"at": 30, "send": "stop", "indicator": true, "expect": ["control", "end:canceled:stop"]},
+    {"at": 40, "send": "arm", "expect": ["control"]},
+    {"at": 50, "send": "grant", "capability": "camera", "id": "g2", "expect": ["rejected:busy"]},
+    {"at": 60, "local": "cameraStopped", "indicator": false, "expect": []},
+    {"at": 70, "send": "grant", "capability": "camera", "id": "g3", "expect": ["applied"]}
+  ]},
+  {"name": "stop before playback starts", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "speaker", "id": "g1", "expect": ["applied"]},
+    {"at": 10, "local": "mediaOpen", "expect": []},
+    {"at": 20, "send": "play", "grant": "g1", "expect": ["ready:2"]},
+    {"at": 30, "send": "stop", "expect": ["control", "rejected:disarmed"]},
+    {"at": 40, "local": "audio", "bytes": 16000, "expect": []}
+  ]},
+  {"name": "generation change revokes", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "motion", "id": "g1", "expect": ["applied"]},
+    {"at": 20, "send": "nod", "grant": "g1", "expect": ["applied"]},
+    {"at": 30, "send": "arm", "generation": 1, "expect": ["control", "end:canceled:generation"]},
+    {"at": 40, "send": "nod", "grant": "g1", "expect": ["rejected:disabled"]}
+  ]},
+  {"name": "stale generation", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "motion", "id": "g1", "expect": ["applied"]},
+    {"at": 20, "send": "nod", "grant": "g1", "set": {"command.outputGeneration": 1}, "expect": ["rejected:staleGeneration"]},
+    {"at": 21, "send": "grant", "capability": "camera", "set": {"command.outputGeneration": 1}, "expect": ["rejected:staleGeneration"]}
+  ]},
+  {"name": "generation regression closes", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "generation": 3, "expect": ["control"]},
+    {"at": 6, "send": "arm", "generation": 2, "expect": ["closed"]}
+  ]},
+  {"name": "mute revokes audio and motion only", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "microphone", "id": "g1", "expect": ["applied"]},
+    {"at": 10, "local": "mediaOpen", "expect": []},
+    {"at": 11, "send": "grant", "capability": "motion", "id": "g2", "expect": ["applied"]},
+    {"at": 12, "send": "grant", "capability": "camera", "id": "g3", "expect": ["applied"]},
+    {"at": 20, "send": "listen", "grant": "g1", "expect": ["applied"]},
+    {"at": 30, "send": "mute", "expect": ["control", "end:canceled:muted"]},
+    {"at": 40, "send": "nod", "grant": "g2", "expect": ["rejected:muted"]},
+    {"at": 41, "send": "grant", "capability": "speaker", "id": "g4", "expect": ["rejected:muted"]},
+    {"at": 42, "send": "capture", "grant": "g3", "expect": []},
+    {"at": 43, "local": "cameraReady", "expect": ["applied"]},
+    {"at": 44, "local": "cameraStopped", "expect": []},
+    {"at": 45, "local": "mediaDone", "capability": "camera", "expect": ["end:completed"]},
+    {"at": 50, "send": "arm", "expect": ["control"]},
+    {"at": 60, "send": "nod", "grant": "g2", "expect": ["rejected:disabled"]}
+  ]},
+  {"name": "explicit revoke", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "camera", "id": "g1", "expect": ["applied"]},
+    {"at": 10, "local": "mediaOpen", "expect": []},
+    {"at": 20, "send": "capture", "grant": "g1", "expect": []},
+    {"at": 25, "local": "cameraReady", "expect": ["applied"]},
+    {"at": 30, "send": "revoke", "capability": "camera", "grant": "g1", "expect": ["applied", "end:canceled:revoked"]},
+    {"at": 31, "local": "cameraStopped", "expect": []},
+    {"at": 40, "send": "capture", "grant": "g1", "expect": ["rejected:disabled"]},
+    {"at": 41, "send": "revoke", "capability": "camera", "grant": "g1", "expect": ["applied"]}
+  ]},
+  {"name": "old revoke keeps new grant", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "motion", "id": "g1", "expect": ["applied"]},
+    {"at": 20, "send": "grant", "capability": "motion", "id": "g2", "expect": ["applied"]},
+    {"at": 30, "send": "revoke", "capability": "motion", "grant": "g1", "expect": ["applied"]},
+    {"at": 40, "send": "nod", "grant": "g2", "expect": ["applied"]}
+  ]},
+  {"name": "disconnect revokes and never replays", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "motion", "id": "g1", "expect": ["applied"]},
+    {"at": 20, "send": "nod", "grant": "g1", "expect": ["applied"]},
+    {"at": 30, "local": "disconnect", "expect": ["closed"]},
+    {"at": 40, "local": "connect", "expect": []},
+    {"at": 41, "local": "heartbeat", "expect": []},
+    {"at": 42, "send": "arm", "expect": ["control"]},
+    {"at": 43, "send": "nod", "grant": "g1", "expect": ["rejected:disabled"]}
+  ]},
+  {"name": "lease loss closes", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "motion", "id": "g1", "expect": ["applied"]},
+    {"at": 20, "send": "nod", "grant": "g1", "expect": ["applied"]},
+    {"at": 5999, "local": "tick", "expect": []},
+    {"at": 6000, "local": "tick", "expect": ["closed"]}
+  ]},
+  {"name": "sequence gap closes", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "motion", "id": "g1", "expect": ["applied"]},
+    {"at": 20, "send": "nod", "grant": "g1", "set": {"seq": 9}, "expect": ["closed"]}
+  ]},
+  {"name": "sequence repeat closes", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "motion", "id": "g1", "expect": ["applied"]},
+    {"at": 20, "send": "nod", "grant": "g1", "set": {"seq": 1}, "expect": ["closed"]}
+  ]},
+  {"name": "old session closes", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "motion", "id": "g1", "expect": ["applied"]},
+    {"at": 20, "send": "nod", "grant": "g1", "set": {"sessionId": "93db54b9-8839-4051-977a-4a46ec649263"}, "expect": ["closed"]}
+  ]},
+  {"name": "half duplex", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "microphone", "id": "g1", "expect": ["applied"]},
+    {"at": 10, "local": "mediaOpen", "expect": []},
+    {"at": 11, "send": "grant", "capability": "speaker", "id": "g2", "expect": ["applied"]},
+    {"at": 20, "send": "listen", "id": "l1", "grant": "g1", "expect": ["applied"]},
+    {"at": 21, "send": "play", "grant": "g2", "expect": ["rejected:busy"]},
+    {"at": 30, "send": "release", "target": "l1", "expect": ["applied", "end:completed"]},
+    {"at": 40, "send": "play", "grant": "g2", "set": {"command.totalBytes": 640}, "expect": ["ready:2"]},
+    {"at": 50, "local": "audio", "bytes": 640, "expect": ["applied"]},
+    {"at": 60, "send": "listen", "grant": "g1", "expect": ["rejected:busy"]},
+    {"at": 69, "local": "tick", "expect": []},
+    {"at": 70, "local": "tick", "expect": ["end:completed"]}
+  ]},
+  {"name": "push to talk bound", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "microphone", "id": "g1", "expect": ["applied"]},
+    {"at": 10, "local": "mediaOpen", "expect": []},
+    {"at": 20, "send": "listen", "id": "l1", "grant": "g1", "set": {"command.maxMs": 500}, "expect": ["applied"]},
+    {"at": 519, "local": "tick", "expect": []},
+    {"at": 520, "local": "tick", "expect": ["end:completed"]},
+    {"at": 521, "send": "release", "target": "l1", "expect": ["rejected:notActive"]}
+  ]},
+  {"name": "playback start expires", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "speaker", "id": "g1", "expect": ["applied"]},
+    {"at": 10, "local": "mediaOpen", "expect": []},
+    {"at": 20, "send": "play", "grant": "g1", "expect": ["ready:2"]},
+    {"at": 1000, "local": "audio", "bytes": 15998, "expect": []},
+    {"at": 1989, "local": "tick", "expect": []},
+    {"at": 1990, "local": "tick", "expect": ["expired"]},
+    {"at": 1991, "local": "audio", "bytes": 2, "expect": []}
+  ]},
+  {"name": "media loss keeps control session", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "speaker", "id": "g1", "expect": ["applied"]},
+    {"at": 10, "local": "mediaOpen", "expect": []},
+    {"at": 11, "send": "grant", "capability": "motion", "id": "g2", "expect": ["applied"]},
+    {"at": 20, "send": "play", "grant": "g1", "expect": ["ready:2"]},
+    {"at": 30, "local": "audio", "bytes": 16000, "expect": ["applied"]},
+    {"at": 40, "local": "mediaLost", "expect": ["end:failed:mediaLost"]},
+    {"at": 50, "send": "play", "grant": "g1", "expect": ["rejected:disabled"]},
+    {"at": 60, "send": "nod", "grant": "g2", "expect": ["applied"]}
+  ]},
+  {"name": "no media connection", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "camera", "id": "g1", "expect": ["applied"]},
+    {"at": 20, "send": "capture", "grant": "g1", "expect": ["rejected:mediaUnavailable"]}
+  ]},
+  {"name": "fault needs recovery and new grant", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "motion", "id": "g1", "expect": ["applied"]},
+    {"at": 20, "send": "nod", "grant": "g1", "expect": ["applied"]},
+    {"at": 30, "local": "fault", "capability": "motion", "expect": ["end:failed:hardware", "fault:motion=hardware"]},
+    {"at": 40, "send": "grant", "capability": "motion", "id": "g2", "expect": ["rejected:faulted"]},
+    {"at": 50, "send": "recover", "capability": "motion", "expect": ["applied"]},
+    {"at": 60, "send": "nod", "grant": "g1", "expect": ["rejected:disabled"]},
+    {"at": 70, "send": "grant", "capability": "motion", "id": "g3", "expect": ["applied"]},
+    {"at": 71, "send": "recover", "capability": "motion", "expect": ["rejected:notFaulted"]}
+  ]},
+  {"name": "fault survives reconnect", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "camera", "id": "g1", "expect": ["applied"]},
+    {"at": 10, "local": "mediaOpen", "expect": []},
+    {"at": 20, "local": "fault", "capability": "camera", "expect": ["fault:camera=hardware"]},
+    {"at": 30, "local": "disconnect", "expect": ["closed"]},
+    {"at": 40, "local": "connect", "expect": []},
+    {"at": 41, "local": "heartbeat", "expect": ["fault:camera=hardware"]},
+    {"at": 42, "send": "arm", "expect": ["control"]},
+    {"at": 43, "send": "grant", "capability": "camera", "id": "g2", "expect": ["rejected:faulted"]}
+  ]},
+  {"name": "reboot starts disabled", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "camera", "id": "g1", "expect": ["applied"]},
+    {"at": 10, "local": "mediaOpen", "expect": []},
+    {"at": 20, "local": "reboot", "expect": ["closed"]},
+    {"at": 30, "local": "connect", "expect": []},
+    {"at": 31, "local": "heartbeat", "expect": []},
+    {"at": 32, "send": "arm", "expect": ["control"]},
+    {"at": 33, "send": "capture", "grant": "g1", "expect": ["rejected:disabled"]}
+  ]},
+  {"name": "drain survives reconnect", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "camera", "id": "g1", "expect": ["applied"]},
+    {"at": 10, "local": "mediaOpen", "expect": []},
+    {"at": 20, "send": "capture", "grant": "g1", "expect": []},
+    {"at": 25, "local": "cameraReady", "expect": ["applied"]},
+    {"at": 30, "local": "disconnect", "indicator": true, "expect": ["closed"]},
+    {"at": 40, "local": "connect", "indicator": true, "expect": []},
+    {"at": 41, "local": "heartbeat", "expect": []},
+    {"at": 42, "send": "arm", "expect": ["control"]},
+    {"at": 43, "send": "grant", "capability": "camera", "id": "g2", "expect": ["rejected:busy"]},
+    {"at": 50, "local": "cameraStopped", "indicator": false, "expect": []},
+    {"at": 51, "send": "grant", "capability": "camera", "id": "g3", "expect": ["applied"]}
+  ]},
+  {"name": "camera stops while disconnected", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "camera", "id": "g1", "expect": ["applied"]},
+    {"at": 10, "local": "mediaOpen", "expect": []},
+    {"at": 20, "send": "capture", "grant": "g1", "expect": []},
+    {"at": 25, "local": "cameraReady", "expect": ["applied"]},
+    {"at": 30, "local": "disconnect", "expect": ["closed"]},
+    {"at": 35, "local": "cameraStopped", "indicator": false, "expect": []},
+    {"at": 40, "local": "connect", "expect": []},
+    {"at": 41, "local": "heartbeat", "expect": []},
+    {"at": 42, "send": "arm", "expect": ["control"]},
+    {"at": 43, "send": "grant", "capability": "camera", "id": "g2", "expect": ["applied"]}
+  ]},
+  {"name": "reboot clears drain", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "camera", "id": "g1", "expect": ["applied"]},
+    {"at": 10, "local": "mediaOpen", "expect": []},
+    {"at": 20, "send": "capture", "grant": "g1", "expect": []},
+    {"at": 25, "local": "cameraReady", "expect": ["applied"]},
+    {"at": 30, "local": "reboot", "indicator": false, "expect": ["closed"]},
+    {"at": 40, "local": "connect", "expect": []},
+    {"at": 41, "local": "heartbeat", "expect": []},
+    {"at": 42, "send": "arm", "expect": ["control"]},
+    {"at": 43, "send": "grant", "capability": "camera", "id": "g2", "expect": ["applied"]}
+  ]},
+  {"name": "camera recovery waits for drain", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "camera", "id": "g1", "expect": ["applied"]},
+    {"at": 10, "local": "mediaOpen", "expect": []},
+    {"at": 20, "send": "capture", "grant": "g1", "expect": []},
+    {"at": 25, "local": "cameraReady", "expect": ["applied"]},
+    {"at": 30, "local": "fault", "capability": "camera", "indicator": true, "expect": ["end:failed:hardware", "fault:camera=hardware"]},
+    {"at": 40, "send": "recover", "capability": "camera", "expect": ["rejected:busy"]},
+    {"at": 50, "local": "cameraStopped", "indicator": false, "expect": []},
+    {"at": 60, "send": "recover", "capability": "camera", "expect": ["applied"]},
+    {"at": 61, "send": "capture", "grant": "g1", "expect": ["rejected:disabled"]}
+  ]},
+  {"name": "grant does not start the camera", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "camera", "id": "g1", "expect": ["applied"]},
+    {"at": 10, "local": "mediaOpen", "expect": []},
+    {"at": 20, "local": "tick", "indicator": false, "expect": []}
+  ]},
+  {"name": "camera start failure", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "camera", "id": "g1", "expect": ["applied"]},
+    {"at": 10, "local": "mediaOpen", "expect": []},
+    {"at": 20, "send": "capture", "grant": "g1", "expect": []},
+    {"at": 30, "local": "fault", "capability": "camera", "expect": ["rejected:faulted", "fault:camera=hardware"]}
+  ]},
+  {"name": "camera start expires", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "camera", "id": "g1", "expect": ["applied"]},
+    {"at": 10, "local": "mediaOpen", "expect": []},
+    {"at": 20, "send": "capture", "grant": "g1", "expect": []},
+    {"at": 1990, "local": "cameraReady", "indicator": true, "expect": ["expired"]},
+    {"at": 1991, "send": "grant", "capability": "camera", "id": "g2", "expect": ["expired"]}
+  ]},
+  {"name": "fault before playback starts", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "speaker", "id": "g1", "expect": ["applied"]},
+    {"at": 10, "local": "mediaOpen", "expect": []},
+    {"at": 20, "send": "play", "grant": "g1", "expect": ["ready:2"]},
+    {"at": 30, "local": "fault", "capability": "speaker", "expect": ["rejected:faulted", "fault:speaker=hardware"]},
+    {"at": 40, "local": "audio", "bytes": 16000, "expect": []}
+  ]},
+  {"name": "all faults fit one frame", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 1, "local": "fault", "capability": "headTouch", "expect": ["fault:headTouch=hardware"]},
+    {"at": 2, "local": "fault", "capability": "camera", "expect": ["fault:headTouch=hardware,camera=hardware"]},
+    {"at": 3, "local": "fault", "capability": "motion", "expect": ["fault:headTouch=hardware,camera=hardware,motion=hardware"]},
+    {"at": 4, "local": "fault", "capability": "speaker", "expect": ["fault:headTouch=hardware,camera=hardware,motion=hardware,speaker=hardware"]},
+    {"at": 5, "local": "fault", "capability": "microphone", "expect": ["fault:headTouch=hardware,camera=hardware,motion=hardware,speaker=hardware,microphone=hardware"]},
+    {"at": 6, "local": "disconnect", "expect": ["closed"]},
+    {"at": 7, "local": "connect", "expect": []},
+    {"at": 8, "local": "heartbeat", "expect": ["fault:headTouch=hardware,camera=hardware,motion=hardware,speaker=hardware,microphone=hardware"]},
+    {"at": 9, "send": "stop", "expect": ["control"]},
+    {"at": 10, "send": "recover", "capability": "motion", "expect": ["applied"]}
+  ]},
+  {"name": "grant deadline already past", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 989, "send": "grant", "capability": "camera", "id": "g1", "duration": 1000, "expect": ["applied"]},
+    {"at": 990, "send": "grant", "capability": "motion", "id": "g2", "duration": 1000, "expect": ["expired"]},
+    {"at": 1500, "send": "grant", "capability": "speaker", "id": "g3", "duration": 1000, "expect": ["expired"]},
+    {"at": 1501, "send": "grant", "capability": "speaker", "id": "g4", "duration": 2000, "expect": ["applied"]}
+  ]},
+  {"name": "reduced remaining time shortens a grant", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 489, "send": "grant", "capability": "headTouch", "id": "g1", "duration": 1000, "set": {"remainingMs": 1500}, "expect": ["applied"]},
+    {"at": 490, "local": "touch", "expect": []}
+  ]},
+  {"name": "playback threshold", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "speaker", "id": "g1", "expect": ["applied"]},
+    {"at": 10, "local": "mediaOpen", "expect": []},
+    {"at": 20, "send": "play", "grant": "g1", "set": {"command.totalBytes": 17280}, "expect": ["ready:2"]},
+    {"at": 30, "local": "audio", "bytes": 15998, "expect": []},
+    {"at": 31, "local": "audio", "bytes": 2, "expect": ["applied"]},
+    {"at": 40, "local": "audio", "bytes": 1280, "expect": []},
+    {"at": 570, "local": "tick", "expect": []},
+    {"at": 571, "local": "tick", "expect": ["end:completed"]}
+  ]},
+  {"name": "playback underrun is cumulative", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "speaker", "id": "g1", "expect": ["applied"]},
+    {"at": 10, "local": "mediaOpen", "expect": []},
+    {"at": 20, "send": "play", "grant": "g1", "expect": ["ready:2"]},
+    {"at": 30, "local": "audio", "bytes": 16000, "expect": ["applied"]},
+    {"at": 830, "local": "audio", "bytes": 1280, "expect": []},
+    {"at": 1069, "local": "tick", "expect": []},
+    {"at": 1070, "local": "tick", "expect": ["end:failed:underrun"]}
+  ]},
+  {"name": "playback overflow", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "speaker", "id": "g1", "expect": ["applied"]},
+    {"at": 10, "local": "mediaOpen", "expect": []},
+    {"at": 20, "send": "play", "grant": "g1", "expect": ["ready:2"]},
+    {"at": 30, "local": "audio", "bytes": 16000, "expect": ["applied"]},
+    {"at": 31, "local": "audio", "bytes": 16064, "expect": ["end:failed:overflow"]}
+  ]},
+  {"name": "two playbacks on one media connection", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "speaker", "id": "g1", "expect": ["applied"]},
+    {"at": 10, "local": "mediaOpen", "expect": []},
+    {"at": 20, "send": "play", "grant": "g1", "set": {"command.totalBytes": 640}, "expect": ["ready:2"]},
+    {"at": 30, "local": "audio", "bytes": 640, "expect": ["applied"]},
+    {"at": 50, "local": "tick", "expect": ["end:completed"]},
+    {"at": 60, "send": "play", "grant": "g1", "set": {"command.totalBytes": 640}, "expect": ["ready:3"]},
+    {"at": 70, "local": "audio", "bytes": 640, "expect": ["applied"]},
+    {"at": 90, "local": "tick", "expect": ["end:completed"]}
+  ]},
+  {"name": "touch ledger is shared", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "headTouch", "id": "g1", "expect": ["applied"]},
+    {"at": 20, "local": "touch", "expect": ["headTouch"]},
+    {"at": 21, "local": "lcdTouch", "repeat": 255, "expect": ["touch"]},
+    {"at": 300, "local": "lcdTouch", "expect": ["closed"]}
+  ]},
+  {"name": "request ledger", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 1, "send": "revoke", "capability": "camera", "grant": "g1", "repeat": 256, "expect": ["applied"]},
+    {"at": 300, "send": "revoke", "capability": "camera", "grant": "g1", "expect": ["closed"]}
+  ]},
+  {"name": "restrictive refusal order", "capabilities": ["headTouch", "microphone"], "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "headTouch", "id": "g1", "expect": ["applied"]},
+    {"at": 20, "send": "revoke", "capability": "motion", "grant": "g1", "id": "r1", "expect": ["rejected:unsupported"]},
+    {"at": 21, "send": "revoke", "capability": "motion", "grant": "g1", "id": "r1", "expect": ["duplicate"]},
+    {"at": 22, "send": "release", "target": "l1", "expect": ["rejected:notActive"]},
+    {"at": 23, "send": "stop", "expect": ["control"]},
+    {"at": 24, "send": "revoke", "capability": "headTouch", "grant": "g1", "id": "r2", "expect": ["applied"]},
+    {"at": 25, "send": "revoke", "capability": "headTouch", "grant": "g1", "id": "r2", "expect": ["duplicate"]}
+  ]},
+  {"name": "revoke works on a faulted capability", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "motion", "id": "g1", "expect": ["applied"]},
+    {"at": 20, "local": "fault", "capability": "motion", "expect": ["fault:motion=hardware"]},
+    {"at": 30, "send": "revoke", "capability": "motion", "grant": "g1", "expect": ["applied"]}
+  ]}
+]

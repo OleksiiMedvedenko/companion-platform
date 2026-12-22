@@ -1,0 +1,282 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DRAFT device capability control messages",
+  "oneOf": [
+    { "$ref": "#/$defs/hello" },
+    { "$ref": "../v1/message.schema.json#/oneOf/1" },
+    { "$ref": "../v1/message.schema.json#/oneOf/2" },
+    { "$ref": "../v1/message.schema.json#/oneOf/3" },
+    { "$ref": "../v1/message.schema.json#/oneOf/4" },
+    { "$ref": "../v1/message.schema.json#/oneOf/5" },
+    { "$ref": "../v1/message.schema.json#/oneOf/6" },
+    { "$ref": "../v1/display.schema.json" },
+    { "$ref": "../v1-expressions-long/expression.schema.json" },
+    { "$ref": "#/$defs/request" },
+    { "$ref": "#/$defs/revoke" },
+    { "$ref": "#/$defs/release" },
+    { "$ref": "#/$defs/ack" },
+    { "$ref": "#/$defs/end" },
+    { "$ref": "#/$defs/fault" },
+    { "$ref": "#/$defs/headTouch" }
+  ],
+  "$defs": {
+    "id": { "$ref": "../v1/message.schema.json#/$defs/id" },
+    "seq": { "$ref": "../v1/message.schema.json#/$defs/seq" },
+    "safe": { "$ref": "../v1/message.schema.json#/$defs/safe" },
+    "hash": { "$ref": "../v1/message.schema.json#/$defs/hash" },
+    "capability": { "enum": ["headTouch", "camera", "motion", "speaker", "microphone"] },
+    "hello": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["v", "type", "seq", "deviceId", "bootId", "contractHash", "capabilities"],
+      "properties": {
+        "v": { "const": 1 },
+        "type": { "const": "device.hello" },
+        "seq": { "const": 1 },
+        "deviceId": { "$ref": "#/$defs/id" },
+        "bootId": { "$ref": "#/$defs/id" },
+        "contractHash": { "$ref": "#/$defs/hash" },
+        "capabilities": {
+          "type": "array",
+          "prefixItems": [{ "const": "lcd" }, { "const": "lcdTouch" }],
+          "items": { "$ref": "#/$defs/capability" },
+          "minItems": 2,
+          "maxItems": 7,
+          "uniqueItems": true
+        }
+      }
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["v", "type", "sessionId", "seq", "anchorSeq", "remainingMs", "command"],
+      "properties": {
+        "v": { "const": 1 },
+        "type": { "type": "string" },
+        "sessionId": { "$ref": "#/$defs/id" },
+        "seq": { "$ref": "#/$defs/seq" },
+        "anchorSeq": { "$ref": "#/$defs/seq" },
+        "remainingMs": { "type": "integer", "minimum": 11, "maximum": 2000 },
+        "command": { "type": "object" }
+      },
+      "oneOf": [
+        { "properties": { "type": { "const": "gateway.grant" }, "command": { "$ref": "#/$defs/grantCommand" } } },
+        { "properties": { "type": { "const": "gateway.recover" }, "command": { "$ref": "#/$defs/recoverCommand" } } },
+        { "properties": { "type": { "const": "device.motion" }, "command": { "$ref": "#/$defs/motionCommand" } } },
+        { "properties": { "type": { "const": "device.capture" }, "command": { "$ref": "#/$defs/captureCommand" } } },
+        { "properties": { "type": { "const": "device.play" }, "command": { "$ref": "#/$defs/playCommand" } } },
+        { "properties": { "type": { "const": "device.listen" }, "command": { "$ref": "#/$defs/listenCommand" } } }
+      ]
+    },
+    "commandBase": {
+      "type": "object",
+      "required": ["v", "type", "id", "correlationId", "issuedAt", "ttlMs", "outputGeneration"],
+      "properties": {
+        "v": { "const": 1 },
+        "type": { "type": "string" },
+        "id": { "$ref": "#/$defs/id" },
+        "correlationId": { "$ref": "#/$defs/id" },
+        "issuedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,7})?(Z|\\+00:00)$"
+        },
+        "ttlMs": { "const": 2000 },
+        "outputGeneration": { "$ref": "#/$defs/safe" }
+      }
+    },
+    "grantCommand": {
+      "$ref": "#/$defs/commandBase",
+      "unevaluatedProperties": false,
+      "required": ["capability", "durationMs"],
+      "properties": {
+        "type": { "const": "gateway.grant" },
+        "capability": { "$ref": "#/$defs/capability" },
+        "durationMs": { "type": "integer", "minimum": 1000, "maximum": 300000 }
+      },
+      "if": { "properties": { "capability": { "enum": ["camera", "motion", "microphone"] } } },
+      "then": { "properties": { "durationMs": { "maximum": 60000 } } }
+    },
+    "recoverCommand": {
+      "$ref": "#/$defs/commandBase",
+      "unevaluatedProperties": false,
+      "required": ["capability"],
+      "properties": {
+        "type": { "const": "gateway.recover" },
+        "capability": { "$ref": "#/$defs/capability" }
+      }
+    },
+    "motionCommand": {
+      "$ref": "#/$defs/commandBase",
+      "unevaluatedProperties": false,
+      "required": ["grantId", "action"],
+      "properties": {
+        "type": { "const": "device.motion" },
+        "grantId": { "$ref": "#/$defs/id" },
+        "action": { "enum": ["nod", "turn", "center"] },
+        "direction": { "enum": ["left", "right"] },
+        "amount": { "enum": ["small", "normal"] }
+      },
+      "oneOf": [
+        { "properties": { "action": { "const": "nod" }, "direction": false }, "required": ["amount"] },
+        { "properties": { "action": { "const": "turn" } }, "required": ["direction", "amount"] },
+        { "properties": { "action": { "const": "center" }, "direction": false, "amount": false } }
+      ]
+    },
+    "captureCommand": {
+      "$ref": "#/$defs/commandBase",
+      "unevaluatedProperties": false,
+      "required": ["grantId", "profile"],
+      "properties": {
+        "type": { "const": "device.capture" },
+        "grantId": { "$ref": "#/$defs/id" },
+        "profile": { "const": "qvgaRgb565" }
+      }
+    },
+    "playCommand": {
+      "$ref": "#/$defs/commandBase",
+      "unevaluatedProperties": false,
+      "required": ["grantId", "format", "totalBytes"],
+      "properties": {
+        "type": { "const": "device.play" },
+        "grantId": { "$ref": "#/$defs/id" },
+        "format": { "const": "pcm16le16kMono" },
+        "totalBytes": { "type": "integer", "minimum": 2, "maximum": 960000, "multipleOf": 2 }
+      }
+    },
+    "listenCommand": {
+      "$ref": "#/$defs/commandBase",
+      "unevaluatedProperties": false,
+      "required": ["grantId", "format", "maxMs"],
+      "properties": {
+        "type": { "const": "device.listen" },
+        "grantId": { "$ref": "#/$defs/id" },
+        "format": { "const": "pcm16le16kMono" },
+        "maxMs": { "type": "integer", "minimum": 500, "maximum": 15000 }
+      }
+    },
+    "revoke": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["v", "type", "sessionId", "seq", "id", "correlationId", "capability", "grantId"],
+      "properties": {
+        "v": { "const": 1 },
+        "type": { "const": "gateway.revoke" },
+        "sessionId": { "$ref": "#/$defs/id" },
+        "seq": { "$ref": "#/$defs/seq" },
+        "id": { "$ref": "#/$defs/id" },
+        "correlationId": { "$ref": "#/$defs/id" },
+        "capability": { "$ref": "#/$defs/capability" },
+        "grantId": { "$ref": "#/$defs/id" }
+      }
+    },
+    "release": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["v", "type", "sessionId", "seq", "id", "correlationId", "targetId"],
+      "properties": {
+        "v": { "const": 1 },
+        "type": { "const": "device.release" },
+        "sessionId": { "$ref": "#/$defs/id" },
+        "seq": { "$ref": "#/$defs/seq" },
+        "id": { "$ref": "#/$defs/id" },
+        "correlationId": { "$ref": "#/$defs/id" },
+        "targetId": { "$ref": "#/$defs/id" }
+      }
+    },
+    "ack": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["v", "type", "sessionId", "seq", "commandId", "correlationId", "capability", "outputGeneration", "result"],
+      "properties": {
+        "v": { "const": 1 },
+        "type": { "const": "device.capabilityAck" },
+        "sessionId": { "$ref": "#/$defs/id" },
+        "seq": { "$ref": "#/$defs/seq" },
+        "commandId": { "$ref": "#/$defs/id" },
+        "correlationId": { "$ref": "#/$defs/id" },
+        "capability": { "$ref": "#/$defs/capability" },
+        "outputGeneration": { "$ref": "#/$defs/safe" },
+        "result": { "enum": ["applied", "expired", "duplicate", "rejected"] },
+        "reason": {
+          "enum": [
+            "unsupported", "faulted", "disarmed", "staleGeneration", "staleAnchor", "muted", "disabled",
+            "notCalibrated", "mediaUnavailable", "busy", "notActive", "notFaulted"
+          ]
+        }
+      },
+      "if": { "properties": { "result": { "const": "rejected" } } },
+      "then": { "required": ["reason"] },
+      "else": { "properties": { "reason": false } }
+    },
+    "end": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["v", "type", "sessionId", "seq", "commandId", "correlationId", "capability", "outputGeneration", "result", "mediaBytes"],
+      "properties": {
+        "v": { "const": 1 },
+        "type": { "const": "device.capabilityEnd" },
+        "sessionId": { "$ref": "#/$defs/id" },
+        "seq": { "$ref": "#/$defs/seq" },
+        "commandId": { "$ref": "#/$defs/id" },
+        "correlationId": { "$ref": "#/$defs/id" },
+        "capability": { "enum": ["camera", "motion", "speaker", "microphone"] },
+        "outputGeneration": { "$ref": "#/$defs/safe" },
+        "result": { "enum": ["completed", "canceled", "failed"] },
+        "reason": { "type": "string" },
+        "mediaBytes": { "type": "integer", "minimum": 0, "maximum": 960000 }
+      },
+      "oneOf": [
+        { "properties": { "result": { "const": "completed" }, "reason": false } },
+        {
+          "properties": {
+            "result": { "const": "canceled" },
+            "reason": { "enum": ["stop", "generation", "muted", "revoked", "grantExpired"] }
+          },
+          "required": ["reason"]
+        },
+        {
+          "properties": {
+            "result": { "const": "failed" },
+            "reason": { "enum": ["hardware", "timeout", "noFrame", "invalidFrame", "underrun", "overflow", "mediaLost"] }
+          },
+          "required": ["reason"]
+        }
+      ]
+    },
+    "fault": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["v", "type", "sessionId", "seq", "faults", "uptimeMs"],
+      "properties": {
+        "v": { "const": 1 },
+        "type": { "const": "device.fault" },
+        "sessionId": { "$ref": "#/$defs/id" },
+        "seq": { "$ref": "#/$defs/seq" },
+        "faults": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/$defs/capability" },
+          "additionalProperties": { "enum": ["initFailed", "hardware", "timeout", "powerLimit"] }
+        },
+        "uptimeMs": { "$ref": "#/$defs/safe" }
+      }
+    },
+    "headTouch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["v", "type", "sessionId", "seq", "eventId", "grantId", "zone", "heldMs", "uptimeMs"],
+      "properties": {
+        "v": { "const": 1 },
+        "type": { "const": "device.headTouch" },
+        "sessionId": { "$ref": "#/$defs/id" },
+        "seq": { "$ref": "#/$defs/seq" },
+        "eventId": { "$ref": "#/$defs/id" },
+        "grantId": { "$ref": "#/$defs/id" },
+        "zone": { "type": "integer", "minimum": 1, "maximum": 3 },
+        "heldMs": { "type": "integer", "minimum": 0, "maximum": 10000 },
+        "uptimeMs": { "$ref": "#/$defs/safe" }
+      }
+    }
+  }
+}
