@@ -68,6 +68,7 @@ These are vendor values, **not KoKo limits**. Angles are in 0.1 degree. One raw 
 
 - Both set PY32 pin 0 to output, enable its pull-up and drive it high with no user action.
 - Servo setup reads position, then writes torque off. It starts a motion task only through `Motion`. No position command was found in the init path, but the rail is live before torque is turned off. Whether the servos hold or twitch in that gap is unknown.
+- FW board setup also writes AW9523 0x02=0x07 and 0x03=0x8F unconditionally. This turns on BUS_OUT and BOOST even on battery.
 - Calling vendor `Hal::init` or BSP `begin()` is therefore not acceptable in any H3 image.
 
 ### M5Unified `M5.begin()` (S)
@@ -94,6 +95,7 @@ What this means:
 - After display init the camera and amp are powered and their reset lines are driven high. "Disabled" in H3 means *not configured and not read*, never *unpowered*. That high releases reset is **I**, consistent with vendor reset pulses for the amp.
 - On USB, 5 V BUS_OUT is enabled. Whether that feeds the base, the servo rail input or the PY32 is **unknown**.
 - Battery and USB starts take different power paths, so both need testing.
+- M5GFX only sets bits in 0x02 and 0x03. After vendor firmware or a USB start, a warm restart on battery may keep BUS_OUT and BOOST on (**I**; whether anything resets the AW9523 is unknown). A "battery only" check is valid only after confirmed full power loss.
 
 ### H2.13 today
 
@@ -121,7 +123,7 @@ Needs a separately approved image. H2.13 cannot do it.
 1. Clear space around the head and keep hands off it. The owner can cut power.
 2. Before display init, wait for the PY32 with a bounded timeout. The vendor allows about 1.2 s.
 3. Read version 0x02, then direction 0x03/04, output 0x05/06, input 0x07/08, pull-up 0x09/0A, pull-down 0x0B/0C. A read sends only the register number. Write no value.
-4. Log the raw bytes. Pin 0 is bit 0 of the low byte in each pair.
+4. Also read AW9523 0x02-0x05 before display init. Record the previous firmware, reset type and power source. Log the raw bytes. PY32 pin 0 is bit 0 of the low byte in each pair.
 5. Repeat after display init to see whether BUS_OUT changes anything.
 6. Repeat for each case: full power loss, warm reset, power button, USB only, battery only. Do not boot the vendor firmware just to create a case without separate approval.
 
@@ -254,7 +256,7 @@ They are historical and pinned to one transition. Do not run them for H3.
 1. **No tool returns an H3 image to H2.13.** It must be written, reviewed and tested offline first.
 2. Resolved 2026-12-22: the full H2.13 VALID image was rebuilt offline and stored in `KoKoBackup/H212-recovery-copy/h213-valid-full.bin` on `D:`. Its hash equals the expected VALID hash. It was not read from the unit.
 3. **The existing restore refuses if anything outside its two ranges changed.** The installed SDK configuration enables core dumps to flash, so one crash could change 0xE00000 and block it. Using more of OTA1 than H2.13 does, past 0x62F000, blocks it too.
-4. **Rollback does not return to H2.13.** H3 would replace H2.13 in OTA1. The other valid metadata record selects OTA0, so a failed trial is expected to boot factory 1.6.2, which powers the servo rail (I).
+4. **Rollback does not return to H2.13.** H3 would replace H2.13 in OTA1. The other valid metadata record selects OTA0, so a failed trial is expected to boot factory 1.6.2, which powers the servo rail (I). Factory firmware can also write NVS or assets, which the existing restore refuses too.
 5. Resolved 2026-12-22: the H2.12 recovery set has a hash-verified copy in the same `D:` folder. The pre-KoKo factory image still exists only on `C:`.
 6. A full 16 MiB restore has never been tested. H2.8 proved only the app-and-metadata restore to H1.
 
@@ -271,7 +273,7 @@ Owner:
 Engineering:
 
 - [x] H2.13 VALID image stored as a file with a verified hash (2026-12-22).
-- [ ] H3-to-H2.13 return tool reviewed and tested offline, including core dump and larger-app cases.
+- [ ] H3-to-H2.13 return tool reviewed and tested offline, including core dump, larger-app, and factory-changed NVS or assets cases.
 - [ ] Rollback behavior decided: accept a factory boot with the area clear, or change the plan.
 - [ ] Linked image contains no vendor HAL, BSP, M5Unified begin, servo UART or PY32 write path.
 - [ ] Stage 2 image ran with camera, audio, RGB, servos and head sensor unused; reset reason and memory normal.
