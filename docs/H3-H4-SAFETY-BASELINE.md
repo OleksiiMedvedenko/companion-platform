@@ -255,7 +255,7 @@ They are historical and pinned to one transition. Do not run them for H3.
 
 1. **No tool returns an H3 image to H2.13.** It must be written, reviewed and tested offline first.
 2. Resolved 2026-12-22: the full H2.13 VALID image was rebuilt offline and stored in `KoKoBackup/H212-recovery-copy/h213-valid-full.bin` on `D:`. Its hash equals the expected VALID hash. It was not read from the unit.
-3. **The existing restore refuses if anything outside its two ranges changed.** The installed SDK configuration enables core dumps to flash, so one crash could change 0xE00000 and block it. Using more of OTA1 than H2.13 does, past 0x62F000, blocks it too.
+3. **The existing restore refuses if anything outside its two ranges changed.** The installed SDK configuration enables core dumps to flash, so a crash in factory firmware could change 0xE00000 and block it. In the H3 link review image the core dump code calls the guarded flash functions, which deny the write; behavior during a real panic is unverified. Using more of OTA1 than H2.13 does, past 0x62F000, blocks it too.
 4. **Rollback does not return to H2.13.** H3 would replace H2.13 in OTA1. The other valid metadata record selects OTA0, so a failed trial is expected to boot factory 1.6.2, which powers the servo rail (I). Factory firmware can also write NVS or assets, which the existing restore refuses too.
 5. Resolved 2026-12-22: the H2.12 recovery set has a hash-verified copy in the same `D:` folder. The pre-KoKo factory image still exists only on `C:`.
 6. A full 16 MiB restore has never been tested. H2.8 proved only the app-and-metadata restore to H1.
