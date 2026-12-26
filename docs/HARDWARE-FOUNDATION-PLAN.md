@@ -113,8 +113,9 @@ each task separately. One operator works with the physical robot, with the owner
 | 2.8g | Rebuild and audit both image variants. Done, not on hardware | 2.8a–2.8f |
 | 2.9 | Host and Studio: "stopped" only after the robot acknowledges it (F2) | 2.5 |
 | 2.9b | Studio: restart advice for a locked fault (L8), wait for a confirmed Stop before starting, browser check; simulator key R. Done. Left for later: simulator drain and late media | 2.9 |
-| 2.10a | Analysis: a safer trial sequence than a factory boot, with the owner decision it needs | 2.8 |
-| 2.10b | Locked H3 preflight and provisioning (B1, B3), tested offline | 2.10a |
+| 2.10a | Analysis: a safer trial sequence than a factory boot, with the owner decision it needs. Done: [H3-TRIAL-SEQUENCE](H3-TRIAL-SEQUENCE.md) | 2.8 |
+| 2.10a2 | H3 slot check for the chosen layout; rebuild and audit | 2.10a, owner choice |
+| 2.10b | Locked H3 preflight and provisioning (B1, B3), tested offline | 2.10a2 |
 | 2.10c | Locked H3 install and accept tools (B1), tested offline | 2.10b |
 | 2.10d | One-page trial runbook, including L5 and the visible red dot | 2.10c |
 | 2.11 | Short review of 2.8–2.10; exact artifact proposed to the owner | 2.8–2.10 |
@@ -127,16 +128,12 @@ each task separately. One operator works with the physical robot, with the owner
 The stage 2 image contains no motor control.
 
 **State on 2026-12-26: resumed by the owner in small steps.** Tasks 1.1–2.9b are done.
-Next: 2.10, split below. Findings and reasons are in the
+2.10a is done and waits for the owner choice of slot; then 2.10a2. Findings and reasons are in the
 [stage 2 review](H3-STAGE2-REVIEW.md). Keep token use low: few subagents, one at a
 time where possible, small scopes.
 
-Questions for the owner before 3.0:
-
-1. Which USB-C port is used, and does the robot run when unplugged?
-2. Does a long power press switch off everything including the base, also on USB?
-3. Is that button reachable without a hand near the head's path?
-4. Is a multimeter or USB power meter available?
+The owner answered the four physical questions on 2026-12-26; see the
+[trial sequence](H3-TRIAL-SEQUENCE.md). Open owner choice: H3 in OTA0 instead of OTA1.
 
 ### Owner decisions, 2026-12-26
 
