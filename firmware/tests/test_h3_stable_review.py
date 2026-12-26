@@ -13,18 +13,24 @@ SPEC.loader.exec_module(build)
 
 BASE, TABLE = 0x42000000, 0x3c000000
 RUN = "_ZN4koko2h312_GLOBAL__N_1L3runEPv"
+READ, ATTACH = build.DEVICE_READ, build.DEVICE_ATTACH + "P16i2c_master_bus_t"
 WORKER = "_ZN12_GLOBAL__N_1L6workerEPv"
 BEFORE, AFTER = build.RAIL_BEFORE + "Ev", build.RAIL_AFTER + "Ev"
 M5_INIT, M5_WRITE = "_ZN4lgfx2v13i2c4initEi", "_ZN4lgfx2v13i2c14writeRegister8EihhhJ"
 PROJECT = (build.SETUP, build.LOOP, RUN, build.HEAD_STEP, build.HEAD_SETUP, build.HEAD_WRITE, build.DEVICE_WRITE,
-           BEFORE, AFTER, "koko_tls_date_review", WORKER, "koko_radio_start", "koko_radio_stop", "__wrap_koko_radio_stop", *build.WRAPPED)
+           BEFORE, AFTER, READ, ATTACH, "koko_tls_date_review", WORKER, "koko_radio_start", "koko_radio_stop", "__wrap_koko_radio_stop", *build.WRAPPED)
 SDK = (build.TASK, "sdk_ctor", "sdk_init", M5_INIT, M5_WRITE, "m5_light", "SCCB_Write", "SCCB_Deinit", "stray", "initArduino",
-       "i2c_new_master_bus", "i2c_del_master_bus", "i2c_master_transmit", *build.CAMERA,
+       "i2c_new_master_bus", "i2c_del_master_bus", "i2c_master_transmit", "i2c_master_receive", "i2c_master_transmit_receive",
+       "i2c_master_multi_buffer_transmit", "i2c_master_probe", "i2c_master_bus_add_device", "SCCB_Read", "SCCB_Probe",
+       "SCCB_Install_Device", *build.CAMERA,
        "__wrap_SCCB_Probe", "__wrap_SCCB_Init", *(name for name in build.SECURITY if name != "koko_tls_date_review"))
 CALLS = ((WORKER, "__wrap_koko_radio_stop"), ("__wrap_koko_radio_stop", "koko_radio_stop"), ("koko_radio_start", "koko_radio_stop"),
          (build.TASK, build.SETUP), (build.TASK, build.LOOP), (build.SETUP, BEFORE), (build.SETUP, AFTER),
          (build.LOOP, build.HEAD_STEP), (build.HEAD_STEP, build.HEAD_SETUP), (build.HEAD_WRITE, build.DEVICE_WRITE),
          (build.DEVICE_WRITE, "i2c_master_transmit"), ("SCCB_Write", "i2c_master_transmit"),
+         ("i2c_master_transmit", "i2c_master_multi_buffer_transmit"), (READ, "i2c_master_transmit_receive"),
+         ("SCCB_Read", "i2c_master_receive"), ("SCCB_Probe", "i2c_master_probe"), (ATTACH, "i2c_master_bus_add_device"),
+         ("SCCB_Install_Device", "i2c_master_bus_add_device"),
          (BEFORE, "i2c_new_master_bus"), (M5_INIT, "i2c_new_master_bus"), (BEFORE, "i2c_del_master_bus"),
          ("SCCB_Deinit", "i2c_del_master_bus"), (RUN, "esp_camera_init"), ("m5_light", M5_WRITE),
          ("koko_tls_date_review", "mbedtls_ssl_conf_authmode"), ("koko_tls_date_review", "mbedtls_ssl_conf_verify"))
@@ -83,6 +89,9 @@ class StableAuditTests(unittest.TestCase):
     def test_new_callers_of_reviewed_functions_fail(self):
         for owner, target in ((build.SETUP, "esp_camera_init"), (build.LOOP, "esp_camera_init"),
                               ("stray", "i2c_new_master_bus"), ("stray", "i2c_del_master_bus"), ("stray", "i2c_master_transmit"),
+                              ("stray", "i2c_master_receive"), ("stray", "i2c_master_transmit_receive"),
+                              ("stray", "i2c_master_multi_buffer_transmit"), ("stray", "i2c_master_probe"),
+                              (build.LOOP, "i2c_master_bus_add_device"),
                               (build.SETUP, build.HEAD_SETUP), (build.SETUP, build.HEAD_STEP), (BEFORE, build.DEVICE_WRITE),
                               (build.SETUP, build.HEAD_WRITE), (build.LOOP, BEFORE),
                               ("stray", "mbedtls_ssl_conf_authmode"), (WORKER, "koko_radio_stop"),
@@ -147,7 +156,8 @@ class StableAuditTests(unittest.TestCase):
     def test_image_without_camera(self):
         self.image.bodies[RUN] = self.image.bodies[RUN][:1] + ["retw.n"]
         self.assertTrue(any("esp_camera_init" in item for item in self.image.audit(camera=False)[1]))
-        for name in (*build.CAMERA, "SCCB_Write", "SCCB_Deinit"):
+        for name in (*build.CAMERA, "SCCB_Write", "SCCB_Deinit", "SCCB_Read", "SCCB_Probe", "SCCB_Install_Device",
+                     "i2c_master_receive", "i2c_master_probe"):
             del self.image.symbols[name], self.image.bodies[name]
         self.assertEqual(self.image.audit(camera=False)[1], [])
 
@@ -155,6 +165,25 @@ class StableAuditTests(unittest.TestCase):
         good = build.base.PARTITION_HASH
         self.assertEqual(build.audit_builds("a", "a", build.link.OTA_LIMIT, good), [])
         self.assertEqual(len(build.audit_builds("a", "b", build.link.OTA_LIMIT + 1, "x")), 3)
+
+    def test_i2c_addresses_are_fixed(self):
+        changes = (("RailProbe.hpp", "rail_aw9523_address = 0x58", "rail_aw9523_address = 0x59"),
+                   ("InternalBus.hpp", "device_{head_sensor_address}", "device_{rail_py32_address}"),
+                   ("InternalBus.hpp", "device_{head_sensor_address};", "device_{head_sensor_address}; InternalDevice more_{0x40};"),
+                   ("CameraTask.cpp", "gc0308Address = 0x21", "gc0308Address = 0x68"),
+                   ("MediaTask.cpp", "namespace koko::h3 {", "void f() { i2c_master_bus_add_device(a, b, c); }\nnamespace koko::h3 {"))
+        with tempfile.TemporaryDirectory() as folder:
+            sketch = Path(folder) / build.NAME
+            build.stage_sources(FIRMWARE, sketch, True)
+            self.assertEqual(build.audit_addresses(sketch / "src"), [])
+            for name, old, new in changes:
+                with self.subTest(change=new):
+                    path = next(item for item in (sketch / "src").rglob(name))
+                    text = path.read_text(encoding="utf-8")
+                    self.assertIn(old, text)
+                    path.write_text(text.replace(old, new, 1), encoding="utf-8")
+                    self.assertTrue(build.audit_addresses(sketch / "src"))
+                    path.write_text(text, encoding="utf-8")
 
     def test_static_memory(self):
         text = "  8 .dram0.data   0000cd0c  3fc95200  3fc95200  0003d200  2**4\n 11 .flash.text   000e9ef8  42000020  42000020  0 2\n"

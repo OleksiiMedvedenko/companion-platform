@@ -177,6 +177,21 @@ class Disassembly:
                     pending.append(target)
         return seen
 
+UNDECODED = re.compile(r"^[0-9a-f]+:\t[0-9a-f]{8} \t?$", re.M)
+
+
+def undecoded_words(text: str) -> int:
+    """objdump prints plain words where it takes code for data."""
+    return len(UNDECODED.findall(text))
+
+
+def disassemble(tools: Path, elf: Path, stage: Path) -> str:
+    # With its Xtensa property tables objdump takes most of the image for data.
+    plain = stage / "plain.elf"
+    base.run([tools / "xtensa-esp32s3-elf-objcopy.exe", "--remove-section=.xt.prop", "--remove-section=.xt.lit", elf, plain])
+    # The generic esp objdump misdecodes some S3 instructions.
+    return base.run([tools / "xtensa-esp32s3-elf-objdump.exe", "-d", plain])
+
 
 def project_ranges(mapping: str) -> list[tuple[int, int]]:
     """Address ranges contributed by sketch objects, from the GNU linker map."""
@@ -238,6 +253,8 @@ def audit_image(text: str, symbols: dict[str, int], sections, mapping: str) -> t
         "setup attributed to project object": is_project(symbols[SETUP]),
     }
     failures += ["Parser control failed: " + name for name, passed in controls.items() if not passed]
+    if count := undecoded_words(text):
+        failures.append(f"Parser control failed: {count} words were not disassembled")
 
     for name in (SETUP, LOOP):
         body = code.bodies.get(symbols[name], [])
@@ -371,11 +388,10 @@ def build_review(arduino: Path, scratch: Path) -> None:
             if not artifact.is_file():
                 raise RuntimeError("Missing build artifact " + artifact.name)
         tools = base.find_gcc(arduino / "data/packages/esp32/tools").parent
-        # The generic esp objdump misdecodes some S3 instructions.
-        nm, objdump = (tools / f"xtensa-esp32s3-elf-{tool}.exe" for tool in ("nm", "objdump"))
+        nm = tools / "xtensa-esp32s3-elf-nm.exe"
         symbols = base.run([nm, "--defined-only", elf])
         audit_symbols(symbols)
-        lines, failures = audit_image(base.run([objdump, "-d", elf]), symbol_table(symbols),
+        lines, failures = audit_image(disassemble(tools, elf, stage), symbol_table(symbols),
                                       loaded_sections(elf.read_bytes()),
                                       mapfile.read_text(encoding="utf-8", errors="replace"))
         failures += audit_artifacts(app.stat().st_size, base.read_hash(parts))

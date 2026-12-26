@@ -33,6 +33,8 @@ SETUP, LOOP, TASK = link.SETUP, link.LOOP, link.LOOP_TASK
 H3 = "_ZN4koko2h3"
 RAIL_BEFORE = H3 + "21readRailBeforeDisplay"
 RAIL_AFTER = H3 + "20readRailAfterDisplay"
+DEVICE_READ = H3 + "14InternalDevice4readEhRh"
+DEVICE_ATTACH = H3 + "14InternalDevice6attachE"
 DEVICE_WRITE = H3 + "14InternalDevice5writeEhh"
 HEAD_WRITE = H3 + "7HeadBus14write_registerEhh"
 HEAD_SETUP = H3 + "9HeadTouch5setupEm"
@@ -57,6 +59,14 @@ CALLERS = {
     "i2c_new_master_bus": rf"^(?:{M5_INIT}|{RAIL_BEFORE})",
     "i2c_del_master_bus": rf"^(?:_ZN4lgfx2v13i2c|{RAIL_BEFORE}|SCCB_Deinit$)",
     "i2c_master_transmit": rf"^(?:{DEVICE_WRITE}$|SCCB_(?:Read|Write|Write16)$)",
+    # Every other way to move data or to reach a device through the IDF driver.
+    "i2c_master_receive": r"^SCCB_Read$",
+    "i2c_master_transmit_receive": rf"^(?:{DEVICE_READ}$|SCCB_(?:Read|Read16)$)",
+    "i2c_master_multi_buffer_transmit": r"^i2c_master_transmit$",
+    "i2c_master_execute_defined_operations": r"^$",
+    "i2c_master_probe": r"^SCCB_Probe$",
+    "i2c_master_bus_add_device": rf"^(?:{DEVICE_ATTACH}|SCCB_Install_Device$)",
+    "i2c_device_change_address": r"^$",
     DEVICE_WRITE: rf"^{HEAD_WRITE}$",
     HEAD_WRITE: r"^$",
     HEAD_SETUP: rf"^{re.escape(HEAD_STEP)}$",
@@ -78,12 +88,10 @@ LEFTOVERS = {
     "ledcWrite": r"^_ZN4lgfx2v19Light_PWM",
     "esp_ota_mark_app_valid_cancel_rollback": r"^initArduino$",
 }
-CAMERA_ONLY = ("esp_camera_init",)
+CAMERA_ONLY = ("esp_camera_init", "i2c_master_receive", "i2c_master_probe")
 # SCCB_Init would create a second bus. __wrap_SCCB_Init replaces it.
 ABSENT = ("SCCB_Init",)
 M5_WRITES = re.compile(r"^_ZN4lgfx2v13i2c(?:13writeRegister|14writeRegister8|10writeBytes|16beginTransaction|19transactionWrite)")
-# objdump prints plain words where it takes code for data.
-UNDECODED = re.compile(r"^[0-9a-f]+:\t[0-9a-f]{8} \t?$", re.M)
 LIMITS = link.LIMITS
 
 
@@ -122,6 +130,33 @@ def stage_sources(firmware: Path, sketch: Path, camera: bool) -> None:
     profile = (firmware / "h3-stable/DeviceProfile.hpp").read_text(encoding="utf-8")
     (source / "device/DeviceProfile.hpp").write_text(
         profile.rstrip("\n") + f"\n#define KOKO_H3_CAMERA {int(camera)}\n", encoding="utf-8", newline="\n")
+
+
+# The compiled code holds addresses only as data, so they are checked in the source.
+ADDRESSES = {"rail_py32_address": 0x6F, "rail_aw9523_address": 0x58, "head_sensor_address": 0x68, "gc0308Address": 0x21}
+
+
+def audit_addresses(source: Path) -> list[str]:
+    """Exact I2C addresses and the only places that may open a device."""
+    failures, values, devices, opened = [], {}, [], []
+    for path in sorted(source.rglob("*")):
+        if path.suffix not in (".hpp", ".cpp"):
+            continue
+        text = re.sub(r"//.*", "", path.read_text(encoding="utf-8"))
+        for name, value in re.findall(r"\b(\w+)\s*=\s*(0x[0-9a-fA-F]+|\d+)\s*;", text):
+            if name in ADDRESSES:
+                values.setdefault(name, set()).add(int(value, 0))
+        for line in re.findall(r"\bInternalDevice\s+(\w+\s*\{[^;]*);", text):
+            devices += re.findall(r"\{\s*(\w*)\s*\}", line)
+        opened += [path.name] * (len(re.findall(r"\bi2c_master_bus_add_device\s*\(", text)))
+        opened += [path.name + ":" + item.strip() for item in re.findall(r"\bdevice_address\s*=\s*([^;]+);", text)]
+    if values != {name: {value} for name, value in ADDRESSES.items()}:
+        failures.append(f"I2C addresses changed: {values}")
+    if sorted(devices) != ["head_sensor_address", "rail_aw9523_address", "rail_py32_address"]:
+        failures.append(f"I2C devices changed: {devices}")
+    if sorted(opened) != ["InternalBus.cpp", "InternalBus.cpp:address_"]:
+        failures.append(f"I2C devices are opened elsewhere: {opened}")
+    return failures
 
 
 def audit_names(symbols: dict[str, int], camera: bool) -> list[str]:
@@ -167,7 +202,7 @@ def audit_calls(text: str, symbols: dict[str, int], sections, mapping: str, came
             failures.append("Parser control failed: project object " + name)
     if not code.counts["callx"]:
         failures.append("Parser control failed: callx decoded")
-    if undecoded := len(UNDECODED.findall(text)):
+    if undecoded := link.undecoded_words(text):
         failures.append(f"Parser control failed: {undecoded} words were not disassembled")
 
     for name in sorted(targets, key=lambda item: (item in WRAPPED, item)):
@@ -279,13 +314,10 @@ def build_review(arduino: Path, scratch: Path, camera: bool) -> None:
             if not artifact.is_file():
                 raise RuntimeError("Missing build artifact " + artifact.name)
         tools = base.find_gcc(arduino / "data/packages/esp32/tools").parent
-        nm, objdump, objcopy = (tools / f"xtensa-esp32s3-elf-{tool}.exe" for tool in ("nm", "objdump", "objcopy"))
-        # With its Xtensa property tables objdump takes most of this image for data.
-        plain = stage / "plain.elf"
-        base.run([objcopy, "--remove-section=.xt.prop", "--remove-section=.xt.lit", elf, plain])
+        nm, objdump = (tools / f"xtensa-esp32s3-elf-{tool}.exe" for tool in ("nm", "objdump"))
         symbols = link.symbol_table(base.run([nm, "--defined-only", elf]))
-        failures = audit_names(symbols, camera)
-        lines, bad = audit_calls(base.run([objdump, "-d", plain]), symbols, link.loaded_sections(elf.read_bytes()),
+        failures = audit_names(symbols, camera) + audit_addresses(stage / NAME / "src")
+        lines, bad = audit_calls(link.disassemble(tools, elf, stage), symbols, link.loaded_sections(elf.read_bytes()),
                                  mapfile.read_text(encoding="utf-8", errors="replace"), camera)
         failures += bad + audit_builds(first, base.read_hash(app), app.stat().st_size, base.read_hash(parts))
         memory = static_memory(base.run([objdump, "-h", elf]))
