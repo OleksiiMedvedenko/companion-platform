@@ -14,7 +14,7 @@ public sealed class GatewaySettings : IDisposable
     public const string ExpressionWireRevision = "cf39e9aef47d6abdab571885a8b2126b1f20e37987de3bf91a8d1fca2bcea82f";
     public const string EffectsWireRevision = "c1acc4a552fc41d3cfe0048d74710f01ef07eaaa3594af8eb76e64153a5fc097";
     // Candidate of contracts/device/v2-capabilities. Not frozen; changes with every contract edit.
-    public const string CapabilityWireRevision = "be1e933a98047ad5913f123bae15c2bcbf2744f08d43b9007463383693657fd2";
+    public const string CapabilityWireRevision = "64a6246c2907ceba354bdcf922a5f7f655dd6de32bd03f7b334bba4e4e02de7c";
     public static bool SupportsRevision(string revision) => revision is WireRevision or ExpressionWireRevision or
         EffectsWireRevision or CapabilityWireRevision;
     private readonly byte[] _deviceDigest, _operatorDigest;

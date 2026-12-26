@@ -41,7 +41,7 @@ Order for every request: session, sequence and shape (failure closes), then `dup
 | `notCalibrated` | Motion has no approved device calibration |
 | `disabled` | No grant, other grant, expired or revoked |
 | `mediaUnavailable` | No media connection |
-| `busy` | Operation running, or camera still draining |
+| `busy` | Operation running, camera still draining, or not enough memory to start the camera now |
 | `notActive`, `notFaulted` | Release or recover has no target. `notFaulted` precedes `busy` |
 
 TTL and grant deadline are checked after the anchor and before `muted`. Recover skips `faulted`, `disarmed` and `muted`. A command that Stop, revoke, media loss or a fault (`faulted`) ends before it starts gets its only ACK as `rejected` and no End.

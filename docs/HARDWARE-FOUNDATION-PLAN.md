@@ -104,7 +104,13 @@ each task separately. One operator works with the physical robot, with the owner
 | 2.4 | Integrated image, target build and audit | 2.1–2.3 |
 | 2.6 | Return tool from H3 to H2.13, tested offline | 1.5 |
 | 2.5 | Independent review: image not ready, see findings | 2.4, 2.6, 2.7 |
-| 2.8 | Firmware fixes F1, L1–L4, L6, L7; rebuild and audit both image variants | 2.5 |
+| 2.8a | F1: refuse a capture before camera init when memory is short, without a latched fault. Done | 2.5 |
+| 2.8b | L6: wipe the last photo chunk | 2.8a |
+| 2.8c | L1: no needless `mediaUnavailable` right after media connects | 2.8b |
+| 2.8d | L7: media task quiet before the network worker is torn down | 2.8c |
+| 2.8e | L2: indicator draw failure detected, or the limit documented | 2.8d |
+| 2.8f | L3, L4: link and Stable audit improvements | 2.8e |
+| 2.8g | Rebuild and audit both image variants | 2.8a–2.8f |
 | 2.9 | Host and Studio: "stopped" only after the robot acknowledges it (F2) | 2.5 |
 | 2.9b | Studio: restart advice after a camera fault (L8), reasons for a refused arm, browser check of the new Stop texts; simulator models drain, late media and a restart-only fault | 2.9 |
 | 2.10 | Locked H3 preflight, install, accept and provisioning tools; one-page trial runbook; analysis of a safer sequence than a factory boot | 2.5 |

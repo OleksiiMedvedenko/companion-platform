@@ -11,7 +11,7 @@ inline constexpr unsigned provisionalStaleFrames = 2;
 class CameraSlot {
 public:
     static constexpr std::uint32_t started = 1, stopped = 2, frame = 4, noFrame = 8, invalidFrame = 16,
-        initFailed = 32, stopFailed = 64;
+        initFailed = 32, stopFailed = 64, noMemory = 128;
     // Control thread. begin() must not be called unless idle(). After a failed
     // init or deinit the slot never becomes idle again: only a reboot helps.
     bool idle() const { return !operation_ || (status() & stopped); }
@@ -39,7 +39,8 @@ private:
 };
 
 // Runs the blocking SDK calls. Only its own task may call run(). wait() yields
-// for a few milliseconds and is used only while the shared bus is busy.
+// for a few milliseconds and is used only while the shared bus is busy. ready()
+// says whether init can get its memory: a failed init would last until reboot.
 template<class Session>
 class CameraWorker {
 public:
@@ -48,13 +49,14 @@ public:
     CameraWorker(const CameraWorker&) = delete;
     CameraWorker& operator=(const CameraWorker&) = delete;
 
-    template<class Wait>
-    bool run(Wait wait) {
+    template<class Wait, class Ready = bool (*)()>
+    bool run(Wait wait, Ready ready = [] { return true; }) {
         const auto operation = slot_.take();
         if (!operation) return false;
         auto result = CameraResult::cancelled;
         do {
             if (slot_.cancelled(operation)) { slot_.mark(CameraSlot::stopped); return true; }
+            if (!ready()) { slot_.mark(CameraSlot::noMemory | CameraSlot::stopped); return true; }
             result = session_.start();
             if (result == CameraResult::busy) wait();
         } while (result == CameraResult::busy);

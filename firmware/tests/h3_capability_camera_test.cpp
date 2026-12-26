@@ -57,7 +57,7 @@ struct Bench {
     std::uint64_t time = 0;
     std::uint32_t epoch = 0;
     unsigned sessions = 0, ids = 100;
-    bool lit = false, litOk = true, workerRuns = true;
+    bool lit = false, litOk = true, workerRuns = true, memoryOk = true;
     unsigned litCalls = 0;
     Expression pose = Expression::neutral;
     std::string log;
@@ -92,7 +92,7 @@ struct Bench {
     void spin(unsigned passes = 60) {
         for (unsigned i = 0; i < passes; ++i) {
             time += 5; step(); drain(); media.step([this] { return time; });
-            if (workerRuns) worker.run([this] { control(1); });
+            if (workerRuns) worker.run([this] { control(1); }, [this] { return memoryOk; });
         }
     }
     void hit(Phase phase) {
@@ -345,6 +345,21 @@ inline int failures() {
         assert(result == "rejected:faulted fault:camera=initFailed" && b.lit && b.camera.deinits == 0);
         const auto recover = b.ask(b.host.recover(Capability::camera, ++b.ids));
         assert(recover == "rejected:busy");
+    }
+    { // No memory for the driver: refused before init, nothing latched, works later.
+        Bench b;
+        const auto id = b.ready();
+        b.memoryOk = false;
+        b.take(); b.capture(id); b.spin();
+        const auto result = b.take();
+        assert(result == "rejected:busy" && b.camera.inits == 0);
+        assert(b.pump.client().core().faults()[1] == FaultReason::none);
+        b.clean();
+        b.memoryOk = true;
+        b.capture(id); b.spin();
+        const auto later = b.take();
+        assert(later == "applied end:completed");
+        b.clean();
     }
     { // No frame and a malformed frame fail one capture only.
         Bench b; const auto grant = b.ready();

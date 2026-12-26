@@ -18,5 +18,5 @@ bool mediaTaskQuiesced();    // also true when it never started
 unsigned mediaStackFree();
 // Numbers only. Separate from the control connection.
 extern radio::Diagnostics mediaDiagnostics;
-extern std::atomic<unsigned> mediaHeapRefusals;
+extern std::atomic<unsigned> mediaHeapRefusals, cameraHeapRefusals;
 }

@@ -170,6 +170,13 @@ public:
         op_.deadline = now + provisionalCaptureMs;
         return ack(Capability::camera, op_.id, op_.correlation, op_.generation, AckResult::applied);
     }
+    // Not started for lack of memory. Nothing is latched, a later try may work.
+    bool cameraRefused(std::uint64_t now) {
+        if (op_.state != State::pending) return true;
+        const bool ok = ack(Capability::camera, op_.id, op_.correlation, op_.generation, AckResult::rejected, Refusal::busy);
+        finish(now);
+        return ok;
+    }
     void cameraStopped() { cameraOn_ = launched_ = false; }
     bool captureFailed(EndReason reason, std::uint64_t now) { return op_.state != State::applied || end(reason, now); }
     bool transferDone(std::uint32_t bytes, std::uint64_t now) {

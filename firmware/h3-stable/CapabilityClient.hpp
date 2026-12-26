@@ -138,6 +138,7 @@ private:
         seen_ = status;
         bool ok = true;
         if (fresh & CameraSlot::started) ok = core_.cameraStarted(now) && ok;
+        if (fresh & CameraSlot::noMemory) ok = core_.cameraRefused(now) && ok;
         if (fresh & CameraSlot::initFailed) ok = core_.fault(Capability::camera, FaultReason::initFailed, EndReason::hardware, now) && ok;
         if (fresh & CameraSlot::noFrame) ok = core_.captureFailed(EndReason::noFrame, now) && ok;
         if (fresh & CameraSlot::invalidFrame) ok = core_.captureFailed(EndReason::invalidFrame, now) && ok;
