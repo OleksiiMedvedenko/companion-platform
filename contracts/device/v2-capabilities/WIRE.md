@@ -14,14 +14,14 @@ Extends the exact v1-expressions-long revision in `BASE.sha256` with head touch,
 2. `gateway.grant` enables one capability. The grant ID is its command ID. It needs the acknowledged arm, current generation, current anchor and remaining TTL. It never waits in a queue.
 3. Only an explicit local operator action on the authenticated operator API, bound to the observed session, may create a grant. Touch, model output, startup, reconnect, an ACK and simulator routes cannot. The wire cannot prove origin, so the Host must enforce and test this.
 4. The device deadline is `anchor send time + durationMs - (2000 - remainingMs) - 10 ms`. Transport delay shortens a grant. It expires at equality. A grant whose deadline is not in the future is `expired`, never `applied`. Maximum: 60 s for camera, motion and microphone, 300 s for head touch and speaker (proposed policy).
-5. One grant per capability. A new grant replaces an idle one and is `busy` during an operation. A repeated grant ID is `duplicate` and does not extend anything.
+5. One grant per capability. A new grant replaces an idle one and is `busy` during an operation. An open media connection stays valid after a replacement. The current Host does not replace, it disables first. A repeated grant ID is `duplicate` and does not extend anything.
 6. All grants end on Stop, disarm, generation change, lease loss, session close, local hold-to-stop and reboot. Mute ends `motion`, `speaker` and `microphone` grants. Unmute does not restore them. `gateway.revoke` ends one grant. Expiry, revocation, fault or media loss also ends the running operation.
 
 ## Commands
 
 `gateway.grant`, `gateway.recover`, `device.motion`, `device.capture`, `device.play` and `device.listen` use the H2.12 command envelope: ID, correlation ID, UTC issue time, `ttlMs` 2000, generation, `anchorSeq` and reduced `remainingMs`. The TTL limits the **start** of an action, not its length. IDs share the v1 session ledger of 256, without eviction. Commands other than grant and recover name their `grantId`. At most one media operation and one motion run at a time. There is no queue.
 
-`gateway.revoke` and `device.release` only reduce activity. They have no TTL, are sent with control priority and never extend anything. A revoke for an old grant is `applied` and leaves a newer grant alone.
+`gateway.revoke` and `device.release` only reduce activity. They have no TTL, are sent with control priority and never extend anything. A revoke for an old grant is `applied` and leaves a newer grant alone. Their ACK carries the device's current generation.
 
 Order for every request: session, sequence and shape (failure closes), then `duplicate`, then the ID ledger (exhaustion closes), then:
 
@@ -52,7 +52,7 @@ The Host matches session, ID, correlation, generation and capability. Late ACKs 
 
 - **No ACK in 2 s for grant, recover or a command:** the outcome is uncertain. Never resend. Revoke the grant at once. Only the revoke ACK clears the uncertainty, then a new operator grant is needed. An acknowledged Stop or a closed session also clears it, since both end every grant. The revoke names the grant in use, or the ID of the uncertain grant or recover itself.
 - **No ACK in 2 s for revoke or release:** close the session, as v1 does for a control.
-- **No End in time after `applied`:** the Host sends Stop. The limit is the operation maximum plus 2 s: microphone `maxMs`, speaker `totalBytes / 32` ms plus 500 ms, camera and motion TBD.
+- **No End in time after `applied`:** the Host sends Stop. The limit is the operation maximum plus 2 s: microphone `maxMs`, speaker `totalBytes / 32` ms plus 500 ms, camera 10 s (provisional), motion TBD.
 
 ## Capabilities
 
@@ -60,13 +60,13 @@ The Host matches session, ID, correlation, generation and capability. Late ACKs 
 
 **Motion.** `nod` with an amount, `turn` left or right with an amount, `center`. Amounts are `small` and `normal`, resolved by a device table. No angle, speed, torque, current, duration or servo ID on the wire. Limits live on the device: **range, speed, current and maximum move time are owner/calibration TBD**. Without an approved table every motion grant is `notCalibrated`. The device enforces its limits and a move timeout even if the Host is silent. No automatic centering after boot, Stop, fault or recovery. `turn` goes to an absolute named yaw target measured from the calibrated center, so repeating it does not move further. Left is the robot's own left. `turn` keeps pitch. `nod` keeps yaw and returns to its starting pitch. `center` moves both axes to the calibrated center.
 
-**Camera.** One snapshot per `device.capture`: QVGA RGB565, exactly 153,600 bytes. No streaming, repeat or shutter sound. Each capture is an explicit operator request, never model-selected. A grant does not initialize the camera, because capture probably starts at `esp_camera_init`. One operation runs in this order: indicator, init, `applied`, discard stale frames (count TBD), capture and copy, return the frame, deinit, finish the transfer, `completed`.
+**Camera.** One snapshot per `device.capture`: QVGA RGB565, rows top to bottom, high byte of each pixel first, exactly 153,600 bytes. Byte order needs a color check on the unit. No streaming, repeat or shutter sound. Each capture is an explicit operator request, never model-selected. Init must finish inside the 2 s ACK window. A grant does not initialize the camera, because capture probably starts at `esp_camera_init`. One operation runs in this order: indicator, init, `applied`, discard stale frames (count TBD), capture and copy, return the frame, deinit, finish the transfer, `completed`.
 
 **Speaker.** 16 kHz mono signed 16-bit little-endian PCM, declared `totalBytes`, at most 30 s. The device opens its buffer and sends `media.ready`. The Host sends up to 500 ms, then paces in real time. Playback starts at `min(16,000 bytes, totalBytes)`. The device buffer holds at most 1 s. Overflow or 500 ms of underrun, summed over the operation, fails it. After the final chunk an empty buffer means `completed`, not underrun. Volume is limited on the device, value TBD.
 
 **Microphone.** Same format, explicit push-to-talk, 500–15,000 ms. `device.release` ends it normally. The bound ends it if the release is lost. Speaker and microphone exclude each other. No wake word or continuous listening.
 
-The device draws a visible indicator before camera or microphone starts and keeps it until the sensor has stopped. For the camera, stopped means deinit succeeded and all buffers were returned. It does not prove that the sensor is unpowered. The Host cannot hide it. If it cannot be drawn, the request is `rejected` as `faulted`.
+The device draws a visible indicator before camera or microphone starts and keeps it until the sensor has stopped. For the camera, stopped means deinit succeeded and all buffers were returned. It does not prove that the sensor is unpowered. The Host cannot hide it. If it cannot be drawn, the camera latches a `hardware` fault and the request is `rejected` as `faulted`.
 
 ## Media connection
 
@@ -81,9 +81,9 @@ The device draws a visible indicator before camera or microphone starts and keep
 
 ## Stop
 
-Stop is `gateway.control` as in v1 and preempts everything. Before its ACK the device silences the speaker, discards audio, invalidates the capture, sends no further media bytes, starts no new motion and ends every grant. End messages follow the ACK.
+Stop is `gateway.control` as in v1 and preempts everything. Before its ACK the device silences the speaker, discards audio, invalidates the capture, starts no further media chunk, starts no new motion and ends every grant. End messages follow the ACK.
 
-- **Capture.** The result is void at once, even if the SDK still blocks in frame acquisition. The Stop ACK does not wait for the SDK. Until the camera has stopped, the indicator stays and camera grants and recovery are `busy`. This drain state survives session loss and ends only when the camera stops or at reboot. Exceeding the drain bound (TBD) latches a fault. A failed deinit therefore needs a reboot. The Host discards partial data.
+- **Capture.** The result is void at once, even if the SDK still blocks in frame acquisition. The Stop ACK does not wait for the SDK. Until the camera has stopped, the indicator stays and camera grants and recovery are `busy`. This drain state survives session loss and ends only when the camera stops or at reboot. Exceeding the drain bound (10 s, provisional) latches a fault. A failed init or deinit may leave the sensor running, so both need a reboot. The Host discards partial data.
 - **Microphone.** Buffers are wiped. Nothing is transcribed.
 - **Servo.** The trajectory stops. **Whether the servo then holds position or releases torque is an open owner decision (O-1).** No image may advertise `motion` until it is decided and this section is updated. The same decision covers disconnect, fault and idle after a normal move.
 
