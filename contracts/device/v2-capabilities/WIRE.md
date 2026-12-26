@@ -4,7 +4,7 @@ Extends the exact v1-expressions-long revision in `BASE.sha256` with head touch,
 
 ## Negotiation
 
-- Envelopes keep numeric `v: 1`. The exact `contractHash` selects this revision, as in H2.12 and H2.13. `REVISION.sha256` holds a candidate hash for PC tests. It changes with every edit until freeze, before the first device image. The all-zero hash in fixtures must be rejected by every implementation.
+- Envelopes keep numeric `v: 1`. The exact `contractHash` selects this revision, as in H2.12 and H2.13. `REVISION.sha256` holds a candidate hash for PC tests and separately approved, supervised trial images. It changes with every edit until freeze, after the target measurements in ADR-0027. Every image and Host pair must use the same exact hash. The all-zero hash in fixtures must be rejected by every implementation.
 - H2.9, H2.12 and H2.13 devices keep their hashes, frames and limits. The Host sends no frame from this extension to them. An older Host closes a new device with 1008.
 - `capabilities` lists `lcd`, `lcdTouch`, then the compiled-in subset of `headTouch`, `camera`, `motion`, `speaker`, `microphone` in that order. **Advertised means compiled in. It never means enabled, calibrated or healthy.** An image omits what it does not contain. The stage 2 image must not contain or advertise `motion`.
 
@@ -91,7 +91,7 @@ Disconnect and lease loss do the same locally, without messages. Lease detection
 
 ## Faults
 
-`device.fault` carries all latched faults in one frame, capability to enumerated reason. It is sent on each new fault and once after the first heartbeat echo of a session. A fault ends the operation and grant and blocks new ones. Only an operator `gateway.recover` clears it. Recovery needs a current session, generation and anchor but no arm, never energizes a motor or starts a capture, and leaves the capability disabled. Reboot starts from a fresh self-check because runtime flash writes stay forbidden.
+`device.fault` carries all latched faults in one frame, capability to enumerated reason. It is sent on each new fault and once after the first heartbeat echo of a session. A fault ends the operation and grant and blocks new ones. Only an operator `gateway.recover` clears it, except a boot safety lockout or a failed camera init or deinit, which last until reboot: requests stay `faulted` and recover is `busy`. Recovery needs a current session, generation and anchor but no arm, never energizes a motor or starts a capture, and leaves the capability disabled. Reboot starts from a fresh self-check because runtime flash writes stay forbidden.
 
 ## Send queue
 
