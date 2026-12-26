@@ -17,7 +17,10 @@ public:
         m5gfx::touch_point_t point{};
         return display_.getTouch(&point, 1) != 0;
     }
+    // Detects a missing canvas or panel object only. The SPI writes report no
+    // errors, so a dark or broken panel stays unseen: the operator checks it.
     bool present() {
+        if (!canvas_.getBuffer() || !display_.getPanel()) return false;
         canvas_.pushSprite(0, 0);
         // The canvas is redrawn next, so wait for any DMA still reading it.
         display_.waitDMA();

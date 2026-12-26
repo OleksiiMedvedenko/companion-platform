@@ -57,7 +57,7 @@ std::uint64_t naturalEnd = 0, lastRender = 0, lastReport = 0, lastPump = 0, loca
 koko::h1::Review ota = koko::h1::Review::blocked;
 
 std::uint64_t now() { return static_cast<std::uint64_t>(esp_timer_get_time()) / 1000; }
-void render(std::uint64_t stamp) {
+bool render(std::uint64_t stamp) {
     canvas.fillSprite(koko::studio::rgb565(koko::studio::background));
     auto frame = animation.sampleFrame(stamp);
     if (naturalEnd) frame = koko::studio::fadeToNeutral(frame, stamp < naturalEnd ? naturalEnd - stamp : 0);
@@ -73,8 +73,9 @@ void render(std::uint64_t stamp) {
         canvas.fillCircle(296, 24, 14, TFT_RED);
     }
     if (pump && pump->lockedOut()) canvas.fillRect(8, 8, 16, 16, TFT_ORANGE); // capabilities locked, top left
-    screen.present();
+    const bool shown = screen.present() == h3::DisplayResult::ok;
     lastRender = now();
+    return shown;
 }
 bool show(Expression pose) {
     if (!ready) return false;
@@ -89,8 +90,7 @@ bool submit(Expression pose) { return (pose == Expression::neutral || lifecycle.
 bool showIndicator(bool on) {
     if (!ready) return false;
     capturing = on;
-    render(now());
-    return true;
+    return render(now());
 }
 Uuid nextEvent() {
     Uuid event = boot;
