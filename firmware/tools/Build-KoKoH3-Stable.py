@@ -25,6 +25,7 @@ NAME = "KoKoH3Stable"
 STAGE = "h3-stage2-build"
 STEM = "H3-stage2"
 SDK_WRAPS = ("SCCB_Probe", "SCCB_Init")
+RADIO_STOP = "koko_radio_stop"  # waits for the media task first
 WRAPPED = link.WRAPPED
 RADIO_SOURCES = ("NetworkWorker.cpp", "RadioFlashGuard.cpp", "RadioStation.cpp", "TlsDateReview.cpp", "TlsWebSocket.cpp")
 SETUP, LOOP, TASK = link.SETUP, link.LOOP, link.LOOP_TASK
@@ -38,6 +39,7 @@ HEAD_SETUP = H3 + "9HeadTouch5setupEm"
 HEAD_STEP = H3 + "11HeadControl4stepEmbRNS0_14HeadTouchEventE"
 M5_INIT = r"_ZN4lgfx2v13i2c4initEi"
 CAMERA_RUN = r"_ZN4koko2h312_GLOBAL__N_1L?3runEPv"
+WORKER = r"^_ZN12_GLOBAL__N_1L?6workerEPv$"
 CAMERA = ("esp_camera_init", "esp_camera_deinit", "esp_camera_fb_get", "esp_camera_fb_return")
 SECURITY = ("mbedtls_ssl_conf_authmode", "mbedtls_ssl_conf_verify", "mbedtls_ssl_set_hostname", "mbedtls_ssl_get_verify_result",
             "mbedtls_ssl_conf_ca_chain", "koko_tls_date_review")
@@ -62,6 +64,9 @@ CALLERS = {
     # Both connections must take the verifying setup. Nothing may relax it.
     "mbedtls_ssl_conf_authmode": r"^koko_tls_date_review$",
     "mbedtls_ssl_conf_verify": r"^koko_tls_date_review$",
+    # RadioStation.cpp calls it directly only to clean up a failed start.
+    RADIO_STOP: rf"^(?:__wrap_{RADIO_STOP}|koko_radio_start)$",
+    "__wrap_" + RADIO_STOP: WORKER,
     RAIL_BEFORE: rf"^{SETUP}$",
     RAIL_AFTER: rf"^{SETUP}$",
 }
@@ -122,7 +127,7 @@ def stage_sources(firmware: Path, sketch: Path, camera: bool) -> None:
 def audit_names(symbols: dict[str, int], camera: bool) -> list[str]:
     """Presence and absence of linked symbols."""
     failures = []
-    required = [*WRAPPED, *SECURITY, SETUP, LOOP, TASK, DEVICE_WRITE, HEAD_WRITE, HEAD_SETUP, HEAD_STEP, "i2c_new_master_bus"]
+    required = [*WRAPPED, *SECURITY, SETUP, LOOP, TASK, DEVICE_WRITE, HEAD_WRITE, HEAD_SETUP, HEAD_STEP, "i2c_new_master_bus", RADIO_STOP, "__wrap_" + RADIO_STOP]
     if camera:
         required += [*CAMERA, *("__wrap_" + name for name in SDK_WRAPS)]
     if missing := [name for name in required if name not in symbols]:
@@ -176,7 +181,7 @@ def audit_calls(text: str, symbols: dict[str, int], sections, mapping: str, came
             lines.append("  call-like bytes outside decoded calls: " + ", ".join(map(hex, extra)))
         if pointers := sorted(words.get(target, ())):
             lines.append("  pointer words: " + ", ".join(map(hex, pointers)))
-        rule = LEFTOVERS.get(name) or next((value for key, value in CALLERS.items() if name.startswith(key)), None)
+        rule = LEFTOVERS.get(name) or CALLERS.get(name) or next((value for key, value in CALLERS.items() if name.startswith(key)), None)
         if rule is None:
             continue
         if bad := sorted({label(owner) for owner, _, _ in found if not re.search(rule, label(owner))}):
@@ -263,7 +268,7 @@ def build_review(arduino: Path, scratch: Path, camera: bool) -> None:
     for path in outputs.values():
         path.unlink(missing_ok=True)
     flags = " ".join([f"-Wl,--wrap={name} -Wl,--undefined=__wrap_{name}" for name in base.WRAPS] +
-                     [f"-Wl,--wrap={name}" for name in SDK_WRAPS if camera])
+                     [f"-Wl,--wrap={name}" for name in (RADIO_STOP, *(SDK_WRAPS if camera else ()))])
     with fixed_stage(scratch) as stage:
         build = compile_once(arduino, stage, camera, flags)
         first = base.read_hash(build / f"{NAME}.ino.bin")

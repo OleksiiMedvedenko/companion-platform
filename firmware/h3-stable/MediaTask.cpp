@@ -93,7 +93,7 @@ public:
     }
     int read(char* data, std::size_t size) {
         std::uint64_t low, high;
-        if (!initialized_ || !koko_radio_has_ip() || !config_.clock.bounds(milliseconds(), low, high)) return -1;
+        if (!initialized_ || stopping.load() || !koko_radio_has_ip() || !config_.clock.bounds(milliseconds(), low, high)) return -1;
         const int rc = mbedtls_ssl_read(&ssl_, reinterpret_cast<unsigned char*>(data), size);
         return again(rc) ? 0 : rc > 0 ? rc : -1;
     }
@@ -239,4 +239,14 @@ bool startMediaTask(const radio::Provision& provision, MediaLink& link) {
 void stopMediaTask() { stopping.store(true); }
 bool mediaTaskQuiesced() { return quiesced.load(std::memory_order_acquire); }
 unsigned mediaStackFree() { return stackFree.load(std::memory_order_relaxed); }
+}
+
+// The media task reads radio state, so it ends before the radio is torn down.
+// This runs in the network worker: Stop and the control thread never wait here.
+// Every blocking media step checks `stopping`, so the bound is a last resort.
+extern "C" esp_err_t __real_koko_radio_stop();
+extern "C" esp_err_t __wrap_koko_radio_stop() {
+    koko::h3::stopMediaTask();
+    for (unsigned i = 0; i < 500 && !koko::h3::mediaTaskQuiesced(); ++i) vTaskDelay(pdMS_TO_TICKS(10));
+    return __real_koko_radio_stop();
 }

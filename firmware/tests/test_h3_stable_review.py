@@ -13,14 +13,16 @@ SPEC.loader.exec_module(build)
 
 BASE, TABLE = 0x42000000, 0x3c000000
 RUN = "_ZN4koko2h312_GLOBAL__N_1L3runEPv"
+WORKER = "_ZN12_GLOBAL__N_1L6workerEPv"
 BEFORE, AFTER = build.RAIL_BEFORE + "Ev", build.RAIL_AFTER + "Ev"
 M5_INIT, M5_WRITE = "_ZN4lgfx2v13i2c4initEi", "_ZN4lgfx2v13i2c14writeRegister8EihhhJ"
 PROJECT = (build.SETUP, build.LOOP, RUN, build.HEAD_STEP, build.HEAD_SETUP, build.HEAD_WRITE, build.DEVICE_WRITE,
-           BEFORE, AFTER, "koko_tls_date_review", *build.WRAPPED)
+           BEFORE, AFTER, "koko_tls_date_review", WORKER, "koko_radio_start", "koko_radio_stop", "__wrap_koko_radio_stop", *build.WRAPPED)
 SDK = (build.TASK, "sdk_ctor", "sdk_init", M5_INIT, M5_WRITE, "m5_light", "SCCB_Write", "SCCB_Deinit", "stray", "initArduino",
        "i2c_new_master_bus", "i2c_del_master_bus", "i2c_master_transmit", *build.CAMERA,
        "__wrap_SCCB_Probe", "__wrap_SCCB_Init", *(name for name in build.SECURITY if name != "koko_tls_date_review"))
-CALLS = ((build.TASK, build.SETUP), (build.TASK, build.LOOP), (build.SETUP, BEFORE), (build.SETUP, AFTER),
+CALLS = ((WORKER, "__wrap_koko_radio_stop"), ("__wrap_koko_radio_stop", "koko_radio_stop"), ("koko_radio_start", "koko_radio_stop"),
+         (build.TASK, build.SETUP), (build.TASK, build.LOOP), (build.SETUP, BEFORE), (build.SETUP, AFTER),
          (build.LOOP, build.HEAD_STEP), (build.HEAD_STEP, build.HEAD_SETUP), (build.HEAD_WRITE, build.DEVICE_WRITE),
          (build.DEVICE_WRITE, "i2c_master_transmit"), ("SCCB_Write", "i2c_master_transmit"),
          (BEFORE, "i2c_new_master_bus"), (M5_INIT, "i2c_new_master_bus"), (BEFORE, "i2c_del_master_bus"),
@@ -83,7 +85,8 @@ class StableAuditTests(unittest.TestCase):
                               ("stray", "i2c_new_master_bus"), ("stray", "i2c_del_master_bus"), ("stray", "i2c_master_transmit"),
                               (build.SETUP, build.HEAD_SETUP), (build.SETUP, build.HEAD_STEP), (BEFORE, build.DEVICE_WRITE),
                               (build.SETUP, build.HEAD_WRITE), (build.LOOP, BEFORE),
-                              ("stray", "mbedtls_ssl_conf_authmode")):
+                              ("stray", "mbedtls_ssl_conf_authmode"), (WORKER, "koko_radio_stop"),
+                              (build.LOOP, "__wrap_koko_radio_stop")):
             for op in ("call8", "l32r", "j"):
                 with self.subTest(owner=owner, target=target, op=op):
                     self.image = Image()

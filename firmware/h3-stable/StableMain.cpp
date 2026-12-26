@@ -103,7 +103,7 @@ void stopped(bool eligible) {
     lifecycle.fail(); packet.reset(); wipeBytes(&provision, sizeof provision);
     localHappyUntil = 0;
     pump->halt(now(), submit); // revokes the media link before its task ends
-    if (started) { koko_network_worker_stop(); h3::stopMediaTask(); }
+    if (started) { h3::stopMediaTask(); koko_network_worker_stop(); }
     show(Expression::neutral);
     Serial.println(KOKO_FIRMWARE_LABEL " STOPPED; NO AUTO REARM");
 }
