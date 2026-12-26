@@ -27,12 +27,18 @@ int main() {
         SharedBusGate::Lease display(gate);
         assert(display && session.start() == CameraResult::busy && camera.starts == 0);
     }
+    assert(session.discard() == CameraResult::invalid_state && camera.acquisitions == 0);
     assert(session.start() == CameraResult::ok);
     {
         SharedBusGate::Lease display(gate);
         assert(display);
         assert(session.capture(output.data(), output.size(), written) == CameraResult::ok);
     }
+    camera.returns = 0;
+    assert(session.discard() == CameraResult::ok && camera.returns == 1);
+    camera.frame.token = nullptr;
+    assert(session.discard() == CameraResult::no_frame && camera.returns == 1);
+    camera.frame.token = &camera;
     camera.returns = 0;
     assert(session.start() == CameraResult::invalid_state && camera.starts == 1);
     assert(session.capture(nullptr, 4, written) == CameraResult::invalid_buffer);
@@ -66,6 +72,11 @@ int main() {
     assert(interruptible.capture(output.data(), 4, written) == CameraResult::cancelled);
     assert(written == 0 && interrupted.returns == 1);
     assert(interruptible.capture(output.data(), 4, written) == CameraResult::cancelled);
+    assert(interruptible.stop() == CameraResult::ok);
+    interrupted.returns = 0;
+    assert(interruptible.start() == CameraResult::ok);
+    assert(interruptible.discard() == CameraResult::cancelled && interrupted.returns == 1);
+    assert(interruptible.discard() == CameraResult::cancelled && interrupted.returns == 1);
     assert(interruptible.stop() == CameraResult::ok);
     camera.init_ok = false;
     assert(session.start() == CameraResult::init_failed);

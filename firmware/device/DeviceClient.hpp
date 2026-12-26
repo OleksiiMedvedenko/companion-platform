@@ -14,6 +14,9 @@ public:
     bool leased() const { return window_.leased(); }
     bool armed() const { return window_.armed(); }
     bool applied() const { return applied_; }
+    // For an extension that admits its own frames into the same session.
+    SessionWindow& window() { return window_; }
+    const Uuid& session() const { return session_; }
     bool start(bool authenticated, Uuid device, Uuid boot, std::uint64_t now, WireOutput& out) {
         out.clear(); pending_ = applied_ = false; generation_ = 0; session_ = {};
         if (displayed_ || !window_.start(authenticated,device,boot,now) || !helloFrame(out,device,boot)) {

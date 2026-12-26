@@ -19,7 +19,7 @@ public:
     }
     bool present() {
         canvas_.pushSprite(0, 0);
-        // Keep the lease until any destination DMA has finished.
+        // The canvas is redrawn next, so wait for any DMA still reading it.
         display_.waitDMA();
         return true;
     }

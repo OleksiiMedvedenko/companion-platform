@@ -20,7 +20,9 @@ int main() {
         assert(camera);
         assert(display.begin() == DisplayResult::busy);
         assert(display.touch(pressed) == DisplayResult::busy && !pressed);
-        assert(display.present() == DisplayResult::busy && adapter.calls == 0);
+        assert(adapter.calls == 0);
+        // Drawing needs no I2C, so Stop can redraw during camera init or deinit.
+        assert(display.present() == DisplayResult::ok && adapter.calls == 1);
     }
     assert(display.begin() == DisplayResult::ok);
     assert(display.touch(pressed) == DisplayResult::ok && pressed);
@@ -28,5 +30,5 @@ int main() {
     adapter.ok = false;
     assert(display.present() == DisplayResult::failed);
     assert(display.begin() == DisplayResult::failed);
-    assert(adapter.calls == 5);
+    assert(adapter.calls == 6);
 }

@@ -1,0 +1,95 @@
+#pragma once
+#include "../device/MediaWire.hpp"
+#include "../h3-review/CameraSession.hpp"
+
+namespace koko::h3 {
+// PROVISIONAL. Frames thrown away after init. Set from stage 3 measurements.
+inline constexpr unsigned provisionalStaleFrames = 2;
+
+// Handoff between the control thread and the camera worker. One operation at a
+// time. Nothing here waits. The worker owns the frame buffer until `stopped`.
+class CameraSlot {
+public:
+    static constexpr std::uint32_t started = 1, stopped = 2, frame = 4, noFrame = 8, invalidFrame = 16,
+        initFailed = 32, stopFailed = 64;
+    // Control thread. begin() must not be called unless idle(). After a failed
+    // init or deinit the slot never becomes idle again: only a reboot helps.
+    bool idle() const { return !operation_ || (status() & stopped); }
+    bool begin() {
+        if (!idle() || operation_ == UINT32_MAX) return false;
+        status_.store(0, std::memory_order_relaxed);
+        requested_.store(++operation_, std::memory_order_release);
+        return true;
+    }
+    void cancel() { cancelled_.store(operation_, std::memory_order_release); }
+    std::uint32_t status() const { return status_.load(std::memory_order_acquire); }
+
+    // Worker.
+    std::uint32_t take() {
+        const auto next = requested_.load(std::memory_order_acquire);
+        if (next == taken_) return 0;
+        return taken_ = next;
+    }
+    bool cancelled(std::uint32_t operation) const { return cancelled_.load(std::memory_order_acquire) == operation; }
+    void mark(std::uint32_t flags) { status_.fetch_or(flags, std::memory_order_release); }
+private:
+    std::atomic<std::uint32_t> requested_{0}, cancelled_{0}, status_{0};
+    std::uint32_t operation_ = 0; // control thread
+    std::uint32_t taken_ = 0;     // worker
+};
+
+// Runs the blocking SDK calls. Only its own task may call run(). wait() yields
+// for a few milliseconds and is used only while the shared bus is busy.
+template<class Session>
+class CameraWorker {
+public:
+    CameraWorker(Session& session, CameraSlot& slot, std::uint8_t* buffer, std::size_t capacity)
+        : session_(session), slot_(slot), buffer_(buffer), capacity_(capacity) {}
+    CameraWorker(const CameraWorker&) = delete;
+    CameraWorker& operator=(const CameraWorker&) = delete;
+
+    template<class Wait>
+    bool run(Wait wait) {
+        const auto operation = slot_.take();
+        if (!operation) return false;
+        auto result = CameraResult::cancelled;
+        do {
+            if (slot_.cancelled(operation)) { slot_.mark(CameraSlot::stopped); return true; }
+            result = session_.start();
+            if (result == CameraResult::busy) wait();
+        } while (result == CameraResult::busy);
+        // A failed init may have left the sensor running, so it is not "stopped".
+        if (result != CameraResult::ok) { slot_.mark(CameraSlot::initFailed); return true; }
+        slot_.mark(CameraSlot::started);
+
+        const auto stop = [&] { return slot_.cancelled(operation); };
+        for (unsigned i = 0; i < provisionalStaleFrames && result == CameraResult::ok && !stop(); ++i)
+            result = session_.discard();
+        std::size_t written = 0;
+        if (result == CameraResult::ok && !stop()) {
+            result = session_.capture(buffer_, capacity_, written);
+            if (result == CameraResult::ok && written != device::cameraFrameBytes) result = CameraResult::invalid_frame;
+        }
+        // Report a failed frame before deinit, which may take a while.
+        if (result == CameraResult::no_frame) slot_.mark(CameraSlot::noFrame);
+        else if (result != CameraResult::ok) slot_.mark(CameraSlot::invalidFrame);
+
+        auto ended = CameraResult::busy;
+        while ((ended = session_.stop()) == CameraResult::busy) wait();
+        if (ended != CameraResult::ok) {
+            // The slot stays taken, so nobody else will clear the picture.
+            if (written) std::memset(buffer_, 0, written);
+            slot_.mark(CameraSlot::stopFailed);
+            return true;
+        }
+        const bool complete = result == CameraResult::ok && written == device::cameraFrameBytes && !stop();
+        slot_.mark(complete ? CameraSlot::stopped | CameraSlot::frame : CameraSlot::stopped);
+        return true;
+    }
+private:
+    Session& session_;
+    CameraSlot& slot_;
+    std::uint8_t* buffer_;
+    std::size_t capacity_;
+};
+}

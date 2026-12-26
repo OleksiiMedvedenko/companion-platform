@@ -5,7 +5,10 @@
 namespace koko::h3 {
 enum class DisplayResult { ok, busy, failed };
 
-// Every display entry uses the same gate as camera start/stop and head reads.
+// Startup and LCD touch use I2C, so they share the gate with camera start/stop
+// and head reads. Drawing is SPI only and has one owner, the display thread. It
+// takes no gate: Stop must redraw even while camera start/stop holds the bus.
+// A busy touch is an unknown state. Keep the previous sample, not "released".
 template<class Adapter>
 class DisplayAccess {
 public:
@@ -15,7 +18,7 @@ public:
         pressed = false;
         return run([&] { pressed = adapter_.touch(); return true; });
     }
-    DisplayResult present() { return run([this] { return adapter_.present(); }); }
+    DisplayResult present() { return adapter_.present() ? DisplayResult::ok : DisplayResult::failed; }
 private:
     template<class Operation>
     DisplayResult run(Operation operation) {

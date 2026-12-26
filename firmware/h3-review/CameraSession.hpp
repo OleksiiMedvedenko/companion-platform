@@ -43,6 +43,18 @@ public:
         return stop_pending() ? CameraResult::cancelled : CameraResult::ok;
     }
 
+    // Take and return one stale frame without copying it. May block like capture().
+    CameraResult discard() {
+        SharedBusGate::Lease operation(operation_gate_);
+        if (!operation) return CameraResult::busy;
+        if (state_ != CameraState::active) return CameraResult::invalid_state;
+        if (stop_pending()) return CameraResult::cancelled;
+        const CameraFrame frame = adapter_.acquire();
+        if (frame.token) adapter_.release(frame.token);
+        if (stop_pending()) return CameraResult::cancelled;
+        return frame.token ? CameraResult::ok : CameraResult::no_frame;
+    }
+
     CameraResult capture(std::uint8_t* destination, std::size_t capacity, std::size_t& written) {
         written = 0;
         if (!destination || !capacity) return CameraResult::invalid_buffer;

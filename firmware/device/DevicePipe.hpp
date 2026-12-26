@@ -28,6 +28,8 @@ public:
         return true;
     }
     bool pending() const { return read_.load(std::memory_order_relaxed)!=write_.load(std::memory_order_acquire); }
+    // Producer view: every published message was taken by the consumer.
+    bool drained() const { return write_.load(std::memory_order_relaxed)==read_.load(std::memory_order_acquire); }
     bool pop(Message& out) {
         const auto read=read_.load(std::memory_order_relaxed);
         if (read==write_.load(std::memory_order_acquire)) return false;
@@ -68,6 +70,7 @@ public:
         return true;
     }
     bool incomingPending() const {return incoming_.pending();}
+    bool outgoingEmpty() const {return outgoing_.drained();}
     bool incoming(Incoming& msg){return incoming_.pop(msg);}
     bool outgoing(Outgoing& msg){return outgoing_.pop(msg);}
     static bool fresh(std::uint64_t now,std::uint64_t stamp){return now>=stamp&&now-stamp<maxQueueAge;}

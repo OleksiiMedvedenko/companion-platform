@@ -79,6 +79,17 @@ public:
         return display_.offer(now, sent_, remaining, generation, pose, longExpression) ? OfferResult::accepted : OfferResult::rejected;
     }
 
+    // Capability requests share the command ledger. accepted means a fresh ID,
+    // not permission.
+    OfferResult request(Uuid session, std::uint32_t seq, Uuid id, Uuid correlation, std::uint64_t now) {
+        if (!admit(session, seq, now) || id == Uuid{} || correlation == Uuid{}) { close(); return OfferResult::closed; }
+        for (std::size_t i = 0; i < used_; ++i)
+            if (commands_[i] == id) return OfferResult::duplicate;
+        if (used_ == commandLimit) { close(); return OfferResult::closed; }
+        commands_[used_++] = id;
+        return OfferResult::accepted;
+    }
+
     bool beginFrame(std::uint64_t now, studio::Expression& pose) {
         return ready(now) && display_.beginFrame(now, pose);
     }
@@ -89,6 +100,11 @@ public:
     bool leased() const { return stage_ == Stage::ready && hasLease_; }
     bool armed() const { return armed_; }
     bool muted() const { return muted_; }
+    std::uint64_t generation() const { return generation_; }
+    std::uint32_t controlRevision() const { return controlRevision_; }
+    // Valid only while leased().
+    std::uint32_t anchor() const { return anchor_; }
+    std::uint64_t anchorSent() const { return sent_; }
 
     // Reserve outgoing sequence for an ACK or diagnostic touch immediately before actual write.
     std::uint32_t outbound(std::uint64_t now) {
