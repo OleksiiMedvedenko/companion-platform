@@ -38,4 +38,6 @@ Only an eligible pending OTA1 trial after diagnostics and a deliberate hold can 
 
 ## Native tests
 
+Run all native tests with `py -3.12 -B scripts/run-native-tests.py`. It uses g++, or
+installed Visual Studio C++ tools with AddressSanitizer. Manual alternative:
 From firmware/tests compile each cpp using `g++ -Imocks -std=c++17 -Wall -Wextra -Wpedantic -Werror -fsanitize=undefined` with a separate executable output outside the repository. Run each executable and run confirm_test separately for arguments 0 through 20. The mock models SDK calls and cannot establish hardware safety. Audit-KoKoH1-Offline.py checks the original Guard stage only. The RC build helper records ELF evidence and checks partition identity without access to any owner's backups.

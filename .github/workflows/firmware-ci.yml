@@ -53,10 +53,7 @@ jobs:
       - run: python -B firmware/tests/test_h3_sdk_review.py
       - run: python -B firmware/tests/test_h3_link_review.py
       - run: python -B -m unittest discover -s firmware/tests -p 'test_h3*review.py' -v
-      - run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -fsanitize=undefined firmware/tests/h3_shared_bus_test.cpp -o "$RUNNER_TEMP/h3-bus-test" && "$RUNNER_TEMP/h3-bus-test"
-      - run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -fsanitize=undefined firmware/tests/h3_camera_session_test.cpp -o "$RUNNER_TEMP/h3-camera-test" && "$RUNNER_TEMP/h3-camera-test"
-      - run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -fsanitize=undefined firmware/tests/h3_display_access_test.cpp -o "$RUNNER_TEMP/h3-display-test" && "$RUNNER_TEMP/h3-display-test"
-      - run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -fsanitize=undefined firmware/tests/h3_head_sample_test.cpp -o "$RUNNER_TEMP/h3-head-test" && "$RUNNER_TEMP/h3-head-test"
+      - run: python -B scripts/run-native-tests.py 'h3_*_test'
       - run: python -m pip install jsonschema==4.26.0
       - uses: actions/setup-node@v5
         with:
