@@ -108,9 +108,9 @@ each task separately. One operator works with the physical robot, with the owner
 | 2.8b | L6: wipe the last photo chunk. Done | 2.8a |
 | 2.8c | L1: no needless `mediaUnavailable` right after media connects. Done | 2.8b |
 | 2.8d | L7: media task quiet before the network worker is torn down. Done | 2.8c |
-| 2.8e | L2: indicator draw failure detected, or the limit documented | 2.8d |
-| 2.8f | L3, L4: link and Stable audit improvements | 2.8e |
-| 2.8g | Rebuild and audit both image variants | 2.8a–2.8f |
+| 2.8e | L2: indicator draw failure detected, or the limit documented. Done | 2.8d |
+| 2.8f | L3, L4: link and Stable audit improvements. Done | 2.8e |
+| 2.8g | Rebuild and audit both image variants. Done, not on hardware | 2.8a–2.8f |
 | 2.9 | Host and Studio: "stopped" only after the robot acknowledges it (F2) | 2.5 |
 | 2.9b | Studio: restart advice after a camera fault (L8), reasons for a refused arm, browser check of the new Stop texts; simulator models drain, late media and a restart-only fault | 2.9 |
 | 2.10 | Locked H3 preflight, install, accept and provisioning tools; one-page trial runbook; analysis of a safer sequence than a factory boot | 2.5 |
@@ -123,8 +123,8 @@ each task separately. One operator works with the physical robot, with the owner
 
 The stage 2 image contains no motor control.
 
-**State on 2026-12-26: paused by the owner.** Tasks 1.1–2.7 and 2.9 are done. Start
-with 2.8 and 2.10 only when the owner says so. Findings and reasons are in the
+**State on 2026-12-26: resumed by the owner in small steps.** Tasks 1.1–2.9 are done.
+Next: 2.9b, then 2.10. Findings and reasons are in the
 [stage 2 review](H3-STAGE2-REVIEW.md). Keep token use low: few subagents, one at a
 time where possible, small scopes.
 

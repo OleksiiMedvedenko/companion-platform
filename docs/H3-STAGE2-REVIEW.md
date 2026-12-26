@@ -4,20 +4,24 @@ Reviewed `a20fbfd..4e40714`. **Verdict: do not propose this image for a first fl
 No path that powers the servo rail or moves a servo was found. This is source and
 binary evidence; nothing ran on hardware.
 
-The built files `KoKo-Temp/H3-stage2-*` carry contract revision `c27b5535`. The current
-candidate is `be1e933a`, so the Host refuses that image. It must be rebuilt.
+**Update after 2.8 (2026-12-26):** both variants were rebuilt with contract revision
+`64a6246c` and pass the stricter audit. App SHA256: with camera `e8c8b465…afd2`, without
+camera `5e73c0d0…78da`. Still not approved for flashing and not tested on hardware.
+
+Limits that stay: the camera memory reserve (16 KB) is provisional; a dark panel cannot
+be detected by software, so the operator must see the red dot during a capture (L2).
 
 ## Open findings
 
 | ID | Finding | Task |
 |---|---|---|
-| F1 | Camera needs one internal DMA block (about 30,720 bytes) and a 4 KB stack after media TLS. Nothing checks this first. A failed init latches until reboot, and a reboot during a trial is expected to start factory firmware. Refuse before `esp_camera_init`, without a latched fault | done (2.8a), needs a target build |
+| F1 | Camera needs one internal DMA block (about 30,720 bytes) and a 4 KB stack after media TLS. Nothing checks this first. A failed init latches until reboot, and a reboot during a trial is expected to start factory firmware. Refuse before `esp_camera_init`, without a latched fault | done (2.8a) |
 | L1 | Capture may be refused as `mediaUnavailable` right after media connects. Poll faster in the hello stage; handle media events before control input, Stop first | done (2.8c) |
-| L2 | `M5DisplayAdapter::present()` always returns true, so "indicator cannot be drawn" is unreachable. Detect it or document the limit | 2.8 |
+| L2 | `M5DisplayAdapter::present()` always returns true, so "indicator cannot be drawn" is unreachable. Detect it or document the limit | done (2.8) |
 | L6 | The last photo chunk stays in `ChunkPump` and `MediaSocket` buffers. Wipe it | done (2.8b) |
-| L7 | The media task may read radio state while the network worker is torn down. Quiesce media first, without delaying Stop | done (2.8d), needs a target build |
-| L3 | `Build-KoKoH3-LinkReview.py` audits a listing with 2,354 undecoded words. Reuse the strip step of the Stable script. A manual rerun on a stripped listing passed | 2.8 |
-| L4 | The Stable audit does not check I2C device addresses or all transfer functions. Callers were checked by hand | 2.8 |
+| L7 | The media task may read radio state while the network worker is torn down. Quiesce media first, without delaying Stop | done (2.8d) |
+| L3 | `Build-KoKoH3-LinkReview.py` audits a listing with 2,354 undecoded words. Reuse the strip step of the Stable script. A manual rerun on a stripped listing passed | done (2.8) |
+| L4 | The Stable audit does not check I2C device addresses or all transfer functions. Callers were checked by hand | done (2.8) |
 | F2 | Studio could report "stopped" before the robot acknowledged Stop, or with a camera fault. Fixed in the Host and Studio | done (2.9) |
 | L8 | After a failed camera init or deinit Studio advises retrying, but only a restart helps | 2.9b |
 | B1 | No H3 preflight, install or accept tool | 2.10 |

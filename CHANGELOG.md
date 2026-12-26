@@ -6,6 +6,7 @@
 - Add Host capability support, a simulated robot and the Studio Tests page.
 - Add a locked H3-to-H2.13 return tool and a native C++ test runner.
 - Report "stopped" in Studio only after the robot acknowledges Stop.
+- Fix the firmware findings of the review; refuse a capture when memory is short.
 - Record the independent review and the remaining tasks before a first trial.
 
 ## 2026-12-22 | Hardware foundation approved
