@@ -80,4 +80,16 @@ inline bool verifyUpgrade(std::string_view headers,std::string_view accept) {
 inline bool privateV4(const std::array<unsigned char,4>& ip) {
     return ip[0]==10||(ip[0]==172&&ip[1]>=16&&ip[1]<=31)||(ip[0]==192&&ip[1]==168);
 }
+// H3 media connection. Appended last and unused by H2, so its objects stay identical.
+template<std::size_t N> bool mediaUpgradeRequest(std::array<char,N>& out,unsigned port,
+                                                 std::string_view token,std::string_view key,std::size_t& size) {
+    size=0;
+    if (!port||port>65535||!tokenValid(token)||!base64Shape(key,24,2)) return false;
+    const auto n=std::snprintf(out.data(),out.size(),
+        "GET /device/v1/media HTTP/1.1\r\nHost: koko-gateway.local:%u\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+        "Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: %.*s\r\nAuthorization: Bearer %.*s\r\n\r\n",
+        port,24,key.data(),64,token.data());
+    if(n<=0||static_cast<std::size_t>(n)>=out.size()) return false;
+    size=static_cast<std::size_t>(n); return true;
+}
 }

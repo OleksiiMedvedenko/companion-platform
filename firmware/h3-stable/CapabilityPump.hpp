@@ -3,7 +3,7 @@
 #include "CapabilityClient.hpp"
 
 namespace koko::h3 {
-struct HeadTouch { Uuid event{}; std::uint32_t zone = 0, heldMs = 0; };
+struct HeadTap { Uuid event{}; std::uint32_t zone = 0, heldMs = 0; };
 
 // H3 counterpart of device::DevicePump with the same pipe and epoch rules.
 // Control ACK, display ACK and heartbeat enter the ring directly. Everything
@@ -27,7 +27,7 @@ public:
     // tap and head are fresh events with IDs never used before in this boot.
     template<class Clock, class Submit, class Indicator>
     bool step(Clock clock, Submit submit, Indicator showIndicator, Uuid device, Uuid boot,
-              std::uint32_t heap, std::uint32_t psram, const Uuid* tap = nullptr, const HeadTouch* head = nullptr) {
+              std::uint32_t heap, std::uint32_t psram, const Uuid* tap = nullptr, const HeadTap* head = nullptr) {
         const auto active = pipe_.epoch();
         if (needsClear_) {
             pipe_.close(active);
@@ -88,6 +88,9 @@ public:
         needsClear_ = !client_.disconnect(now, submit);
         return !needsClear_;
     }
+    // Refuses every capability until reboot. Operator recovery cannot undo it.
+    bool lockOut(std::uint64_t now) { return client_.lockOut(now); }
+    bool lockedOut() const { return client_.core().lockedOut(); }
     bool reportFault(Capability capability, FaultReason reason, std::uint64_t now) {
         return client_.reportFault(capability, reason, now);
     }

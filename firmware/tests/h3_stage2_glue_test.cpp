@@ -1,0 +1,124 @@
+// Loop order of h3-stable/StableMain.cpp with the camera blocked in the SDK:
+// remote Stop, local hold and the offline drain of the indicator.
+#include "h3_capability_support.hpp"
+#include "../h2-stable/StableLifecycle.hpp"
+#include "../KoKoH1/src/FaceState.hpp"
+#include "../h3-stable/LocalInputs.hpp"
+#include <cstdio>
+#include <functional>
+using namespace support;
+using koko::stable::Lifecycle;
+
+struct Robot;
+struct FakeLcd {
+    bool pressed = false;
+    bool begin() { return true; }
+    bool touch() { return pressed; }
+    bool present() { return true; }
+};
+struct FakeCamera {
+    Robot& robot;
+    std::vector<std::uint8_t> pixels = std::vector<std::uint8_t>(koko::device::cameraFrameBytes, 7);
+    unsigned inits = 0, frames = 0, deinits = 0;
+    std::function<void()> duringInit{}, duringDeinit{};
+    bool init();
+    bool deinit();
+    CameraFrame acquire() { ++frames; return {this, pixels.data(), pixels.size(), 320, 240, true}; }
+    void release(void*) {}
+};
+struct Robot {
+    DevicePipe pipe; CameraSlot slot; MediaLink link; SharedBusGate gate;
+    std::vector<std::uint8_t> frame = std::vector<std::uint8_t>(koko::device::cameraFrameBytes);
+    CapabilityPump pump{pipe, slot, link, frame.data(), frame.size()};
+    FakeCamera camera{*this};
+    CameraSession<FakeCamera> session{camera, gate};
+    CameraWorker<CameraSession<FakeCamera>> worker{session, slot, frame.data(), frame.size()};
+    FakeLcd lcd; DisplayAccess<FakeLcd> screen{lcd, gate}; LcdSample sample;
+    koko::FaceState face{0};
+    Lifecycle life;
+    Gateway host;
+    std::uint64_t time = 0;
+    std::uint32_t epoch = 0;
+    bool lit = false, linkUp = true;
+    std::string log;
+
+    bool show(Expression) { return true; }
+    void pass() {
+        time += 5;
+        const bool raw = sample.read(screen);
+        face.update(static_cast<std::uint32_t>(time), raw);
+        if (life.sample(time, raw, face.stablePressed()) == Lifecycle::Action::localStop)
+            pump.halt(time, [this](Expression e) { return show(e); });
+        pump.step([this] { return time; }, [this](Expression e) { return show(e); }, [this](bool on) { lit = on; return true; },
+                  device, boot, 1000, 1000);
+        assert(lit == pump.indicator());
+        DevicePipe::Outgoing message{};
+        while (pipe.outgoing(message)) {
+            if (message.epoch != pipe.epoch()) continue;
+            const auto name = brief(message.text());
+            if (name == "heartbeat") { pipe.receive(epoch, time, host.echo(integer(message.text(), "\"seq\":"))); continue; }
+            log += (log.empty() ? "" : " ") + name;
+        }
+        // The media task, reduced to an accepted connection.
+        if (link.requested() && !link.opened()) link.markOpened(link.wanted());
+        if (link.revoked(link.wanted())) link.markClosed(link.wanted());
+    }
+    void passes(unsigned count) { while (count--) pass(); }
+    std::string ask(const std::string& message) {
+        log.clear();
+        const bool ok = pipe.receive(epoch, time, message); assert(ok);
+        passes(4);
+        return log;
+    }
+    Robot() {
+        life.begin(false, 0);
+        lcd.pressed = false; passes(20); lcd.pressed = true; passes(410); lcd.pressed = false; passes(20);
+        assert(life.provisioned(time));
+        passes(20);
+        epoch = pipe.opened(); passes(4);
+        ask(host.welcome(uuid(9000))); ask(host.control(true));
+        const auto grant = ask(host.grant(Capability::camera, 1)); assert(grant == "applied");
+    }
+    void capture() { log.clear(); const bool ok = pipe.receive(epoch, time, host.capture(2, 1)); assert(ok); passes(2); assert(lit); worker.run([this] { pass(); }); }
+};
+bool FakeCamera::init() { ++inits; SharedBusGate::Lease other(robot.gate); assert(!other); if (duringInit) duringInit(); return true; }
+bool FakeCamera::deinit() { ++deinits; SharedBusGate::Lease other(robot.gate); assert(!other); if (duringDeinit) duringDeinit(); return true; }
+
+int main() {
+    { // Remote Stop during init: ACK in the next pass, indicator until the camera is off.
+        Robot r;
+        r.camera.duringInit = [&r] {
+            const bool ok = r.pipe.receive(r.epoch, r.time, r.host.stop()); assert(ok);
+            const auto before = r.time;
+            r.pass(); assert(r.log == "control" && r.time - before == 5);
+            r.passes(60); assert(r.log == "control rejected:disarmed" && r.lit);
+        };
+        r.capture();
+        r.passes(2);
+        assert(!r.lit && r.camera.frames == 0 && r.camera.deinits == 1 && r.pipe.epoch() == r.epoch);
+    }
+    { // Local hold that began before the init and is completed after it.
+        Robot r;
+        r.lcd.pressed = true; r.passes(100);
+        r.camera.duringInit = [&r] { r.passes(70); assert(r.lit && r.pipe.epoch() == r.epoch); };
+        r.capture();
+        assert(r.life.state() == Lifecycle::State::running);
+        r.passes(300);
+        assert(r.life.state() == Lifecycle::State::stopped && r.pipe.epoch() == 0 && !r.lit);
+    }
+    { // Hold completes inside the init. No network any more, the drain still ends.
+        Robot r;
+        r.lcd.pressed = true; r.passes(300);
+        r.camera.duringInit = [&r] {
+            r.passes(150);
+            assert(r.life.state() == Lifecycle::State::stopped && r.pipe.epoch() == 0 && r.lit);
+            assert(!r.pump.client().core().granted(Capability::camera));
+        };
+        r.camera.duringDeinit = [&r] { r.passes(20); assert(r.lit); };
+        r.capture();
+        r.passes(2);
+        assert(!r.lit && !r.pump.indicator() && r.camera.frames == 0 && r.camera.deinits == 1 && r.link.idle());
+        for (const auto byte : r.frame) assert(byte == 0);
+    }
+    std::puts("stage 2 glue");
+}

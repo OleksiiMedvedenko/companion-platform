@@ -96,6 +96,12 @@ public:
         return ok;
     }
 
+    bool lockOut(std::uint64_t now) {
+        const bool ok = core_.lockOut(now);
+        enforce();
+        return ok;
+    }
+
     // Moves one outbox entry. Call only while the send ring is empty.
     Next next(std::uint64_t now, device::WireOutput& out, Outgoing& item) {
         out.clear();

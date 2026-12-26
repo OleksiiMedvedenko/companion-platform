@@ -1,0 +1,263 @@
+// H3 STAGE 2 CANDIDATE - NOT APPROVED. H2.13 behavior plus head touch and camera.
+#include <Arduino.h>
+#include <M5GFX.h>
+#undef bit // Arduino macro, clashes with koko::device::bit
+#include <esp_heap_caps.h>
+#include <esp_timer.h>
+#include <cstring>
+#include <optional>
+#include "KoKoH1/src/OtaReview.hpp"
+#include "KoKoH1/src/StudioAnimation.hpp"
+#include "KoKoH1/src/StudioEffects.hpp"
+#include "KoKoH1/src/FaceState.hpp"
+#include "ProvisionPacket.hpp"
+#include "StableLifecycle.hpp"
+#include "StableTasks.hpp"
+#include "h3-review/M5DisplayAdapter.hpp"
+#include "h3-stable/CapabilityPump.hpp"
+#include "h3-stable/InternalBus.hpp"
+#include "h3-stable/LocalInputs.hpp"
+
+extern "C" bool koko_radio_startup_blocked();
+extern "C" unsigned koko_radio_denies();
+extern "C" const char* koko_network_phase();
+extern "C" int koko_network_error();
+
+namespace {
+using namespace koko::device;
+using namespace koko::radio;
+using koko::stable::Lifecycle;
+using State = Lifecycle::State;
+using Action = Lifecycle::Action;
+using Expression = koko::studio::Expression;
+namespace h3 = koko::h3;
+
+M5GFX display;
+M5Canvas canvas(&display);
+koko::studio::Animation animation;
+koko::FaceState lcd(0);
+Lifecycle lifecycle;
+ProvisionPacket packet;
+Provision provision{};
+Uuid device{}, boot{};
+h3::SharedBusGate busGate; // every user of internal I2C port 1
+h3::M5DisplayAdapter panel(display, canvas);
+h3::DisplayAccess<h3::M5DisplayAdapter> screen(panel, busGate);
+h3::LcdSample lcdSample;
+h3::HeadBus headBus;
+h3::HeadControl head(busGate, headBus);
+h3::CameraSlot cameraSlot;
+h3::MediaLink mediaLink;
+h3::BootRail rail;
+std::optional<h3::CapabilityPump> pump;
+std::uint8_t* frameBuffer = nullptr;
+std::uint32_t eventSeq = 0;
+bool ready = false, started = false, reviewEligible = false, capturing = false;
+std::uint64_t naturalEnd = 0, lastRender = 0, lastReport = 0, lastPump = 0, localHappyUntil = 0, nextLocalTap = 0;
+koko::h1::Review ota = koko::h1::Review::blocked;
+
+std::uint64_t now() { return static_cast<std::uint64_t>(esp_timer_get_time()) / 1000; }
+void render(std::uint64_t stamp) {
+    canvas.fillSprite(koko::studio::rgb565(koko::studio::background));
+    auto frame = animation.sampleFrame(stamp);
+    if (naturalEnd) frame = koko::studio::fadeToNeutral(frame, stamp < naturalEnd ? naturalEnd - stamp : 0);
+    const auto emit = [](double x, double y, double r, std::uint32_t color) {
+        canvas.fillCircle(static_cast<int>(std::lround(x)), static_cast<int>(std::lround(y)),
+                          static_cast<int>(std::lround(r)), koko::studio::rgb565(color));
+    };
+    koko::studio::draw(frame, emit);
+    koko::studio::drawExpressionEffects(frame, emit);
+    // Drawn last, so no expression can cover them.
+    if (capturing) { // red dot with a white ring, top right
+        canvas.fillCircle(296, 24, 18, TFT_WHITE);
+        canvas.fillCircle(296, 24, 14, TFT_RED);
+    }
+    if (pump && pump->lockedOut()) canvas.fillRect(8, 8, 16, 16, TFT_ORANGE); // capabilities locked, top left
+    screen.present();
+    lastRender = now();
+}
+bool show(Expression pose) {
+    if (!ready) return false;
+    const auto stamp = now();
+    naturalEnd = 0;
+    if (pose == Expression::neutral) animation.cut(pose, stamp);
+    else animation.change(pose, stamp);
+    render(stamp);
+    return true;
+}
+bool submit(Expression pose) { return (pose == Expression::neutral || lifecycle.state() == State::running) && show(pose); }
+bool showIndicator(bool on) {
+    if (!ready) return false;
+    capturing = on;
+    render(now());
+    return true;
+}
+Uuid nextEvent() {
+    Uuid event = boot;
+    const auto seq = ++eventSeq;
+    for (unsigned i = 0; i < 4; ++i) event[12 + i] = static_cast<std::uint8_t>(seq >> (i * 8));
+    return event;
+}
+void stopped(bool eligible) {
+    reviewEligible = eligible;
+    lifecycle.fail(); packet.reset(); wipeBytes(&provision, sizeof provision);
+    localHappyUntil = 0;
+    pump->halt(now(), submit); // revokes the media link before its task ends
+    if (started) { koko_network_worker_stop(); h3::stopMediaTask(); }
+    show(Expression::neutral);
+    Serial.println(KOKO_FIRMWARE_LABEL " STOPPED; NO AUTO REARM");
+}
+void openWindow() {
+    localHappyUntil = 0; show(Expression::neutral);
+    // Never interpret queued USB bytes from before a physical grant.
+    for (unsigned i = 0; i < 256 && Serial.available(); ++i) Serial.read();
+    if (Serial.available()) { stopped(false); return; }
+    packet.reset(); Serial.println(KOKO_FIRMWARE_LABEL " READY FOR USB PROVISION");
+}
+void printRail() {
+    Serial.printf(KOKO_FIRMWARE_LABEL " rail boot %s\n", h3::rail_text(rail.before).data());
+    Serial.printf(KOKO_FIRMWARE_LABEL " rail display %s released=%u capabilities=%s\n", h3::rail_text(rail.after).data(),
+        rail.busReleased ? 1u : 0u, rail.allowed() ? "ALLOWED" : "LOCKED");
+}
+void report(std::uint64_t at, bool pressed) {
+    const bool review = reviewEligible && lifecycle.withinTrial(at) && koko_radio_denies() == 0 &&
+        koko_network_worker_quiesced() && h3::mediaTaskQuiesced() && !pump->indicator() &&
+        koko_network_pipe()->epoch() == 0 && !pressed && !lcd.stablePressed();
+    Serial.printf(KOKO_FIRMWARE_LABEL " state=%u ota=%s net=%s error=%d guard_denies=%u review=%s uptime_ms=%llu heap=%lu psram=%lu\n",
+        static_cast<unsigned>(lifecycle.state()), lifecycle.pending() ? "PENDING" : "VALID",
+        koko_network_phase(), koko_network_error(), koko_radio_denies(), review ? "READY" :
+        lifecycle.pending() && lifecycle.state() == State::running && pump->reviewReady() ? "HOLD_STOP" : "WAIT",
+        static_cast<unsigned long long>(at), static_cast<unsigned long>(ESP.getFreeHeap()),
+        static_cast<unsigned long>(ESP.getFreePsram()));
+    const auto& d = diagnostics;
+    Serial.printf(KOKO_FIRMWARE_LABEL " radio attempts=%u assoc=%u ip=%u disconnects=%u reason=%u ip_timeouts=%u start=%d reconnect=%d stop=%d\n",
+        d.attempts.load(), d.associated.load(), d.gotIp.load(), d.disconnects.load(), d.disconnectReason.load(),
+        d.ipTimeouts.load(), d.startCode.load(), d.reconnectCode.load(), d.stopCode.load());
+    const auto wss = [](const char* name, const Diagnostics& w) {
+        Serial.printf(KOKO_FIRMWARE_LABEL " %s tcp=%u tls=%u ws=%u sessions=%u failures=%u stage=%s code=%d flags=%08lx\n",
+            name, w.tcpOk.load(), w.tlsOk.load(), w.wsOk.load(), w.sessions.load(), w.wssFailures.load(),
+            stageName(w.stage.load(std::memory_order_acquire)), w.code.load(), static_cast<unsigned long>(w.verifyFlags.load()));
+    };
+    wss("wss", d);
+    wss("media", h3::mediaDiagnostics);
+    constexpr auto internal = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
+    const auto& faults = pump->client().core().faults();
+    Serial.printf(KOKO_FIRMWARE_LABEL " caps head=%u camera=%u indicator=%u fault_head=%u fault_camera=%u internal=%u largest=%u lowest=%u media_refused=%u stack_loop=%u stack_cam=%u stack_media=%u\n",
+        pump->client().core().granted(Capability::headTouch) ? 1u : 0u, pump->client().core().granted(Capability::camera) ? 1u : 0u,
+        pump->indicator() ? 1u : 0u, static_cast<unsigned>(faults[slot(Capability::headTouch)]),
+        static_cast<unsigned>(faults[slot(Capability::camera)]), static_cast<unsigned>(heap_caps_get_free_size(internal)),
+        static_cast<unsigned>(heap_caps_get_largest_free_block(internal)),
+        static_cast<unsigned>(heap_caps_get_minimum_free_size(internal)), h3::mediaHeapRefusals.load(),
+        static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)), h3::cameraStackFree(), h3::mediaStackFree());
+    printRail();
+}
+}
+
+// The image is permanently read-only at runtime, even when OTA1 is VALID.
+// A pending candidate can only become VALID via the separately reviewed PC tool.
+extern "C" bool koko_review_start(const Provision* p) {
+    if (!ready || lifecycle.state() != State::window || !p || boot != Uuid{} || started || !lifecycle.provisioned(now())) return false;
+    device = p->deviceId; boot = p->bootId;
+    if (!koko_network_worker_start_stable(p)) { device = {}; boot = {}; return false; }
+    started = true;
+    // Neither task exists on a locked boot. A missing one only refuses captures.
+    if (!pump->lockedOut()) {
+        if (KOKO_H3_CAMERA && !h3::startCameraTask(cameraSlot, busGate, frameBuffer, cameraFrameBytes))
+            pump->reportFault(Capability::camera, FaultReason::initFailed, now());
+        if (KOKO_H3_CAMERA && !h3::startMediaTask(*p, mediaLink)) Serial.println(KOKO_FIRMWARE_LABEL " MEDIA UNAVAILABLE");
+    }
+    return true;
+}
+void setup() {
+    Serial.begin(115200);
+    Serial.println(KOKO_FIRMWARE_LABEL " STAGE 2 CANDIDATE - NOT APPROVED");
+    ota = koko::h1::inspectOta();
+    if (!koko_radio_startup_blocked() || ota == koko::h1::Review::blocked) {
+        Serial.println(KOKO_FIRMWARE_LABEL " BLOCKED: unexpected OTA metadata or missing flash guard"); return;
+    }
+    // Read the motor rail before anything on the shared bus is written.
+    rail.busReleased = h3::readRailBeforeDisplay(busGate, rail.before);
+    if (screen.begin() != h3::DisplayResult::ok) {
+        Serial.println(KOKO_FIRMWARE_LABEL " BLOCKED: display or touch mismatch"); return;
+    }
+    canvas.setColorDepth(16);
+    if (!canvas.createSprite(320, 240) || ESP.getFreePsram() == 0) {
+        Serial.println(KOKO_FIRMWARE_LABEL " BLOCKED: canvas or PSRAM unavailable"); return;
+    }
+    if (KOKO_H3_CAMERA) frameBuffer = static_cast<std::uint8_t*>(heap_caps_calloc(1, cameraFrameBytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+    pump.emplace(*koko_network_pipe(), cameraSlot, mediaLink, frameBuffer, frameBuffer ? cameraFrameBytes : 0);
+    auto stamp = now();
+    animation = koko::studio::Animation(stamp, millis() ^ 0x73a129b5u);
+    render(stamp);
+    h3::readRailAfterDisplay(busGate, rail.after);
+    if (!rail.allowed()) pump->lockOut(now());
+    stamp = now();
+    lcd = koko::FaceState(millis());
+    lifecycle.begin(ota == koko::h1::Review::trial, stamp);
+    ready = true; render(stamp);
+    printRail();
+    Serial.println(ota == koko::h1::Review::trial ?
+        KOKO_FIRMWARE_LABEL " PENDING; TAP LCD OR HOLD 2S RELEASE TO PAIR; PC REVIEW REQUIRED" :
+        KOKO_FIRMWARE_LABEL " VALID; TAP LCD OR HOLD 2S RELEASE TO PAIR");
+}
+void loop() {
+    if (!ready) { delay(100); return; }
+    const auto stamp = now();
+    const bool raw = lcdSample.read(screen);
+    lcd.update(millis(), raw);
+    const auto action = koko_radio_denies() != 0 ? lifecycle.fail() : lifecycle.sample(stamp, raw, lcd.stablePressed());
+    if (action == Action::localStop || action == Action::faultStop) {
+        const bool eligible = action == Action::localStop && lifecycle.pending() && started &&
+            stamp >= lastPump && stamp - lastPump < 250 && pump->reviewReady() && koko_radio_denies() == 0;
+        stopped(eligible);
+    } else if (action == Action::openWindow) openWindow();
+    else if (action == Action::offlineTap && stamp >= nextLocalTap) {
+        nextLocalTap = stamp + 2000; localHappyUntil = stamp + 1500;
+        show(Expression::happy); naturalEnd = localHappyUntil; Serial.println(KOKO_FIRMWARE_LABEL " LCD LOCAL TAP");
+    }
+    if (localHappyUntil && stamp >= localHappyUntil) { localHappyUntil = 0; show(Expression::neutral); }
+    if (lifecycle.state() == State::window && packet.expired(stamp)) stopped(false);
+    for (unsigned i = 0; i < 128 && Serial.available(); ++i) {
+        const int c = Serial.read();
+        if (c < 0) break;
+        if (lifecycle.state() != State::window) continue;
+        const auto result = packet.feed(static_cast<unsigned char>(c), now(), provision);
+        if (result == ProvisionPacket::Result::waiting) continue;
+        const bool ok = result == ProvisionPacket::Result::accepted && koko_review_start(&provision);
+        wipeBytes(&provision, sizeof provision);
+        if (ok) Serial.println(KOKO_FIRMWARE_LABEL " PROVISION ACCEPTED; WIFI STARTING");
+        else stopped(false);
+    }
+    if (lifecycle.state() == State::running && std::strcmp(koko_network_phase(), "STOPPED") == 0) stopped(false);
+
+    const bool running = lifecycle.state() == State::running;
+    Uuid tap{};
+    if (running && action == Action::networkTap && eventSeq != UINT32_MAX) tap = nextEvent();
+    h3::HeadTap headTap;
+    h3::HeadTouchEvent touch;
+    switch (head.step(millis(), running && pump->headTouchGranted(), touch)) {
+    case h3::HeadControl::Result::touched:
+        if (eventSeq != UINT32_MAX) headTap = {nextEvent(), touch.zone, touch.held_ms};
+        break;
+    case h3::HeadControl::Result::setupFailed:
+        if (!pump->reportFault(Capability::headTouch, FaultReason::initFailed, now())) pump->halt(now(), submit);
+        break;
+    case h3::HeadControl::Result::readFailed:
+        if (!pump->reportFault(Capability::headTouch, FaultReason::hardware, now())) pump->halt(now(), submit);
+        break;
+    case h3::HeadControl::Result::none: break;
+    }
+    // Every pass, also offline and after a stop: the camera drain and its
+    // indicator outlive the session.
+    const bool pumped = pump->step(now, submit, showIndicator, device, boot, ESP.getFreeHeap(), ESP.getFreePsram(),
+                                   tap != Uuid{} ? &tap : nullptr, headTap.event != Uuid{} ? &headTap : nullptr);
+    if (pumped && running) {
+        lastPump = now();
+        const auto remaining = pump->displayRemaining(lastPump);
+        naturalEnd = remaining ? lastPump + remaining : 0;
+    }
+    const auto next = now();
+    if (next - lastRender >= 40) render(next);
+    if (next - lastReport >= 2000) { lastReport = next; report(next, raw); }
+    delay(5);
+}

@@ -65,7 +65,7 @@ struct Bench {
     unsigned skip = 0; // occurrences of trigger to let pass first
     void (*action)(Bench&) = nullptr;
 
-    bool step(const Uuid* tap = nullptr, const HeadTouch* head = nullptr) {
+    bool step(const Uuid* tap = nullptr, const HeadTap* head = nullptr) {
         return pump.step([this] { return time; }, [this](Expression e) { pose = e; return true; },
             [this](bool on) { ++litCalls; if (on && !litOk) return false; lit = on; return true; },
             device, boot, 1000, 1000, tap, head);
@@ -476,7 +476,7 @@ inline int queue() {
             const bool ok = b.step(); assert(ok);
         }
         const bool reported = b.pump.reportFault(Capability::camera, FaultReason::hardware, b.time); assert(reported);
-        const HeadTouch touch{uuid(++b.ids), 1, 50};
+        const HeadTap touch{uuid(++b.ids), 1, 50};
         const Uuid tap = uuid(++b.ids);
         const bool touched = b.step(nullptr, &touch), tapped = b.step(&tap); // the tap is dropped
         assert(touched && tapped);
@@ -525,7 +525,7 @@ inline int touches() {
     Bench b; b.connect();
     unsigned event = 1000;
     const auto head = [&](std::uint32_t zone, std::uint32_t held) {
-        const HeadTouch touch{uuid(++event), zone, held};
+        const HeadTap touch{uuid(++event), zone, held};
         const bool ok = b.step(nullptr, &touch); assert(ok);
         b.drain(); b.control(2, 1);
         return b.take();

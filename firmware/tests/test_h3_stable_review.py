@@ -1,0 +1,176 @@
+"""Test the H3 stage 2 image audit with synthetic toolchain text. No SDK, Windows or hardware."""
+
+import importlib.util
+from pathlib import Path
+import struct
+import tempfile
+import unittest
+
+FIRMWARE = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location("h3_stable", FIRMWARE / "tools/Build-KoKoH3-Stable.py")
+build = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(build)
+
+BASE, TABLE = 0x42000000, 0x3c000000
+RUN = "_ZN4koko2h312_GLOBAL__N_1L3runEPv"
+BEFORE, AFTER = build.RAIL_BEFORE + "Ev", build.RAIL_AFTER + "Ev"
+M5_INIT, M5_WRITE = "_ZN4lgfx2v13i2c4initEi", "_ZN4lgfx2v13i2c14writeRegister8EihhhJ"
+PROJECT = (build.SETUP, build.LOOP, RUN, build.HEAD_STEP, build.HEAD_SETUP, build.HEAD_WRITE, build.DEVICE_WRITE,
+           BEFORE, AFTER, "koko_tls_date_review", *build.WRAPPED)
+SDK = (build.TASK, "sdk_ctor", "sdk_init", M5_INIT, M5_WRITE, "m5_light", "SCCB_Write", "SCCB_Deinit", "stray", "initArduino",
+       "i2c_new_master_bus", "i2c_del_master_bus", "i2c_master_transmit", *build.CAMERA,
+       "__wrap_SCCB_Probe", "__wrap_SCCB_Init", *(name for name in build.SECURITY if name != "koko_tls_date_review"))
+CALLS = ((build.TASK, build.SETUP), (build.TASK, build.LOOP), (build.SETUP, BEFORE), (build.SETUP, AFTER),
+         (build.LOOP, build.HEAD_STEP), (build.HEAD_STEP, build.HEAD_SETUP), (build.HEAD_WRITE, build.DEVICE_WRITE),
+         (build.DEVICE_WRITE, "i2c_master_transmit"), ("SCCB_Write", "i2c_master_transmit"),
+         (BEFORE, "i2c_new_master_bus"), (M5_INIT, "i2c_new_master_bus"), (BEFORE, "i2c_del_master_bus"),
+         ("SCCB_Deinit", "i2c_del_master_bus"), (RUN, "esp_camera_init"), ("m5_light", M5_WRITE),
+         ("koko_tls_date_review", "mbedtls_ssl_conf_authmode"), ("koko_tls_date_review", "mbedtls_ssl_conf_verify"))
+
+
+class Image:
+    """A minimal passing image; tests change one property at a time."""
+
+    def __init__(self):
+        self.symbols = {name: BASE + 0x1000 + 0x100 * index for index, name in enumerate(PROJECT + SDK)}
+        self.bodies = {name: ["entry\ta1, 32", "callx8\ta8", "retw.n"] for name in self.symbols}
+        self.symbols.update({"__preinit_array_start": TABLE, "__init_array_end": TABLE + 4,
+                             "_esp_sys_init_fn_start": TABLE + 8, "_esp_sys_init_fn_end": TABLE + 16})
+        self.data = bytearray(struct.pack("<8I", self.symbols["sdk_ctor"], 0, self.symbols["sdk_init"], 1,
+                                          self.symbols[build.HEAD_WRITE], 0, 0, 0))  # one vtable slot
+        self.extra = ""
+        for owner, target in CALLS:
+            self.call(owner, target)
+
+    def call(self, owner, target, op="call8"):
+        text = f"{self.symbols[target]:x} <{target}>"
+        self.bodies[owner].insert(-1, f"l32r\ta8, 42000020 <_stext> ({text})" if op == "l32r" else f"{op}\t{text}")
+
+    def audit(self, camera=True):
+        text = "Disassembly of section .flash.text:\n"
+        for name, body in self.bodies.items():
+            start = self.symbols[name]
+            text += f"\n{start:08x} <{name}>:\n"
+            text += "".join(f"{start + 3 * index:x}:\t004136        \t{op}\n" for index, op in enumerate(body))
+        mapping = "".join(f" .text.f\n                0x{self.symbols[name]:x}       0x100 K:\\T\\build\\sketch\\src\\a.cpp.o\n"
+                          for name in PROJECT)
+        sections = [(".flash.text", BASE, bytes(0x8000), True), (".flash.rodata", TABLE, bytes(self.data), False)]
+        lines, failures = build.audit_calls(text + self.extra, self.symbols, sections, mapping, camera)
+        return lines, build.audit_names(self.symbols, camera) + failures
+
+
+class StableAuditTests(unittest.TestCase):
+    def setUp(self):
+        self.image = Image()
+
+    def failures(self, expected):
+        failures = self.image.audit()[1]
+        self.assertTrue(any(expected in item for item in failures), failures)
+
+    def add(self, name):
+        self.image.symbols[name] = BASE + 0x7000
+
+    def test_good_image_passes_and_lists_callers(self):
+        lines, failures = self.image.audit()
+        self.assertEqual(failures, [])
+        report = "\n".join(lines)
+        self.assertIn("esp_camera_init: " + RUN, report)
+        self.assertRegex(report, r"i2c_new_master_bus: \S*readRailBeforeDisplay\S* @\w+ call8; _ZN4lgfx2v13i2c4initEi")
+        self.assertIn("M5GFX I2C writers called from: m5_light", report)
+
+    def test_new_callers_of_reviewed_functions_fail(self):
+        for owner, target in ((build.SETUP, "esp_camera_init"), (build.LOOP, "esp_camera_init"),
+                              ("stray", "i2c_new_master_bus"), ("stray", "i2c_del_master_bus"), ("stray", "i2c_master_transmit"),
+                              (build.SETUP, build.HEAD_SETUP), (build.SETUP, build.HEAD_STEP), (BEFORE, build.DEVICE_WRITE),
+                              (build.SETUP, build.HEAD_WRITE), (build.LOOP, BEFORE),
+                              ("stray", "mbedtls_ssl_conf_authmode")):
+            for op in ("call8", "l32r", "j"):
+                with self.subTest(owner=owner, target=target, op=op):
+                    self.image = Image()
+                    self.image.call(owner, target, op)
+                    self.failures(f"{target} has an unreviewed caller: {owner}")
+
+    def test_missing_known_edge_fails(self):
+        for owner, target in ((RUN, "esp_camera_init"), (build.LOOP, build.HEAD_STEP), (build.TASK, build.LOOP)):
+            with self.subTest(target=target):
+                self.image = Image()
+                self.image.bodies[owner] = [op for op in self.image.bodies[owner] if target not in op]
+                self.failures("Parser control failed")
+
+    def test_undecoded_words_fail(self):
+        self.image.extra = "42007000:\t81004136 \t\n"
+        self.failures("1 words were not disassembled")
+
+    def test_second_pointer_to_the_head_write_fails(self):
+        struct.pack_into("<I", self.image.data, 24, self.image.symbols[build.HEAD_WRITE])
+        self.failures("is referenced by pointer")
+
+    def test_project_code_must_not_write_through_m5gfx(self):
+        self.image.call(build.LOOP, M5_WRITE)
+        self.failures("Project code writes I2C through M5GFX: " + build.LOOP)
+
+    def test_startup_code_must_not_reach_reviewed_functions(self):
+        self.image.call("sdk_ctor", RUN)
+        self.failures("Startup entry sdk_ctor reaches esp_camera_init")
+
+    def test_library_leftovers_need_their_known_caller(self):
+        for name, owner in (("rgbLedWrite", build.LOOP), ("esp_ota_mark_app_valid_cancel_rollback", build.SETUP)):
+            with self.subTest(name=name):
+                self.image = Image()
+                self.add(name)
+                self.assertEqual(self.image.audit()[1], [])
+                self.image.call(owner, name)
+                self.failures(f"{name} has an unreviewed caller: {owner}")
+
+    def test_forbidden_and_missing_symbols_fail(self):
+        for name in ("_ZN8SCServo8WritePosEhtt", "_ZN2m59M5Unified5beginEv", "i2s_new_channel", "i2s_channel_write", "led_strip_new_rmt_device",
+                     "bsp_i2c_init", "_ZN8SMS_STS10WritePosExEhshh", "uart_driver_install", "esp_ota_set_boot_partition"):
+            with self.subTest(name=name):
+                self.image = Image()
+                self.add(name)
+                self.failures("Forbidden hardware code linked: " + name)
+        self.image = Image()
+        self.add("nvs_open")
+        self.failures("Unwrapped write API in linked image: nvs_open")
+        for name in ("__wrap_nvs_open", "__wrap_SCCB_Probe", "mbedtls_ssl_set_hostname", build.HEAD_SETUP):
+            with self.subTest(missing=name):
+                symbols = dict(Image().symbols)
+                del symbols[name]
+                self.assertIn("Missing linked symbols: " + name, build.audit_names(symbols, True))
+        self.image = Image()
+        self.add("SCCB_Init")
+        self.failures("Symbols that must not be linked: SCCB_Init")
+
+    def test_image_without_camera(self):
+        self.image.bodies[RUN] = self.image.bodies[RUN][:1] + ["retw.n"]
+        self.assertTrue(any("esp_camera_init" in item for item in self.image.audit(camera=False)[1]))
+        for name in (*build.CAMERA, "SCCB_Write", "SCCB_Deinit"):
+            del self.image.symbols[name], self.image.bodies[name]
+        self.assertEqual(self.image.audit(camera=False)[1], [])
+
+    def test_size_partition_and_reproducibility(self):
+        good = build.base.PARTITION_HASH
+        self.assertEqual(build.audit_builds("a", "a", build.link.OTA_LIMIT, good), [])
+        self.assertEqual(len(build.audit_builds("a", "b", build.link.OTA_LIMIT + 1, "x")), 3)
+
+    def test_static_memory(self):
+        text = "  8 .dram0.data   0000cd0c  3fc95200  3fc95200  0003d200  2**4\n 11 .flash.text   000e9ef8  42000020  42000020  0 2\n"
+        self.assertEqual(build.static_memory(text), {".dram0.data": 0xcd0c})
+
+    def test_staged_layout_and_profile(self):
+        for camera in (True, False):
+            with self.subTest(camera=camera), tempfile.TemporaryDirectory() as folder:
+                sketch = Path(folder) / build.NAME
+                build.stage_sources(FIRMWARE, sketch, camera)
+                names = {path.relative_to(sketch / "src").as_posix() for path in (sketch / "src").rglob("*") if path.is_file()}
+                self.assertLessEqual({"StableMain.cpp", "CameraTask.cpp", "MediaTask.cpp", "InternalBus.cpp", "RadioFlashGuard.cpp",
+                                      "StableLifecycle.hpp", "h3-stable/CapabilityPump.hpp", "h3-review/K151Pins.hpp"}, names)
+                self.assertFalse({"ReviewMain.cpp", "LinkBindings.cpp", "InterfaceProbe.cpp", "M5PeripheralProbe.cpp"} &
+                                 {name.split("/")[-1] for name in names})
+                profile = (sketch / "src/device/DeviceProfile.hpp").read_text(encoding="utf-8")
+                self.assertIn('KOKO_FIRMWARE_LABEL "H3"', profile)
+                self.assertIn(f"KOKO_H3_CAMERA {int(camera)}\n", profile)
+
+
+if __name__ == "__main__":
+    unittest.main()

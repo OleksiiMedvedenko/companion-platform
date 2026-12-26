@@ -16,8 +16,12 @@ inline constexpr std::uint64_t provisionalDrainMs = 10000;   // from cancel to c
 
 // Compiled in means advertised. Motion, speaker and microphone are not here:
 // every request for them is refused as unsupported.
-inline constexpr device::CapabilitySet compiledCapabilities =
-    device::bit(Capability::headTouch) | device::bit(Capability::camera);
+// 0 leaves the camera driver out of the image and out of hello.
+#ifndef KOKO_H3_CAMERA
+#define KOKO_H3_CAMERA 1
+#endif
+inline constexpr device::CapabilitySet compiledCapabilities = KOKO_H3_CAMERA ?
+    device::bit(Capability::headTouch) | device::bit(Capability::camera) : device::bit(Capability::headTouch);
 
 struct RequestFacts {
     bool advertised = true, recover = false, command = false;
@@ -127,7 +131,7 @@ public:
         f.granted = held.active && held.id == r.reference;
         f.media = media_;
         f.busy = camera && (op_.state != State::none || (f.command && captureBlocked));
-        f.draining = camera && cameraOn_;
+        f.draining = locked_ || (camera && cameraOn_);
         const auto verdict = decide(f);
         if (verdict.result != AckResult::applied) return answer(verdict.result, verdict.refusal);
         if (f.recover) { faults_[device::slot(r.capability)] = FaultReason::none; return answer(AckResult::applied); }
@@ -187,6 +191,16 @@ public:
         latched = reason;
         return (!reported_ || outbox_.pushFault()) && ok;
     }
+
+    // Boot-time refusal, for example an unsafe motor rail. A hardware fault that
+    // recover cannot clear: like after a failed deinit, the answer is busy.
+    bool lockOut(std::uint64_t now) {
+        locked_ = true;
+        bool ok = true;
+        for (const auto capability : compiled) ok = fault(capability, FaultReason::hardware, EndReason::hardware, now) && ok;
+        return ok;
+    }
+    bool lockedOut() const { return locked_; }
 
     // Dropped touches are not an error and are never sent later.
     bool headTouch(const Uuid& event, std::uint32_t zone, std::uint32_t heldMs, std::uint64_t now) {
@@ -277,6 +291,6 @@ private:
     CapabilityOutbox outbox_;
     std::uint64_t drainSince_ = 0, touchedAt_ = 0, generation_ = 0;
     std::uint32_t touches_ = 0;
-    bool open_ = false, reported_ = false, media_ = false, cameraOn_ = false, launched_ = false, touched_ = false;
+    bool open_ = false, reported_ = false, media_ = false, cameraOn_ = false, launched_ = false, touched_ = false, locked_ = false;
 };
 }
