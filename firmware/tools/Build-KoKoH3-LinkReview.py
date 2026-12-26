@@ -30,7 +30,7 @@ LIMITS = ("Limits: static evidence only. Calls through registers, vtables or cal
           "l32r literals only, and can miss edges in functions with undecoded data. "
           "Flash isolation and runtime behavior remain unverified.")
 FUNCTION = re.compile(r"^([0-9a-f]+) <(.+)>:$")
-INSTRUCTION = re.compile(r"^\s*([0-9a-f]+):\t[0-9a-f ]+\t(\S+)(?:\t(.*))?$")
+INSTRUCTION = re.compile(r"^\s*([0-9a-f]+):\t([0-9a-f ]+)\t(\S+)(?:\t(.*))?$")
 MAP_INPUT = re.compile(r"^(?: \.\S+)?[ \t]+0x([0-9a-f]+)[ \t]+0x([0-9a-f]+) (.+)$", re.M)
 
 
@@ -120,7 +120,7 @@ class Disassembly:
     """Direct edges from GNU objdump text; literal targets come from l32r annotations."""
 
     def __init__(self, text: str):
-        self.bodies, self.names, self.edges = {}, {}, []
+        self.bodies, self.names, self.edges, self.interior = {}, {}, [], {}
         self.counts = dict.fromkeys(("call", "callx", "l32r", "l32r_unresolved"), 0)
         owner = None
         for line in text.splitlines():
@@ -129,7 +129,11 @@ class Disassembly:
                 self.names[owner] = match[2]
                 self.bodies[owner] = []
             elif owner is not None and (match := INSTRUCTION.match(line)):
-                self.add(owner, int(match[1], 16), match[2], match[3] or "")
+                pc, op = int(match[1], 16), match[3]
+                if op not in (".byte", "ill"):
+                    for offset in range(1, len(match[2].replace(" ", "")) // 2):
+                        self.interior[pc + offset] = owner
+                self.add(owner, pc, op, match[4] or "")
 
     def add(self, owner: int, pc: int, op: str, operands: str) -> None:
         self.bodies[owner].append(op)
@@ -243,14 +247,20 @@ def audit_image(text: str, symbols: dict[str, int], sections, mapping: str) -> t
             failures.append(f"{name} is not inert: {', '.join(active)}")
 
     probe_addresses = {symbols[name] for name in PROBES}
+    garbled = code.garbled() | {None}
     for name in PROBES + PERIPHERALS + WRAPPED:
         target = symbols[name]
         found = code.callers(target)
         decoded = {pc for _, pc, op in found if op.startswith("call")}
-        unattributed = sorted(raw_calls.get(target, set()) - decoded)
+        extra = raw_calls.get(target, set()) - decoded
+        # Bytes that start inside an instruction of a cleanly decoded function are never executed as a call.
+        inside = sorted(pc for pc in extra if code.interior.get(pc) not in garbled)
+        unattributed = sorted(extra - set(inside))
         pointers = sorted(words.get(target, ()))
         lines.append(f"{name}: " + ("; ".join(f"{label(owner)} @{pc:08x} {op}" for owner, pc, op in found)
                                     or "no direct reference"))
+        if inside:
+            lines.append("  coincidental bytes inside decoded instructions: " + ", ".join(map(hex, inside)))
         if unattributed:
             lines.append("  call-like bytes outside decoded calls: " + ", ".join(map(hex, unattributed)))
         if pointers:

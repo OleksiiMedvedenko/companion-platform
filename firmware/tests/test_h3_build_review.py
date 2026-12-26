@@ -126,6 +126,16 @@ class InertnessTests(unittest.TestCase):
         self.image.code[pc - 0x42000000:pc - 0x42000000 + 3] = call8(pc, PROBE)
         self.failures("koko_h3_peripheral_probe is referenced outside the probes: " + hex(pc))
 
+    def test_call_bytes_inside_an_instruction_only_pass_in_clean_code(self):
+        pc = STRAY + 5
+        self.image.add(STRAY, "mov.n\ta2, a3")
+        self.image.code[pc - 0x42000000:pc - 0x42000000 + 3] = call8(pc, PROBE)
+        lines, failures = self.image.audit()
+        self.assertEqual(failures, [])
+        self.assertIn("coincidental bytes inside decoded instructions: " + hex(pc), "\n".join(lines))
+        self.image.add(STRAY, ".byte\t0xff")
+        self.failures("koko_h3_peripheral_probe is referenced outside the probes: " + hex(pc))
+
     def test_startup_entry_in_project_code_fails(self):
         for offset, label in ((0, "constructor"), (8, "init record")):
             with self.subTest(label):
