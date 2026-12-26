@@ -1,12 +1,16 @@
 import { readFileSync, statSync } from "node:fs";
 import { request } from "node:http";
 import { isAbsolute } from "node:path";
+import { capabilityActions, isSnapshot, projectCapabilities, projectReceipt, requestSnapshot, uuid } from "./capabilities.mjs";
 
 const origin = "http://127.0.0.1:5173";
 const prefix = "/api/physical-device/";
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const poses = ["neutral", "happy", "affection", "sad", "angry", "sleepy", "surprised", "curious", "shy", "wink", "skeptical", "thinking"];
-const actions = new Set(["status", "arm", "greet", "stop", "dialog-on", "dialog-off", ...poses.map((pose) => `expression/${pose}`)]);
+const snapshotPath = "camera/snapshot";
+const reads = new Map([["status", "physical-status"], ["capabilities", "capabilities"]]);
+const capabilityRequests = new Set(capabilityActions);
+const actions = new Set([...reads.keys(), "arm", "greet", "stop", "dialog-on", "dialog-off",
+    ...poses.map((pose) => `expression/${pose}`), ...capabilityActions]);
 const expressionResults = new Set(["awaitingAck", "applied", "rejected", "expired", "duplicate", "canceled"]);
 
 export function loadOperator(path) {
@@ -27,8 +31,8 @@ export function requestOperator(token, action, session) {
     return new Promise((resolve, reject) => {
         if (!actions.has(action)) { reject(new Error("Invalid operator action")); return; }
         const upstream = request({
-            hostname: "127.0.0.1", port: 5080, path: `/device/operator/${action === "status" ? "physical-status" : action}`,
-            method: action === "status" ? "GET" : "POST", agent: false,
+            hostname: "127.0.0.1", port: 5080, path: `/device/operator/${reads.get(action) ?? action}`,
+            method: reads.has(action) ? "GET" : "POST", agent: false,
             headers: {
                 Authorization: `Bearer ${token}`,
                 Accept: "application/json",
@@ -66,9 +70,33 @@ function reply(res, status, body) {
     res.end(JSON.stringify(body));
 }
 
-export function createPhysicalMiddleware(token, call = requestOperator) {
+function replyPhoto(res, photo) {
+    if (res.destroyed || res.writableEnded) return;
+    res.writeHead(200, {
+        "Content-Type": "image/bmp", "Content-Length": photo.bytes.length, "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff", "X-KoKo-Snapshot": photo.id,
+    });
+    res.end(photo.bytes);
+}
+
+export function createPhysicalMiddleware(token, call = requestOperator, view = requestSnapshot) {
     let pending = null;
     let stopping = false;
+    let stops = 0;
+    let viewing = false;
+    // A photo that was on its way when Stop arrived is dropped, not shown.
+    async function sendPhoto(res, session) {
+        if (stopping || viewing) { reply(res, 409, { accepted: false }); return; }
+        const before = stops;
+        viewing = true;
+        let photo = null;
+        try { photo = await view(token, session); } catch { /* Same as below: no upstream details. */ }
+        finally { viewing = false; }
+        if (stops !== before || photo?.status === 409) reply(res, 409, { accepted: false });
+        else if (photo?.status === 404) reply(res, 404, { error: "no_photo" });
+        else if (isSnapshot(photo)) replyPhoto(res, photo);
+        else reply(res, 502, { error: "gateway_unavailable" });
+    }
     async function forward(action, session) {
         try {
             const result = await call(token, action, session);
@@ -93,6 +121,15 @@ export function createPhysicalMiddleware(token, call = requestOperator) {
                     lastExpression: lastExpression === null ? null : { pose: lastExpression.pose, result: lastExpression.result },
                 } };
             }
+            if (action === "capabilities") {
+                if (result.status !== 200) throw new Error("Invalid capability status");
+                return { status: 200, body: projectCapabilities(result.body) };
+            }
+            if (capabilityRequests.has(action)) {
+                const receipt = projectReceipt(result.status, result.body);
+                if (!receipt) throw new Error("Invalid capability receipt");
+                return { status: result.status, body: receipt };
+            }
             if (action !== "status" && (result.status === 202 || result.status === 409) &&
                 result.body?.accepted === (result.status === 202)) {
                 return { status: result.status, body: { accepted: result.body.accepted } };
@@ -104,26 +141,29 @@ export function createPhysicalMiddleware(token, call = requestOperator) {
     return async (req, res, next) => {
         if (!req.url?.startsWith(prefix)) { next(); return; }
         const action = req.url.slice(prefix.length);
-        if (!actions.has(action)) { reply(res, 404, { error: "not_found" }); return; }
+        const photo = action === snapshotPath;
+        const reading = photo || reads.has(action);
+        if (!photo && !actions.has(action)) { reply(res, 404, { error: "not_found" }); return; }
         // Numeric loopback, same-origin browser, non-simple custom header.
         // All preflights and cross-origin requests fail before the private file is used.
         const h = req.headers;
         if (req.socket.remoteAddress !== "127.0.0.1" || req.socket.localAddress !== "127.0.0.1" ||
             h.host !== "127.0.0.1:5173" || h["sec-fetch-site"] !== "same-origin" ||
             h["x-koko-studio"] !== "1" || (h.origin !== undefined && h.origin !== origin) ||
-            (action !== "status" && h.origin !== origin)) {
+            (!reading && h.origin !== origin)) {
             reply(res, 403, { error: "forbidden" }); return;
         }
-        if (req.method !== (action === "status" ? "GET" : "POST") ||
+        if (req.method !== (reading ? "GET" : "POST") ||
             h["transfer-encoding"] !== undefined || (h["content-length"] !== undefined && h["content-length"] !== "0")) {
             reply(res, 400, { error: "invalid_request" }); return;
         }
         const session = h["x-koko-session"];
-        if (action !== "status" && (typeof session !== "string" || !uuid.test(session) || session === "00000000-0000-0000-0000-000000000000")) {
+        if (!reads.has(action) && (typeof session !== "string" || !uuid.test(session) || session === "00000000-0000-0000-0000-000000000000")) {
             reply(res, 400, { error: "invalid_session" }); return;
         }
         if (!token) { reply(res, 503, { error: "physical_disabled" }); return; }
-        if (action === "status") {
+        if (photo) { await sendPhoto(res, session); return; }
+        if (reading) {
             const result = await forward(action, undefined); reply(res, result.status, result.body); return;
         }
         // One operation in flight, plus a single priority Stop. Never queue arm
@@ -131,6 +171,7 @@ export function createPhysicalMiddleware(token, call = requestOperator) {
         if (stopping || (pending && action !== "stop")) { reply(res, 409, { accepted: false }); return; }
         if (action === "stop") {
             stopping = true;
+            stops++;
             try {
                 if (pending) await pending;
                 const result = await forward(action, session); reply(res, result.status, result.body);

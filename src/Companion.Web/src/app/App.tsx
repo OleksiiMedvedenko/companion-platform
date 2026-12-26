@@ -8,12 +8,18 @@ import { DialogPanel } from "../features/dialog/DialogPanel";
 import { useDialog } from "../features/dialog/useDialog";
 import { dialogGeneration } from "../features/dialog/dialogSession";
 import { dialogMessages } from "../localization/dialogMessages";
+import { testMessages } from "../localization/testMessages";
+import { RobotTestsPanel } from "../features/tests/RobotTestsPanel";
 import { messages } from "../localization/messages";
 import type { Locale } from "../localization/messages";
 
+// "#tests" opens the tests directly, in Ukrainian unless the link names a language.
+const testsLink = /^#tests(?:\/(en-US|pl-PL|uk-UA))?$/.exec(window.location.hash);
+const testsLocale = (testsLink?.[1] ?? "uk-UA") as Locale;
+
 export function App() {
-    const [locale, setLocale] = useState<Locale>("en-US");
-    const [view, setView] = useState<"live" | "lab" | "physical">("live");
+    const [locale, setLocale] = useState<Locale>(testsLink ? testsLocale : "en-US");
+    const [view, setView] = useState<"live" | "lab" | "physical" | "tests">(testsLink ? "tests" : "live");
     const host = useHostState(view === "live");
     const t = messages[locale];
     const online = host.status === "online" && host.state !== null;
@@ -30,6 +36,12 @@ export function App() {
     useEffect(() => {
         document.documentElement.lang = locale;
     }, [locale]);
+    useEffect(() => {
+        // Reloading keeps the tests view open. No test starts by itself.
+        const { pathname, search, hash } = window.location;
+        if (view === "tests") window.history.replaceState(null, "", `${pathname}${search}#tests/${locale}`);
+        else if (hash.startsWith("#tests")) window.history.replaceState(null, "", pathname + search);
+    }, [view, locale]);
     return (
         <div className="shell">
             <header className="topbar">
@@ -63,6 +75,7 @@ export function App() {
                 <nav className="studio-views" aria-label={t.views}>
                     <button aria-pressed={view === "live"} onClick={() => setView("live")}>{t.live}</button>
                     <button aria-pressed={view === "physical"} onClick={() => { dialog.clear(); setView("physical"); }}>{physicalMessages[locale].tab}</button>
+                    <button aria-pressed={view === "tests"} onClick={() => { dialog.clear(); setView("tests"); }}>{testMessages[locale].tab}</button>
                     <button aria-pressed={view === "lab"} onClick={() => { dialog.clear(); setView("lab"); }}>{t.lab}</button>
                 </nav>
                 {view === "live" ? (
@@ -73,7 +86,8 @@ export function App() {
                         <DialogPanel t={dialogMessages[locale]} dialog={dialog}
                             allowed={generation !== null && !host.pending} online={online} />
                     </>
-                ) : view === "physical" ? <PhysicalDevicePanel locale={locale} /> : <ExpressionLab t={t} />}
+                ) : view === "physical" ? <PhysicalDevicePanel locale={locale} />
+                    : view === "tests" ? <RobotTestsPanel locale={locale} /> : <ExpressionLab t={t} />}
             </main>
             <footer>
                 <span>COMPANION PLATFORM / DEVELOPMENT</span>
