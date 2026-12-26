@@ -1,6 +1,6 @@
 # ADR-0027 — Device capability contract
 
-Date: 2026-12-22 | Status: Proposed, awaiting owner review
+Date: 2026-12-22 | Status: Accepted for stage 2 implementation, 2026-12-26. Not frozen.
 Scope: H3 / AC-010–015, H4 / AC-021/024. Draft contract only. No firmware, Host, listener or device change.
 
 ## Context
@@ -62,12 +62,14 @@ Measure before freeze, on the target and with separate approval:
 | O-5 | Media on a second connection | Accept as the candidate, subject to measurements. |
 | O-6 | Is the camera grant reusable until expiry or good for one snapshot? | Reusable for 60 s, one explicit request per snapshot. |
 | O-7 | Defer RGB | Yes. |
-| O-8 | Are guest sessions barred from starting camera or microphone? | Yes. |
+| O-8 | Guest sessions and roles | Deferred. Owner only for now, see below. |
+
+Owner decision, 2026-12-26: O-3 to O-7 accepted as recommended. O-8: everything is the owner for now. Do not build guest or role checks. They stay planned under AC-033 and must exist before anyone else uses the robot. O-1 and O-2 stay open and block any motion image.
 
 Also TBD from measurement: head zone order and debounce, speaker volume limit, camera start, stale-frame, drain and End bounds, motion End bound, and the provisional 500 ms and 1 s audio buffers.
 
 ## Consequences and verification
 
-The Host needs a second exact path, session-bound grants in the operator API and a new allowlisted hash. Firmware needs a second bounded connection, separate buffers and per-capability owners. Neither starts before review. H2.13 behavior and all existing revision hashes stay unchanged.
+The Host needs a second exact path, session-bound grants in the operator API and a new allowlisted hash. Firmware needs a second bounded connection, separate buffers and per-capability owners. The owner approved starting both on 2026-12-26. H2.13 behavior and all existing revision hashes stay unchanged.
 
 `scripts/verify-h3-contract.py` checks schemas, shared cases and a deterministic model of the stateful rules. It proves internal consistency only. Memory, latency, wiring, power, motion safety, capture and audio remain unverified.

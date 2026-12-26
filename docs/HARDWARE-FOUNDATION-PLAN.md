@@ -99,11 +99,22 @@ each task separately. One operator works with the physical robot, with the owner
 | 1.5 | Independent review of stage 1; owner reads 1.2 and 1.3 | 1.1–1.4 |
 | 2.1 | Firmware grants, Stop, shared bus and camera control | 1.5 |
 | 2.2 | Head sensor setup and reads, inert audio module | 1.5 |
-| 2.3 | Host contract support and fakes | 1.5 |
+| 2.3 | Host contract support and a simulated robot | 1.5 |
+| 2.7 | Simple test page in Studio, for the simulator and later the robot | 2.3 |
 | 2.4 | Integrated image, target build and audit | 2.1–2.3 |
 | 2.6 | Return tool from H3 to H2.13, tested offline | 1.5 |
-| 2.5 | Independent review; exact artifact proposed to the owner | 2.4, 2.6 |
+| 2.5 | Independent review; exact artifact proposed to the owner | 2.4, 2.6, 2.7 |
 | 3–6 | Physical stages above, each trial separately approved | 2.5 |
 | 7 | Dialogue quality and memory | 6 |
 
 The stage 2 image contains no motor control.
+
+### Owner decisions, 2026-12-26
+
+- Stage 2 rules are approved: code, tests and builds on the PC, no flashing.
+- Access is owner only. Guest mode and roles are planned later under AC-033, before
+  anyone else uses the robot. No access checks beyond the existing credentials now.
+- Trials must be light and easy. The owner runs them from Studio with buttons and
+  plain results, first against a simulated robot. Command line tools stay for developers.
+- Stage 2 implements head touch and camera end to end. Speaker and microphone stay
+  inert modules and are not advertised until stage 5.

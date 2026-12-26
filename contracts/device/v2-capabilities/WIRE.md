@@ -1,10 +1,10 @@
-# Device capability extension | DRAFT, not frozen, not implemented
+# Device capability extension | CANDIDATE, not frozen
 
 Extends the exact v1-expressions-long revision in `BASE.sha256` with head touch, camera, head motion, speaker and microphone. Everything not mentioned here is [device/v1](../v1/WIRE.md) unchanged: endpoint, TLS and bearer authentication, one session, strict JSON of at most 4096 bytes, sequences, heartbeat anchor and lease, `gateway.control`, display commands and both `device.ack` forms. RGB is deferred (see ADR-0027).
 
 ## Negotiation
 
-- Envelopes keep numeric `v: 1`. The exact `contractHash` selects this revision, as in H2.12 and H2.13. No hash exists until freeze. The all-zero hash in fixtures must be rejected by every implementation.
+- Envelopes keep numeric `v: 1`. The exact `contractHash` selects this revision, as in H2.12 and H2.13. `REVISION.sha256` holds a candidate hash for PC tests. It changes with every edit until freeze, before the first device image. The all-zero hash in fixtures must be rejected by every implementation.
 - H2.9, H2.12 and H2.13 devices keep their hashes, frames and limits. The Host sends no frame from this extension to them. An older Host closes a new device with 1008.
 - `capabilities` lists `lcd`, `lcdTouch`, then the compiled-in subset of `headTouch`, `camera`, `motion`, `speaker`, `microphone` in that order. **Advertised means compiled in. It never means enabled, calibrated or healthy.** An image omits what it does not contain. The stage 2 image must not contain or advertise `motion`.
 
@@ -101,4 +101,4 @@ The Host keeps at most one unanswered request and one unanswered revoke or relea
 
 ## Privacy
 
-Frames and audio live in bounded Host memory, are used for the requested action and are then dropped. No files. Logs, traces, status and errors contain only IDs, byte counts, durations and enumerated results, never payloads, hashes of payloads or transcripts. A guest session cannot start camera or microphone.
+Frames and audio live in bounded Host memory, are used for the requested action and are then dropped. No files. Logs, traces, status and errors contain only IDs, byte counts, durations and enumerated results, never payloads, hashes of payloads or transcripts. Access is owner only: whoever holds the local operator credential is the owner. There is no guest mode or role check in this revision.

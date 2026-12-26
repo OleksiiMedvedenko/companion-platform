@@ -4,6 +4,7 @@ The device and grant models are executable notes for review. They perform no I/O
 and are not firmware or Host implementations.
 """
 from copy import deepcopy
+import hashlib
 import importlib
 import json
 from pathlib import Path
@@ -670,9 +671,20 @@ def verify_schemas(frames, cases):
     return check
 
 
+def candidate_revision(write):
+    entries = [f"{hashlib.sha256((DRAFT / name).read_bytes()).hexdigest()}  {name}"
+               for name in ("BASE.sha256", "message.schema.json", "media.schema.json", "WIRE.md")]
+    revision = hashlib.sha256(("\n".join(entries) + "\n").encode("ascii")).hexdigest()
+    path, text = DRAFT / "REVISION.sha256", "\n".join([revision, *entries]) + "\n"
+    if write:
+        path.write_text(text, encoding="ascii", newline="\n")
+    elif path.read_text(encoding="ascii") != text:
+        raise ValueError("Candidate revision drift, review and rerun with --write-revision")
+    return revision
+
+
 def main():
-    if (DRAFT / "REVISION.sha256").exists():
-        raise ValueError("Draft must not carry a revision before freeze")
+    revision = candidate_revision("--write-revision" in sys.argv[1:])
     base = (DEVICE / "v1-expressions-long/REVISION.sha256").read_text(encoding="ascii").splitlines()[0]
     if (DRAFT / "BASE.sha256").read_text(encoding="ascii").strip() != base:
         raise ValueError("Base revision drift")
@@ -715,7 +727,7 @@ def main():
         print("NOT RUN: schema checks need jsonschema 4.26.0")
         return 2
     print(f"PASS draft schemas: {len(frames)} valid frames, {len(cases['invalid'])} invalid mutations, "
-          f"base {base[:12]}, no revision (not frozen)")
+          f"base {base[:12]}, candidate {revision[:12]} (not frozen)")
     return 0
 
 
