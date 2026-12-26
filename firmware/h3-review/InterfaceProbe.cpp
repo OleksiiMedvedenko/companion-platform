@@ -1,6 +1,9 @@
 // Compile-only probe. No bus creation, camera initialization or runtime entry point.
+#include "AudioFormat.hpp"
 #include "HeadSample.hpp"
+#include "HeadTouch.hpp"
 #include "K151Pins.hpp"
+#include "RailProbe.hpp"
 #include "SdkCameraAdapter.hpp"
 #include <driver/i2c_master.h>
 #include <esp_camera.h>
@@ -59,9 +62,8 @@ esp_err_t read_head_sample(SharedBusGate& gate, i2c_master_dev_handle_t device,
     if (!device) return ESP_ERR_INVALID_ARG;
     SharedBusGate::Lease lease(gate);
     if (!lease) return ESP_ERR_TIMEOUT;
-    constexpr std::uint8_t output_register = 0x10;
     std::uint8_t raw = 0;
-    const auto status = i2c_master_transmit_receive(device, &output_register, 1, &raw, 1, 100);
+    const auto status = i2c_master_transmit_receive(device, &head_output_register, 1, &raw, 1, 100);
     if (status == ESP_OK) result = decode_head_sample(raw);
     return status;
 }

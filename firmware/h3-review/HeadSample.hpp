@@ -5,6 +5,9 @@
 #include <cstdint>
 
 namespace koko::h3 {
+inline constexpr std::uint8_t head_sensor_address = 0x68;
+inline constexpr std::uint8_t head_output_register = 0x10;
+
 // Si12T output register packs three two-bit intensities, low channel first.
 constexpr std::array<std::uint8_t, 3> decode_head_sample(std::uint8_t raw) {
     return {static_cast<std::uint8_t>(raw & 3),

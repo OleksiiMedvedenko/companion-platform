@@ -17,6 +17,7 @@ int main() {
     static_assert(koko::h3::valid_shared_port(1));
     static_assert(!koko::h3::valid_shared_port(0));
     static_assert(!koko::h3::disjoint_pins(std::array{12}, koko::h3::k151_reserved_pins));
+    static_assert(koko::h3::head_sensor_address == 0x68 && koko::h3::head_output_register == 0x10);
     using koko::h3::decode_head_sample;
     static_assert(decode_head_sample(0x39)[0] == 1);
     static_assert(decode_head_sample(0x39)[1] == 2);
