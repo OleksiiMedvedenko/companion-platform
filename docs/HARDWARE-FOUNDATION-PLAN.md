@@ -112,8 +112,11 @@ each task separately. One operator works with the physical robot, with the owner
 | 2.8f | L3, L4: link and Stable audit improvements. Done | 2.8e |
 | 2.8g | Rebuild and audit both image variants. Done, not on hardware | 2.8a–2.8f |
 | 2.9 | Host and Studio: "stopped" only after the robot acknowledges it (F2) | 2.5 |
-| 2.9b | Studio: restart advice after a camera fault (L8), reasons for a refused arm, browser check of the new Stop texts; simulator models drain, late media and a restart-only fault | 2.9 |
-| 2.10 | Locked H3 preflight, install, accept and provisioning tools; one-page trial runbook; analysis of a safer sequence than a factory boot | 2.5 |
+| 2.9b | Studio: restart advice for a locked fault (L8), wait for a confirmed Stop before starting, browser check; simulator key R. Done. Left for later: simulator drain and late media | 2.9 |
+| 2.10a | Analysis: a safer trial sequence than a factory boot, with the owner decision it needs | 2.8 |
+| 2.10b | Locked H3 preflight and provisioning (B1, B3), tested offline | 2.10a |
+| 2.10c | Locked H3 install and accept tools (B1), tested offline | 2.10b |
+| 2.10d | One-page trial runbook, including L5 and the visible red dot | 2.10c |
 | 2.11 | Short review of 2.8–2.10; exact artifact proposed to the owner | 2.8–2.10 |
 | 3.0 | Owner: answers below, tested power cut, rollback decision, artifact approval | 2.11 |
 | 3.1 | First supervised trial: display only, camera and head sensor unused, record memory and stacks | 3.0 |
@@ -123,8 +126,8 @@ each task separately. One operator works with the physical robot, with the owner
 
 The stage 2 image contains no motor control.
 
-**State on 2026-12-26: resumed by the owner in small steps.** Tasks 1.1–2.9 are done.
-Next: 2.9b, then 2.10. Findings and reasons are in the
+**State on 2026-12-26: resumed by the owner in small steps.** Tasks 1.1–2.9b are done.
+Next: 2.10, split below. Findings and reasons are in the
 [stage 2 review](H3-STAGE2-REVIEW.md). Keep token use low: few subagents, one at a
 time where possible, small scopes.
 

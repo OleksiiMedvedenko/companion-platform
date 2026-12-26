@@ -274,6 +274,37 @@ test("camera failure is explained and the next press recovers first", async (t) 
     assert.equal(steps("photo")[1], "repair:done");
 });
 
+test("a fault that only a restart clears is said plainly", async (t) => {
+    for (const [fault, first, second] of [["initFailed", "needsRestart", "needsRestart"], ["hardware", "cameraFault", "needsRestart"], ["timeout", "cameraFault", "busy"]]) {
+        const { robot, tests, clock, state } = fixture(t);
+        robot.onRequest = (action, id, result) => {
+            if (action === "camera/capture") { robot.states.camera = "fault"; robot.faults = { camera: fault }; result("failed", "hardware"); return true; }
+            if (action === "capability/camera/recover") { result("rejected", "busy"); return true; }
+            return false;
+        };
+        tests.start(); await clock.advance(10);
+        void tests.run("photo"); await clock.advance(8000);
+        assert.deepEqual(state().cards.photo.result, { outcome: "failed", problem: first });
+        void tests.run("photo"); await clock.advance(8000);
+        assert.deepEqual(state().cards.photo.result, { outcome: "failed", problem: second });
+        assert.equal(robot.calls.filter((call) => call === "camera/capture").length, 1);
+    }
+});
+
+test("a test waits for the robot to confirm the last Stop before starting", async (t) => {
+    const { robot, tests, clock, state } = fixture(t);
+    robot.stopState = "pending";
+    tests.start(); await clock.advance(10);
+    void tests.run("photo"); await clock.advance(1000);
+    assert.equal(robot.calls.includes("arm"), false);
+    robot.stopState = "confirmed"; await clock.advance(3000);
+    assert.equal(state().cards.photo.result.outcome, "passed");
+    robot.reset(); robot.stopState = "pending"; robot.calls.length = 0;
+    void tests.run("touch"); await clock.advance(6000);
+    assert.deepEqual(state().cards.touch.result, { outcome: "failed", problem: "notStopped" });
+    assert.equal(robot.calls.includes("arm"), false);
+});
+
 test("lost reply, disconnect and slow photo end plainly and are never repeated", async (t) => {
     const cases = [
         ["noAnswer", (robot, result) => { robot.states.camera = "off"; result("noAck"); }],

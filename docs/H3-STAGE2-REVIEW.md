@@ -23,7 +23,7 @@ be detected by software, so the operator must see the red dot during a capture (
 | L3 | `Build-KoKoH3-LinkReview.py` audits a listing with 2,354 undecoded words. Reuse the strip step of the Stable script. A manual rerun on a stripped listing passed | done (2.8) |
 | L4 | The Stable audit does not check I2C device addresses or all transfer functions. Callers were checked by hand | done (2.8) |
 | F2 | Studio could report "stopped" before the robot acknowledged Stop, or with a camera fault. Fixed in the Host and Studio | done (2.9) |
-| L8 | After a failed camera init or deinit Studio advises retrying, but only a restart helps | 2.9b |
+| L8 | After a failed camera init or deinit Studio advises retrying, but only a restart helps | done (2.9b) |
 | B1 | No H3 preflight, install or accept tool | 2.10 |
 | B2 | The return tool is locked (`REVIEWED_FOR_DEVICE = False`) and unrehearsed. Offline it accepts the reviewed image | 2.10, 2.11 |
 | B3 | `scripts/provision-h2-trial.py` does not accept `H3` | 2.10 |

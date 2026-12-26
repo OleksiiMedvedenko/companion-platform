@@ -8,10 +8,11 @@ const string Help = """
       dotnet run --project tests/DeviceSimulator -c Release            Host, simulated robot and Studio
       dotnet run --project tests/DeviceSimulator -c Release -- --no-studio
       dotnet run --project tests/DeviceSimulator -c Release -- --check  automatic end-to-end check
+      --camera-locked   start with key R already pressed
       --default-ports   with --check: use 5080 and 5081 instead of free ports
     """;
 
-if (args.Except(["--no-studio", "--check", "--default-ports"]).Any()) { Console.WriteLine(Help); return 2; }
+if (args.Except(["--no-studio", "--check", "--default-ports", "--camera-locked"]).Any()) { Console.WriteLine(Help); return 2; }
 var check = args.Contains("--check");
 var defaults = !check || args.Contains("--default-ports");
 var studio = !check && !args.Contains("--no-studio");
@@ -53,6 +54,7 @@ async Task<int> Run()
             await Task.Delay(200, stopping.Token);
         }
         var robot = new SimulatedRobot(run, text => { if (!check) Console.WriteLine($"  {DateTime.Now:HH:mm:ss}  {text}"); });
+        if (!check && args.Contains("--camera-locked")) robot.Fault = SimulatedFault.CameraLocked;
         var running = robot.RunAsync(stopping.Token);
         if (check)
         {
@@ -86,6 +88,7 @@ async Task Interact(SimulatedRobot robot, ChildProcess host, ChildProcess? page,
     Console.WriteLine("""
         Keys:  1 2 3  touch the head, zone 1, 2 or 3
                S      next photo is slow          F  next photo fails
+               R      camera locks at the next photo until the simulator is restarted
                D      connection breaks in the next photo
                L      next reply is lost          N  back to normal
                Q      quit and remove all temporary data
@@ -100,7 +103,7 @@ async Task Interact(SimulatedRobot robot, ChildProcess host, ChildProcess? page,
         if (key is >= '1' and <= '3') { robot.TouchHead(key - '0'); continue; }
         SimulatedFault? fault = key switch
         {
-            'S' => SimulatedFault.SlowCamera, 'F' => SimulatedFault.CameraFailure, 'D' => SimulatedFault.Disconnect,
+            'S' => SimulatedFault.SlowCamera, 'F' => SimulatedFault.CameraFailure, 'R' => SimulatedFault.CameraLocked, 'D' => SimulatedFault.Disconnect,
             'L' => SimulatedFault.LostReply, 'N' => SimulatedFault.None, _ => null
         };
         if (fault is null) continue;

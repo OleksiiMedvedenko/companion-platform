@@ -7,7 +7,7 @@ export type StepId = "find" | "steady" | "wake" | "clean" | "repair" | "touchOn"
     "cameraOn" | "cameraReady" | "capture" | "off" | "look" | "stop" | "verify";
 export type Problem = "offline" | "disabled" | "disconnected" | "unsupported" | "notReady" | "busy" | "noAnswer" |
     "stoppedElsewhere" | "sessionLimit" | "noTouch" | "cameraNotReady" | "cameraFault" | "photoFailed" | "photoSlow" |
-    "notOff" | "notStopped" | "cameraUnsure";
+    "notOff" | "notStopped" | "cameraUnsure" | "needsRestart";
 export type Step = { id: StepId; state: "waiting" | "active" | "done" | "failed" };
 export type Facts = { zone?: number; heldMs?: number };
 export type TestResult = { outcome: "passed"; facts: Facts } | { outcome: "stopped" } | { outcome: "failed"; problem: Problem };
@@ -337,7 +337,10 @@ export class RobotTests {
 
     private failed(run: Run, error: unknown): TestResult {
         if (run.signal.aborted) return { outcome: "stopped" };
-        return { outcome: "failed", problem: error instanceof Failure ? error.problem : "noAnswer" };
+        const problem = error instanceof Failure ? error.problem : "noAnswer";
+        // The robot keeps a failed camera start until reboot, so repeating cannot help.
+        const locked = problem === "cameraFault" && this.snapshot.status && capabilityOf(this.snapshot.status, "camera")?.fault === "initFailed";
+        return { outcome: "failed", problem: locked ? "needsRestart" : problem };
     }
 
     private async body(run: Run): Promise<Facts> {
@@ -436,6 +439,8 @@ export class RobotTests {
     private async wake(run: Run): Promise<CapabilityStatus> {
         let status = await this.connect(run);
         if (!status.armed) {
+            // Until the robot confirms the last Stop, the Host refuses to start again.
+            if (status.stop === "pending") await this.until(run, (next) => next.stop !== "pending", limits.stop, "notStopped");
             if (!await this.post(run, () => this.transport.arm(run.session))) throw new Failure("notReady");
             status = await this.until(run, (next) => next.armed, limits.wake, "notReady");
         }
@@ -456,8 +461,13 @@ export class RobotTests {
             this.card(run.id, { steps });
             await this.step(run, extra, async () => {
                 const id = await this.request(run, `capability/${name}/${before === "on" ? "disable" : "recover"}`);
-                await this.until(run, (status) => answered(capabilityOf(status, name), id) &&
-                    capabilityOf(status, name)?.state === "off", limits.settle, "noAnswer");
+                await this.until(run, (status) => {
+                    const item = capabilityOf(status, name);
+                    // After a timeout the camera may still finish. Any other fault that cannot be cleared needs a reboot.
+                    if (before === "fault" && item?.lastResult?.id === id && item.lastResult.result === "rejected" &&
+                        item.lastResult.reason === "busy" && item.fault !== "timeout") throw new Failure("needsRestart");
+                    return answered(item, id) && item?.state === "off";
+                }, limits.settle, "noAnswer");
             });
         }
         return this.step(run, step, async () => {

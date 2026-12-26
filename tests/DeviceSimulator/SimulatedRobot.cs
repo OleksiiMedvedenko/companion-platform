@@ -5,14 +5,14 @@ using System.Text.Json.Nodes;
 using System.Threading.Channels;
 using Companion.Host.Device;
 
-internal enum SimulatedFault { None, SlowCamera, CameraFailure, Disconnect, LostReply }
+internal enum SimulatedFault { None, SlowCamera, CameraFailure, CameraLocked, Disconnect, LostReply }
 
 // Device side of contracts/device/v2-capabilities for head touch and camera. It
 // follows the wire rules but proves nothing about firmware, timing or hardware.
 internal sealed class SimulatedRobot(RunFolder run, Action<string> log)
 {
     private readonly Guid _boot = Guid.NewGuid();
-    private bool _cameraFault;
+    private bool _cameraFault, _cameraLocked; // locked: only a restart of the simulator helps
     private int _photos;
     private volatile Session? _session;
     private int _fault;
@@ -251,7 +251,7 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log)
             else if (type == "device.capture" && (!_grants.TryGetValue("camera", out var grant) || grant.Id != command.GetProperty("grantId").GetGuid())) reason = "disabled";
             else if (type == "device.capture" && _media is null) reason = "mediaUnavailable";
             else if (recover && !faulted) reason = "notFaulted";
-            else if (capability == "camera" && _capture is not null) reason = "busy";
+            else if (capability == "camera" && (_capture is not null || robot._cameraLocked)) reason = "busy";
             else result = "applied";
 
             if (result == "applied" && type == "device.capture")
@@ -298,6 +298,15 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log)
 
         private async Task Start(Capture capture)
         {
+            if (robot.Use(SimulatedFault.CameraLocked))
+            {
+                (robot._cameraFault, robot._cameraLocked, _capture) = (true, true, null);
+                _grants.Remove("camera");
+                robot.Log("Simulated: the camera did not start. It stays locked until the simulator is restarted.");
+                await Ack(capture.Command, "camera", capture.Command.GetProperty("outputGeneration").GetInt64(), "rejected", "faulted");
+                await SendFault();
+                return;
+            }
             capture.Started = true;
             if (robot.Use(SimulatedFault.LostReply)) robot.Log("Simulated: the reply was lost.");
             else await Ack(capture.Command, "camera", _generation, "applied", null);
@@ -389,7 +398,7 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log)
             catch (Exception error) when (error is WebSocketException or IOException or OperationCanceledException or InvalidOperationException) { media.Abort(); }
         }
 
-        private Task SendFault() => Send("device.fault", new() { ["faults"] = new JsonObject { ["camera"] = "hardware" }, ["uptimeMs"] = Now });
+        private Task SendFault() => Send("device.fault", new() { ["faults"] = new JsonObject { ["camera"] = robot._cameraLocked ? "initFailed" : "hardware" }, ["uptimeMs"] = Now });
 
         private Task Ack(JsonElement command, string capability, long generation, string result, string? reason)
         {

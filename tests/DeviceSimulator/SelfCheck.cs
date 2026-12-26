@@ -68,6 +68,16 @@ internal sealed class SelfCheck(RunFolder run, SimulatedRobot robot, OperatorCli
         await Refused("capability/camera/enable", session, "sessionChanged");
         Console.WriteLine("PASS disconnect during transfer and clean reconnect");
 
+        await Arm(next);
+        await Camera(next);
+        robot.Fault = SimulatedFault.CameraLocked;
+        await Accepted("camera/capture", next);
+        await Reaches("camera", "fault");
+        await Accepted("capability/camera/recover", next);
+        await Until(async () => (await Last()).GetProperty("reason").GetString() == "busy", "Recovery of a locked camera is refused");
+        Check(await State("camera") == "fault", "A locked camera keeps its fault");
+        Console.WriteLine("PASS locked camera stays off until a restart");
+
         Check(Directory.EnumerateFiles(run.Path, "*", SearchOption.AllDirectories).Select(Path.GetFileName).Order()
             .SequenceEqual(["gateway.json", "gateway.pfx", "operator.json"]), "No image or log in the run folder");
         Console.WriteLine("PASS no image written to the run folder");
