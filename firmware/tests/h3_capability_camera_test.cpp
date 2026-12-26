@@ -346,6 +346,23 @@ inline int failures() {
         const auto recover = b.ask(b.host.recover(Capability::camera, ++b.ids));
         assert(recover == "rejected:busy");
     }
+    { // Welcome and capture arrive between two control passes. Stop in the same batch still wins.
+        for (const bool stop : {false, true}) {
+            Bench b;
+            b.connect(); b.arm();
+            const auto id = b.grant();
+            while (!b.link.requested()) b.control(1);
+            assert(!b.media.active());
+            while (!b.media.connected()) { b.media.step([&b] { return b.time; }); assert(b.media.active()); }
+            b.take(); b.capture(id);
+            if (stop) b.inbound(b.host.stop());
+            b.spin();
+            const auto result = b.take();
+            assert(result == (stop ? "control rejected:disarmed" : "applied end:completed"));
+            assert(b.camera.inits == (stop ? 0u : 1u));
+            b.clean();
+        }
+    }
     { // No memory for the driver: refused before init, nothing latched, works later.
         Bench b;
         const auto id = b.ready();

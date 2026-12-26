@@ -64,6 +64,10 @@ public:
         return true;
     }
 
+    // Call before a batch of input: a capture sent right after the welcome must
+    // see the open connection. Only opens, so it cannot delay or undo a Stop.
+    void noteMedia() { if (!media_.lost() && media_.opened() && !core_.media()) core_.mediaOpened(); }
+
     template<class Clock, class Submit>
     bool poll(Clock clock, Submit submit, device::WireOutput& out, bool allowSubmit = true) {
         return client_.poll(clock, submit, out, allowSubmit) || fail(clock(), submit);
@@ -163,7 +167,7 @@ private:
             if (core_.media()) ok = core_.mediaLost(now) && ok;
             media_.close();
             retryAt_ = now + mediaRetryMs;
-        } else if (media_.opened() && !core_.media()) core_.mediaOpened();
+        } else noteMedia();
         if (!core_.mediaWanted()) retryAt_ = 0;
         else if (!media_.requested() && media_.idle() && now >= retryAt_)
             media_.open({client_.session(), device_, boot_, core_.cameraGrant()});

@@ -36,6 +36,7 @@ public:
         return stage_ == Stage::open && transfer();
     }
     bool connected() const { return stage_ == Stage::open; }
+    bool active() const { return stage_ != Stage::closed; } // poll fast, also for the welcome
 
 private:
     enum class Stage { closed, hello, open };

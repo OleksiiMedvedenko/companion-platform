@@ -44,6 +44,7 @@ public:
                 if (!client_.start(true, device, boot, now, out_) || !queue(now)) return fail(clock(), submit);
             }
         }
+        client_.noteMedia();
         // Finish the whole batch first: a Stop in it cancels what came before.
         for (unsigned i = 0; i < device::DevicePipe::slots && pipe_.incoming(in_); ++i) {
             if (!current_ || in_.epoch != current_) continue;

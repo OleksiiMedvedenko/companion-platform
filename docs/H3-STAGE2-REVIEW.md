@@ -12,7 +12,7 @@ candidate is `be1e933a`, so the Host refuses that image. It must be rebuilt.
 | ID | Finding | Task |
 |---|---|---|
 | F1 | Camera needs one internal DMA block (about 30,720 bytes) and a 4 KB stack after media TLS. Nothing checks this first. A failed init latches until reboot, and a reboot during a trial is expected to start factory firmware. Refuse before `esp_camera_init`, without a latched fault | done (2.8a), needs a target build |
-| L1 | Capture may be refused as `mediaUnavailable` right after media connects. Poll faster in the hello stage; handle media events before control input, Stop first | 2.8 |
+| L1 | Capture may be refused as `mediaUnavailable` right after media connects. Poll faster in the hello stage; handle media events before control input, Stop first | done (2.8c) |
 | L2 | `M5DisplayAdapter::present()` always returns true, so "indicator cannot be drawn" is unreachable. Detect it or document the limit | 2.8 |
 | L6 | The last photo chunk stays in `ChunkPump` and `MediaSocket` buffers. Wipe it | done (2.8b) |
 | L7 | The media task may read radio state while the network worker is torn down. Quiesce media first, without delaying Stop | 2.8 |

@@ -210,7 +210,7 @@ std::atomic<unsigned> stackFree{0};
 void run(void* argument) {
     auto& media = *static_cast<Media*>(argument);
     while (!stopping.load()) {
-        if (!media.session.step(milliseconds)) vTaskDelay(pdMS_TO_TICKS(media.session.connected() ? 2 : 20));
+        if (!media.session.step(milliseconds)) vTaskDelay(pdMS_TO_TICKS(media.session.active() ? 2 : 20));
         else vTaskDelay(1);
         stackFree.store(static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr) * sizeof *stack), std::memory_order_relaxed);
     }
