@@ -91,7 +91,7 @@ private:
         if (chunks_.done()) finish(true);
         return true;
     }
-    void finish(bool complete) { sending_ = false; link_.markFinished(job_, complete); }
+    void finish(bool complete) { sending_ = false; chunks_.clear(); link_.markFinished(job_, complete); }
     bool shut() {
         socket_.close();
         stage_ = Stage::closed;

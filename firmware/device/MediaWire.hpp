@@ -74,6 +74,8 @@ public:
         }
         return {buffer_.data(), mediaHeaderBytes + length_};
     }
+    // Leaves no picture data behind.
+    void clear() { buffer_.fill(0); data_ = nullptr; size_ = sent_ = index_ = 0; length_ = 0; }
     void advance() { sent_ += static_cast<std::uint32_t>(length_); length_ = 0; ++index_; }
 private:
     std::array<char, mediaMessageBytes> buffer_{};

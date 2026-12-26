@@ -105,7 +105,7 @@ each task separately. One operator works with the physical robot, with the owner
 | 2.6 | Return tool from H3 to H2.13, tested offline | 1.5 |
 | 2.5 | Independent review: image not ready, see findings | 2.4, 2.6, 2.7 |
 | 2.8a | F1: refuse a capture before camera init when memory is short, without a latched fault. Done | 2.5 |
-| 2.8b | L6: wipe the last photo chunk | 2.8a |
+| 2.8b | L6: wipe the last photo chunk. Done | 2.8a |
 | 2.8c | L1: no needless `mediaUnavailable` right after media connects | 2.8b |
 | 2.8d | L7: media task quiet before the network worker is torn down | 2.8c |
 | 2.8e | L2: indicator draw failure detected, or the limit documented | 2.8d |

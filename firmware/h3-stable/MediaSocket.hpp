@@ -37,7 +37,7 @@ public:
     void close() {
         transport_.close();
         open_ = flushed_ = false;
-        binary_.size = offset_ = 0;
+        wipe();
         // Reset in place: assigning a fresh Receiver would put 4 KB on the stack.
         receiver_.~Receiver();
         new (&receiver_) device::ws::Receiver();
@@ -72,11 +72,13 @@ public:
         if (size < 0) { close(); return SendResult::failed; }
         offset_ += static_cast<std::size_t>(size);
         if (offset_ < binary_.size) return SendResult::pending;
-        binary_.size = offset_ = 0;
+        wipe();
         return SendResult::sent;
     }
 
 private:
+    // The mask is in the frame, so a masked chunk is still a readable picture.
+    void wipe() { binary_.bytes.fill(0); binary_.size = offset_ = 0; }
     bool writeAll(const char* data, std::size_t size) {
         const auto end = transport_.now() + writeMs;
         while (size) {
@@ -92,7 +94,7 @@ private:
         // Another frame must not start inside a partly written chunk.
         if (binary_.size) {
             if (!writeAll(binary_.bytes.data() + offset_, binary_.size - offset_)) return false;
-            binary_.size = offset_ = 0; flushed_ = true;
+            wipe(); flushed_ = true;
         }
         std::array<std::uint8_t, 4> mask{};
         return transport_.random(mask) && device::ws::encode(kind, data, mask, frame_) && writeAll(frame_.bytes.data(), frame_.size);

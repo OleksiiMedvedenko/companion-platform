@@ -71,6 +71,31 @@ void framing() {
     assert(socket.sendBinary(chunk) == SendResult::failed && !tls.live);
 }
 
+bool holds(const void* object, std::size_t size, const std::string& pattern) {
+    return std::string_view(static_cast<const char*>(object), size).find(pattern) != std::string_view::npos;
+}
+// 'P' is masked with 1, 2, 3, 4, so search for both forms.
+void wiping() {
+    const std::string plain(8, 'P'), masked = "QRSTQRST";
+    const std::string chunk(4096, 'P');
+    FakeTls tls;
+    MediaSocket<FakeTls> socket(tls);
+    const auto clean = [&] { return !holds(&socket, sizeof socket, plain) && !holds(&socket, sizeof socket, masked); };
+    assert(socket.open());
+    assert(socket.sendBinary(chunk) == SendResult::sent && clean());
+    tls.accept = 100;
+    assert(socket.sendBinary(chunk) == SendResult::pending && holds(&socket, sizeof socket, masked));
+    socket.close();
+    assert(clean());
+
+    const std::vector<std::uint8_t> picture(5000, 'P');
+    koko::device::ChunkPump chunks;
+    chunks.begin(uuid(1), picture.data(), 5000);
+    assert(chunks.message().size() == 4096 && holds(&chunks, sizeof chunks, plain));
+    chunks.clear();
+    assert(!holds(&chunks, sizeof chunks, plain) && chunks.message().empty() && chunks.done());
+}
+
 void allocationFailure() {
     // Heap budget: exact limits.
     assert(mediaHeapReady(mediaTlsNeed + mediaHeapReserve, mediaTlsBuffer));
@@ -127,6 +152,7 @@ int main() {
     assert(media.substr(media.find("\r\n")) == control.substr(control.find("\r\n"))); // only the path differs
     assert(!koko::device::ws::mediaUpgradeRequest(request, 5081, "bad", key, size) && size == 0);
     framing();
+    wiping();
     allocationFailure();
     std::puts("media socket");
 }
