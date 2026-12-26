@@ -17,6 +17,7 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
     private readonly object _gate = new();
     private readonly HashSet<Guid> _touchIds = new(256);
     private bool _connected = true, _armRequested, _armed, _muted = true, _hasHeartbeat, _stopPending;
+    private GatewayStop _stop = GatewayStop.None;
     private long _armGeneration, _heartbeatAt, _touchCount;
     private int? _heap, _psram;
     private string? _lastAck;
@@ -39,6 +40,11 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
     internal GatewayStatus Status()
     {
         lock (_gate) { return new(_connected, sessionId, _armed, _muted, _touchCount, _heap, _psram, _lastAck); }
+    }
+
+    internal (GatewayStatus Link, GatewayStop Stop) StopStatus()
+    {
+        lock (_gate) { return (Status(), _connected ? _stop : GatewayStop.None); }
     }
 
     internal GatewayPhysicalStatus PhysicalStatus()
@@ -80,6 +86,7 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
                 return false;
             _armGeneration = state.OutputGeneration;
             _armRequested = true;
+            _stop = GatewayStop.None;
             return true;
         }
     }
@@ -89,8 +96,7 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
         lock (_gate)
         {
             if (!_connected) return false;
-            _stopPending = true;
-            Disarm();
+            BeginStop();
             return true;
         }
     }
@@ -169,6 +175,21 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
         lock (_gate) { _connected = false; Disarm(); _muted = true; capabilities?.Close(); }
     }
 
+    // Called with _gate held. Every Stop goes through here, whoever asked for it.
+    private void BeginStop()
+    {
+        _stopPending = true;
+        _stop = GatewayStop.Pending;
+        Disarm();
+    }
+
+    // Called with _gate held, once the robot has acknowledged the disarmed control.
+    private void ConfirmStop()
+    {
+        _stopPending = false;
+        if (_stop == GatewayStop.Pending) _stop = GatewayStop.Confirmed;
+    }
+
     // Called with _gate held.
     private void Disarm()
     {
@@ -243,7 +264,7 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
             if (clock.GetElapsedTime(_hasHeartbeat ? _heartbeatAt : began) >= Lease ||
                 (_pendingControl is { } control && clock.GetElapsedTime(control.SentAt) >= Window))
                 throw new DeviceProtocolException(WebSocketCloseStatus.PolicyViolation);
-            if (capabilities?.CheckDeadlines() == true) { _stopPending = true; Disarm(); }
+            if (capabilities?.CheckDeadlines() == true) BeginStop();
             if (_expressionRequest is { } request && clock.GetElapsedTime(request.RequestedAt) >= Window)
                 CancelExpression("expired");
             if (_displayStarted is { } started && clock.GetElapsedTime(started) >= Window &&
@@ -271,13 +292,13 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
             var state = simulation.GetState();
             if ((_sent is { Armed: true } previousArm && previousArm.Generation != state.OutputGeneration) ||
                 (_armRequested && (state.IsStopped || _armGeneration != state.OutputGeneration)))
-            { _stopPending = true; Disarm(); }
+                BeginStop();
             var arm = _armRequested && !_stopPending && _hasHeartbeat && !state.IsStopped;
             // New sessions are disarmed/muted until explicit owner arm.
             desired = new(arm, !arm || state.IsMuted, state.OutputGeneration);
             if (_sent == desired)
             {
-                if (!desired.Armed && _pendingControl is null) _stopPending = false;
+                if (!desired.Armed && _pendingControl is null) ConfirmStop();
                 return;
             }
             if (!_hasHeartbeat && _sent is null) return;
@@ -338,7 +359,7 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
                     _armed = _armRequested && expected.State.Armed && !state.IsStopped &&
                         state.OutputGeneration == expected.State.Generation;
                     _muted = !_armed || expected.State.Muted || state.IsMuted;
-                    if (!expected.State.Armed) { _stopPending = false; capabilities?.StopAcknowledged(); }
+                    if (!expected.State.Armed) { ConfirmStop(); capabilities?.StopAcknowledged(); }
                     _pendingControl = null;
                 }
                 break;

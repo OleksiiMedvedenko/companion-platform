@@ -1,6 +1,6 @@
 import type { Locale } from "../../localization/messages.ts";
 import type { TestMessages } from "../../localization/testMessages.ts";
-import { capabilityOf, testIds } from "./robotTests.ts";
+import { capabilityOf, isCameraUnsure, testIds } from "./robotTests.ts";
 import type { TestId, TestResult, TestsSnapshot } from "./robotTests.ts";
 
 export function fill(template: string, values: Record<string, string | number>): string {
@@ -21,6 +21,8 @@ export function nextText(t: TestMessages, { link, status }: TestsSnapshot): stri
 
 export function activityText(t: TestMessages, { status }: TestsSnapshot): string | null {
     if (!status?.connected) return null;
+    if (status.stop === "pending") return t.stopSending;
+    if (isCameraUnsure(status)) return t.problems.cameraUnsure.what;
     const on = (["headTouch", "camera"] as const).filter((name) => ["on", "pending", "uncertain"].includes(capabilityOf(status, name)?.state ?? "off"));
     if (on.length > 0) return fill(t.nowOn, { list: on.map((name) => t[name]).join(", ") });
     return status.armed ? t.awake : t.allOff;

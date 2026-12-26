@@ -8,7 +8,7 @@ import { activityText, fill, linkText, nextText, resultText, summaryText } from 
 import { useRobotTests } from "./useRobotTests";
 import "./robotTests.css";
 
-const stopTexts = { idle: "stopHint", sending: "stopSending", stopped: "stopStopped", nothing: "stopNothing", unconfirmed: "stopUnconfirmed" } as const;
+const stopTexts = { idle: "stopHint", sending: "stopSending", stopped: "stopStopped", nothing: "stopNothing", unconfirmed: "stopUnconfirmed", cameraUnsure: "stopCameraUnsure" } as const;
 const photoEnds = { expired: "photoExpired", stopped: "photoStopped", removed: "photoRemoved" } as const;
 
 function ModeIcon({ simulated }: { simulated: boolean | null }) {

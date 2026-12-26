@@ -3,7 +3,7 @@ using Companion.Host.Contracts.Device;
 namespace Companion.Host.Device;
 
 // Simulated comes from the private gateway configuration, never from the device.
-public sealed record GatewayCapabilityStatus(bool Simulated, bool Connected, Guid? SessionId, bool Supported, bool Armed,
+public sealed record GatewayCapabilityStatus(bool Simulated, bool Connected, Guid? SessionId, bool Supported, bool Armed, string Stop,
     IReadOnlyList<CapabilityState> Capabilities, HeadTouchState HeadTouch, CameraState Camera);
 
 // Operator routes for capabilities. DeviceGateway has already checked loopback,
@@ -91,12 +91,14 @@ internal static class CapabilityOperator
 
     private static GatewayCapabilityStatus Status(DeviceGateway gateway, GatewaySession? session)
     {
-        var link = session?.Status();
+        var read = session?.StopStatus();
+        var link = read?.Link;
         var connected = link?.Connected == true;
+        var stop = read?.Stop switch { GatewayStop.Pending => "pending", GatewayStop.Confirmed => "confirmed", _ => "none" };
         if (!connected || session!.Capabilities is not { } capabilities)
-            return new(gateway.Simulated, connected, connected ? link!.SessionId : null, false, connected && link!.Armed,
+            return new(gateway.Simulated, connected, connected ? link!.SessionId : null, false, connected && link!.Armed, stop,
                 CapabilitySession.NoCapabilities, new(0, null, null), new(false, null, null));
         var (list, head, camera) = capabilities.Status();
-        return new(gateway.Simulated, true, link!.SessionId, true, link.Armed, list, head, camera);
+        return new(gateway.Simulated, true, link!.SessionId, true, link.Armed, stop, list, head, camera);
     }
 }

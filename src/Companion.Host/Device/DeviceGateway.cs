@@ -9,6 +9,10 @@ namespace Companion.Host.Device;
 public sealed record GatewayStatus(bool Connected, Guid? SessionId, bool Armed, bool Muted,
     long TouchCount, int? FreeHeap, int? FreePsram, string? LastDisplayAck);
 
+// Confirmed means that the robot acknowledged the disarmed state in this session and
+// nothing was armed since. The camera sensor may still be finishing after that.
+public enum GatewayStop { None, Pending, Confirmed }
+
 public sealed record GatewayExpressionStatus(string Pose, string Result);
 public sealed record GatewayPhysicalStatus(GatewayStatus Status, long LcdReactionsApplied,
     bool ExpressionsSupported, bool ExpressionReady, GatewayExpressionStatus? LastExpression);

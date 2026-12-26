@@ -8,7 +8,7 @@ type Messages = {
     nextChecking: string; nextOffline: string; nextDisabled: string; nextSimulatorGone: string; nextRobotGone: string;
     nextSimulator: string; nextRobot: string; nextOldRobot: string;
     allOff: string; awake: string; nowOn: string; headTouch: string; camera: string;
-    stop: string; stopHint: string; stopSending: string; stopStopped: string; stopNothing: string; stopUnconfirmed: string;
+    stop: string; stopHint: string; stopSending: string; stopStopped: string; stopNothing: string; stopUnconfirmed: string; stopCameraUnsure: string;
     runAll: string; runAllHint: string; running: string; again: string; notYet: string; faultKeys: string;
     seconds: string; passed: string; failed: string; stopped: string; stoppedText: string;
     touchSimulator: string; touchRobot: string; touchFacts: string;
@@ -34,10 +34,11 @@ const uk: Messages = {
     nextSimulator: "Усе готово. Натисни «Перевірити все» або вибери одну перевірку нижче.",
     nextRobot: "Усе готово. Почни з перевірки зв’язку.",
     nextOldRobot: "Програма в роботі ще не підтримує датчик голови й камеру. Можна перевірити зв’язок і «Стоп».",
-    allOff: "Зараз усе вимкнено.", awake: "Робот активний, але камера й датчик голови вимкнені. Кнопка «Стоп» його заспокоїть.",
+    allOff: "Зараз камера й датчик голови не дозволені.", awake: "Робот активний, але камера й датчик голови не дозволені. Кнопка «Стоп» його заспокоїть.",
     nowOn: "Зараз увімкнено: {list}.", headTouch: "датчик голови", camera: "камера",
     stop: "СТОП", stopHint: "Одразу вимикає все. Під час тесту також Esc.",
-    stopSending: "Зупиняю…", stopStopped: "Зупинено. Усе вимкнено.",
+    stopSending: "Зупиняю…", stopStopped: "Робот підтвердив зупинку. Якщо червона крапка на ньому ще світиться, камера завершує роботу. Якщо не згасне за 10 секунд, запитай, що робити.",
+    stopCameraUnsure: "Робот підтвердив зупинку, але камера повідомила про збій. Якщо червона крапка світиться, камера може ще працювати. Запитай, перш ніж перезапускати робота.",
     stopNothing: "Робот не на зв’язку. Коли він повернеться, усе буде вимкнено.",
     stopUnconfirmed: "Не вдалося підтвердити зупинку. Натисни «Стоп» ще раз. На справжньому роботі тримай палець на екрані 2 секунди.",
     runAll: "Перевірити все", runAllHint: "Чотири перевірки поспіль. Для дотику знадобиться вікно симулятора.",
@@ -55,13 +56,13 @@ const uk: Messages = {
         connection: { title: "Зв’язок", about: "Перевіряє, чи робот стабільно на зв’язку. Нічого не вмикає.", button: "Перевірити зв’язок", passed: "Робот відповідає, зв’язок тримається." },
         touch: { title: "Дотик до голови", about: "Вмикає датчик голови й чекає на твій дотик до 30 секунд.", button: "Перевірити дотик", passed: "Дотик помічено." },
         photo: { title: "Фото", about: "Вмикає камеру, робить одне фото й вимикає камеру.", button: "Зробити фото", passed: "Фото отримано, камеру вимкнено." },
-        stop: { title: "Кнопка «Стоп»", about: "Вмикає датчик голови, зупиняє робота й перевіряє, що все вимкнулося.", button: "Перевірити «Стоп»", passed: "«Стоп» вимкнув усе." },
+        stop: { title: "Кнопка «Стоп»", about: "Вмикає датчик голови, зупиняє робота й чекає його підтвердження.", button: "Перевірити «Стоп»", passed: "Робот підтвердив зупинку. Червона крапка може світитися ще кілька секунд." },
     },
     steps: {
         find: "Шукаю робота", steady: "Дивлюся, чи тримається зв’язок", wake: "Активую робота", clean: "Вимикаю те, що лишилося ввімкненим",
         repair: "Відновлюю після збою", touchOn: "Вмикаю датчик голови", touch: "Чекаю на дотик", cameraOn: "Вмикаю камеру",
         cameraReady: "Чекаю, доки камера буде готова", capture: "Роблю фото й отримую його", off: "Вимикаю",
-        look: "Показую фото перед зупинкою", stop: "Натискаю «Стоп»", verify: "Перевіряю, що все вимкнено",
+        look: "Показую фото перед зупинкою", stop: "Натискаю «Стоп»", verify: "Чекаю підтвердження від робота",
     },
     problems: {
         offline: { what: "KoKo на комп’ютері перестав відповідати.", next: "Перевір, чи відкрите його вікно, і запусти знову." },
@@ -79,6 +80,7 @@ const uk: Messages = {
         photoFailed: { what: "Фото не дійшло повністю, тому його видалено.", next: "Повтори перевірку." },
         photoSlow: { what: "Фото йшло надто довго, тому його скасовано.", next: "Повтори ближче до Wi-Fi-роутера." },
         notOff: { what: "Не вдалося підтвердити вимкнення, тому я зупинив робота.", next: "Глянь на стан зверху. Якщо щось ще ввімкнено, натисни «Стоп»." },
+        cameraUnsure: { what: "Камера повідомила про збій. Невідомо, чи вона вимкнулася.", next: "Подивись на червону крапку на роботі. Якщо вона світиться, запитай, перш ніж перезапускати робота." },
         notStopped: { what: "Робот не підтвердив зупинку.", next: "Натисни червону кнопку «Стоп». На справжньому роботі тримай палець на екрані 2 секунди." },
     },
 };
@@ -96,10 +98,11 @@ const pl: Messages = {
     nextSimulator: "Wszystko gotowe. Naciśnij „Sprawdź wszystko” albo wybierz jeden test poniżej.",
     nextRobot: "Wszystko gotowe. Zacznij od sprawdzenia połączenia.",
     nextOldRobot: "Program robota nie obsługuje jeszcze czujnika głowy ani kamery. Można sprawdzić połączenie i „Stop”.",
-    allOff: "Teraz wszystko jest wyłączone.", awake: "Robot jest aktywny, ale kamera i czujnik głowy są wyłączone. Przycisk „Stop” go uspokoi.",
+    allOff: "Kamera i czujnik głowy nie są teraz dozwolone.", awake: "Robot jest aktywny, ale kamera i czujnik głowy nie są dozwolone. Przycisk „Stop” go uspokoi.",
     nowOn: "Teraz włączone: {list}.", headTouch: "czujnik głowy", camera: "kamera",
     stop: "STOP", stopHint: "Od razu wyłącza wszystko. W trakcie testu też Esc.",
-    stopSending: "Zatrzymuję…", stopStopped: "Zatrzymano. Wszystko jest wyłączone.",
+    stopSending: "Zatrzymuję…", stopStopped: "Robot potwierdził zatrzymanie. Jeśli czerwona kropka na nim jeszcze świeci, kamera kończy pracę. Jeśli nie zgaśnie w 10 sekund, zapytaj, co robić.",
+    stopCameraUnsure: "Robot potwierdził zatrzymanie, ale kamera zgłosiła awarię. Jeśli czerwona kropka świeci, kamera może nadal działać. Zapytaj, zanim uruchomisz robota ponownie.",
     stopNothing: "Robot nie jest połączony. Gdy wróci, wszystko będzie wyłączone.",
     stopUnconfirmed: "Nie udało się potwierdzić zatrzymania. Naciśnij „Stop” jeszcze raz. Na prawdziwym robocie przytrzymaj palec na ekranie przez 2 sekundy.",
     runAll: "Sprawdź wszystko", runAllHint: "Cztery testy po kolei. Do testu dotyku przyda się okno symulatora.",
@@ -117,13 +120,13 @@ const pl: Messages = {
         connection: { title: "Połączenie", about: "Sprawdza, czy robot jest stale połączony. Niczego nie włącza.", button: "Sprawdź połączenie", passed: "Robot odpowiada, połączenie jest stabilne." },
         touch: { title: "Dotyk głowy", about: "Włącza czujnik głowy i czeka na twój dotyk do 30 sekund.", button: "Sprawdź dotyk", passed: "Dotyk zauważony." },
         photo: { title: "Zdjęcie", about: "Włącza kamerę, robi jedno zdjęcie i wyłącza kamerę.", button: "Zrób zdjęcie", passed: "Zdjęcie odebrane, kamera wyłączona." },
-        stop: { title: "Przycisk „Stop”", about: "Włącza czujnik głowy, zatrzymuje robota i sprawdza, czy wszystko się wyłączyło.", button: "Sprawdź „Stop”", passed: "„Stop” wyłączył wszystko." },
+        stop: { title: "Przycisk „Stop”", about: "Włącza czujnik głowy, zatrzymuje robota i czeka na jego potwierdzenie.", button: "Sprawdź „Stop”", passed: "Robot potwierdził zatrzymanie. Czerwona kropka może świecić jeszcze kilka sekund." },
     },
     steps: {
         find: "Szukam robota", steady: "Sprawdzam, czy połączenie się utrzymuje", wake: "Aktywuję robota", clean: "Wyłączam to, co zostało włączone",
         repair: "Przywracam po awarii", touchOn: "Włączam czujnik głowy", touch: "Czekam na dotyk", cameraOn: "Włączam kamerę",
         cameraReady: "Czekam, aż kamera będzie gotowa", capture: "Robię i odbieram zdjęcie", off: "Wyłączam",
-        look: "Pokazuję zdjęcie przed zatrzymaniem", stop: "Naciskam „Stop”", verify: "Sprawdzam, czy wszystko jest wyłączone",
+        look: "Pokazuję zdjęcie przed zatrzymaniem", stop: "Naciskam „Stop”", verify: "Czekam na potwierdzenie robota",
     },
     problems: {
         offline: { what: "KoKo na komputerze przestał odpowiadać.", next: "Sprawdź, czy jego okno jest otwarte, i uruchom go ponownie." },
@@ -141,6 +144,7 @@ const pl: Messages = {
         photoFailed: { what: "Zdjęcie nie dotarło w całości, więc je usunięto.", next: "Powtórz test." },
         photoSlow: { what: "Zdjęcie szło zbyt długo, więc je anulowano.", next: "Powtórz bliżej routera Wi-Fi." },
         notOff: { what: "Nie udało się potwierdzić wyłączenia, więc zatrzymałem robota.", next: "Spójrz na stan u góry. Jeśli coś jest jeszcze włączone, naciśnij „Stop”." },
+        cameraUnsure: { what: "Kamera zgłosiła awarię. Nie wiadomo, czy się wyłączyła.", next: "Spójrz na czerwoną kropkę na robocie. Jeśli świeci, zapytaj, zanim uruchomisz robota ponownie." },
         notStopped: { what: "Robot nie potwierdził zatrzymania.", next: "Naciśnij czerwony przycisk „Stop”. Na prawdziwym robocie przytrzymaj palec na ekranie przez 2 sekundy." },
     },
 };
@@ -158,10 +162,11 @@ const en: Messages = {
     nextSimulator: "All set. Press “Check everything” or pick one check below.",
     nextRobot: "All set. Start with the connection check.",
     nextOldRobot: "The software in this robot has no head sensor or camera support yet. You can check the connection and Stop.",
-    allOff: "Everything is off right now.", awake: "The robot is awake, but the camera and head sensor are off. Press Stop to put it to rest.",
+    allOff: "The camera and head sensor are not allowed right now.", awake: "The robot is awake, but the camera and head sensor are not allowed. Press Stop to put it to rest.",
     nowOn: "On right now: {list}.", headTouch: "head sensor", camera: "camera",
     stop: "STOP", stopHint: "Turns everything off at once. Esc works during a check.",
-    stopSending: "Stopping…", stopStopped: "Stopped. Everything is off.",
+    stopSending: "Stopping…", stopStopped: "The robot confirmed the stop. If its red dot is still lit, the camera is finishing. If it does not go out in 10 seconds, ask what to do.",
+    stopCameraUnsure: "The robot confirmed the stop, but the camera reported a failure. If the red dot is lit, the camera may still be running. Ask before restarting the robot.",
     stopNothing: "The robot is not connected. When it comes back, everything will be off.",
     stopUnconfirmed: "Could not confirm the stop. Press Stop again. On the real robot, hold a finger on its screen for 2 seconds.",
     runAll: "Check everything", runAllHint: "Four checks in a row. You will need the simulator window for the touch.",
@@ -179,13 +184,13 @@ const en: Messages = {
         connection: { title: "Connection", about: "Checks that the robot stays connected. Turns nothing on.", button: "Check connection", passed: "The robot answers and the connection holds." },
         touch: { title: "Head touch", about: "Turns the head sensor on and waits up to 30 seconds for your touch.", button: "Check touch", passed: "Touch noticed." },
         photo: { title: "Photo", about: "Turns the camera on, takes one photo and turns the camera off.", button: "Take a photo", passed: "Photo received, camera off." },
-        stop: { title: "Stop button", about: "Turns the head sensor on, stops the robot and checks that everything went off.", button: "Check Stop", passed: "Stop turned everything off." },
+        stop: { title: "Stop button", about: "Turns the head sensor on, stops the robot and waits for it to confirm.", button: "Check Stop", passed: "The robot confirmed the stop. The red dot may stay lit for a few more seconds." },
     },
     steps: {
         find: "Looking for the robot", steady: "Watching if the connection holds", wake: "Waking the robot", clean: "Turning off what was left on",
         repair: "Recovering after a failure", touchOn: "Turning the head sensor on", touch: "Waiting for a touch", cameraOn: "Turning the camera on",
         cameraReady: "Waiting for the camera to be ready", capture: "Taking and receiving the photo", off: "Turning off",
-        look: "Showing the photo before stopping", stop: "Pressing Stop", verify: "Checking that everything is off",
+        look: "Showing the photo before stopping", stop: "Pressing Stop", verify: "Waiting for the robot to confirm",
     },
     problems: {
         offline: { what: "KoKo on the computer stopped answering.", next: "Check that its window is open and start it again." },
@@ -203,6 +208,7 @@ const en: Messages = {
         photoFailed: { what: "The photo did not arrive completely, so it was deleted.", next: "Repeat the check." },
         photoSlow: { what: "The photo took too long, so it was cancelled.", next: "Repeat closer to the Wi-Fi router." },
         notOff: { what: "Turning off could not be confirmed, so I stopped the robot.", next: "Look at the state at the top. If anything is still on, press Stop." },
+        cameraUnsure: { what: "The camera reported a failure. It is not known whether it went off.", next: "Look at the red dot on the robot. If it is lit, ask before restarting the robot." },
         notStopped: { what: "The robot did not confirm the stop.", next: "Press the red Stop button. On the real robot, hold a finger on its screen for 2 seconds." },
     },
 };

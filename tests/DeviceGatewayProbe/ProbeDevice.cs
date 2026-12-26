@@ -118,8 +118,13 @@ internal sealed class ProbeDevice : IAsyncDisposable
 
     internal async Task Closed(WebSocketCloseStatus expected, string name)
     {
-        while (await ReceiveAny(_control, _lifetime.Token) is { } frame)
-            CapabilityProbe.Check(Type(frame) == "gateway.heartbeat", $"{name}: unexpected {Type(frame)}");
+        try
+        {
+            while (await ReceiveAny(_control, _lifetime.Token) is { } frame)
+                CapabilityProbe.Check(Type(frame) == "gateway.heartbeat", $"{name}: unexpected {Type(frame)}");
+        }
+        // The Host aborts right after its close frame, so the reset can overtake the frame.
+        catch (WebSocketException error) when (error.WebSocketErrorCode == WebSocketError.ConnectionClosedPrematurely) { return; }
         CapabilityProbe.Check(_control.CloseStatus == expected, $"{name}: {_control.CloseStatus}");
     }
 

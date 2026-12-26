@@ -47,6 +47,7 @@ internal sealed class CapabilityProbe(Uri wire, Uri local, HttpClient http, Func
         foreach (var revision in new[] { GatewaySettings.WireRevision, GatewaySettings.ExpressionWireRevision, GatewaySettings.EffectsWireRevision })
         {
             await using var device = await Open(revision, []);
+            await StopConfirmation(device);
             await Arm(device);
             var status = await Status();
             Check(!status.GetProperty("supported").GetBoolean() && status.GetProperty("capabilities").EnumerateArray().All(c => !c.GetProperty("advertised").GetBoolean()),
@@ -58,6 +59,36 @@ internal sealed class CapabilityProbe(Uri wire, Uri local, HttpClient http, Func
             await device.Send("device.headTouch", new() { ["eventId"] = Guid.NewGuid(), ["grantId"] = Guid.NewGuid(), ["zone"] = 1, ["heldMs"] = 10, ["uptimeMs"] = device.Uptime });
             await device.Closed(WebSocketCloseStatus.PolicyViolation, "Old revision capability input");
         }
+    }
+
+    // The robot's own ACK is the only proof of a Stop, with or without a capability.
+    private async Task StopConfirmation(ProbeDevice device)
+    {
+        var session = device.Session.ToString("D");
+        Check(await StopState() == "none", "Fresh session has no Stop");
+        Check(await Code("stop", session) == HttpStatusCode.Accepted, "Stop without arm");
+        await Until(async () => await StopState() == "confirmed", "The acknowledged disarmed control confirms a Stop without arm");
+        await Arm(device);
+        Check(await StopState() == "none", "Arm ends the previous Stop");
+        Check(await Code("stop", session) == HttpStatusCode.Accepted, "Stop accepted");
+        var stop = await device.Receive();
+        Check(await StopState() == "pending" && !(await Status()).GetProperty("armed").GetBoolean(), "Stop is not confirmed before its ACK");
+        Check(await Code("arm", session) == HttpStatusCode.Conflict, "Arm waits for the Stop ACK");
+        await Task.Delay(300, token);
+        Check(await StopState() == "pending", "Time does not confirm a Stop");
+        await device.AckControl(stop, false);
+        await Until(async () => await StopState() == "confirmed", "Stop ACK");
+
+        // A Stop that overtakes the ACK of an arm is not confirmed by that ACK.
+        await Until(async () => await Code("arm", session) == HttpStatusCode.Accepted, "Arm again");
+        var arm = await device.Receive();
+        Check(await Code("stop", session) == HttpStatusCode.Accepted, "Stop during arm");
+        stop = await device.Receive();
+        await device.AckControl(arm, true);
+        await Task.Delay(100, token);
+        Check(await StopState() == "pending", "A late arm ACK confirms nothing");
+        await device.AckControl(stop, false);
+        await Until(async () => await StopState() == "confirmed", "Second Stop ACK");
     }
 
     private async Task RejectedHellos()
@@ -75,6 +106,7 @@ internal sealed class CapabilityProbe(Uri wire, Uri local, HttpClient http, Func
     {
         await using var device = await Open(Revision, All);
         await device.Silent(300, "Startup sends no grant");
+        await StopConfirmation(device);
         var status = await Status();
         Check(status.GetProperty("supported").GetBoolean() && !status.GetProperty("simulated").GetBoolean() && !status.GetProperty("armed").GetBoolean() &&
             status.GetProperty("sessionId").GetGuid() == device.Session, "Fresh overview");
@@ -148,7 +180,7 @@ internal sealed class CapabilityProbe(Uri wire, Uri local, HttpClient http, Func
         Check((await State("camera")).GetProperty("busy").GetBoolean() && await Post(device, "camera/capture") == "busy", "One operation");
         Check(await Code("stop", device.Session.ToString("D")) == HttpStatusCode.Accepted, "Stop accepted");
         var stop = await device.Receive();
-        Check((await State("camera")).GetProperty("state").GetString() == "uncertain", "Not shown as off before the Stop ACK");
+        Check((await State("camera")).GetProperty("state").GetString() == "uncertain" && await StopState() == "pending", "Not shown as off before the Stop ACK");
         await device.AckControl(stop, false);
         await device.End(capture, "canceled", "stop", 40_720);
         await ProbeDevice.SendChunks(media, Id(capture), 10, 38, token);
@@ -179,8 +211,10 @@ internal sealed class CapabilityProbe(Uri wire, Uri local, HttpClient http, Func
             source = "simulator", type = "control.stop", ts = DateTimeOffset.UtcNow.ToString("O"), payload = new { } }, token))
             Check(sent.IsSuccessStatusCode, "Global Stop");
         stop = await device.Receive();
+        Check(await StopState() == "pending", "Global Stop needs the ACK too");
         await device.AckControl(stop, false);
-        await Until(async () => (await State("camera")).GetProperty("state").GetString() == "off", "Generation change ends the grant");
+        await Until(async () => await StopState() == "confirmed", "Global Stop ACK");
+        Check((await State("camera")).GetProperty("state").GetString() == "off", "Generation change ends the grant");
         Check((await Snapshot(device)).StatusCode == HttpStatusCode.NotFound, "Stop drops the image");
         Resume();
         await device.AckControl(await device.Receive(), false);
@@ -221,6 +255,15 @@ internal sealed class CapabilityProbe(Uri wire, Uri local, HttpClient http, Func
             await device.Silent(100, "Late ACK sends nothing");
             Check((await State("camera")).GetProperty("state").GetString() == "uncertain", "Late ACK changes nothing");
             await device.Closed(WebSocketCloseStatus.PolicyViolation, "Missing revoke ACK");
+        }
+        await using (var device = await Open(Revision, ["camera"]))
+        {
+            await Arm(device);
+            Check(await Code("stop", device.Session.ToString("D")) == HttpStatusCode.Accepted, "Stop accepted");
+            await device.Receive();
+            await device.Closed(WebSocketCloseStatus.PolicyViolation, "Missing Stop ACK");
+            await Gone();
+            Check(await StopState() == "none", "A lost session never confirms a Stop");
         }
         await using var next = await Open(Revision, ["camera"]);
         Check(next.Session != first && await Code("capability/camera/enable", first.ToString("D")) == HttpStatusCode.Conflict, "Old session cannot grant");
@@ -312,6 +355,8 @@ internal sealed class CapabilityProbe(Uri wire, Uri local, HttpClient http, Func
         Check(result.MessageType == WebSocketMessageType.Close && media.CloseStatus == expected, $"{name}: {media.CloseStatus}");
         media.Dispose();
     }
+
+    private async Task<string?> StopState() => (await Status()).GetProperty("stop").GetString();
 
     private void Resume() => simulation.Process(new(Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UtcNow, PetEventKind.Resume), token);
     private static Guid Id(JsonElement frame) => frame.GetProperty("command").GetProperty("id").GetGuid();

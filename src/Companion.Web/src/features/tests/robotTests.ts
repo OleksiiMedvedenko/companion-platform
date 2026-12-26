@@ -7,14 +7,14 @@ export type StepId = "find" | "steady" | "wake" | "clean" | "repair" | "touchOn"
     "cameraOn" | "cameraReady" | "capture" | "off" | "look" | "stop" | "verify";
 export type Problem = "offline" | "disabled" | "disconnected" | "unsupported" | "notReady" | "busy" | "noAnswer" |
     "stoppedElsewhere" | "sessionLimit" | "noTouch" | "cameraNotReady" | "cameraFault" | "photoFailed" | "photoSlow" |
-    "notOff" | "notStopped";
+    "notOff" | "notStopped" | "cameraUnsure";
 export type Step = { id: StepId; state: "waiting" | "active" | "done" | "failed" };
 export type Facts = { zone?: number; heldMs?: number };
 export type TestResult = { outcome: "passed"; facts: Facts } | { outcome: "stopped" } | { outcome: "failed"; problem: Problem };
 // Seconds count down while waiting for a touch and up while waiting for a photo.
 export type TestCard = { steps: Step[]; seconds: number | null; result: TestResult | null };
 export type Link = "checking" | "offline" | "disabled" | "ready";
-export type StopState = "idle" | "sending" | "stopped" | "nothing" | "unconfirmed";
+export type StopState = "idle" | "sending" | "stopped" | "nothing" | "unconfirmed" | "cameraUnsure";
 export type PhotoEnd = "expired" | "stopped" | "removed";
 export type TestsSnapshot = {
     link: Link;
@@ -86,10 +86,15 @@ function isSupported(status: CapabilityStatus, name: TestedCapability): boolean 
     return status.supported && item?.advertised === true && item.implemented;
 }
 
-// Everything off and no photo kept. A robot still confirming Stop is not quiet.
-export function isQuiet(status: CapabilityStatus): boolean {
-    return !status.armed && status.camera.snapshotId === null &&
+// The robot confirmed Stop, nothing is allowed and no photo is kept.
+function isStopped(status: CapabilityStatus): boolean {
+    return status.stop === "confirmed" && !status.armed && status.camera.snapshotId === null &&
         status.capabilities.every((item) => item.state === "off" || item.state === "fault");
+}
+
+// After a camera fault the sensor may still be running, whatever else is off.
+export function isCameraUnsure(status: CapabilityStatus): boolean {
+    return capabilityOf(status, "camera")?.state === "fault";
 }
 
 // Why a test cannot be started now, or null. The connection test always can.
@@ -213,7 +218,7 @@ export class RobotTests {
                     try {
                         const status = await this.observe(controller.signal);
                         if (!status.connected) result = "nothing";
-                        else if (isQuiet(status)) result = "stopped";
+                        else if (isStopped(status)) result = isCameraUnsure(status) ? "cameraUnsure" : "stopped";
                         // Stop disarms at once, so armed means that a late request landed after it.
                         else if (status.armed || status.sessionId !== session) { session = status.sessionId; break; }
                     } catch { controller.signal.throwIfAborted(); }
@@ -396,7 +401,11 @@ export class RobotTests {
             if (!await this.post(run, () => this.transport.stop(run.session))) throw new Failure("notStopped");
         });
         this.dropPhoto("stopped");
-        await this.step(run, "verify", () => this.until(run, isQuiet, limits.stop, "notStopped"));
+        await this.step(run, "verify", () => this.until(run, (status) => {
+            if (!isStopped(status)) return false;
+            if (isCameraUnsure(status)) throw new Failure("cameraUnsure");
+            return true;
+        }, limits.stop, "notStopped"));
         run.enabled = null;
         return {};
     }
@@ -468,6 +477,7 @@ export class RobotTests {
             await this.post(run, () => this.transport.request(`capability/${name}/disable`, run.session));
         await this.until(run, (status) => {
             const now = capabilityOf(status, name)?.state;
+            if (name === "camera" && isCameraUnsure(status)) throw new Failure("cameraUnsure");
             return now === "off" || now === "fault";
         }, limits.off, "notOff");
         run.enabled = null;

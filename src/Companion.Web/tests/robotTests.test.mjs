@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { isCapabilityStatus } from "../src/contracts/capabilities.ts";
 import { blocker, initialTests, RobotTests } from "../src/features/tests/robotTests.ts";
-import { summaryText } from "../src/features/tests/testTexts.ts";
+import { activityText, summaryText } from "../src/features/tests/testTexts.ts";
 import { testMessages } from "../src/localization/testMessages.ts";
 import { PhysicalUnavailable } from "../src/services/physicalDeviceApi.ts";
 
@@ -45,7 +45,7 @@ function fixture(t, { simulated = true, supported = true } = {}) {
     const urls = { live: new Set(), revoked: [] };
     let number = 100;
     const robot = {
-        clock, calls, urls, session: uuid(1), connected: true, armed: false, failRead: null, onRequest: null, onStop: null,
+        clock, calls, urls, session: uuid(1), connected: true, armed: false, stopState: "none", failRead: null, onRequest: null, onStop: null,
         states: { headTouch: "off", camera: "off" }, last: { headTouch: null, camera: null }, faults: {},
         touches: 0, media: false, snapshot: null, photoTakes: 500, ignoreDisable: false,
         status() {
@@ -54,6 +54,7 @@ function fixture(t, { simulated = true, supported = true } = {}) {
             const live = robot.connected;
             return {
                 simulated, connected: live, sessionId: live ? robot.session : null, supported: live && supported, armed: live && robot.armed,
+                stop: live && !robot.armed ? robot.stopState : "none",
                 capabilities: names.map((name) => ({
                     name, advertised: live && supported && name in robot.states, implemented: name in robot.states,
                     state: robot.states[name] ?? "off", secondsLeft: robot.states[name] === "on" ? 60 : null, busy: false,
@@ -77,12 +78,13 @@ function fixture(t, { simulated = true, supported = true } = {}) {
             assert.ok(isCapabilityStatus(status), "the fake robot follows the contract");
             return status;
         },
-        arm: async () => { calls.push("arm"); robot.armed = true; return true; },
+        arm: async () => { calls.push("arm"); robot.armed = true; robot.stopState = "none"; return true; },
         stop: async (session) => {
             calls.push("stop");
             if (robot.onStop) return robot.onStop();
             if (session !== robot.session) return false;
-            robot.reset();
+            robot.reset(); robot.stopState = "pending";
+            later(100, () => { robot.stopState = "confirmed"; });
             return true;
         },
         leave: () => { calls.push("leave"); },
@@ -308,6 +310,39 @@ test("Stop test passes only after everything is confirmed off", async (t) => {
     robot.onStop = () => true;
     void tests.run("stop"); await clock.advance(20000);
     assert.equal(state().cards.stop.result.problem, "notStopped");
+});
+
+test("Stop is not reported before the robot itself confirms it", async (t) => {
+    for (const supported of [true, false]) {
+        const { robot, tests, clock, state } = fixture(t, { supported });
+        // Everything already looks off, only the robot's answer is missing.
+        robot.onStop = () => { robot.reset(); robot.stopState = "pending"; return true; };
+        robot.armed = true;
+        tests.start(); await clock.advance(10);
+        void tests.stop(); await clock.advance(3000);
+        assert.equal(state().stop, "sending");
+        assert.equal(activityText(testMessages["en-US"], state()), testMessages["en-US"].stopSending);
+        await clock.advance(7000);
+        assert.equal(state().stop, "unconfirmed");
+        void tests.run("stop"); await clock.advance(20000);
+        assert.deepEqual(state().cards.stop.result, { outcome: "failed", problem: "notStopped" });
+    }
+});
+
+test("a camera fault is never reported as off, even after a confirmed Stop", async (t) => {
+    const { robot, tests, clock, state } = fixture(t);
+    robot.onStop = () => {
+        robot.reset(); robot.stopState = "confirmed";
+        robot.states.camera = "fault"; robot.faults = { camera: "initFailed" };
+        return true;
+    };
+    tests.start(); await clock.advance(10);
+    void tests.stop(); await clock.advance(1000);
+    assert.equal(state().stop, "cameraUnsure");
+    assert.deepEqual(robot.calls, ["stop"]); // confirmed, so it is not repeated
+    assert.equal(activityText(testMessages["en-US"], state()), testMessages["en-US"].problems.cameraUnsure.what);
+    void tests.run("stop"); await clock.advance(20000);
+    assert.deepEqual(state().cards.stop.result, { outcome: "failed", problem: "cameraUnsure" });
 });
 
 test("Check everything runs only on the simulator and shows the photo before Stop", async (t) => {

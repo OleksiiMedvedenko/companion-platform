@@ -19,6 +19,8 @@ export type CapabilityStatus = {
     sessionId: string | null;
     supported: boolean;
     armed: boolean;
+    // Confirmed only by the robot's own answer. Its camera may still be finishing.
+    stop: "none" | "pending" | "confirmed";
     capabilities: CapabilityState[];
     headTouch: { count: number; lastZone: number | null; lastHeldMs: number | null };
     camera: { mediaConnected: boolean; snapshotId: string | null; snapshotSecondsLeft: number | null };
@@ -58,12 +60,13 @@ function isCapabilityState(value: unknown, name: string | undefined): value is C
 }
 
 export function isCapabilityStatus(value: unknown): value is CapabilityStatus {
-    const s = shape(value, ["simulated", "connected", "sessionId", "supported", "armed", "capabilities", "headTouch", "camera"]);
+    const s = shape(value, ["simulated", "connected", "sessionId", "supported", "armed", "stop", "capabilities", "headTouch", "camera"]);
     const touch = shape(s?.headTouch, ["count", "lastZone", "lastHeldMs"]);
     const camera = shape(s?.camera, ["mediaConnected", "snapshotId", "snapshotSecondsLeft"]);
     return s !== null && touch !== null && camera !== null &&
         flag(s.simulated) && flag(s.connected) && flag(s.supported) && flag(s.armed) &&
         (s.connected ? isSessionId(s.sessionId) : s.sessionId === null && !s.supported && !s.armed) &&
+        ["none", "pending", "confirmed"].some((stop) => stop === s.stop) && (s.connected || s.stop === "none") &&
         Array.isArray(s.capabilities) && s.capabilities.length === names.length &&
         s.capabilities.every((item, index) => isCapabilityState(item, names[index])) &&
         integer(touch.count, 256) && (touch.lastZone === null || (integer(touch.lastZone, 3) && touch.lastZone !== 0)) &&

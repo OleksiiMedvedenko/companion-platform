@@ -12,7 +12,7 @@ const browser = { Host: "127.0.0.1:5173", "Sec-Fetch-Site": "same-origin", "X-Ko
 const bound = { ...browser, "X-KoKo-Session": session };
 const mutation = { ...bound, Origin: "http://127.0.0.1:5173", "Content-Length": "0" };
 const wire = () => ({
-    simulated: true, connected: true, sessionId: session, supported: true, armed: true,
+    simulated: true, connected: true, sessionId: session, supported: true, armed: true, stop: "none",
     capabilities: ["headTouch", "camera", "motion", "speaker", "microphone"].map((name, index) => ({
         name, advertised: index < 2, implemented: index < 2, state: index === 1 ? "on" : "off", secondsLeft: index === 1 ? 42 : null,
         busy: false, fault: null, lastResult: index === 1 ? { id, action: "enable", result: "applied", reason: null } : null })),
@@ -51,6 +51,7 @@ test("capability overview is projected and strictly validated", async (t) => {
     assert.deepEqual(good.json(), wire()); assert.equal(isCapabilityStatus(good.json()), true);
     const broken = [
         (s) => { delete s.simulated; }, (s) => { s.simulated = "true"; }, (s) => { s.sessionId = "x"; }, (s) => { s.connected = false; },
+        (s) => { delete s.stop; }, (s) => { s.stop = true; }, (s) => { s.stop = "done"; },
         (s) => { s.capabilities.pop(); }, (s) => { s.capabilities[0].state = "active"; }, (s) => { s.capabilities[1].secondsLeft = null; },
         (s) => { s.capabilities[1].fault = "<b>"; }, (s) => { s.capabilities[1].lastResult.reason = "free text"; },
         (s) => { s.headTouch.lastZone = 4; }, (s) => { s.camera.snapshotId = id; }, (s) => { s.camera = null; },

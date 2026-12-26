@@ -7,6 +7,7 @@ export const capabilityActions = ["capability/headTouch/enable", "capability/hea
 
 const names = ["headTouch", "camera", "motion", "speaker", "microphone"];
 const states = new Set(["off", "pending", "on", "fault", "uncertain"]);
+const stops = new Set(["none", "pending", "confirmed"]);
 const faults = new Set(["initFailed", "hardware", "timeout", "powerLimit"]);
 const actions = new Set(["enable", "disable", "recover", "capture"]);
 const results = new Set(["pending", "running", "applied", "completed", "rejected", "expired", "duplicate", "noAck", "canceled", "failed", "ended"]);
@@ -20,9 +21,10 @@ const integer = (value, maximum) => Number.isSafeInteger(value) && value >= 0 &&
 
 // Known fields only. Anything unexpected makes the whole status unavailable.
 export function projectCapabilities(body) {
-    const { simulated, connected, sessionId, supported, armed, capabilities, headTouch, camera } = body;
+    const { simulated, connected, sessionId, supported, armed, stop, capabilities, headTouch, camera } = body;
     check([simulated, connected, supported, armed].every((value) => typeof value === "boolean"));
     check(connected ? typeof sessionId === "string" && uuid.test(sessionId) : sessionId === null && !supported && !armed);
+    check(stops.has(stop) && (connected || stop === "none"));
     check(Array.isArray(capabilities) && capabilities.length === names.length);
     check(integer(headTouch.count, 256) && (headTouch.lastZone === null || (integer(headTouch.lastZone, 3) && headTouch.lastZone > 0)) &&
         (headTouch.lastHeldMs === null || integer(headTouch.lastHeldMs, 10000)));
@@ -30,7 +32,7 @@ export function projectCapabilities(body) {
         ? camera.snapshotSecondsLeft === null
         : uuid.test(camera.snapshotId) && integer(camera.snapshotSecondsLeft, 60)));
     return {
-        simulated, connected, sessionId, supported, armed,
+        simulated, connected, sessionId, supported, armed, stop,
         capabilities: capabilities.map((item, index) => {
             const { name, advertised, implemented, state, secondsLeft, busy, fault, lastResult: last } = item;
             check(name === names[index] && [advertised, implemented, busy].every((value) => typeof value === "boolean"));
