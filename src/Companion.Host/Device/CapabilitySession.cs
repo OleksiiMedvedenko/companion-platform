@@ -1,0 +1,564 @@
+using System.Net.WebSockets;
+using Companion.Host.Contracts.Device;
+
+namespace Companion.Host.Device;
+
+internal enum CapabilityAction { Enable, Disable, Recover, Capture }
+
+// What the control session knows at the moment of a request or a send.
+internal sealed record CapabilityLink(bool Armed, bool Ready, long Generation, uint Anchor, long AnchorAt);
+internal sealed record CapabilityReply(bool Accepted, string? Reason, Guid? RequestId);
+
+public sealed record CapabilityOutcome(Guid Id, string Action, string Result, string? Reason);
+public sealed record CapabilityState(string Name, bool Advertised, bool Implemented, string State, int? SecondsLeft,
+    bool Busy, string? Fault, CapabilityOutcome? LastResult);
+public sealed record HeadTouchState(long Count, int? LastZone, int? LastHeldMs);
+public sealed record CameraState(bool MediaConnected, Guid? SnapshotId, int? SnapshotSecondsLeft);
+
+internal enum MediaBinding { Rejected, Wait, Ready }
+
+// The gateway owns the socket. The session only cancels it.
+internal sealed class MediaConnection(CancellationTokenSource lifetime)
+{
+    internal MediaReceiver Receiver { get; } = new();
+    internal void Close() => _ = lifetime.CancelAsync();
+}
+
+// Grants, faults and the single camera operation of one control session. Frames
+// leave only through the control writer; the media reader only delivers chunks.
+internal sealed class CapabilitySession(DeviceHello hello, Guid sessionId, TimeProvider clock)
+{
+    internal static readonly TimeSpan Window = TimeSpan.FromSeconds(2);
+    // The camera bound is TBD in the contract. Ten seconds is a provisional Host limit.
+    internal static readonly TimeSpan CaptureLimit = TimeSpan.FromSeconds(10) + Window;
+    internal static readonly TimeSpan SnapshotLifetime = TimeSpan.FromSeconds(60);
+    private static readonly TimeSpan MediaIdle = TimeSpan.FromSeconds(5);
+    private readonly object _gate = new();
+    private readonly Slot[] _slots = [.. Enum.GetValues<DeviceCapability>().Select(c => new Slot(c, hello.Advertised.Contains(c)))];
+    private Operation? _operation;
+    private MediaConnection? _media;
+    private long? _mediaIdleAt;
+    private Snapshot? _snapshot;
+    private bool _closed, _stopping, _stopRequired;
+    private long _headTouches;
+    private int? _lastZone, _lastHeldMs;
+
+    private Slot Camera => _slots[(int)DeviceCapability.Camera];
+
+    // Reached only from the authenticated operator API. Nothing else creates a grant.
+    internal CapabilityReply Request(CapabilityAction action, DeviceCapability capability, CapabilityLink link)
+    {
+        lock (_gate)
+        {
+            var slot = _slots[(int)capability];
+            if (Refusal(action, slot, link) is { } reason) return new(false, reason, null);
+            if (action == CapabilityAction.Disable) return new(true, null, Disable(slot));
+            if (action == CapabilityAction.Capture) _snapshot = null;
+            var request = new PendingRequest(Guid.NewGuid(), Guid.NewGuid(), action, clock.GetUtcNow(), clock.GetTimestamp(), link.Generation);
+            slot.Pending = request;
+            slot.Last = new(request.Id, Name(action), "pending", null);
+            return new(true, null, request.Id);
+        }
+    }
+
+    private string? Refusal(CapabilityAction action, Slot slot, CapabilityLink link)
+    {
+        if (_closed) return "notConnected";
+        if (!slot.Advertised) return "notAdvertised";
+        if (!CapabilityExchange.IsImplemented(slot.Capability)) return "notImplemented";
+        if (action == CapabilityAction.Disable)
+            return slot.Grant is null && slot.Pending is null && slot.Revoke is null ? "off" : null;
+        if (action != CapabilityAction.Recover && !link.Armed) return "disarmed";
+        if (!link.Ready) return "notReady";
+        if (slot.Uncertain) return "uncertain";
+        if (slot.Pending is not null || slot.Revoke is not null) return "pending";
+        if (action == CapabilityAction.Recover) return slot.Fault is null ? "notFaulted" : IsBusy(slot) ? "busy" : null;
+        if (slot.Fault is not null) return "faulted";
+        if (IsBusy(slot)) return "busy";
+        if (action == CapabilityAction.Enable) return slot.Grant is null ? null : "alreadyOn";
+        return slot.Grant is null ? "off" : _media is null ? "mediaUnavailable" : null;
+    }
+
+    // Reducing activity needs no arm. An unsent request disappears without a frame.
+    private Guid Disable(Slot slot)
+    {
+        if (slot.Revoke is { } running) return running.Id;
+        var pending = slot.Pending;
+        slot.Pending = null;
+        pending?.Stream?.End();
+        VoidOperation(slot);
+        if (slot.Grant is null && pending is { SentAt: null })
+        {
+            slot.Last = new(pending.Id, "disable", "applied", null);
+            return pending.Id;
+        }
+        slot.Uncertain = pending is { SentAt: not null };
+        var revoke = new Revocation(Guid.NewGuid(), Guid.NewGuid(), slot.Grant?.Id ?? pending!.Id, true);
+        slot.Revoke = revoke;
+        slot.Last = new(revoke.Id, "disable", "pending", null);
+        return revoke.Id;
+    }
+
+    // The next control frame, or null. Called by the single writer, which sends it at once.
+    internal object? Next(CapabilityLink link, uint seq)
+    {
+        lock (_gate)
+        {
+            if (_closed) return null;
+            foreach (var slot in _slots)
+            {
+                if (slot.Revoke is not { SentAt: null } revoke) continue;
+                revoke.SentAt = clock.GetTimestamp();
+                revoke.Generation = link.Generation;
+                return new RevokeFrame(sessionId, seq, revoke.Id, revoke.CorrelationId, slot.Capability, revoke.GrantId);
+            }
+            foreach (var slot in _slots)
+            {
+                if (slot.Pending is not { SentAt: null } request) continue;
+                var capture = request.Action == CapabilityAction.Capture;
+                if (!link.Ready || link.Generation != request.Generation ||
+                    (request.Action != CapabilityAction.Recover && !link.Armed) ||
+                    (capture && (_media is null || slot.Grant is null)))
+                {
+                    Finish(slot, request, "canceled", "notReady");
+                    continue;
+                }
+                if (CapabilityExchange.Remaining(request.IssuedAt, clock.GetUtcNow(), clock.GetElapsedTime(request.RequestedAt)) is not { } remaining)
+                {
+                    Finish(slot, request, "expired", null);
+                    continue;
+                }
+                request.SentAt = clock.GetTimestamp();
+                request.AnchorAt = link.AnchorAt;
+                request.Remaining = remaining;
+                if (capture)
+                {
+                    request.GrantId = slot.Grant!.Id;
+                    request.Stream = new(slot.Capability, SnapshotImage.Bytes, clock);
+                    request.Media = _media;
+                    _media!.Receiver.Open(request.Id, request.Stream);
+                }
+                object command = request.Action switch
+                {
+                    CapabilityAction.Enable => new GrantCommand(request.Id, request.CorrelationId, request.IssuedAt, request.Generation,
+                        slot.Capability, CapabilityExchange.GrantMs(slot.Capability)),
+                    CapabilityAction.Recover => new RecoverCommand(request.Id, request.CorrelationId, request.IssuedAt, request.Generation, slot.Capability),
+                    _ => new CaptureCommand(request.Id, request.CorrelationId, request.IssuedAt, request.Generation, request.GrantId)
+                };
+                var type = request.Action switch
+                {
+                    CapabilityAction.Enable => "gateway.grant",
+                    CapabilityAction.Recover => "gateway.recover",
+                    _ => "device.capture"
+                };
+                return new CapabilityFrame(type, sessionId, seq, link.Anchor, remaining, command);
+            }
+            return null;
+        }
+    }
+
+    internal void Acknowledge(DeviceCapabilityAck ack)
+    {
+        lock (_gate)
+        {
+            var slot = _slots[(int)ack.Capability];
+            if (slot.Revoke is { SentAt: not null } revoke && Matches(ack, revoke.Id, revoke.CorrelationId, revoke.Generation))
+            {
+                if (ack.Result != "applied") throw new DeviceProtocolException(WebSocketCloseStatus.PolicyViolation);
+                slot.Revoke = null;
+                slot.Uncertain = false;
+                if (slot.Grant?.Id == revoke.GrantId) slot.Grant = null;
+                if (revoke.ByOperator) slot.Last = new(revoke.Id, "disable", "applied", null);
+                return;
+            }
+            // A late ACK changes nothing. The deadline check revokes the request.
+            if (slot.Pending is not { SentAt: { } sent } request || !Matches(ack, request.Id, request.CorrelationId, request.Generation) ||
+                clock.GetElapsedTime(sent) >= Window) return;
+            if (ack.Result == "duplicate") { MakeUncertain(slot, request, "duplicate"); return; }
+            if (ack.Result != "applied")
+            {
+                request.Stream?.End();
+                if (request.Action == CapabilityAction.Recover && ack.Reason == "notFaulted") slot.Fault = null;
+                if (request.Action == CapabilityAction.Capture && ack.Reason == "disabled") slot.Grant = null;
+                Finish(slot, request, ack.Result, ack.Reason);
+                return;
+            }
+            switch (request.Action)
+            {
+                case CapabilityAction.Enable:
+                    slot.Grant = new(request.Id, request.AnchorAt, TimeSpan.FromMilliseconds(
+                        CapabilityExchange.GrantMs(slot.Capability) - (CapabilityExchange.TtlMs - request.Remaining) - 10));
+                    break;
+                case CapabilityAction.Recover:
+                    slot.Fault = null;
+                    break;
+                default:
+                    _operation = new(request, slot, clock.GetTimestamp());
+                    slot.Pending = null;
+                    slot.Last = new(request.Id, Name(request.Action), "running", null);
+                    return;
+            }
+            Finish(slot, request, "applied", null);
+        }
+    }
+
+    internal void End(DeviceCapabilityEnd end)
+    {
+        lock (_gate)
+        {
+            if (_operation is not { Ended: false } operation || operation.Slot.Capability != end.Capability ||
+                operation.Request.Id != end.CommandId || operation.Request.CorrelationId != end.CorrelationId ||
+                operation.Request.Generation != end.OutputGeneration) return;
+            operation.Ended = true;
+            var slot = operation.Slot;
+            if (end.Result != "completed")
+            {
+                if (end.Reason is "mediaLost" or "revoked" or "grantExpired" && slot.Grant?.Id == operation.Request.GrantId) slot.Grant = null;
+                // The device stopped on its own, so the Host must not stay armed.
+                if (end.Reason is "stop" or "generation") _stopRequired = true;
+                FinishOperation(end.Result, end.Reason);
+                return;
+            }
+            if (operation.VoidReason is { } reason) { FinishOperation("canceled", reason); return; }
+            switch (operation.Request.Stream!.Complete(end.MediaBytes))
+            {
+                case StreamResult.Done: Keep(operation); break;
+                case StreamResult.Failed: FailTransfer(operation, operation.MediaLost ? "mediaLost" : "byteCount"); break;
+            }
+        }
+    }
+
+    internal void SetFaults(DeviceFault fault)
+    {
+        lock (_gate)
+        {
+            foreach (var slot in _slots)
+            {
+                slot.Fault = slot.Advertised ? fault.Faults.GetValueOrDefault(slot.Capability) : null;
+                if (slot.Fault is not null) slot.Grant = null;
+            }
+        }
+    }
+
+    // True when the touch belongs to the current grant.
+    internal bool Touch(DeviceHeadTouch touch)
+    {
+        lock (_gate)
+        {
+            var slot = _slots[(int)DeviceCapability.HeadTouch];
+            if (slot.Grant is not { } grant || grant.Id != touch.GrantId) return false;
+            _headTouches++;
+            _lastZone = touch.Zone;
+            _lastHeldMs = touch.HeldMs;
+            return true;
+        }
+    }
+
+    // Returns true when the Host has to send Stop. Throws when only closing is safe.
+    internal bool CheckDeadlines()
+    {
+        lock (_gate)
+        {
+            foreach (var slot in _slots)
+            {
+                if (slot.Pending is { SentAt: { } sent } request && clock.GetElapsedTime(sent) >= Window) MakeUncertain(slot, request, null);
+                if (slot.Revoke is { SentAt: { } revoked } && clock.GetElapsedTime(revoked) >= Window)
+                    throw new DeviceProtocolException(WebSocketCloseStatus.PolicyViolation);
+                if (slot.Grant is { } grant && clock.GetElapsedTime(grant.AnchorAt) >= grant.Length)
+                {
+                    slot.Grant = null;
+                    if (slot.Last?.Id == grant.Id) slot.Last = new(grant.Id, "enable", "ended", "grantExpired");
+                }
+            }
+            if (_operation is { } operation)
+            {
+                if (operation.Ended && operation.Request.Stream!.IsOverdue) FailTransfer(operation, "mediaIncomplete");
+                else if (!operation.Ended && clock.GetElapsedTime(operation.StartedAt) >= CaptureLimit)
+                {
+                    FinishOperation("failed", "noEnd");
+                    _stopRequired = true;
+                }
+            }
+            if (_snapshot is { } snapshot && clock.GetElapsedTime(snapshot.At) >= SnapshotLifetime) _snapshot = null;
+            CheckMediaIdle();
+            var stop = _stopRequired;
+            _stopRequired = false;
+            return stop;
+        }
+    }
+
+    // Stop, disarm or generation change. Nothing survives except bookkeeping of
+    // unanswered requests, which only an acknowledged Stop or a revoke clears.
+    internal void Cancel()
+    {
+        lock (_gate)
+        {
+            _snapshot = null;
+            foreach (var slot in _slots)
+            {
+                if (slot.Grant is { } grant)
+                {
+                    _stopping = true;
+                    slot.Grant = null;
+                    if (slot.Last?.Id == grant.Id) slot.Last = new(grant.Id, "enable", "ended", "stop");
+                }
+                // A sent recovery activates nothing and still gets its own ACK.
+                if (slot.Pending is not { } request || request is { Action: CapabilityAction.Recover, SentAt: not null }) continue;
+                slot.Uncertain |= request.SentAt.HasValue;
+                request.Stream?.End();
+                Finish(slot, request, "canceled", "stop");
+            }
+            if (_operation is null) return;
+            _stopping = true;
+            FinishOperation("canceled", "stop");
+        }
+    }
+
+    internal void StopAcknowledged()
+    {
+        lock (_gate)
+        {
+            _stopping = false;
+            foreach (var slot in _slots) { slot.Uncertain = false; slot.Revoke = null; }
+        }
+    }
+
+    internal void Close()
+    {
+        Cancel();
+        lock (_gate)
+        {
+            _closed = true;
+            _media?.Close();
+            _media = null;
+        }
+    }
+
+    internal bool AcceptsMedia
+    {
+        get { lock (_gate) { return !_closed && Camera.Advertised; } }
+    }
+
+    // The grant ACK and the media handshake travel on different connections.
+    internal MediaBinding Bind(MediaHello media)
+    {
+        lock (_gate)
+        {
+            if (_closed || media.SessionId != sessionId || media.DeviceId != hello.DeviceId || media.BootId != hello.BootId ||
+                media.ContractHash != hello.ContractHash || Camera.Uncertain || Camera.Revoke is not null) return MediaBinding.Rejected;
+            if (Camera.Grant?.Id == media.GrantId) return MediaBinding.Ready;
+            return Camera.Pending is { Action: CapabilityAction.Enable, SentAt: not null } pending && pending.Id == media.GrantId
+                ? MediaBinding.Wait : MediaBinding.Rejected;
+        }
+    }
+
+    internal bool Attach(MediaHello media, MediaConnection connection)
+    {
+        lock (_gate)
+        {
+            if (Bind(media) != MediaBinding.Ready) return false;
+            if (_media is { } previous)
+            {
+                LoseStream(previous);
+                previous.Close();
+            }
+            _media = connection;
+            _mediaIdleAt = null;
+            return true;
+        }
+    }
+
+    internal void Detach(MediaConnection connection)
+    {
+        lock (_gate)
+        {
+            if (!ReferenceEquals(_media, connection)) return;
+            _media = null;
+            LoseStream(connection);
+            // The device ends media grants with the connection. Revoking keeps both sides equal.
+            if (Camera is { Grant: { } grant, Revoke: null })
+            {
+                if (Camera.Last?.Id == grant.Id) Camera.Last = new(grant.Id, "enable", "ended", "mediaLost");
+                Camera.Revoke = new(Guid.NewGuid(), Guid.NewGuid(), grant.Id, false);
+            }
+        }
+    }
+
+    // False closes the media connection.
+    internal bool Deliver(MediaConnection connection, ReadOnlySpan<byte> message)
+    {
+        lock (_gate)
+        {
+            if (!ReferenceEquals(_media, connection)) return false;
+            switch (connection.Receiver.Accept(message))
+            {
+                case ChunkResult.Invalid: return false;
+                case ChunkResult.Done when _operation is { } operation: Keep(operation); break;
+                case ChunkResult.Failed when _operation is { } operation: FailTransfer(operation, "byteCount"); break;
+            }
+            return true;
+        }
+    }
+
+    internal (Guid Id, byte[] Pixels)? TakeSnapshotView()
+    {
+        lock (_gate)
+        {
+            return _snapshot is { } snapshot && clock.GetElapsedTime(snapshot.At) < SnapshotLifetime ? (snapshot.Id, snapshot.Pixels) : null;
+        }
+    }
+
+    internal (IReadOnlyList<CapabilityState> Capabilities, HeadTouchState HeadTouch, CameraState Camera) Status()
+    {
+        lock (_gate)
+        {
+            return ([.. _slots.Select(State)], new(_headTouches, _lastZone, _lastHeldMs), new(_media is not null, _snapshot?.Id,
+                _snapshot is { } snapshot ? Seconds(SnapshotLifetime - clock.GetElapsedTime(snapshot.At)) : null));
+        }
+    }
+
+    internal static IReadOnlyList<CapabilityState> NoCapabilities { get; } = [.. Enum.GetValues<DeviceCapability>().Select(c =>
+        new CapabilityState(CapabilityExchange.Name(c), false, CapabilityExchange.IsImplemented(c), "off", null, false, null, null))];
+
+    private CapabilityState State(Slot slot)
+    {
+        var implemented = CapabilityExchange.IsImplemented(slot.Capability);
+        var state = slot.Uncertain || (_stopping && implemented) ? "uncertain"
+            : slot.Revoke is not null || slot.Pending is { Action: not CapabilityAction.Capture } ? "pending"
+            : slot.Fault is not null ? "fault"
+            : slot.Grant is not null ? "on" : "off";
+        int? left = state == "on" ? Seconds(slot.Grant!.Length - clock.GetElapsedTime(slot.Grant.AnchorAt)) : null;
+        return new(CapabilityExchange.Name(slot.Capability), slot.Advertised, implemented, state, left,
+            slot.Pending is not null || slot.Revoke is not null || IsBusy(slot), slot.Fault, slot.Last);
+    }
+
+    private static int Seconds(TimeSpan left) => Math.Max(0, (int)Math.Ceiling(left.TotalSeconds));
+
+    private bool IsBusy(Slot slot) => _operation?.Slot == slot;
+
+    private static bool Matches(DeviceCapabilityAck ack, Guid id, Guid correlation, long generation) =>
+        ack.CommandId == id && ack.CorrelationId == correlation && ack.OutputGeneration == generation;
+
+    // Never resend. The revoke names the grant in use or the unanswered request itself.
+    private void MakeUncertain(Slot slot, PendingRequest request, string? reason)
+    {
+        request.Stream?.End();
+        slot.Uncertain = true;
+        slot.Revoke ??= new(Guid.NewGuid(), Guid.NewGuid(), request.Action == CapabilityAction.Capture ? request.GrantId : request.Id, false);
+        Finish(slot, request, "noAck", reason);
+    }
+
+    private static void Finish(Slot slot, PendingRequest request, string result, string? reason)
+    {
+        slot.Pending = null;
+        slot.Last = new(request.Id, Name(request.Action), result, reason);
+    }
+
+    private void FinishOperation(string result, string? reason)
+    {
+        if (_operation is not { } operation) return;
+        operation.Request.Stream!.End();
+        operation.Slot.Last = new(operation.Request.Id, Name(operation.Request.Action), result, reason);
+        _operation = null;
+    }
+
+    private void Keep(Operation operation)
+    {
+        var pixels = operation.Request.Stream!.Take();
+        FinishOperation("completed", null);
+        if (pixels is not null) _snapshot = new(operation.Request.Id, pixels, clock.GetTimestamp());
+    }
+
+    private void FailTransfer(Operation operation, string reason)
+    {
+        FinishOperation("failed", reason);
+        if (operation.Slot.Grant is { } grant) operation.Slot.Revoke ??= new(Guid.NewGuid(), Guid.NewGuid(), grant.Id, false);
+    }
+
+    private void VoidOperation(Slot slot)
+    {
+        if (!IsBusy(slot)) return;
+        _operation!.Request.Stream!.End();
+        _operation.VoidReason = "revoked";
+        if (_operation.Ended) FinishOperation("canceled", "revoked");
+    }
+
+    private void LoseStream(MediaConnection connection)
+    {
+        if (Camera.Pending is { Stream: { } waiting } request && ReferenceEquals(request.Media, connection)) waiting.End();
+        if (_operation is not { } operation || !ReferenceEquals(operation.Request.Media, connection) || operation.Request.Stream!.IsFinal) return;
+        operation.MediaLost = true;
+        if (operation.Ended) FailTransfer(operation, "mediaLost");
+        else operation.Request.Stream.End();
+    }
+
+    // The device closes media without grants. This is only a backstop.
+    private void CheckMediaIdle()
+    {
+        if (_media is null) return;
+        if (Camera.Grant is not null || Camera.Pending is not null || Camera.Revoke is not null || _operation is not null) { _mediaIdleAt = null; return; }
+        _mediaIdleAt ??= clock.GetTimestamp();
+        if (clock.GetElapsedTime(_mediaIdleAt.Value) < MediaIdle) return;
+        _media.Close();
+        _media = null;
+    }
+
+    private static string Name(CapabilityAction action) => action switch
+    {
+        CapabilityAction.Enable => "enable",
+        CapabilityAction.Disable => "disable",
+        CapabilityAction.Recover => "recover",
+        _ => "capture"
+    };
+
+    private sealed class Slot(DeviceCapability capability, bool advertised)
+    {
+        internal DeviceCapability Capability { get; } = capability;
+        internal bool Advertised { get; } = advertised;
+        internal bool Uncertain { get; set; }
+        internal PendingRequest? Pending { get; set; }
+        internal Grant? Grant { get; set; }
+        internal Revocation? Revoke { get; set; }
+        internal string? Fault { get; set; }
+        internal CapabilityOutcome? Last { get; set; }
+    }
+
+    private sealed class PendingRequest(Guid id, Guid correlationId, CapabilityAction action, DateTimeOffset issuedAt, long requestedAt, long generation)
+    {
+        internal Guid Id { get; } = id;
+        internal Guid CorrelationId { get; } = correlationId;
+        internal CapabilityAction Action { get; } = action;
+        internal DateTimeOffset IssuedAt { get; } = issuedAt;
+        internal long RequestedAt { get; } = requestedAt;
+        internal long Generation { get; } = generation;
+        internal long? SentAt { get; set; }
+        internal long AnchorAt { get; set; }
+        internal int Remaining { get; set; }
+        internal Guid GrantId { get; set; }
+        internal MediaStream? Stream { get; set; }
+        internal MediaConnection? Media { get; set; }
+    }
+
+    private sealed class Revocation(Guid id, Guid correlationId, Guid grantId, bool byOperator)
+    {
+        internal Guid Id { get; } = id;
+        internal Guid CorrelationId { get; } = correlationId;
+        internal Guid GrantId { get; } = grantId;
+        internal bool ByOperator { get; } = byOperator;
+        internal long Generation { get; set; }
+        internal long? SentAt { get; set; }
+    }
+
+    private sealed class Operation(PendingRequest request, Slot slot, long startedAt)
+    {
+        internal PendingRequest Request { get; } = request;
+        internal Slot Slot { get; } = slot;
+        internal long StartedAt { get; } = startedAt;
+        internal bool Ended { get; set; }
+        internal bool MediaLost { get; set; }
+        internal string? VoidReason { get; set; }
+    }
+
+    private sealed record Grant(Guid Id, long AnchorAt, TimeSpan Length);
+    private sealed record Snapshot(Guid Id, byte[] Pixels, long At);
+}

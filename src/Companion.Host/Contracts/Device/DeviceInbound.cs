@@ -1,10 +1,15 @@
 using System.Text;
 using System.Text.Json;
+using Companion.Host.Device;
 
 namespace Companion.Host.Contracts.Device;
 
 public abstract record DeviceInbound(uint Seq, Guid SessionId);
-public sealed record DeviceHello(Guid DeviceId, Guid BootId, string ContractHash) : DeviceInbound(1, Guid.Empty);
+public sealed record DeviceHello(Guid DeviceId, Guid BootId, string ContractHash) : DeviceInbound(1, Guid.Empty)
+{
+    // Compiled into the device image. Never means enabled, calibrated or healthy.
+    public IReadOnlyList<DeviceCapability> Advertised { get; init; } = [];
+}
 public sealed record DeviceHeartbeat(uint Seq, Guid SessionId, long UptimeMs, int FreeHeap, int FreePsram)
     : DeviceInbound(Seq, SessionId);
 public sealed record DeviceTouch(uint Seq, Guid SessionId, Guid EventId, long UptimeMs) : DeviceInbound(Seq, SessionId);
@@ -13,75 +18,76 @@ public sealed record DeviceControlAck(uint Seq, Guid SessionId, uint ControlSeq,
     long OutputGeneration, string Result) : DeviceInbound(Seq, SessionId);
 
 // Inbound candidate codec. A decoded message is not authorized by decoding.
-public static class DeviceInboundReader
+public static partial class DeviceInboundReader
 {
     public const int MaxBytes = 4096;
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
 
-    public static bool TryRead(ReadOnlyMemory<byte> bytes, out DeviceInbound? message)
+    // Capability frames exist only in sessions that negotiated their revision.
+    public static bool TryRead(ReadOnlyMemory<byte> bytes, out DeviceInbound? message, bool extended = false)
     {
-        message = null;
+        DeviceInbound? parsed = null;
+        var valid = TryParse(bytes, root => (parsed = Read(root, extended)) is not null);
+        message = valid ? parsed : null;
+        return valid;
+    }
+
+    private static bool TryParse(ReadOnlyMemory<byte> bytes, Func<JsonElement, bool> read)
+    {
         if (bytes.Length is 0 or > MaxBytes) return false;
         try
         {
             _ = StrictUtf8.GetCharCount(bytes.Span);
             using var document = JsonDocument.Parse(bytes, new JsonDocumentOptions { MaxDepth = 12 });
             var root = document.RootElement;
-            if (root.ValueKind != JsonValueKind.Object || !Canonical(root) || Number(root, "v", 1, 1) != 1)
-                return false;
-            var seq = (uint)Number(root, "seq", 1, uint.MaxValue);
-            var type = String(root, "type");
-            if (type == "device.hello")
-            {
-                Exact(root, "v", "type", "seq", "deviceId", "bootId", "contractHash", "capabilities");
-                var hash = String(root, "contractHash");
-                var capabilities = root.GetProperty("capabilities");
-                if (seq != 1 || hash.Length != 64 || hash.Any(c => !IsHex(c)) ||
-                    capabilities.ValueKind != JsonValueKind.Array || capabilities.GetArrayLength() != 2 ||
-                    capabilities[0].GetString() != "lcd" || capabilities[1].GetString() != "lcdTouch") return false;
-                message = new DeviceHello(Id(root, "deviceId"), Id(root, "bootId"), hash);
-                return true;
-            }
-            var session = Id(root, "sessionId");
-            switch (type)
-            {
-                case "device.heartbeat":
-                    Exact(root, "v", "type", "seq", "sessionId", "uptimeMs", "freeHeap", "freePsram");
-                    message = new DeviceHeartbeat(seq, session, Number(root, "uptimeMs", 0, DisplayExchange.MaxGeneration),
-                        (int)Number(root, "freeHeap", 0, 16777216), (int)Number(root, "freePsram", 0, 8388608));
-                    break;
-                case "device.touch":
-                    Exact(root, "v", "type", "seq", "sessionId", "eventId", "surface", "gesture", "uptimeMs");
-                    if (String(root, "surface") != "lcd" || String(root, "gesture") != "tap") return false;
-                    message = new DeviceTouch(seq, session, Id(root, "eventId"), Number(root, "uptimeMs", 0, DisplayExchange.MaxGeneration));
-                    break;
-                case "device.ack":
-                    var generation = Number(root, "outputGeneration", 0, DisplayExchange.MaxGeneration);
-                    var result = String(root, "result");
-                    if (root.TryGetProperty("controlSeq", out _))
-                    {
-                        Exact(root, "v", "type", "seq", "sessionId", "controlSeq", "controlRevision", "outputGeneration", "result");
-                        if (result is not ("applied" or "rejected")) return false;
-                        message = new DeviceControlAck(seq, session, (uint)Number(root, "controlSeq", 1, uint.MaxValue),
-                            (uint)Number(root, "controlRevision", 1, uint.MaxValue), generation, result);
-                    }
-                    else
-                    {
-                        Exact(root, "v", "type", "seq", "sessionId", "commandId", "correlationId", "outputGeneration", "result");
-                        if (result is not ("applied" or "rejected" or "expired" or "duplicate")) return false;
-                        message = new DeviceDisplayAck(new(session, seq, Id(root, "commandId"), Id(root, "correlationId"), generation, result));
-                    }
-                    break;
-                default:
-                    return false;
-            }
-            return true;
+            return root.ValueKind == JsonValueKind.Object && Canonical(root) && Number(root, "v", 1, 1) == 1 && read(root);
         }
         catch (Exception error) when (error is JsonException or InvalidOperationException or FormatException or
                                      KeyNotFoundException or DecoderFallbackException)
         {
-            message = null;
             return false;
+        }
+    }
+
+    private static DeviceInbound? Read(JsonElement root, bool extended)
+    {
+        var seq = (uint)Number(root, "seq", 1, uint.MaxValue);
+        var type = String(root, "type");
+        if (type == "device.hello")
+        {
+            Exact(root, "v", "type", "seq", "deviceId", "bootId", "contractHash", "capabilities");
+            var hash = Hash(root);
+            var advertised = Capabilities(root.GetProperty("capabilities"));
+            if (seq != 1 || advertised is null ||
+                (advertised.Length > 0 && hash != GatewaySettings.CapabilityWireRevision)) return null;
+            return new DeviceHello(Id(root, "deviceId"), Id(root, "bootId"), hash) { Advertised = advertised };
+        }
+        var session = Id(root, "sessionId");
+        switch (type)
+        {
+            case "device.heartbeat":
+                Exact(root, "v", "type", "seq", "sessionId", "uptimeMs", "freeHeap", "freePsram");
+                return new DeviceHeartbeat(seq, session, Number(root, "uptimeMs", 0, DisplayExchange.MaxGeneration),
+                    (int)Number(root, "freeHeap", 0, 16777216), (int)Number(root, "freePsram", 0, 8388608));
+            case "device.touch":
+                Exact(root, "v", "type", "seq", "sessionId", "eventId", "surface", "gesture", "uptimeMs");
+                if (String(root, "surface") != "lcd" || String(root, "gesture") != "tap") return null;
+                return new DeviceTouch(seq, session, Id(root, "eventId"), Number(root, "uptimeMs", 0, DisplayExchange.MaxGeneration));
+            case "device.ack":
+                var generation = Number(root, "outputGeneration", 0, DisplayExchange.MaxGeneration);
+                var result = String(root, "result");
+                if (root.TryGetProperty("controlSeq", out _))
+                {
+                    Exact(root, "v", "type", "seq", "sessionId", "controlSeq", "controlRevision", "outputGeneration", "result");
+                    if (result is not ("applied" or "rejected")) return null;
+                    return new DeviceControlAck(seq, session, (uint)Number(root, "controlSeq", 1, uint.MaxValue),
+                        (uint)Number(root, "controlRevision", 1, uint.MaxValue), generation, result);
+                }
+                Exact(root, "v", "type", "seq", "sessionId", "commandId", "correlationId", "outputGeneration", "result");
+                if (result is not ("applied" or "rejected" or "expired" or "duplicate")) return null;
+                return new DeviceDisplayAck(new(session, seq, Id(root, "commandId"), Id(root, "correlationId"), generation, result));
+            default:
+                return extended ? ReadExtended(root, type, seq, session) : null;
         }
     }
 

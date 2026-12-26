@@ -1,0 +1,149 @@
+using System.Text.Json;
+
+// Drives the real Host process through the operator API, as Studio does.
+internal sealed class SelfCheck(RunFolder run, SimulatedRobot robot, OperatorClient operators, CancellationToken token)
+{
+    internal async Task RunAsync()
+    {
+        var session = await Connected(null);
+        Check((await Overview()).GetProperty("simulated").GetBoolean(), "Status is marked as simulated");
+        Check((await Overview()).GetProperty("capabilities").EnumerateArray().Where(c => c.GetProperty("advertised").GetBoolean())
+            .Select(c => c.GetProperty("name").GetString()).SequenceEqual(["headTouch", "camera"]), "Advertised capabilities");
+        await Refused("capability/headTouch/enable", session, "disarmed");
+        await Refused("capability/motion/enable", session, "notAdvertised");
+        await Arm(session);
+        await Task.Delay(300, token);
+        Check(await State("headTouch") == "off" && await State("camera") == "off", "Arm enables nothing");
+
+        await Enable("headTouch", session);
+        robot.TouchHead(2);
+        await Until(async () => (await Overview()).GetProperty("headTouch").GetProperty("count").GetInt64() == 1, "Head touch counted");
+        Check((await Overview()).GetProperty("headTouch").GetProperty("lastZone").GetInt32() == 2, "Head touch zone");
+        Check(await State("camera") == "off", "Touch enables nothing");
+        await Accepted("capability/headTouch/disable", session);
+        await Reaches("headTouch", "off");
+        Console.WriteLine("PASS connect, arm, head touch, disable");
+
+        await Camera(session);
+        await Photo(session);
+        CheckImage(await operators.Snapshot(session, token), robot.Photos);
+        Check(await operators.Snapshot(Guid.NewGuid(), token) is null, "Snapshot needs the exact session");
+        Console.WriteLine("PASS photo matches the test card pixel by pixel");
+
+        robot.Fault = SimulatedFault.SlowCamera;
+        await Accepted("camera/capture", session);
+        await Result("running");
+        Check(await operators.Snapshot(session, token) is null, "A new photo drops the previous one");
+        await Refused("camera/capture", session, "busy");
+        await Task.Delay(1000, token);
+        await Accepted("stop", session);
+        await Until(async () => !(await Overview()).GetProperty("armed").GetBoolean() && await State("camera") == "off", "Stop during a slow photo");
+        Check(await operators.Snapshot(session, token) is null && (await Last()).GetProperty("reason").GetString() == "stop", "Stopped photo is discarded");
+        Console.WriteLine("PASS slow camera and Stop during transfer");
+
+        await Arm(session);
+        await Camera(session);
+        robot.Fault = SimulatedFault.CameraFailure;
+        await Accepted("camera/capture", session);
+        await Reaches("camera", "fault");
+        await Refused("capability/camera/enable", session, "faulted");
+        await Accepted("capability/camera/recover", session);
+        await Reaches("camera", "off");
+        await Camera(session);
+        await Photo(session);
+        Console.WriteLine("PASS camera failure, recovery, next photo");
+
+        robot.Fault = SimulatedFault.LostReply;
+        await Accepted("camera/capture", session);
+        await Until(async () => await State("camera") == "off" && (await Last()).GetProperty("result").GetString() == "noAck", "Lost reply revokes the permission", 6000);
+        Check(await operators.Snapshot(session, token) is null, "Unconfirmed photo is discarded");
+        await Camera(session);
+        Console.WriteLine("PASS lost reply is uncertain, revoked and never repeated");
+
+        robot.Fault = SimulatedFault.Disconnect;
+        await Accepted("camera/capture", session);
+        var next = await Connected(session);
+        Check(await State("camera") == "off" && !(await Overview()).GetProperty("armed").GetBoolean() && await operators.Snapshot(next, token) is null,
+            "Reconnect starts disabled");
+        await Refused("capability/camera/enable", session, "sessionChanged");
+        Console.WriteLine("PASS disconnect during transfer and clean reconnect");
+
+        Check(Directory.EnumerateFiles(run.Path, "*", SearchOption.AllDirectories).Select(Path.GetFileName).Order()
+            .SequenceEqual(["gateway.json", "gateway.pfx", "operator.json"]), "No image or log in the run folder");
+        Console.WriteLine("PASS no image written to the run folder");
+    }
+
+    private async Task<Guid> Connected(Guid? previous)
+    {
+        await Until(async () => await operators.Overview(token) is { } overview && overview.GetProperty("connected").GetBoolean() &&
+            overview.GetProperty("sessionId").GetGuid() != previous, "Robot connected", 15_000);
+        return (await Overview()).GetProperty("sessionId").GetGuid();
+    }
+
+    private async Task Arm(Guid session)
+    {
+        await Until(async () => await operators.Post("arm", session, token) is null, "Arm accepted");
+        await Until(async () => (await Overview()).GetProperty("armed").GetBoolean(), "Armed");
+    }
+
+    private async Task Enable(string name, Guid session)
+    {
+        await Accepted($"capability/{name}/enable", session);
+        await Reaches(name, "on");
+    }
+
+    private async Task Camera(Guid session)
+    {
+        await Enable("camera", session);
+        await Until(async () => (await Overview()).GetProperty("camera").GetProperty("mediaConnected").GetBoolean(), "Media connected");
+    }
+
+    private async Task Photo(Guid session)
+    {
+        await Accepted("camera/capture", session);
+        await Result("completed");
+        Check((await Overview()).GetProperty("camera").GetProperty("snapshotId").GetGuid() == (await Last()).GetProperty("id").GetGuid(), "Snapshot belongs to the request");
+    }
+
+    private static void CheckImage(byte[]? bmp, int number)
+    {
+        Check(bmp is { Length: 230_454 } && bmp[0] == 'B' && bmp[1] == 'M', "Bitmap size");
+        for (var y = 0; y < TestCard.Height; y++)
+            for (var x = 0; x < TestCard.Width; x++)
+            {
+                var (r, g, b) = TestCard.Pixel(x, y, number);
+                var at = 54 + ((TestCard.Height - 1 - y) * TestCard.Width + x) * 3;
+                Check(bmp![at] == b && bmp[at + 1] == g && bmp[at + 2] == r, $"Pixel {x},{y}");
+            }
+    }
+
+    private async Task<JsonElement> Overview() => await operators.Overview(token) ?? throw new InvalidOperationException("Host is not answering");
+    private async Task<JsonElement> Capability(string name) =>
+        (await Overview()).GetProperty("capabilities").EnumerateArray().Single(c => c.GetProperty("name").GetString() == name);
+    private async Task<string?> State(string name) => (await Capability(name)).GetProperty("state").GetString();
+    private async Task<JsonElement> Last() => (await Capability("camera")).GetProperty("lastResult");
+    private Task Reaches(string name, string state) => Until(async () => await State(name) == state, $"{name} becomes {state}");
+    private Task Result(string result) => Until(async () => (await Last()).GetProperty("result").GetString() == result, $"Photo {result}");
+
+    // A request can fall between two heartbeats, so "notReady" is worth one more try.
+    private async Task Accepted(string action, Guid session)
+    {
+        string? reason = null;
+        for (var attempt = 0; attempt < 50 && (reason = await operators.Post(action, session, token)) == "notReady"; attempt++) await Task.Delay(50, token);
+        Check(reason is null, $"{action} accepted, got {reason}");
+    }
+
+    private async Task Refused(string action, Guid session, string expected)
+    {
+        var reason = await operators.Post(action, session, token);
+        Check(reason == expected, $"{action} refused with {expected}, got {reason ?? "accepted"}");
+    }
+
+    private async Task Until(Func<Task<bool>> condition, string name, int milliseconds = 5000)
+    {
+        for (var waited = 0; waited < milliseconds; waited += 25) { if (await condition()) return; await Task.Delay(25, token); }
+        throw new InvalidOperationException(name);
+    }
+
+    private static void Check(bool condition, string name) { if (!condition) throw new InvalidOperationException(name); }
+}

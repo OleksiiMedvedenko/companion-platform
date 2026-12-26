@@ -21,7 +21,8 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
-using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(45));
+var capabilityMode = args is ["--capabilities"];
+using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(capabilityMode ? 120 : 45));
 var token = deadline.Token;
 using var rootKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
 var rootRequest = new CertificateRequest("CN=KoKo ephemeral test CA", rootKey, HashAlgorithmName.SHA256);
@@ -99,6 +100,13 @@ try
         Check((await http.SendAsync(wrong, token)).StatusCode == HttpStatusCode.Unauthorized, "Device not operator");
     }
     http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", operatorToken);
+    if (capabilityMode)
+    {
+        CapabilityProbe.CheckSettings(settings, leaf);
+        await new CapabilityProbe(new($"wss://127.0.0.1:{devicePort}"), new(local), http, () => Client(deviceToken, true),
+            () => Client(operatorToken, true), settings.DeviceId, app.Services.GetRequiredService<SimulationService>(), token).RunAsync();
+        return;
+    }
     Check(await Post("arm") == HttpStatusCode.Conflict, "No arm without session");
     await RejectUpgrade(wire, new string('0',64), true);
     await RejectUpgrade(wire, deviceToken, false);

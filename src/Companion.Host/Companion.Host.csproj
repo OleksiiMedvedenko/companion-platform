@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <ItemGroup>
+    <InternalsVisibleTo Include="Companion.Tests" />
     <ProjectReference Include="../Companion.Application/Companion.Application.csproj" />
     <Content Include="../../scripts/synthesize-holos.py" Link="synthesize-holos.py"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

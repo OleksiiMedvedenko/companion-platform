@@ -9,7 +9,8 @@ namespace Companion.Host.Device;
 // A connection-scoped single writer. Operator requests are bounded latches, not
 // queues. Only the existing application service can produce a ReactionCommand.
 internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Guid sessionId,
-    SimulationService simulation, TimeProvider clock, bool expressionsSupported, bool longExpressions = false)
+    SimulationService simulation, TimeProvider clock, bool expressionsSupported, bool longExpressions = false,
+    CapabilitySession? capabilities = null)
 {
     private static readonly TimeSpan Lease = TimeSpan.FromSeconds(6);
     private static readonly TimeSpan Window = TimeSpan.FromSeconds(2);
@@ -44,6 +45,29 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
     {
         lock (_gate) { return new(Status(), _lcdReactionsApplied, _connected && expressionsSupported,
             CanRequestExpression(simulation.GetState()), _connected ? _lastExpression : null); }
+    }
+
+    internal CapabilitySession? Capabilities => capabilities;
+
+    internal CapabilityReply RequestCapability(CapabilityAction action, DeviceCapability capability)
+    {
+        lock (_gate)
+        {
+            if (capabilities is null) return new(false, "notSupported", null);
+            // Leave room in the session ledger for the frames that reduce activity.
+            return action != CapabilityAction.Disable && _commands >= 250
+                ? new(false, "sessionLimit", null) : capabilities.Request(action, capability, Link());
+        }
+    }
+
+    // Called with _gate held.
+    private CapabilityLink Link()
+    {
+        var state = simulation.GetState();
+        var ready = _connected && _hasHeartbeat && !_stopPending && _pendingControl is null &&
+            _sent is { } sent && sent.Generation == state.OutputGeneration && clock.GetElapsedTime(_heartbeatAt) < Window;
+        return new(_armed && _armRequested && !state.IsStopped && state.OutputGeneration == _armGeneration, ready,
+            _sent?.Generation ?? 0, _anchor, _heartbeatAt);
     }
 
     internal bool RequestArm()
@@ -142,7 +166,7 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
 
     internal void Disconnect()
     {
-        lock (_gate) { _connected = false; Disarm(); _muted = true; }
+        lock (_gate) { _connected = false; Disarm(); _muted = true; capabilities?.Close(); }
     }
 
     // Called with _gate held.
@@ -150,6 +174,7 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
     {
         _armRequested = false; _armed = false; _greetingAt = null; _dialogExpressions = false; _dialogEpoch++;
         CancelExpression("canceled");
+        capabilities?.Cancel();
     }
 
     private void CancelExpression(string result)
@@ -166,19 +191,20 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
         Task<DeviceInbound?>? receive = null;
         try
         {
-            receive = GatewayWire.Receive(socket, lifetime.Token);
+            receive = GatewayWire.Receive(socket, lifetime.Token, capabilities is not null);
             while (!lifetime.IsCancellationRequested)
             {
                 // Recheck local safety before handling ordinary inbound events/output.
                 CheckDeadlines(began);
                 await SynchronizeControl(lifetime.Token);
+                await TryCapability(lifetime.Token);
                 if (receive.IsCompleted)
                 {
                     var message = await receive;
                     if (message is null) break;
                     if (!ingress.Admit(message)) throw new DeviceProtocolException(WebSocketCloseStatus.ProtocolError);
                     await Handle(message, lifetime.Token);
-                    receive = GatewayWire.Receive(socket, lifetime.Token);
+                    receive = GatewayWire.Receive(socket, lifetime.Token, capabilities is not null);
                     continue;
                 }
                 await TryExpression(lifetime.Token);
@@ -217,6 +243,7 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
             if (clock.GetElapsedTime(_hasHeartbeat ? _heartbeatAt : began) >= Lease ||
                 (_pendingControl is { } control && clock.GetElapsedTime(control.SentAt) >= Window))
                 throw new DeviceProtocolException(WebSocketCloseStatus.PolicyViolation);
+            if (capabilities?.CheckDeadlines() == true) { _stopPending = true; Disarm(); }
             if (_expressionRequest is { } request && clock.GetElapsedTime(request.RequestedAt) >= Window)
                 CancelExpression("expired");
             if (_displayStarted is { } started && clock.GetElapsedTime(started) >= Window &&
@@ -287,7 +314,19 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
                 }
                 break;
             case DeviceTouch touch:
-                await ReactToTouch(touch, token);
+                await ReactToTouch(touch.EventId, touch.UptimeMs, PetEventKind.LcdTap, null, token);
+                break;
+            case DeviceHeadTouch touch when capabilities is not null:
+                await ReactToTouch(touch.EventId, touch.UptimeMs, PetEventKind.HeadTouch, touch, token);
+                break;
+            case DeviceCapabilityAck ack when capabilities is not null:
+                capabilities.Acknowledge(ack);
+                break;
+            case DeviceCapabilityEnd end when capabilities is not null:
+                capabilities.End(end);
+                break;
+            case DeviceFault fault when capabilities is not null:
+                capabilities.SetFaults(fault);
                 break;
             case DeviceControlAck ack:
                 lock (_gate)
@@ -299,7 +338,7 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
                     _armed = _armRequested && expected.State.Armed && !state.IsStopped &&
                         state.OutputGeneration == expected.State.Generation;
                     _muted = !_armed || expected.State.Muted || state.IsMuted;
-                    if (!expected.State.Armed) _stopPending = false;
+                    if (!expected.State.Armed) { _stopPending = false; capabilities?.StopAcknowledged(); }
                     _pendingControl = null;
                 }
                 break;
@@ -321,6 +360,20 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
                 break;
             default: throw new DeviceProtocolException(WebSocketCloseStatus.ProtocolError);
         }
+    }
+
+    private async Task TryCapability(CancellationToken token)
+    {
+        object? frame;
+        lock (_gate)
+        {
+            frame = capabilities?.Next(Link(), _outSeq + 1);
+            if (frame is null) return;
+            if (_commands >= 256 || _outSeq == uint.MaxValue)
+                throw new DeviceProtocolException(WebSocketCloseStatus.ProtocolError);
+            _outSeq++; _commands++;
+        }
+        await GatewayWire.Send(socket, frame, token);
     }
 
     private async Task TryExpression(CancellationToken token)
@@ -361,21 +414,24 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
         if (frame is not null) await SendReaction(frame, token);
     }
 
-    private async Task ReactToTouch(DeviceTouch touch, CancellationToken token)
+    // LCD and head touches share the ledger and the reaction policy, not the counters.
+    private async Task ReactToTouch(Guid eventId, long uptimeMs, PetEventKind kind, DeviceHeadTouch? head, CancellationToken token)
     {
         DisplayFrame? frame;
         lock (_gate)
         {
-            if (_touchIds.Contains(touch.EventId)) return;
+            if (_touchIds.Contains(eventId)) return;
             if (_touchIds.Count >= 256) throw new DeviceProtocolException(WebSocketCloseStatus.PolicyViolation);
-            _touchIds.Add(touch.EventId); _touchCount++;
+            _touchIds.Add(eventId);
+            if (head is null) _touchCount++;
+            else if (!capabilities!.Touch(head)) return;
 
             // A touch belongs to the current heartbeat interval, not a future
             // arm or a previous session. Count suppressed taps as telemetry.
-            var fresh = _uptime >= 0 && touch.UptimeMs >= _uptime &&
-                touch.UptimeMs - _uptime < 2000 && touch.UptimeMs >= _lastTouchUptime;
-            if (fresh) _lastTouchUptime = touch.UptimeMs;
-            frame = PrepareReaction(new(touch.EventId, touch.EventId, clock.GetUtcNow(), PetEventKind.LcdTap),
+            var fresh = _uptime >= 0 && uptimeMs >= _uptime &&
+                uptimeMs - _uptime < 2000 && uptimeMs >= _lastTouchUptime;
+            if (fresh) _lastTouchUptime = uptimeMs;
+            frame = PrepareReaction(new(eventId, eventId, clock.GetUtcNow(), kind, head?.Zone),
                 _armGeneration, clock.GetTimestamp(), fresh && !_greetingAt.HasValue && _expressionRequest is null, token);
         }
         if (frame is not null) await SendReaction(frame, token);
@@ -392,7 +448,7 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
             clock.GetElapsedTime(requested) < Window && !_displayStarted.HasValue;
         if (!allowed)
         {
-            if (input.Kind == PetEventKind.LcdTap)
+            if (input.Kind is PetEventKind.LcdTap or PetEventKind.HeadTouch)
                 simulation.Process(input, token, expectedGeneration: generation, expired: true);
             return null;
         }

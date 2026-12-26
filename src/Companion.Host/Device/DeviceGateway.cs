@@ -20,7 +20,7 @@ public sealed class DeviceGateway(GatewaySettings settings, SimulationService si
     private readonly object _gate = new();
     private readonly Guid _hostId = Guid.NewGuid();
     private GatewaySession? _active;
-    private bool _accepting;
+    private bool _accepting, _acceptingMedia;
 
     internal sealed record DialogPermission(GatewaySession Session, (long Epoch, long Generation) Value);
 
@@ -43,12 +43,15 @@ public sealed class DeviceGateway(GatewaySettings settings, SimulationService si
 
     public async Task HandleAsync(HttpContext context)
     {
-        if (!context.Request.IsHttps || context.Request.Path != "/device/v1/ws" || context.Request.QueryString.HasValue)
+        // Media exists only while a session that negotiated capabilities is live.
+        var media = context.Request.Path == "/device/v1/media" ? ActiveCapabilities() : null;
+        if (!context.Request.IsHttps || (context.Request.Path != "/device/v1/ws" && media is null) || context.Request.QueryString.HasValue)
         { context.Response.StatusCode = 404; return; }
         if (context.Request.Headers.ContainsKey("Origin") || !settings.IsDevice(context.Request.Headers.Authorization))
         { context.Response.StatusCode = 401; return; }
         if (!context.WebSockets.IsWebSocketRequest)
         { context.Response.StatusCode = 400; return; }
+        if (media is not null) { await HandleMediaAsync(context, media); return; }
         lock (_gate)
         {
             if (_accepting) { context.Response.StatusCode = 409; return; }
@@ -69,7 +72,10 @@ public sealed class DeviceGateway(GatewaySettings settings, SimulationService si
                 throw new DeviceProtocolException(WebSocketCloseStatus.PolicyViolation);
             await GatewayWire.Send(socket, new { v = 1, type = "gateway.welcome", seq = 1, sessionId = id,
                 hostId = _hostId, deviceId = hello.DeviceId, bootId = hello.BootId, contractHash = hello.ContractHash }, context.RequestAborted);
-            session = new(socket, ingress, id, simulation, clock, hello.ContractHash != GatewaySettings.WireRevision, hello.ContractHash == GatewaySettings.EffectsWireRevision);
+            var extended = hello.ContractHash == GatewaySettings.CapabilityWireRevision;
+            session = new(socket, ingress, id, simulation, clock, hello.ContractHash != GatewaySettings.WireRevision,
+                extended || hello.ContractHash == GatewaySettings.EffectsWireRevision,
+                extended ? new CapabilitySession(hello, id, clock) : null);
             lock (_gate) { _active = session; }
             await session.RunAsync(context.RequestAborted);
         }
@@ -94,6 +100,70 @@ public sealed class DeviceGateway(GatewaySettings settings, SimulationService si
         }
     }
 
+    private CapabilitySession? ActiveCapabilities()
+    {
+        lock (_gate) { return _active?.Capabilities is { AcceptsMedia: true } capabilities ? capabilities : null; }
+    }
+
+    // Reads binary chunks only. The media connection never writes after its welcome.
+    private async Task HandleMediaAsync(HttpContext context, CapabilitySession capabilities)
+    {
+        lock (_gate)
+        {
+            if (_acceptingMedia) { context.Response.StatusCode = 409; return; }
+            _acceptingMedia = true;
+        }
+        var accepting = true;
+        using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
+        var connection = new MediaConnection(lifetime);
+        WebSocket? socket = null;
+        try
+        {
+            socket = await context.WebSockets.AcceptWebSocketAsync();
+            var bytes = new byte[DeviceInboundReader.MaxBytes + 1];
+            using (var budget = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token))
+            {
+                budget.CancelAfter(TimeSpan.FromSeconds(2));
+                if (await GatewayWire.ReceiveInto(socket, bytes, WebSocketMessageType.Text, budget.Token) is not { } length ||
+                    !DeviceInboundReader.TryReadMediaHello(bytes.AsMemory(0, length), out var hello))
+                    throw new DeviceProtocolException(WebSocketCloseStatus.PolicyViolation);
+                MediaBinding binding;
+                while ((binding = capabilities.Bind(hello!)) == MediaBinding.Wait)
+                    await Task.Delay(TimeSpan.FromMilliseconds(10), budget.Token);
+                if (binding != MediaBinding.Ready) throw new DeviceProtocolException(WebSocketCloseStatus.PolicyViolation);
+                await GatewayWire.Send(socket, new { v = 1, type = "media.welcome", seq = 1, sessionId = hello!.SessionId,
+                    deviceId = hello.DeviceId, bootId = hello.BootId, grantId = hello.GrantId, contractHash = hello.ContractHash }, budget.Token);
+                if (!capabilities.Attach(hello, connection)) throw new DeviceProtocolException(WebSocketCloseStatus.PolicyViolation);
+            }
+            lock (_gate) { _acceptingMedia = accepting = false; }
+            while (await GatewayWire.ReceiveInto(socket, bytes, WebSocketMessageType.Binary, lifetime.Token) is { } length)
+                if (!capabilities.Deliver(connection, bytes.AsSpan(0, length))) throw new DeviceProtocolException(WebSocketCloseStatus.PolicyViolation);
+            await CloseMedia(socket, WebSocketCloseStatus.NormalClosure);
+        }
+        catch (DeviceProtocolException error)
+        {
+            capabilities.Detach(connection);
+            if (socket is not null) await CloseMedia(socket, error.Code);
+        }
+        catch (Exception error) when (error is OperationCanceledException or WebSocketException or IOException)
+        {
+            // Payloads, sizes and identities are never logged.
+        }
+        finally
+        {
+            capabilities.Detach(connection);
+            socket?.Dispose();
+            if (accepting) lock (_gate) { _acceptingMedia = false; }
+        }
+    }
+
+    private static async Task CloseMedia(WebSocket socket, WebSocketCloseStatus code)
+    {
+        using var budget = new CancellationTokenSource(TimeSpan.FromMilliseconds(500));
+        try { await socket.CloseOutputAsync(code, "Device media closed", budget.Token); }
+        catch (Exception error) when (error is OperationCanceledException or WebSocketException or InvalidOperationException) { }
+    }
+
     public async Task HandleOperatorAsync(HttpContext context)
     {
         // Local operator capability is not auto-exposed through Studio/browser APIs.
@@ -105,6 +175,8 @@ public sealed class DeviceGateway(GatewaySettings settings, SimulationService si
         { await context.Response.WriteAsJsonAsync(Status(), context.RequestAborted); return; }
         if (HttpMethods.IsGet(context.Request.Method) && context.Request.Path == "/device/operator/physical-status")
         { await context.Response.WriteAsJsonAsync(PhysicalStatus(), context.RequestAborted); return; }
+        if (CapabilityOperator.Matches(context.Request.Path))
+        { await CapabilityOperator.HandleAsync(context, this); return; }
         if (!HttpMethods.IsPost(context.Request.Method) || (context.Request.ContentLength ?? 0) != 0 ||
             context.Request.Headers.ContainsKey("Transfer-Encoding"))
         { context.Response.StatusCode = 400; return; }
@@ -148,6 +220,19 @@ public sealed class DeviceGateway(GatewaySettings settings, SimulationService si
         }
         context.Response.StatusCode = accepted ? 202 : 409;
         await context.Response.WriteAsJsonAsync(new { accepted }, context.RequestAborted);
+    }
+
+    internal bool Simulated => settings.Simulated;
+
+    // Runs against the exact observed session, or not at all.
+    internal T? WithSession<T>(Guid expected, Func<GatewaySession, T> read) where T : class
+    {
+        lock (_gate) { return _active is { } session && session.Status().SessionId == expected ? read(session) : null; }
+    }
+
+    internal GatewaySession? ActiveSession()
+    {
+        lock (_gate) { return _active; }
     }
 
     private GatewayPhysicalStatus PhysicalStatus()

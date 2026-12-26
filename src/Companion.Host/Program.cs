@@ -19,8 +19,8 @@ if (gatewaySettings is not null)
 
 builder.WebHost.ConfigureKestrel(options =>
 {
-    options.Listen(IPAddress.Loopback, 5080);
-    if (gatewaySettings is not null) options.ListenDeviceGateway(5081, gatewaySettings);
+    options.Listen(IPAddress.Loopback, gatewaySettings?.OperatorPort ?? 5080);
+    if (gatewaySettings is not null) options.ListenDeviceGateway(gatewaySettings.DevicePort, gatewaySettings);
     options.Limits.MaxRequestBodySize = 4096;
 });
 
@@ -89,7 +89,7 @@ if (builder.Environment.IsDevelopment())
 
 var app = builder.Build();
 
-if (gatewaySettings is not null) app.UseDeviceGateway(5081, 5080);
+if (gatewaySettings is not null) app.UseDeviceGateway(gatewaySettings.DevicePort, gatewaySettings.OperatorPort);
 
 app.Use(async (context, next) =>
 {
