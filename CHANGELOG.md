@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-26 | Hardware foundation stage 2, PC only
+
+- Add firmware capability grants, Stop, camera, head touch and a candidate image. Not flashed.
+- Add Host capability support, a simulated robot and the Studio Tests page.
+- Add a locked H3-to-H2.13 return tool and a native C++ test runner.
+- Report "stopped" in Studio only after the robot acknowledges Stop.
+- Record the independent review and the remaining tasks before a first trial.
+
 ## 2026-12-22 | Hardware foundation approved
 
 - Record owner approval, source findings and the stage task split.

@@ -1,9 +1,25 @@
 # Engineering status
 
+## Hardware foundation stage 2, paused (2026-12-26)
+
+PC-only work. No flash, device access, motor or capture. Paused by the owner; next are
+tasks 2.8 and 2.10 in the [plan](HARDWARE-FOUNDATION-PLAN.md#tasks).
+
+- Done: firmware grants, Stop, camera and head touch core; integrated candidate image
+  with audit; Host contract support; simulated robot; Studio Tests page
+  (`scripts/Start-KoKoSimulator.ps1`); offline H3-to-H2.13 return tool, locked.
+- Lead-run evidence: 36 native C++ and 147 firmware Python tests, 285 .NET tests, 106
+  Studio tests, contract verifier (55 scenarios), simulator self-check, reproducible
+  target build. The simulator does not prove firmware or hardware behavior.
+- The [independent review](H3-STAGE2-REVIEW.md) found the image not ready for a flash.
+  The built image also predates the current contract revision and needs a rebuild.
+
+H2.13 remains the accepted image on the robot.
+
 ## Hardware foundation stage 1 (2026-12-22)
 
 The owner approved the [plan and task split](HARDWARE-FOUNDATION-PLAN.md). Engineering
-work for stage 1 is complete; stage 2 waits for the owner's review of:
+work for stage 1 is complete. The owner reviewed and approved the stage 2 rules from:
 
 - the [safety baseline](H3-H4-SAFETY-BASELINE.md), including its section 6 questions;
 - the [draft capability contract](../contracts/device/v2-capabilities/WIRE.md) and

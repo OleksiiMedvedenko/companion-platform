@@ -35,10 +35,12 @@ sequence and remain useful for the later dialogue work.
 
 ## Next task
 
-Check STATUS for the current stage 1 task. The owner reads the safety baseline and
-the draft capability contract before stage 2 starts. Keep motors and capture
-disabled. Request separate approval for an exact flash artifact and each physical
-trial. The [brain priorities](ai/brain-priorities.md) resume in stage 7.
+Stage 2 is paused by the owner on 2026-12-26. Do not start until the owner says so.
+Then do 2.8 and 2.10 from the [task table](HARDWARE-FOUNDATION-PLAN.md#tasks), using
+the [stage 2 review](H3-STAGE2-REVIEW.md). Work is on the local branch
+`feat/h3-h4-foundation`, not pushed. Ask the owner the questions listed under the task
+table. Request separate approval for an exact flash artifact and each physical trial.
+The [brain priorities](ai/brain-priorities.md) resume in stage 7.
 
 ## Daily operation and constraints
 
