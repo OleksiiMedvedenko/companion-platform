@@ -38,6 +38,7 @@ class MotorBus final : public MotorPowerBus {
 public:
     bool attach(i2c_master_bus_handle_t bus) { return device_.attach(bus); }
     bool detach() { return device_.detach(); }
+    void pause() noexcept override;
     bool ready(); // borrows the bus on first use
     bool read_register(std::uint8_t address, std::uint8_t reg, std::uint8_t& value) noexcept override {
         return address == rail_py32_address && device_.read(reg, value);

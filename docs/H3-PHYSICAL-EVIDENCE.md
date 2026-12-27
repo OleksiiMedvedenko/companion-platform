@@ -132,7 +132,7 @@ owner compared both screenshots and confirms the difference. The earlier one sho
 with daylight, where the starting exposure is enough. Between the two builds no camera file
 differs, only `CapabilityPump.hpp` and `StableMain.cpp`. The next build measures it.
 
-Evidence: `KoKoBackup/h3-trial-myoi_kez`, `-znu9h3qq`; `KoKo-Temp/H3-guide.log`.
+Evidence: `KoKoBackup/h3-trial-myoi_kez`, `-znu9h3qq`; `KoKo-Temp/H3-guide-47a1.log`.
 
 ## Trial 3.2d, stroke hearts and exposure settling, 2026-12-27 — accepted
 
@@ -151,4 +151,20 @@ fallback in OTA1. All 16 MiB matched after the restore, the install and the acce
 Settling made the photo only about 20 % brighter, so too few frames is at most a small part of
 the cause. Room light or the sensor settings are more likely, neither is proven.
 
-Evidence: `KoKoBackup/h3-trial-32x8iayi`, `-qmpepny4`, `-gnteo961`; `KoKo-Temp/H3-guide.log`.
+Evidence: `KoKoBackup/h3-trial-32x8iayi`, `-qmpepny4`, `-gnteo961`; `KoKo-Temp/H3-guide-47a1.log`.
+
+## Trial 4.7a, first servo reading, 2026-12-27 — no reading, power not confirmed
+
+Variant `camera`, app SHA256 `b2317216…ca47`, owner approval for the write and one power-on.
+
+| Check | Result | Source |
+|---|---|---|
+| First start | Wasted: the owner was told to hold the screen before the script was ready. No motor power | Serial |
+| Second start, photo, tap | `servo result=power`: switching on was not confirmed, so it was switched off and read back off | Serial |
+| Head | No movement, no click noticed | Owner |
+| Servo task free stack | 2,708 | Serial |
+
+The step that failed was not recorded. The vendor uses the same registers but never reads them
+back. Likely, not proven: the chip needs a moment after a write. The next build repeats each step
+for about 10 ms, only notes the input register, and reports the failed register and the bytes from
+the servos. Not accepted; H2.13 starts after a restart. Log: `KoKo-Temp/H3-guide-47a1.log`.

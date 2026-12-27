@@ -26,6 +26,8 @@ public:
         }
         return on ? motors_.on() : motors_.off();
     }
+    const PowerTrace& trace() const { return motors_.trace(); }
+    const ServoLine& seen() const { return seen_; }
     void line(bool open) noexcept override {
         if (open == open_) return;
         if (open) {
@@ -40,6 +42,7 @@ public:
             open_ = true;
             if (uart_param_config(port, &config) != ESP_OK ||
                 uart_set_pin(port, k151_servo_tx, k151_servo_rx, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE) != ESP_OK) line(false);
+            else seen_.opened = true;
             return;
         }
         uart_driver_delete(port);
@@ -65,19 +68,25 @@ private:
         if (!open_) return false;
         uart_flush_input(port);
         if (uart_write_bytes(port, frame.bytes.data(), frame.size) != static_cast<int>(frame.size)) return false;
+        ++seen_.sent;
         std::uint8_t data[64];
         std::size_t size = 0;
-        for (int tick = 0; tick < 5 && size < sizeof data; ++tick) {
+        bool ok = false;
+        for (int tick = 0; !ok && tick < 5 && size < sizeof data; ++tick) {
             const int got = uart_read_bytes(port, data + size, sizeof data - size, pdMS_TO_TICKS(1));
             if (got < 0) return false;
             size += static_cast<std::size_t>(got);
-            if (servo_find(data, size, length, match)) return true;
+            ok = servo_find(data, size, length, match);
         }
-        return false;
+        if (ok) ++seen_.answered;
+        seen_.bytes += static_cast<unsigned>(size);
+        if (size) { seen_.last = {}; for (std::size_t i = 0; i < size && i < seen_.last.size(); ++i) seen_.last[i] = data[i]; }
+        return ok;
     }
     SharedBusGate& gate_;
     MotorBus bus_;
     MotorPower motors_;
+    ServoLine seen_{};
     bool open_ = false;
 };
 struct Head {
@@ -130,5 +139,7 @@ void serveServoReview(bool allowed) {
 bool servoReviewBusy() { return started && !finished; }
 ServoResult servoReviewResult() { return outcome; }
 const ServoReading* servoReading(Servo servo) { return finished ? &head->review.reading(servo) : nullptr; }
+const ServoLine* servoLine() { return finished ? &head->io.seen() : nullptr; }
+const PowerTrace* servoPowerTrace() { return finished ? &head->io.trace() : nullptr; }
 unsigned servoStackFree() { return stackFree; }
 }

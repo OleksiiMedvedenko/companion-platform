@@ -49,6 +49,7 @@ bool RailBus::read_register(std::uint8_t address, std::uint8_t reg, std::uint8_t
     return address == rail_aw9523_address && aw9523_.read(reg, value);
 }
 bool MotorBus::write_register(std::uint8_t reg, std::uint8_t value) noexcept { return device_.write(reg, value); }
+void MotorBus::pause() noexcept { vTaskDelay(pdMS_TO_TICKS(2)); }
 bool MotorBus::ready() {
     i2c_master_bus_handle_t bus = nullptr;
     if (!attached_) attached_ = borrowInternalBus(bus) && attach(bus);

@@ -24,6 +24,9 @@ void serveServoReview(bool allowed);
 bool servoReviewBusy();      // no photo while true
 ServoResult servoReviewResult();
 const ServoReading* servoReading(Servo servo); // null until it is over
+struct ServoLine { bool opened = false; unsigned sent = 0, answered = 0, bytes = 0; std::array<std::uint8_t, 12> last{}; };
+const ServoLine* servoLine();                    // both null until it is over
+const PowerTrace* servoPowerTrace();
 unsigned servoStackFree();
 // Numbers only. Separate from the control connection.
 extern radio::Diagnostics mediaDiagnostics;

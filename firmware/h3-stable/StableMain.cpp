@@ -142,6 +142,14 @@ void report(std::uint64_t at, bool pressed) {
     wss("wss", d);
     wss("media", h3::mediaDiagnostics);
     Serial.printf(KOKO_FIRMWARE_LABEL " servo result=%s stack=%u\n", h3::servo_result_name(h3::servoReviewResult()), h3::servoStackFree());
+    if (const auto* t = h3::servoPowerTrace())
+        Serial.printf(KOKO_FIRMWARE_LABEL " servo power failed_reg=%02x wanted=%u got=%02x errors=%u tries=%u level=%u after=%02x%02x%02x%02x%02x\n",
+            t->reg, t->wanted, t->got, t->errors, t->slowest, t->level ? 1u : 0u, t->after[0], t->after[1], t->after[2], t->after[3], t->after[4]);
+    if (const auto* l = h3::servoLine()) {
+        Serial.printf(KOKO_FIRMWARE_LABEL " servo line opened=%u sent=%u answered=%u bytes=%u last=", l->opened ? 1u : 0u, l->sent, l->answered, l->bytes);
+        for (const unsigned value : l->last) Serial.printf("%02x", value);
+        Serial.println();
+    }
     for (const auto servo : {h3::Servo::yaw, h3::Servo::pitch})
         if (const auto* r = h3::servoReading(servo))
             Serial.printf(KOKO_FIRMWARE_LABEL " servo id=%u limp_ms=%u good=%u missing=%u raw=%d..%d first=%d last=%d dv=%d..%d c=%d load=%d current=%d errors=%02x\n",
