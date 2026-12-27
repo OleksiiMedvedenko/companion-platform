@@ -59,6 +59,8 @@ def load_reference(folder):
 class Device:
     """Runs only exact pinned esptool commands. Writes need authorize() after consent."""
 
+    order = ORDER
+
     def __init__(self, port, folder, mac, runner=subprocess.check_output):
         require(re.fullmatch(r"COM[1-9][0-9]*", port), "Expected Windows COM port")
         self.port, self.folder, self.mac, self.runner = port, folder.resolve(), mac, runner
@@ -82,7 +84,7 @@ class Device:
             require(str(path) == args[-1] and path.resolve() == path and path.parent == self.folder and
                     re.fullmatch(r"[a-z0-9-]+\.bin", path.name), "Path outside operation folder")
             if args[0] == "read-flash":
-                ranges = [(0, FLASH)] + [EXTENT[name] for name in ORDER]
+                ranges = [(0, FLASH)] + [EXTENT[name] for name in self.order]
                 require(args[1:3] in [(hex(a), hex(b - a)) for a, b in ranges], "Read outside planned ranges")
                 require(not path.exists(), "Readback already exists")
             else:
@@ -113,9 +115,9 @@ class Device:
     def authorize(self, writes):
         require(not self.started and not self.pending, "Writes already authorized")
         for write in writes:
-            require(write.region in ORDER and
+            require(write.region in self.order and
                     (write.start, write.start + len(write.data)) == EXTENT[write.region], "Unplanned write extent")
-        require([w.region for w in writes] == [n for n in ORDER if n in {w.region for w in writes}],
+        require([w.region for w in writes] == [n for n in self.order if n in {w.region for w in writes}],
                 "Unsafe write order")
         self.pending = list(writes)
 
@@ -152,8 +154,8 @@ def describe(plan, live):
         print(f"Write {write.region} [{write.start:#x},{write.start + len(write.data):#x}) sha256={sha(write.data)}")
 
 
-def check_history(root, reviewed):
-    unfinished = {p.parent.name for p in root.glob(PREFIX + "*/attempt.json")
+def check_history(root, reviewed, prefix=PREFIX):
+    unfinished = {p.parent.name for p in root.glob(prefix + "*/attempt.json")
                   if not (p.parent / "complete.json").exists()}
     require(unfinished <= set(reviewed), "Unfinished earlier attempt; review it, then name it with --reviewed-attempt")
 

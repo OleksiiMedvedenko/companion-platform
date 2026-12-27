@@ -41,8 +41,8 @@ def load_app(scratch, variant):
 
 
 def describe(plan):
-    for start, data in plan.writes():
-        print(f"A trial would write [{start:#x},{start + len(data):#x}) sha256={base.sha(data)}")
+    for w in plan.writes():
+        print(f"A trial would write [{w.start:#x},{w.start + len(w.data):#x}) sha256={base.sha(w.data)}")
     print("Start after install (model, not device evidence):", boots(plan.image(OtaState.NEW)))
     for name, state in (("reset during the trial", OtaState.PENDING), ("trial already refused", ABORTED)):
         print(f"Start after {name} (model):", boots(plan.image(state)))
@@ -57,6 +57,7 @@ def snapshot(device, plan, ask=input):
     base.save_once(device.folder / "preflight.json", {
         "beforeSha256": base.sha(live), "newSha256": base.sha(plan.image(OtaState.NEW)),
         "pendingSha256": base.sha(plan.image(OtaState.PENDING)), "validSha256": base.sha(plan.image(OtaState.VALID)), "writes": 0})
+    print("Factory firmware still in OTA0:", "ota0" not in plan.changed(live))
     print("PASS exact H2.13 and a fresh full backup. No writes, no reset.")
 
 

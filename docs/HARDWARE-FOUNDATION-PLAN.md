@@ -116,7 +116,7 @@ each task separately. One operator works with the physical robot, with the owner
 | 2.10a | Analysis: a safer trial sequence than a factory boot, with the owner decision it needs. Done: [H3-TRIAL-SEQUENCE](H3-TRIAL-SEQUENCE.md) | 2.8 |
 | 2.10a2 | H3 slot check for the chosen layout; rebuild and audit. Done | 2.10a |
 | 2.10b | Locked H3 preflight and provisioning (B1, B3), tested offline. Done | 2.10a2 |
-| 2.10c | Locked H3 install and accept tools (B1), tested offline | 2.10b |
+| 2.10c | Locked H3 install and accept tools (B1), tested offline. Done | 2.10b |
 | 2.10d | One-page trial runbook, including L5 and the visible red dot | 2.10c |
 | 2.11 | Short review of 2.8–2.10; exact artifact proposed to the owner | 2.8–2.10 |
 | 3.0 | Owner: answers below, tested power cut, rollback decision, artifact approval | 2.11 |
@@ -128,7 +128,7 @@ each task separately. One operator works with the physical robot, with the owner
 The stage 2 image contains no motor control.
 
 **State on 2026-12-26: resumed by the owner in small steps.** Tasks 1.1–2.9b are done.
-2.10a and 2.10a2 are done; next 2.10c. Findings and reasons are in the
+2.10a and 2.10a2 are done; next 2.10d. Findings and reasons are in the
 [stage 2 review](H3-STAGE2-REVIEW.md). Keep token use low: few subagents, one at a
 time where possible, small scopes.
 

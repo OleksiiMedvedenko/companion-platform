@@ -41,8 +41,12 @@ VALID at once (a crash would loop in H3 with no fallback).
 
 - Done (2.10a2): `SlotReview` starts H3 only from OTA0 with sequence 3 and OTA1 VALID as
   fallback. H2.13 sources are unchanged.
-- 2.10b–2.10c tools: write only OTA0 and 0xD000. Return: first sector only.
-- `H3ReturnPlan.py`: cover this layout. Factory restore into OTA0 stays a separate step.
+- Done (2.10b): `Prepare-H3-ReadOnly.py`, offline plan and a locked read-only snapshot.
+- Done (2.10c): `Run-H3-Trial.py --install | --accept | --restore`. It writes only OTA0 and
+  0xD000. Restore writes the first sector; factory firmware returns with `--factory`, or by
+  itself when the OTA0 slot is incomplete. The record is restored before the slot, so
+  factory firmware is never selected. Device modes are locked in code until 2.11.
+- `Restore-H213-From-H3.py` covers only the earlier OTA1 layout and stops on this one.
 
 ## Owner answers and what they change
 
