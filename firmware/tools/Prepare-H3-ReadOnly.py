@@ -22,8 +22,8 @@ REVIEWED_FOR_DEVICE = False
 SCRATCH = Path(__file__).resolve().parents[3] / "KoKo-Temp"
 # Rebuilt images need new pins here and a new review.
 VARIANTS = {
-    "no-camera": ("H3-stage2-no-camera", "1006efc35e8b3723fd38577669e6718af31cdfa1601dbc9a41ee25f112718e8c"),
-    "camera": ("H3-stage2", "96c0cbe1669ad2240e5f5cd89c1e87ed67708bb9ea284ed359ed7b2a9fb53352"),
+    "no-camera": ("H3-stage2-no-camera", "1cc6f885e6963de69670a130695cb05d3556ac259aa45962248bb4b4ff556a13"),
+    "camera": ("H3-stage2", "6635cd77f8ad29a5946070c5259f181b6b2b2b50472037e3cd6677720f7e0364"),
 }
 REVISION = "857abe0d351c571ccc4bf44c4afbe0c8d939a3a52ce0e143a5f01c96a16a4ae6"
 READ_PHRASE = "READ KOKO BEFORE H3"

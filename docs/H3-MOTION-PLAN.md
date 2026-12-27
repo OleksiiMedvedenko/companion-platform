@@ -166,16 +166,30 @@ Owner, 2026-12-27: a must for the next image, in one build with 4.6g.
 - The speeds stay at 12–35°/s, the fastest ones from 40° of travel on. The longest look takes about 8 s.
 - Also in this image: a photo during a move waits for the memory of the move.
 - Camera build `96c0cbe1669ad2240e5f5cd89c1e87ed67708bb9ea284ed359ed7b2a9fb53352`: two equal builds,
+  audit passed, install and return rehearsed. Never installed, replaced by 4.6i.
+
+## The head stopped after a while, 4.6i
+
+Owner, 2026-12-27, `6622aafc`. The first stop was about 30 minutes after power on. A restart erased its reason. The second
+one was read from the robot: `result=stall` at move 115, about 55 minutes or less after power on, 114 moves done before it.
+Yaw ended 2.6° beside the target, load 105, 5.0 V, 18 °C. The rule allowed 2.0° after half a second, called it a stall
+and locked the looks until a restart. So the rule was too strict. The same reason for the first stop is likely, not proven.
+
+- A move may now end up to 4° beside its target. A new test with the seen case fails with the old rule.
+- A stall locks the looks only after three in a row without a finished move between them. Before that the motors let go
+  and the next look tries again after the usual wait. Heat, load, voltage and servo errors still lock at once.
+
+## Rest and sleep, 4.6i
+
+Owner idea of 2026-12-27, chosen for this image. `Rest.hpp`, on the robot alone, with and without the PC.
+
+- 15 minutes without company: no more looks. 30 minutes: the sleepy face, and the head goes down to 5°.
+- Company is a touch of the head or screen, a photo, any expression from the PC, or switching the looks on.
+- It wakes at once with the usual smile or hearts. The head rises 0.8 s after the hand is gone, then the looks go on.
+- With the looks off or locked it sleeps too, only without the moves. A Stop or pairing ends the sleep.
+- A trial image uses 2 and 2.5 minutes, so that the guide can show it.
+- Camera build `6635cd77f8ad29a5946070c5259f181b6b2b2b50472037e3cd6677720f7e0364`, 4.6h included: two equal builds,
   audit passed, install and return rehearsed. For 4.7e, not approved yet.
-
-## Open: the head stopped after about 30 minutes
-
-Owner, 2026-12-27, `6622aafc` without the PC, no USB connection to it at 18:47. The image has no limit of time or number
-of moves. What can end the looks for good: a protection fault, which stays until a restart, or a screen hold of
-2 seconds. First guess is the battery: below 4.5 V at the servos the voltage rule locks the head. Not confirmed.
-
-- Read the reason: connect USB without a restart. The report keeps the last result (`voltage` would confirm it).
-- Then change: a low voltage only pauses the looks and they go on when the robot is charged. Other faults stay locked.
 
 ## Ideas for later
 
@@ -183,7 +197,6 @@ Motion ideas of 2026-12-27; the full list is in [IDEAS](IDEAS.md). Plan only, ea
 
 | Idea | Points to settle |
 |---|---|
-| Rest and sleep | After some time without anyone the looks end, later the sleepy face comes. A stroke or a tap wakes KoKo and the looks go on. Times to settle, first proposal: 15 and 30 minutes |
 | Moves while being stroked | The hand is on the head: slow, small, stop on resistance. See 4.x in the [task table](HARDWARE-FOUNDATION-PLAN.md#tasks) |
 | Even wider moves than 4.6h | Together with the real end stops of this unit. The checked start range has to grow first |
 | Moves while talking | Small moves with the speech, none while listening, because the motors are noisy |
@@ -227,7 +240,8 @@ The third image (4.6b) replaces the reading with one slow move:
 | 4.6g | Done 2026-12-27 on the PC. Owner after 4.7c: "all great", but wider angles, the shorter the move the slower, and a slightly random speed for every move. The accepted build stays as it is until then. Proposal: yaw ±35°, pitch 5–40°, still inside the checked start range; about 12–20°/s for the shortest moves, rising to 25–35°/s for the longest, random within that. Below 10°/s the steps of the servo become visible | PC |
 | 4.7d | Done 2026-12-27, build accepted. First two or three looks without the PC after a tap, then the wider looks, and a touch that ends a running move | Robot, own approval |
 | 4.6h | Done 2026-12-27 on the PC. Longer and wider looks, owner after 4.7d | PC |
-| 4.7e | The longer looks, and a photo during a move | Robot, own approval |
+| 4.6i | 2026-12-27 on the PC. Arrival and stall rule, rest and sleep, together with 4.6h in one image | PC |
+| 4.7e | The image of 4.6i: longer looks, sleep and waking up, a photo | Robot, own approval |
 | 4.6e | Done 2026-12-27 on the PC, together with 4.6g: looks without the PC after power on, screen hold to stop | PC |
 | 4.6f | Named moves of the contract: left, right, nod, center | PC |
 | 4.8 | Later, owner idea 2026-12-27: a joystick in Studio to steer the head, with the camera picture next to it | After 4.7c |

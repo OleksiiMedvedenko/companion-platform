@@ -104,6 +104,7 @@ struct Head {
     BoardHead io;
     HeadWatchdog watchdog;
     HeadDrive drive;
+    StallPatience patience;
 };
 alignas(Head) unsigned char storage[sizeof(Head)];
 Head* head = nullptr;
@@ -126,9 +127,10 @@ void run(void*) {
         stopped = stopped || !allowed;
         drive.step(now, allowed);
         // At once: a move whose power does not go off never ends.
-        if (!told && drive.fault() != HeadFault::none) { told = true; raised = drive.fault(); }
+        if (!told && drive.fault() != HeadFault::none) { told = true; if (const auto fault = head->patience.judge(drive.fault()); fault != HeadFault::none) raised = fault; }
         vTaskDelayUntil(&wake, pdMS_TO_TICKS(20));
     }
+    if (drive.completed()) head->patience.finished();
     auto totals = report.totals;
     totals.add(drive);
     report = {drive.fault() != HeadFault::none ? head_fault_name(drive.fault()) : drive.completed() ? "done" : stopped ? "stopped" : "dropped",

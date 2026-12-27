@@ -19,6 +19,7 @@
 #include "h3-stable/InternalBus.hpp"
 #include "h3-stable/LocalInputs.hpp"
 #include "h3-stable/LocalReaction.hpp"
+#include "h3-stable/Rest.hpp"
 #include "h3-stable/SlotReview.hpp"
 
 extern "C" bool koko_radio_startup_blocked();
@@ -52,7 +53,10 @@ h3::HeadControl head(busGate, headBus);
 h3::LocalReaction reaction;
 h3::IdleHead idleHead;
 h3::Aliveness aliveness;
-bool alive = false;
+bool alive = false, wasAlive = false, hostDrew = false;
+h3::Rest rest;
+std::optional<h3::HeadPose> wish; // one move for falling asleep or waking up
+constexpr h3::HeadPose asleepPose{0, h3::idleLimits.pitchLow};
 h3::CameraSlot cameraSlot;
 h3::MediaLink mediaLink;
 h3::BootRail rail;
@@ -60,7 +64,7 @@ std::optional<h3::CapabilityPump> pump;
 std::uint8_t* frameBuffer = nullptr;
 std::uint32_t eventSeq = 0;
 bool ready = false, started = false, reviewEligible = false, capturing = false;
-std::uint64_t naturalEnd = 0, lastRender = 0, lastReport = 0, lastPump = 0, lastMoving = 0;
+std::uint64_t naturalEnd = 0, lastRender = 0, lastReport = 0, lastPump = 0, lastMoving = 0, lastStill = 0;
 koko::h1::Review ota = koko::h1::Review::blocked;
 
 std::uint64_t now() { return static_cast<std::uint64_t>(esp_timer_get_time()) / 1000; }
@@ -93,7 +97,7 @@ bool show(Expression pose) {
     render(stamp);
     return true;
 }
-bool submit(Expression pose) { return (pose == Expression::neutral || lifecycle.state() == State::running) && show(pose); }
+bool submit(Expression pose) { hostDrew = true; return (pose == Expression::neutral || lifecycle.state() == State::running) && show(pose); }
 bool showIndicator(bool on) {
     if (!ready) return false;
     capturing = on;
@@ -147,8 +151,8 @@ void report(std::uint64_t at, bool pressed) {
     wss("wss", d);
     wss("media", h3::mediaDiagnostics);
     const auto* move = h3::headReport();
-    Serial.printf(KOKO_FIRMWARE_LABEL " servo result=%s moves=%u lively=%u\n", move ? move->result : "running", h3::headMoves(),
-        alive ? 1u : 0u);
+    Serial.printf(KOKO_FIRMWARE_LABEL " servo result=%s moves=%u lively=%u rest=%u\n", move ? move->result : "running", h3::headMoves(),
+        alive ? 1u : 0u, static_cast<unsigned>(rest.stage()));
     if (move && h3::headMoves()) {
         const auto& p = move->power;
         const auto& l = move->line;
@@ -270,12 +274,20 @@ void loop() {
                             ota == koko::h1::Review::trial, action == Action::offlineTap, pump->connected(),
                             pump->armed() && pump->idleMotionGranted()}) &&
         !pump->lockedOut() && pump->client().core().faults()[slot(Capability::idleMotion)] == FaultReason::none && koko_radio_denies() == 0;
-    const bool lively = alive && !still;
+    if (still) lastStill = stamp;
+    if (!alive) wish.reset();
+    const bool movable = alive && !still;
+    // Waking up: the hand goes away first.
+    if (wish && movable && stamp - lastStill >= 800 && !h3::headMoving()) {
+        h3::startHeadMove(busGate, *wish, 150);
+        wish.reset();
+    }
+    const bool lively = movable && !wish && rest.stage() == h3::Rest::Stage::awake;
     h3::HeadPose look;
     const auto random = [] { return esp_random() / 4294967296.0; };
     if (idleHead.step(static_cast<std::uint32_t>(stamp), lively, h3::headMoving(), h3::headPose(), random, look))
         h3::startHeadMove(busGate, look, h3::idle_speed(h3::headPose(), look, random()));
-    h3::serveHeadMove(lively);
+    h3::serveHeadMove(movable);
     // The memory of the move comes back a little after its end, and the camera needs it.
     if (h3::headMoving()) lastMoving = stamp;
     pump->holdCamera(lastMoving && stamp - lastMoving < 200);
@@ -307,8 +319,17 @@ void loop() {
         const auto remaining = pump->displayRemaining(lastPump);
         naturalEnd = remaining ? lastPump + remaining : 0;
     }
+    // Before the reaction, so that a touch smiles right after waking up.
+    const bool local = lifecycle.state() == State::locked || (lifecycle.state() == State::running && !pump->quiet());
+    const bool shown = hostDrew || pump->displayRemaining(now()) > 0;
+    const bool company = lcd.stablePressed() || head.touching() || pump->indicator() || shown || (alive && !wasAlive);
+    hostDrew = false;
+    wasAlive = alive;
+    const auto change = rest.step(now(), local, company, ota == koko::h1::Review::trial ? h3::Rest::trial : h3::Rest::usual);
+    if (change == h3::Rest::Change::slept) { show(Expression::sleepy); wish = asleepPose; }
+    if (change == h3::Rest::Change::woke) { if (!shown) show(Expression::neutral); wish = h3::IdleHead::home; }
     h3::LocalReaction::Input input;
-    input.allowed = lifecycle.state() == State::locked || (lifecycle.state() == State::running && !pump->quiet());
+    input.allowed = local;
     input.hostBusy = pump->displayRemaining(now()) > 0;
     input.lcd = lcd.stablePressed();
     input.head = head.touching();

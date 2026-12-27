@@ -131,7 +131,7 @@ int main() {
     faulted(HeadFault::range, 20, axis(0, [](auto& a) { a.raw = 560; a.blocked = true; }), axis(0, [](auto& a) { a.raw = 460; a.blocked = false; }));
     { // Blocked just before the target, below the lag limit: a time limit ends it.
         Bench b;
-        assert(b.begin({40, 150}));
+        assert(b.begin({60, 150}));
         b.head.axis[0].blocked = true;
         const auto took = b.run();
         assert(b.control.fault() == HeadFault::stall && took < 2500);
@@ -219,6 +219,20 @@ int main() {
         assert(b.begin({-100, 150}));
         b.run();
         assert(b.control.completed() && std::abs(b.control.pose().yaw + 100) > 5);
+    }
+    { // Seen on the robot after 114 moves: 2.6 degrees short.
+        Bench b; b.head.axis[0].stick = 9;
+        assert(b.begin({-36, 150}));
+        b.run();
+        assert(b.control.completed() && std::abs(b.control.pose().yaw + 36) > 20);
+    }
+    { // Three stalls in a row are a defect, a finished move starts the count again.
+        StallPatience patience;
+        const auto stall = [&] { return patience.judge(HeadFault::stall); };
+        assert(stall() == HeadFault::none && stall() == HeadFault::none);
+        patience.finished();
+        assert(stall() == HeadFault::none && stall() == HeadFault::none && stall() == HeadFault::stall && stall() == HeadFault::none);
+        for (const auto fault : {HeadFault::heat, HeadFault::load, HeadFault::voltage, HeadFault::silent, HeadFault::powerStuck}) assert(patience.judge(fault) == fault);
     }
     { // Only yaw moves, slowly enough to press Stop, and the report has the extremes.
         Head head; HeadWatchdog dog; HeadDrive drive{head, dog, {150, 50, 250, 50}};

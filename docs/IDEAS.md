@@ -9,7 +9,7 @@ plans. New ideas go here first. Done means seen on the robot or used on the PC; 
 | Life | Looks around by itself in all directions, varied speed, also without the PC | Done, see [motion plan](H3-MOTION-PLAN.md) |
 | Life | Smile and blush for a touch, hearts for a stroke | Done |
 | Life | Longer and wider moves | Built, waits for a trial |
-| Life | Rests, falls asleep, a stroke wakes it | Open |
+| Life | Rests, falls asleep, a stroke wakes it | Built, waits for a trial |
 | Life | Head lifts a little while stroked | Open |
 | Life | Different reactions to repeated petting, sometimes a remark | Open |
 | Life | Reacts to being shaken and to light | Open |

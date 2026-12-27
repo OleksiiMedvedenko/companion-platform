@@ -65,13 +65,29 @@ private:
     int silent_ = 0, voltage_ = 0, load_ = 0, peak_ = 0, lag_ = 0;
 };
 
+// Something may hold the head for a moment: only stalls in a row, without a finished
+// move between them, are a defect. All other faults count at once.
+class StallPatience {
+public:
+    static constexpr int most = 3;
+    constexpr HeadFault judge(HeadFault fault) {
+        if (fault != HeadFault::stall) return fault;
+        if (++stalls_ < most) return HeadFault::none;
+        stalls_ = 0;
+        return fault;
+    }
+    constexpr void finished() { stalls_ = 0; }
+private:
+    int stalls_ = 0;
+};
+
 // Power on, look, move, let go, power off. One owner task calls step() about every
 // 20 ms. Stop is step(now, false): torque and power go off in that same call.
 class HeadDrive {
 public:
     static constexpr std::uint32_t wakeMs = 1500, wakingMs = 200, lateMs = 100, busyMs = 500, arriveMs = 500, offMs = 500;
     static constexpr std::uint16_t goalMs = 40;
-    static constexpr int exact = 5, arrived = 20; // tenths of a degree: ends at once, good enough after arriveMs
+    static constexpr int exact = 5, arrived = 40; // tenths of a degree: ends at once, good enough after arriveMs (friction left 2.6 degrees)
 
     HeadDrive(HeadIo& io, HeadWatchdog& watchdog, HeadLimits limits = {}, HeadGuardLimits guard = {}) noexcept
         : io_(io), watchdog_(watchdog), limits_(limits), margin_(guard.margin), move_(limits), guards_{ServoGuard(guard), ServoGuard(guard)} {}
