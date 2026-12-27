@@ -162,10 +162,20 @@ Owner, 2026-12-27: a must for the next image, in one build with 4.6g.
 - Yaw up to 55° to each side, pitch 5–50°. The vendor's own idle motion goes to about 80° of yaw.
 - A move may start from up to 70° to the side and -2° to 60° up.
 - Seven of ten looks go anywhere in the range or home. A short one turns at least 6° aside.
+- "Longer" means more travel and time, not a twitch of a millimeter (owner). The angles are fine for now.
 - The speeds stay at 12–35°/s, the fastest ones from 40° of travel on. The longest look takes about 8 s.
 - Also in this image: a photo during a move waits for the memory of the move.
 - Camera build `96c0cbe1669ad2240e5f5cd89c1e87ed67708bb9ea284ed359ed7b2a9fb53352`: two equal builds,
   audit passed, install and return rehearsed. For 4.7e, not approved yet.
+
+## Open: the head stopped after about 30 minutes
+
+Owner, 2026-12-27, `6622aafc` without the PC, no USB connection to it at 18:47. The image has no limit of time or number
+of moves. What can end the looks for good: a protection fault, which stays until a restart, or a screen hold of
+2 seconds. First guess is the battery: below 4.5 V at the servos the voltage rule locks the head. Not confirmed.
+
+- Read the reason: connect USB without a restart. The report keeps the last result (`voltage` would confirm it).
+- Then change: a low voltage only pauses the looks and they go on when the robot is charged. Other faults stay locked.
 
 ## Ideas for later
 
@@ -173,6 +183,7 @@ All from the owner, 2026-12-27. Plan only, each needs its own task, limits and a
 
 | Idea | Points to settle |
 |---|---|
+| Rest and sleep | After some time without anyone the looks end, later the sleepy face comes. A stroke or a tap wakes KoKo and the looks go on. Times to settle, first proposal: 15 and 30 minutes |
 | Moves while being stroked | The hand is on the head: slow, small, stop on resistance. See 4.x in the [task table](HARDWARE-FOUNDATION-PLAN.md#tasks) |
 | Even wider moves than 4.6h | Together with the real end stops of this unit. The checked start range has to grow first |
 | Moves while talking | Small moves with the speech, none while listening, because the motors are noisy |
