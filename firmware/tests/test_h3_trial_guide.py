@@ -10,9 +10,10 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import koko_trial_guide as G
 
 
-def report(state, net, review, armed=0, tap=0, ota="PENDING", uptime=60000):
+def report(state, net, review, armed=0, tap=0, ota="PENDING", uptime=60000, luma=90):
     return [f"H3 state={state} ota={ota} net={net} error=0 guard_denies=0 review={review} uptime_ms={uptime} heap=1 psram=1",
-            f"H3 caps head=0 camera=0 head_local=1 review_armed={armed} review_tap={tap}"]
+            f"H3 caps head=0 camera=0 head_local=1 review_armed={armed} review_tap={tap}",
+            f"H3 photo frames=20 luma_first=30 luma_last={luma} settle_ms=1500"]
 
 
 class Port:
@@ -43,9 +44,14 @@ class GuideTest(unittest.TestCase):
         self.assertEqual(self.names(said), ["connect", "arm", "tap", "stop", "hold", "done"])
         self.assertIn("review=READY", log)
 
+    def test_a_missing_photo_is_asked_for_before_the_hold(self):
+        _, said, _ = run([report(2, "CONNECTED", "WAIT", luma=0), report(2, "CONNECTED", "HOLD_STOP", luma=0),
+                          report(2, "CONNECTED", "HOLD_STOP"), report(3, "STOPPED", "READY")])
+        self.assertEqual(self.names(said), ["photo", "hold", "done"])
+
     def test_lost_tap_is_asked_for_again(self):
-        _, said, _ = run([report(2, "CONNECTED", "WAIT", 1, 1), report(2, "RETRY", "WAIT"), report(2, "CONNECTED", "WAIT")])
-        self.assertEqual(self.names(said), ["stop", "connect", "arm"])
+        _, said, _ = run([report(2, "TLS", "WAIT"), report(2, "CONNECTED", "WAIT", 1, 1), report(2, "RETRY", "WAIT"), report(2, "CONNECTED", "WAIT")])
+        self.assertEqual(self.names(said), ["connect", "stop", "connect", "arm"])
 
     def test_early_hold_and_accepted_robot_end_the_guide(self):
         self.assertEqual(run([report(3, "STOPPED", "WAIT")], repeat=10)[0], "early")
@@ -56,6 +62,7 @@ class GuideTest(unittest.TestCase):
         main = (ROOT / "firmware/h3-stable/StableMain.cpp").read_text(encoding="utf-8")
         self.assertIn('" state=%u ota=%s net=%s error=%d guard_denies=%u review=%s uptime_ms=%llu heap=', main)
         self.assertIn("review_armed=%u review_tap=%u\\n", main)
+        self.assertIn('" photo frames=%u luma_first=%u luma_last=%u settle_ms=%u', main)
         self.assertLess(main.index("setTxTimeoutMs(0)"), main.index("Serial.begin("))
         self.assertEqual(G.TRIAL_MS, int(re.search(r"pendingLimitMs=(\d+)", (ROOT / "firmware/h2-stable/StableLifecycle.hpp")
                                                    .read_text(encoding="utf-8"))[1]))

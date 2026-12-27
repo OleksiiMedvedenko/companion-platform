@@ -6,15 +6,17 @@ import time
 
 STATE = re.compile(r"H3 state=(\d+) ota=(\w+) net=(\w+) .*review=(\w+) uptime_ms=(\d+) ")
 CAPS = re.compile(r"H3 caps .*review_armed=(\d) review_tap=(\d)")
+PHOTO = re.compile(r"H3 photo frames=\d+ luma_first=\d+ luma_last=([1-9]\d*) ")
 TRIAL_MS = 600000
 STEPS = {
     "connect": "Wait. The robot is connecting to the PC.",
-    "arm": "STEP 1 of 4: in Studio open 'Physical KoKo' and press 'Activate display'.",
-    "tap": "STEP 2 of 4: tap the robot's screen ONCE, briefly.",
-    "stop": "STEP 3 of 4: press STOP in Studio.",
-    "hold": "STEP 4 of 4: hold the robot's screen for 2 seconds, then release. No hurry.",
+    "photo": "STEP 1 of 5: in Studio open 'Tests' and take ONE photo. Check the red dot on the robot.",
+    "arm": "STEP 2 of 5: in Studio open 'Physical KoKo' and press 'Activate display'.",
+    "tap": "STEP 3 of 5: stroke the head from front to back (hearts?). Then tap the robot's screen ONCE, briefly.",
+    "stop": "STEP 4 of 5: press STOP in Studio.",
+    "hold": "STEP 5 of 5: hold the robot's screen for 2 seconds, then release. No hurry.",
     "done": "DONE. Do not touch the robot, the cable or the power. Tell Claude: done.",
-    "early": "STOPPED TOO EARLY: the screen was held before step 4. Touch nothing and tell Claude.",
+    "early": "STOPPED TOO EARLY: the screen was held before step 5. Touch nothing and tell Claude.",
     "accepted": "This robot is not in a trial. Nothing to do.",
 }
 FINAL = ("done", "early", "accepted")
@@ -23,12 +25,14 @@ FINAL = ("done", "early", "accepted")
 class Guide:
     def __init__(self):
         self.state = self.left = None
+        self.photo = False
 
     def feed(self, line):
         """Returns the current step at the end of a report, else None."""
         state = STATE.match(line)
         if state:
             self.state = state
+        self.photo = self.photo or bool(PHOTO.match(line))
         caps = CAPS.match(line)
         if not caps or not self.state:
             return None
@@ -39,10 +43,12 @@ class Guide:
             return "accepted"
         if state[1] == "3":
             return "done" if state[4] == "READY" else "early"
-        if state[4] == "HOLD_STOP":
+        if state[4] == "HOLD_STOP" and self.photo:
             return "hold"
         if state[3] != "CONNECTED":
             return "connect"
+        if not self.photo:
+            return "photo"
         return "stop" if tapped else "tap" if armed else "arm"
 
 

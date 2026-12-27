@@ -133,3 +133,22 @@ with daylight, where the starting exposure is enough. Between the two builds no 
 differs, only `CapabilityPump.hpp` and `StableMain.cpp`. The next build measures it.
 
 Evidence: `KoKoBackup/h3-trial-myoi_kez`, `-znu9h3qq`; `KoKo-Temp/H3-guide.log`.
+
+## Trial 3.2d, stroke hearts and exposure settling, 2026-12-27 — accepted
+
+Variant `camera`, app SHA256 `b1b0d62f…fb5c`, permanent in OTA0 (`ota=VALID`), H2.13 as the
+fallback in OTA1. All 16 MiB matched after the restore, the install and the accept.
+
+| Check | Result | Source |
+|---|---|---|
+| Guided script | From connected to `DONE` in one minute, no faults, no reconnect | Serial, owner |
+| Stroke across the head | Hearts | Owner |
+| Resting finger keeps the smile | Not checked on the robot, native tests only | — |
+| Photo | Received, still dark. The room light may have changed | Owner |
+| Brightness | 52 at the first frame, 63 in the photo, of 255; 12 frames in 1,557 ms | Serial |
+| Memory | lowest internal heap 36,280; free stack loop 2,336, camera 6,728, media 8,616 | Serial |
+
+Settling made the photo only about 20 % brighter, so too few frames is at most a small part of
+the cause. Room light or the sensor settings are more likely, neither is proven.
+
+Evidence: `KoKoBackup/h3-trial-32x8iayi`, `-qmpepny4`, `-gnteo961`; `KoKo-Temp/H3-guide.log`.

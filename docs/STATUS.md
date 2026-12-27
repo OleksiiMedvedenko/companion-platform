@@ -2,7 +2,7 @@
 
 ## Hardware foundation stage 2, in progress (2026-12-26)
 
-The robot runs the H3 camera build. Brighter photos and hearts for a stroke are ready on the PC. Next is task 3.2d in the [plan](HARDWARE-FOUNDATION-PLAN.md#tasks).
+The robot runs the H3 camera build. Touch, hearts for a stroke and the camera work; photos in a dim room are dark (3.2e, later). Next is stage 4, head motion, first on the PC, in the [plan](HARDWARE-FOUNDATION-PLAN.md#tasks).
 
 - Done: firmware grants, Stop, camera and head touch core; integrated candidate image
   with audit; Host contract support; simulated robot; Studio Tests page

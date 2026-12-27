@@ -145,8 +145,8 @@ Steps:
 
 1. Host `READY` first. Then `--install --variant camera` (section 1).
 2. Owner, elevated: `connect-koko.py --revision H3 --port COM3 --guide`.
-3. When it shows step 1: **first** one photo on the "Tests" page, check the red dot. Then follow the
-   guide: activate display, one tap, Studio Stop, hold for 2 seconds.
+3. Follow the guide: one photo on the "Tests" page with the red dot, activate display, stroke the
+   head and tap the LCD once, Studio Stop, hold for 2 seconds.
 4. At `DONE`: `--accept --variant camera`. If it was not right: `--restore`.
 
 Rules for photos:
