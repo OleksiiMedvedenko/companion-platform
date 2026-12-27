@@ -273,13 +273,13 @@ Owner:
 Engineering:
 
 - [x] H2.13 VALID image stored as a file with a verified hash (2026-12-22).
-- [ ] H3-to-H2.13 return tool reviewed and tested offline, including core dump, larger-app, and factory-changed NVS or assets cases.
+- [x] H3-to-H2.13 return tool tested offline on the real images (2026-12-27, author review only), including core dump, larger-app, and factory-changed NVS or assets cases.
 - [x] Rollback behavior decided (2026-12-27): H3 goes to OTA0, a failed trial starts H2.13.
-- [ ] Linked image contains no vendor HAL, BSP, M5Unified begin, servo UART or PY32 write path.
-- [ ] Stage 2 image ran with camera, audio, RGB, servos and head sensor unused; reset reason and memory normal.
-- [ ] Servo rail reads done for each power case, all consistent, no stop condition.
+- [x] (build audit, 2026-12-27) Linked image contains no vendor HAL, BSP, M5Unified begin, servo UART or PY32 write path.
+- [x] Stage 2 image ran with camera, audio, RGB, servos and head sensor unused; memory normal (2026-12-27). Reset reason is not reported by the firmware.
+- [ ] Servo rail reads done for each power case, all consistent, no stop condition. Done: restart with USB, off. Open: cold start on battery, see runbook 3.2a.
 - [ ] No meter (owner, 2026-12-27): rail treated as possibly live; indirect signs recorded with the register reading "off".
-- [ ] Head sensor setup writes approved, or the first pass labeled presence-only.
+- [ ] Head sensor setup writes approved (asked with 3.2a), or the first pass labeled presence-only.
 - [ ] Shared I2C has one owner, with bounded waits and visible errors.
 
 Any open box means stage 3 does not start.

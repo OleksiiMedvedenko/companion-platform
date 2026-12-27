@@ -74,7 +74,28 @@ in OTA0 as well. H2.13 still starts.
 | Head moves, holds or buzzes | Not expected from H3 or H2.13 | Long power press, report |
 | H3 face frozen | Trial failed | Long power press, power on, section 4 |
 
-## Later, camera trial (task 3.2)
+## Head touch (task 3.2a)
+
+**Needs the owner's approval.** No flash write: the installed H3 `no-camera` already has it.
+Starting the test writes 14 setup values into the touch sensor itself (vendor values, lost
+at power-off). Nothing is written to the motor or power chips.
+
+1. Unplug USB. Power on from the battery. After the face appears, plug USB into the base
+   port. Claude reads the `rail boot` line over COM3. It must say `RAIL off` and
+   `capabilities=ALLOWED`, otherwise stop.
+2. Start the Host and pair as in sections 0 and 2.
+3. Studio, tab "Tests", "Check touch". When asked, touch the top of the head lightly for
+   about one second and lift the finger. Do not push or turn the head.
+4. Repeat for the front, middle and back. Note the zone number for each place: the vendor
+   sources disagree on the direction, so this decides the mapping.
+5. Repeat once without touching. After 30 seconds the result must be "no touch".
+6. Press Stop in Studio.
+
+If the head moves, holds or buzzes: hand away, long power press. If the sensor fails five
+times in a row, the page reports it and the capability turns off; do not restart, report.
+Record: zones, durations, false touches, `fault_head`, `lowest`, `stack_loop`.
+
+## Later, camera trial (task 3.2b)
 
 - A red dot with a white ring must be visible during every photo. The software cannot
   detect a dark panel. No dot: Stop at once.

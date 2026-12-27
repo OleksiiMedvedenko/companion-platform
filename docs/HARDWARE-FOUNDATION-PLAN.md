@@ -121,14 +121,15 @@ each task separately. One operator works with the physical robot, with the owner
 | 2.11 | Short review of 2.8–2.10; exact artifact proposed to the owner. Done by the author, not independent; install, reset, return, accept and factory restore rehearsed on the real images in memory | 2.8–2.10 |
 | 3.0 | Owner: answers below, tested power cut, rollback decision, artifact approval | 2.11 |
 | 3.1 | First supervised trial: display only, camera and head sensor unused, record memory and stacks. Ran clean 2026-12-27: [evidence](H3-PHYSICAL-EVIDENCE.md) | 3.0 |
-| 3.2 | Head touch on the installed image, then camera, each approved separately. The camera variant needs a restore to H2.13 and a new install | 3.1 |
-| 4–6 | Physical stages above, each trial separately approved | 3.2 |
+| 3.2a | [Head touch](H3-TRIAL-RUNBOOK.md#head-touch-task-32a) on the installed image. Prepared, needs approval | 3.1 |
+| 3.2b | Camera, approved separately. The camera variant needs a restore to H2.13 and a new install | 3.1 |
+| 4–6 | Physical stages above, each trial separately approved | 3.2b |
 | 7 | Dialogue quality and memory | 6 |
 
 The stage 2 image contains no motor control.
 
 **State on 2026-12-27: small steps.** Tasks 1.1–2.9b are done.
-2.10a–2.10d are done; 2.11, 3.0 and 3.1 are done, H3 `no-camera` is on the robot; next 3.2. Findings and reasons are in the
+2.10a–2.10d are done; 2.11, 3.0 and 3.1 are done, H3 `no-camera` is on the robot; next 3.2a. Findings and reasons are in the
 [stage 2 review](H3-STAGE2-REVIEW.md). Keep token use low: few subagents, one at a
 time where possible, small scopes.
 
