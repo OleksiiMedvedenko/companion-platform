@@ -2,7 +2,7 @@
 
 ## Hardware foundation stage 2, in progress (2026-12-26)
 
-Next is task 3.2 in the [plan](HARDWARE-FOUNDATION-PLAN.md#tasks).
+Next is task 3.2a2 in the [plan](HARDWARE-FOUNDATION-PLAN.md#tasks).
 
 - Done: firmware grants, Stop, camera and head touch core; integrated candidate image
   with audit; Host contract support; simulated robot; Studio Tests page
@@ -16,7 +16,7 @@ Next is task 3.2 in the [plan](HARDWARE-FOUNDATION-PLAN.md#tasks).
 
 **On the robot since 2026-12-27: H3 `no-camera` in OTA0, VALID**, accepted by the owner after a
 clean display trial ([evidence](H3-PHYSICAL-EVIDENCE.md)). H2.13 stays in OTA1 as the fallback.
-Factory firmware is only in the backups. No motor, head touch or camera trial has run.
+Factory firmware is only in the backups. Head touch passed on the robot. No motor or camera trial has run.
 
 ## Hardware foundation stage 1 (2026-12-22)
 

@@ -277,9 +277,9 @@ Engineering:
 - [x] Rollback behavior decided (2026-12-27): H3 goes to OTA0, a failed trial starts H2.13.
 - [x] (build audit, 2026-12-27) Linked image contains no vendor HAL, BSP, M5Unified begin, servo UART or PY32 write path.
 - [x] Stage 2 image ran with camera, audio, RGB, servos and head sensor unused; memory normal (2026-12-27). Reset reason is not reported by the firmware.
-- [ ] Servo rail reads done for each power case, all consistent, no stop condition. Done: restart with USB, off. Open: cold start on battery, see runbook 3.2a.
+- [x] Servo rail reads: off after a restart with USB and after a cold start on battery (2026-12-27).
 - [ ] No meter (owner, 2026-12-27): rail treated as possibly live; indirect signs recorded with the register reading "off".
-- [ ] Head sensor setup writes approved (asked with 3.2a), or the first pass labeled presence-only.
+- [x] Head sensor setup writes approved (owner, 2026-12-27), or the first pass labeled presence-only.
 - [ ] Shared I2C has one owner, with bounded waits and visible errors.
 
 Any open box means stage 3 does not start.

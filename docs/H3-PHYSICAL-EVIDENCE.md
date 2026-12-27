@@ -27,3 +27,22 @@ a trial, and the return to H2.13. The rail result is a register reading, not a v
 The first Host start failed because the gateway certificate had expired: it lasts 7 days.
 The owner renewed the pairing; the new certificate ends 2027-01-03. Check the date before
 each trial.
+
+## Trial 3.2a, head touch, 2026-12-27 — passed
+
+Installed H3 `no-camera`, no flash write. The owner approved the sensor setup writes.
+Log: `KoKo-Temp/H3-trial-32a.log`.
+
+| Check | Result | Source |
+|---|---|---|
+| Rail after a cold start on battery | Off, `capabilities=ALLOWED` | Serial |
+| Sensor runs | 13, `fault_head=0`, no reconnect | Serial |
+| Short touches | Zones 1, 3 and 2; 0.3, 0.3 and 0.6 s; smile each time | Owner |
+| Long touch | Zone 1, 2.1 s; affection face with hearts | Owner |
+| No touch | 30 s without a false event | Owner, serial |
+| Rail during the test | Off in all 127 reports | Serial |
+| Memory, loop stack | 143,528 lowest; 2,316 bytes free at lowest | Serial |
+
+Open: which zone is the front, middle and back. The owner's list has no positions, and in
+the order asked it would give 1, 3, 2, which is not a line. Do not use zones for behavior
+before one labeled check. The 0.7 s limit between a tap and petting fits these values.
