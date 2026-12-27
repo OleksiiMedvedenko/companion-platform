@@ -165,7 +165,7 @@ The conversation can choose only neutral and happy. The robot does not tell the 
 | D.1 | Done 2026-12-27: current state in STATUS, NEXT-CHAT and this plan |
 | D.2 | Old checkpoints of STATUS and ROADMAP move to `history/`, so that both show only what is true now |
 | D.3 | One short document for each topic; the README index lists all of them |
-| S.1 | List every control of the four views (conversation, Physical KoKo, tests, Expression lab) with duplicates and gaps, and propose one layout as a picture. The owner approves it before any code |
+| S.1 | Proposed 2026-12-27, waits for the owner: [STUDIO-HUB](STUDIO-HUB.md). List every control of the four views (conversation, Physical KoKo, tests, Expression lab) with duplicates and gaps, and propose one layout as a picture. The owner approves it before any code |
 | S.2 | Shared parts for buttons, cards, states, messages and spacing, and named colors in one place. A theme choice becomes possible later |
 | S.3 | Move the views into the approved layout, one view per task, without losing a function |
 | S.3b | One list of emotions for all pages, each marked: used by KoKo and when, only by a button, or planned. A test keeps the list equal to the Host and the firmware |

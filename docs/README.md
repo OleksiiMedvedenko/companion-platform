@@ -9,6 +9,7 @@ One canonical documentation tree. For a new chat start with [NEXT-CHAT](NEXT-CHA
 | [HARDWARE-FOUNDATION-PLAN](HARDWARE-FOUNDATION-PLAN.md) | The main plan: stages, task table, documents and Studio |
 | [H3-MOTION-PLAN](H3-MOTION-PLAN.md) | Head motion: rules, limits, tasks |
 | [H3-PHYSICAL-EVIDENCE](H3-PHYSICAL-EVIDENCE.md) | Every H3 trial on the robot |
+| [STUDIO-HUB](STUDIO-HUB.md) | Studio inventory and the layout proposal |
 | [IDEAS](IDEAS.md) | The one list of the owner's ideas, not scheduled |
 | [VERIFICATION](VERIFICATION.md) | Test results, provenance and open gates |
 | [QUALITY-GATE](QUALITY-GATE.md) | Foundation release criteria |
