@@ -6,23 +6,24 @@ import time
 
 STATE = re.compile(r"H3 state=(\d+) ota=(\w+) net=(\w+) .*review=(\w+) uptime_ms=(\d+) ")
 CAPS = re.compile(r"H3 caps .*review_armed=(\d) review_tap=(\d)")
-SERVO = re.compile(r"H3 servo result=(\w+) moves=(\d+) lively=(\d)(?: rest=(\d))?")
+SERVO = re.compile(r"H3 servo result=(\w+) moves=(\d+) lively=(\d)(?: rest=(\d))?(?: leans=(\d+))?")
 PHOTO = re.compile(r"H3 photo frames=\d+ luma_first=\d+ luma_last=([1-9]\d*) ")
 TRIAL_MS = 600000
 STEPS = {
     "connect": "Wait. The robot is connecting to the PC.",
     "photo": "In Studio open 'Tests' and take ONE photo. Check the red dot on the robot.",
-    "arm": "STEP 1 of 9: in Studio open 'Physical KoKo' and press 'Activate display'.",
-    "tap": "STEP 2 of 9: tap the robot's screen ONCE, briefly.",
-    "watch": "STEP 3 of 9: hands off the head and watch. KoKo looks around by itself every 6 to 20 seconds. This takes about 90 seconds.",
-    "sleep": "STEP 4 of 9: still hands off. KoKo gets drowsy: the eyes close slowly, the head nods a little. Then it falls asleep. This takes about 90 seconds.",
-    "wake": "STEP 5 of 9: KoKo sleeps. Stroke the top of the head gently for about 4 seconds: hearts, and the head lifts a little into the hand. Then take the hand away.",
-    "stroke": "STEP 6 of 9: wait until the head MOVES, then put a finger on the top of the head WITHOUT stroking. It must stop at once. Try again until this step changes.",
-    "snap": "STEP 7 of 9: take ONE photo in Studio 'Tests'.",
+    "arm": "STEP 1 of 10: in Studio open 'Physical KoKo' and press 'Activate display'.",
+    "tap": "STEP 2 of 10: tap the robot's screen ONCE, briefly.",
+    "watch": "STEP 3 of 10: hands off the head and watch. KoKo looks around by itself every 6 to 20 seconds. This takes about 90 seconds.",
+    "sleep": "STEP 4 of 10: still hands off. KoKo gets drowsy: the eyes close slowly, the head nods a little. Then it falls asleep. This takes about 90 seconds.",
+    "wake": "STEP 5 of 10: KoKo sleeps. Stroke the top of the head gently for about 4 seconds: hearts, and the head lifts a little into the hand. Then take the hand away.",
+    "pet": "STEP 6 of 10: KoKo is awake. Wait until the head rests, then stroke it gently for about 4 seconds: hearts, and the head lifts into the hand. Then take the hand away.",
+    "stroke": "STEP 7 of 10: wait until the head MOVES, then put a finger on the top of the head WITHOUT stroking. It must stop at once. Try again until this step changes.",
+    "snap": "STEP 8 of 10: take ONE photo in Studio 'Tests'.",
     "lively": "Looking around is off. In Studio open 'Tests' and turn on 'Lively mode'.",
     "fault": "The protection locked the motors. Press STOP in Studio.",
-    "stop": "STEP 8 of 9: press STOP in Studio.",
-    "hold": "STEP 9 of 9: hold the robot's screen for 2 seconds, then release. No hurry.",
+    "stop": "STEP 9 of 10: press STOP in Studio.",
+    "hold": "STEP 10 of 10: hold the robot's screen for 2 seconds, then release. No hurry.",
     "done": "DONE. Do not touch the robot, the cable or the power. Tell Claude: done.",
     "early": "STOPPED TOO EARLY: the screen was held before the last step. Touch nothing and tell Claude.",
     "accepted": "This robot is not in a trial. Nothing to do.",
@@ -36,6 +37,7 @@ class Guide:
         self.photo = False
         self.servo, self.moves, self.lively, self.touched = None, 0, False, False
         self.rest, self.slept, self.woke = None, False, None
+        self.leans = self.leaned = None
 
     def feed(self, line):
         """Returns the current step at the end of a report, else None."""
@@ -47,6 +49,7 @@ class Guide:
         if servo:
             self.servo, self.moves, self.lively = servo[1], int(servo[2]), servo[3] == "1"
             self.rest = servo[4]
+            self.leans = None if servo[5] is None else int(servo[5])
         caps = CAPS.match(line)
         if not caps or not self.state:
             return None
@@ -81,6 +84,12 @@ class Guide:
             if self.rest is not None and not self.slept and self.left > 240:
                 return "sleep"
             self.woke = self.moves
+            self.leaned = self.leans
+        # After six more moves go on, the time is limited.
+        if self.leaned is not None:
+            if self.leans == self.leaned and self.moves < self.woke + 6:
+                return "pet"
+            self.leaned, self.woke = None, self.moves
         # After ten more moves go on without the touch.
         self.touched = self.touched or (self.servo == "stopped" and self.moves > self.woke) or self.moves >= self.woke + 10
         if not self.touched:

@@ -48,10 +48,11 @@ int main() {
             return true;
         };
         const auto& sleepy = poses[static_cast<unsigned>(Expression::sleepy)];
-        const auto peek = drowsy_face(frame, {0, 1}).pose, open = drowsy_face(frame, {}).pose, shut = drowsy_face(frame, {1, 1}).pose;
+        const auto draw = [&](Drowsy::Lids lids) { auto face = frame; drowsy_face(face, lids); return face; };
+        const auto peek = draw({0, 1}).pose, open = draw({}).pose, shut = draw({1, 1}).pose;
         assert(same(peek.left, frame.pose.left) && same(peek.right, sleepy.right) && !same(peek.right, frame.pose.right));
         assert(same(open.mouth, frame.pose.mouth) && same(shut.left, sleepy.left) && same(shut.mouth, sleepy.mouth));
-        assert(drowsy_face(frame, {1, 1}).expression == Expression::neutral);
+        assert(draw({1, 1}).expression == Expression::neutral);
     }
     { // One lift for many strokes, a new one after a break, none for a resting finger.
         Petting petting;

@@ -10,9 +10,9 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import koko_trial_guide as G
 
 
-def report(state, net, review, armed=0, tap=0, ota="PENDING", uptime=60000, luma=90, servo=None, moves=0, lively=0, rest=None):
+def report(state, net, review, armed=0, tap=0, ota="PENDING", uptime=60000, luma=90, servo=None, moves=0, lively=0, rest=None, leans=0):
     return [f"H3 state={state} ota={ota} net={net} error=0 guard_denies=0 review={review} uptime_ms={uptime} heap=1 psram=1",
-            *([f"H3 servo result={servo} moves={moves} lively={lively}" + (f" rest={rest}" if rest is not None else "")] if servo else []),
+            *([f"H3 servo result={servo} moves={moves} lively={lively}" + (f" rest={rest} leans={leans}" if rest is not None else "")] if servo else []),
             f"H3 caps head=0 camera=0 head_local=1 review_armed={armed} review_tap={tap}",
             f"H3 photo frames=20 luma_first=30 luma_last={luma} settle_ms=1500"]
 
@@ -51,15 +51,16 @@ class GuideTest(unittest.TestCase):
         self.assertEqual(self.names(said), ["photo", "hold", "done"])
 
     def test_looking_around_is_watched_then_touched_then_stopped(self):
-        on = lambda servo, moves, lively=1, tap=1, luma=0, rest=0, uptime=60000: report(2, "CONNECTED", "WAIT", 1, tap, servo=servo, moves=moves, lively=lively, luma=luma, rest=rest, uptime=uptime)
+        on = lambda servo, moves, lively=1, tap=1, luma=0, rest=0, uptime=60000, leans=0: report(2, "CONNECTED", "WAIT", 1, tap, servo=servo, moves=moves, lively=lively, luma=luma, rest=rest, uptime=uptime, leans=leans)
         start = [report(2, "TLS", "WAIT", servo="idle", luma=0), report(2, "CONNECTED", "WAIT", servo="idle", luma=0), on("idle", 0, 0, 0)]
         end = [report(2, "CONNECTED", "HOLD_STOP", 0, 1, servo="done", moves=9), report(3, "STOPPED", "READY", servo="done", moves=9)]
         _, said, _ = run([*start, on("idle", 0), on("running", 1), on("stopped", 3), on("done", 5), on("done", 7, rest=1), on("done", 8, rest=2),
-                          on("stopped", 8), on("stopped", 9), on("done", 10, luma=90), *end])
-        self.assertEqual(self.names(said), ["connect", "arm", "tap", "watch", "sleep", "wake", "stroke", "snap", "stop", "hold", "done"])
+                          on("done", 9, leans=1), on("done", 10, leans=1), on("done", 11, leans=2),
+                          on("stopped", 12, leans=2), on("done", 13, luma=90, leans=2), *end])
+        self.assertEqual(self.names(said), ["connect", "arm", "tap", "watch", "sleep", "wake", "pet", "stroke", "snap", "stop", "hold", "done"])
         # No sleep in time: go on without it.
         _, said, _ = run([*start, on("done", 5), on("done", 9, uptime=361000)])
-        self.assertEqual(self.names(said), ["connect", "arm", "tap", "sleep", "stroke"])
+        self.assertEqual(self.names(said), ["connect", "arm", "tap", "sleep", "pet"])
         _, said, _ = run([*start, on("idle", 0, 0), on("done", 2), on("stall", 3, 0)])
         self.assertEqual(self.names(said), ["connect", "arm", "tap", "lively", "watch", "fault"])
 
@@ -76,7 +77,7 @@ class GuideTest(unittest.TestCase):
         main = (ROOT / "firmware/h3-stable/StableMain.cpp").read_text(encoding="utf-8")
         self.assertIn('" state=%u ota=%s net=%s error=%d guard_denies=%u review=%s uptime_ms=%llu heap=', main)
         self.assertIn("review_armed=%u review_tap=%u\\n", main)
-        self.assertIn('" servo result=%s moves=%u lively=%u rest=%u', main)
+        self.assertIn('" servo result=%s moves=%u lively=%u rest=%u leans=%u', main)
         self.assertLess(main.index(" servo result="), main.index("review_tap=%u"))
         self.assertIn('" photo frames=%u luma_first=%u luma_last=%u settle_ms=%u', main)
         self.assertLess(main.index("setTxTimeoutMs(0)"), main.index("Serial.begin("))

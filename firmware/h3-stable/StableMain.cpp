@@ -60,6 +60,7 @@ h3::Rest rest;
 h3::Drowsy drowsy;
 h3::Petting petting;
 bool leaning = false; // the one move that goes on under a hand
+unsigned leans = 0;
 std::optional<h3::HeadPose> wish; // one move for falling asleep or waking up
 constexpr h3::HeadPose asleepPose{0, h3::idleLimits.pitchLow};
 h3::CameraSlot cameraSlot;
@@ -77,7 +78,7 @@ bool render(std::uint64_t stamp) {
     canvas.fillSprite(koko::studio::rgb565(koko::studio::background));
     auto frame = animation.sampleFrame(stamp);
     if (naturalEnd) frame = koko::studio::fadeToNeutral(frame, stamp < naturalEnd ? naturalEnd - stamp : 0);
-    if (rest.stage() != h3::Rest::Stage::awake) frame = h3::drowsy_face(frame, drowsy.lids(stamp));
+    if (rest.stage() != h3::Rest::Stage::awake) h3::drowsy_face(frame, drowsy.lids(stamp));
     const auto emit = [](double x, double y, double r, std::uint32_t color) {
         canvas.fillCircle(static_cast<int>(std::lround(x)), static_cast<int>(std::lround(y)),
                           static_cast<int>(std::lround(r)), koko::studio::rgb565(color));
@@ -157,8 +158,8 @@ void report(std::uint64_t at, bool pressed) {
     wss("wss", d);
     wss("media", h3::mediaDiagnostics);
     const auto* move = h3::headReport();
-    Serial.printf(KOKO_FIRMWARE_LABEL " servo result=%s moves=%u lively=%u rest=%u\n", move ? move->result : "running", h3::headMoves(),
-        alive ? 1u : 0u, static_cast<unsigned>(rest.stage()));
+    Serial.printf(KOKO_FIRMWARE_LABEL " servo result=%s moves=%u lively=%u rest=%u leans=%u\n", move ? move->result : "running", h3::headMoves(),
+        alive ? 1u : 0u, static_cast<unsigned>(rest.stage()), leans);
     if (move && h3::headMoves()) {
         const auto& p = move->power;
         const auto& l = move->line;
@@ -293,8 +294,10 @@ void loop() {
     const bool pettable = alive && !raw && !lcd.stablePressed() && !pump->indicator();
     leaning = leaning && h3::headMoving();
     const int room = std::min(70, h3::idleLimits.pitchHigh - h3::headPose().pitch);
-    if (petting.step(stamp, head.touching(), head.stroked(), pettable && !h3::headMoving()) && room >= 20)
+    if (petting.step(stamp, head.touching(), head.stroked(), pettable && !h3::headMoving()) && room >= 20) {
         leaning = h3::startHeadMove(busGate, {0, room}, 120, true);
+        leans += leaning;
+    }
     const auto nod = drowsy.step(stamp, rest.stage() == h3::Rest::Stage::resting, random);
     if (nod != h3::Drowsy::Nod::none && movable && !h3::headMoving()) {
         const bool lift = nod == h3::Drowsy::Nod::lift;

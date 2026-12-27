@@ -64,12 +64,19 @@ private:
     std::uint32_t moveMs_ = 1, holdMs_ = 0;
 };
 // The half asleep face: each eye on its own, no letters. A shut eye does not blink.
-inline studio::Frame drowsy_face(studio::Frame frame, Drowsy::Lids lids) {
+// In place, because a second face on the stack of the main loop left only 416 bytes of it.
+inline void drowsy_face(studio::Frame& frame, Drowsy::Lids lids) {
     const auto& shut = studio::poses[static_cast<unsigned>(studio::Expression::sleepy)];
-    const auto left = studio::blend(frame.pose, shut, lids.left), right = studio::blend(frame.pose, shut, lids.right);
-    frame.pose = {left.left, right.right, studio::blend(frame.pose, shut, (lids.left + lids.right) / 2).mouth};
+    const auto close = [](studio::Contour& eye, const studio::Contour& to, double part) {
+        for (unsigned i = 0; i < eye.size(); ++i) {
+            eye[i].x = studio::lerp(eye[i].x, to[i].x, part);
+            eye[i].y = studio::lerp(eye[i].y, to[i].y, part);
+        }
+    };
+    close(frame.pose.left, shut.left, lids.left);
+    close(frame.pose.right, shut.right, lids.right);
+    close(frame.pose.mouth, shut.mouth, (lids.left + lids.right) / 2);
     frame.openness = studio::lerp(frame.openness, 1, std::max(lids.left, lids.right));
-    return frame;
 }
 
 // One answer to one petting: the head leans into the hand.

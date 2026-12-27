@@ -281,3 +281,16 @@ Variant `camera`, app SHA256 `6635cd77…0364`, owner approval for the write, lo
   the restart.
 - Not seen yet: the normal times of 15 and 30 minutes, and a small miss or a stall handled by the new rule.
   Log: `KoKo-Temp/keep-47e/H3-guide.log`.
+
+## Trial 4.7f, 2026-12-27 — drowsy, sleep and a lift under a hand
+
+Variant `camera`, app SHA256 `e18f1de0…41b9`, owner approval for the write. **Not accepted.**
+
+- Six looks finished: yaw -29.3° to 50.3°, pitch 5.3° to 48.1°. No fault, lag up to 4.0°, load up to 150 of 1000, 19 °C.
+- Drowsy after 2 minutes: the head sank to 10.6°, rose to 13.7°, sank to 7.1°. Asleep after 3 minutes at 5.3°.
+- A stroke woke KoKo and the head lifted under the hand from 5.0° to 10.6°, then went home. Owner: "super".
+- A finger during a move stopped it. One photo, review READY.
+- `stack_loop` fell to 416 bytes at the start of the image. An expression from the PC while drowsy draws from deeper
+  in the stack and could overflow it. This was not seen, but it is the reason not to accept.
+- Petting while awake was not part of this trial. Log: `KoKo-Temp/keep-47f/H3-guide.log`.
+- With the image before it, `6635cd77`, the looks stopped by themselves after 15 minutes as planned, after 56 moves.
