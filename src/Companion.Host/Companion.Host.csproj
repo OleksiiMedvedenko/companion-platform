@@ -2,7 +2,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Companion.Tests" />
     <ProjectReference Include="../Companion.Application/Companion.Application.csproj" />
-    <Content Include="../../scripts/synthesize-holos.py" Link="synthesize-holos.py"
+    <Content Include="../../scripts/synthesize-holos.py;../../scripts/synthesize-piper.py" Link="%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../../scripts/contextual-text/worker.py;../../scripts/contextual-text/lexical_candidates.py;../../scripts/contextual-text/context_ranker.py;../../scripts/contextual-text/normalize_ranked.py;../../scripts/contextual-text/requirements.txt;../../scripts/contextual-text/assets.json"
              Link="contextual-text/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"

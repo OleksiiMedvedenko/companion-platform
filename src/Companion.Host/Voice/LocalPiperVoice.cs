@@ -30,13 +30,8 @@ public sealed class LocalPiperVoice
         ["pl-PL"] = Environment.GetEnvironmentVariable("COMPANION_PIPER_SPEAKER_PL") ?? "-1",
         ["en-US"] = Environment.GetEnvironmentVariable("COMPANION_PIPER_SPEAKER_EN") ?? "-1"
     };
-    private readonly string _worker;
+    private readonly string _worker = Path.Combine(AppContext.BaseDirectory, "synthesize-piper.py");
     private readonly SemaphoreSlim _slot = new(1, 1);
-
-    public LocalPiperVoice(IHostEnvironment environment)
-    {
-        _worker = Path.GetFullPath(Path.Combine(environment.ContentRootPath, "..", "..", "scripts", "synthesize-piper.py"));
-    }
 
     public string[] Locales => _models.Keys.Where(locale => ModelFor(locale) is not null).ToArray();
     public PiperVoiceInfo[] Voices => Locales.Select(locale => new PiperVoiceInfo(locale, _names[locale])).ToArray();

@@ -10,6 +10,7 @@
 - Rename scripts, settings, headers and documents to Companion. Firmware names and the gateway name stay until the next build.
 - Read a private name of the robot from the ignored `appsettings.Local.json`.
 - Show the voice of each language on the Conversation page and use the installed voices in the simulator.
+- Load the Piper worker next to the Host, like the HolosTTS one, so it also works in the simulator.
 
 ## 2026-12-26 | Hardware foundation stage 2, PC only
 
