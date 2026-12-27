@@ -90,6 +90,15 @@ def send_paced(dev, data, monotonic=time.monotonic, sleep=time.sleep):
         raise RuntimeError("USB transfer exceeded safe receive budget; do not resend")
 
 
+def wait_for_quiet(dev,revision,monotonic=time.monotonic):
+    # On 2026-12-27 the robot got an incomplete packet. The likely cause is its
+    # 2 s report on the same USB port. Send right after a report, not across one.
+    end=monotonic()+5
+    while monotonic()<end:
+        if dev.readline(512).startswith(f"{revision} rail display ".encode()):return True
+    return False
+
+
 def send(config,port,revision="H27",wifi_profile=None):
     import serial
     # Preserve credentials outside Git. Only prompt locally; no command-line password.
@@ -110,15 +119,22 @@ def send(config,port,revision="H27",wifi_profile=None):
     dev.dtr=False;dev.rts=False;dev.port=port
     try:
         dev.open()
-        print(f"Wait for {revision} telemetry, then hold the physical LCD 2 seconds and release.")
+        print(f"Do not touch the LCD yet. Waiting for {revision} telemetry.",flush=True)
         end=time.monotonic()+60
         # Reject any unexpected device. A fresh grant after the open is required.
         dev.reset_input_buffer()
         seen=False
         while time.monotonic()<end:
             line=dev.readline(256).decode("ascii",errors="replace").strip()
-            if line.startswith(revision+" state=") and "state=0 " in line:seen=True
+            if line.startswith(revision+" state="):
+                if "state=0 " in line:
+                    if not seen:print("NOW hold the LCD for 2 seconds and release. Hold only once.",flush=True)
+                    seen=True
+                elif "state=3 " in line:raise RuntimeError("The robot is stopped and cannot be paired until it restarts. During a trial do not restart it, report this")
+                elif "state=1 " in line and not seen:raise RuntimeError("The LCD was held before this script was ready. Do not hold it again, report this")
             if line==revision+" READY FOR USB PROVISION" and seen:
+                print("LCD hold accepted. Do not touch the LCD any more.",flush=True)
+                if revision=="H3":wait_for_quiet(dev,revision)
                 data=packet(cfg["deviceId"],boot,cfg["address"],cfg["deviceToken"],ssid,password,ca,int(time.time()*1000))
                 print(f"Sending {len(data)} bytes in paced USB chunks (no credentials logged).",flush=True)
                 send_paced(dev,data)

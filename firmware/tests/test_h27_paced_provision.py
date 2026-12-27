@@ -64,6 +64,22 @@ class PacingTest(unittest.TestCase):
             P.send_paced(short, b"x"*20, short.time, short.sleep)
 
 
+class QuietGapTest(unittest.TestCase):
+    def test_waits_for_the_end_of_a_report_but_not_forever(self):
+        class Reports:
+            def __init__(self, lines):
+                self.lines, self.now = list(lines), 0.0
+            def readline(self, _):
+                self.now += 0.15
+                return self.lines.pop(0) if self.lines else b""
+        robot = Reports([b"", b"H3 state=1 ota=VALID\r\n", b"H3 rail boot RAIL off\r\n", b"H3 rail display RAIL off\r\n", b"later"])
+        self.assertTrue(P.wait_for_quiet(robot, "H3", lambda: robot.now))
+        self.assertEqual(robot.lines, [b"later"])
+        silent = Reports([])
+        self.assertFalse(P.wait_for_quiet(silent, "H3", lambda: silent.now))
+        self.assertLess(silent.now, 6)
+
+
 class WifiProfileTest(unittest.TestCase):
     def test_profile_loaded_without_credentials_in_args(self):
         with tempfile.TemporaryDirectory() as tmp:
