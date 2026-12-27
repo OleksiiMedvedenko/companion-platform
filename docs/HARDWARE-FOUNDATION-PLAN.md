@@ -135,6 +135,7 @@ each task separately. One operator works with the physical robot, with the owner
 | 4.1–4.7 | Head motion in small tasks, including idle looks so that Companion seems alive (owner request, 2026-12-27): [motion plan](H3-MOTION-PLAN.md) | 3.2d |
 | 4–6 | Physical stages above, each trial separately approved | 3.2b |
 | 7 | Dialogue quality and memory | 6 |
+| N.1–N.2, V.1 | Names and voices, see [below](#documents-and-studio) | N.2 with the next build |
 | D.1–D.3 | Order in the documents, see [below](#documents-and-studio) | — |
 | S.1–S.7 | Studio as the one control panel of the robot, see [below](#documents-and-studio) | S.1 first |
 
@@ -177,6 +178,12 @@ The conversation can choose only neutral and happy. The robot does not tell the 
 | S.8 | Owner, 2026-12-27. When Studio and the Host start, they and the robot synchronize, perhaps by one button: versions, state, permissions, face and sleep. Studio shows each step and controls the robot only after it is complete |
 | S.9 | Owner, 2026-12-27. After S.8 the hub is in charge. The robot keeps living by itself (sleep, hearts, looking around), but a command of the hub goes first, and afterwards the robot returns to its own life. Needs S.4b and a new build with its own approval |
 | S.10 | Owner, 2026-12-27. Trials and checks start in the hub, without PowerShell: the steps, live evidence and the result on the page. Extends S.5. Writing a build stays a separate step with the owner's approval |
+| N.1 | Done 2026-12-27: the PC side is named Companion, a private name of the robot is a [local setting](VOICE-EVALUATION.md#name-of-the-robot) |
+| N.2 | The same for the firmware, with the next build the owner wants anyway. Keep the gateway name `koko-gateway.local` until pairing is renewed, because firmware and certificate must change together |
+| V.1 | Done 2026-12-27: the Conversation page shows the voice of each language; the simulator uses the installed voices |
+
+Next, in this order: a short look at the new Studio with the real robot (current build, no write), S.8, S.10,
+then S.9 with S.4b and N.2 in one new build after the owner agrees. S.2, D.2 and D.3 fit in between.
 
 **State on 2026-12-27, evening.** Stages 1–3 are done, except the dark photos (3.2e). Of stage 4 the
 moves by itself, rest and sleep and the lift for petting are on the robot as `e0c3248c`, accepted in 4.7g.

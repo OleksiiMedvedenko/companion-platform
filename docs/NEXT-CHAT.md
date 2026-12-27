@@ -33,9 +33,15 @@ sequence and remain useful for the later dialogue work.
 ## Next task
 
 The owner wants small steps and low token use. The new Studio layout is built,
-see [STUDIO-HUB](STUDIO-HUB.md). First a short look with the real robot, then in the
+see [STUDIO-HUB](STUDIO-HUB.md), and the PC side is renamed to Companion. First a short look with the
+real robot: `scripts/Start-CompanionAll.ps1` in an elevated PowerShell. This launcher was tested after the
+rename only with a throwaway loopback pairing. Without the robot: `scripts/Start-CompanionSimulator.ps1`. Then in the
 [main plan](HARDWARE-FOUNDATION-PLAN.md#documents-and-studio): S.8 synchronization, S.9 the hub in charge, S.10 trials
-without PowerShell. Visible texts say Companion.
+without PowerShell.
+
+Names: the repository says only Companion. A private name lives in the ignored `appsettings.Local.json`.
+Firmware names, `koko-gateway.local`, the firewall rule and the local data folders keep the old name for now (N.2).
+The pairing certificate is valid until 2027-01-03; renew it before a later trial.
 
 Paused by the owner on 2026-12-27: named moves (4.6f) and everything in [IDEAS](IDEAS.md). Start no new
 build for the robot until the owner says so. For 4.6f: the contract has nod, turn and center but no shake,

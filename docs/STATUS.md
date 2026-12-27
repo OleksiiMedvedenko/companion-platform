@@ -16,9 +16,10 @@ With the PC: expressions, conversation with push-to-talk and PC voices, single p
 Open: photos in a dim room are dark (3.2e); the normal 30 minutes until sleep and an expression from
 the PC while drowsy are not seen on the robot yet; the long soak; microphone and speaker of the robot (stage 5).
 
-Checks on the PC: 44 native C++, 171 firmware Python, 298 .NET and 120 Studio tests, and the browser check of Studio. They do not prove
+Checks on the PC: 44 native C++, 171 firmware Python, 304 .NET and 120 Studio tests, and the browser check of Studio. They do not prove
 hardware behavior. Studio has the new layout, see [STUDIO-HUB](STUDIO-HUB.md);
-it is not tried with the real robot yet. Next work: the [plan](HARDWARE-FOUNDATION-PLAN.md#documents-and-studio), S.8.
+it is not tried with the real robot yet. The PC side is named Companion; the firmware keeps its
+old names until the next build. Next work: the [plan](HARDWARE-FOUNDATION-PLAN.md#documents-and-studio).
 
 ## Hardware foundation stage 1 (2026-12-22)
 
