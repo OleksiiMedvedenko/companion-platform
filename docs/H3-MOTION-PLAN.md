@@ -157,6 +157,16 @@ Owner, 2026-12-27: a must for the next image, in one build with 4.6g.
 - Camera build with 4.6g and 4.6e `6622aafc159729b3b82f843445771e7e357bf5be4458475b1e012e172c6b91e4`: two equal
   builds, audit passed, install and return rehearsed. Accepted after 4.7d, permanent on the robot.
 
+## Longer looks, 4.6h
+
+- Yaw up to 55° to each side, pitch 5–50°. The vendor's own idle motion goes to about 80° of yaw.
+- A move may start from up to 70° to the side and -2° to 60° up.
+- Seven of ten looks go anywhere in the range or home. A short one turns at least 6° aside.
+- The speeds stay at 12–35°/s, the fastest ones from 40° of travel on. The longest look takes about 8 s.
+- Also in this image: a photo during a move waits for the memory of the move.
+- Camera build `96c0cbe1669ad2240e5f5cd89c1e87ed67708bb9ea284ed359ed7b2a9fb53352`: two equal builds,
+  audit passed, install and return rehearsed. For 4.7e, not approved yet.
+
 ## Ideas for later
 
 All from the owner, 2026-12-27. Plan only, each needs its own task, limits and approval.
@@ -164,7 +174,7 @@ All from the owner, 2026-12-27. Plan only, each needs its own task, limits and a
 | Idea | Points to settle |
 |---|---|
 | Moves while being stroked | The hand is on the head: slow, small, stop on resistance. See 4.x in the [task table](HARDWARE-FOUNDATION-PLAN.md#tasks) |
-| Wider and longer moves than 4.6g, the next stage | Owner, twice after 4.7d. Together with the real end stops of this unit. The checked start range has to grow first |
+| Even wider moves than 4.6h | Together with the real end stops of this unit. The checked start range has to grow first |
 | Moves while talking | Small moves with the speech, none while listening, because the motors are noisy |
 | Nod for yes, a left and right shake for no | The dialogue has to say yes or no as a separate field. The shake is a new named move |
 | "Look left, right, up, down" by voice or text, almost to the maximum | The real end stops of this unit, found in small steps. The contract has only small moves now |
@@ -205,6 +215,8 @@ The third image (4.6b) replaces the reading with one slow move:
 | 4.7c | Done 2026-12-27, build accepted, no fault, see [evidence](H3-PHYSICAL-EVIDENCE.md). A touch during a move is still to be seen. First up and down moves and idle looks for a few minutes, then touch, photo and Stop | Robot, own approval |
 | 4.6g | Done 2026-12-27 on the PC. Owner after 4.7c: "all great", but wider angles, the shorter the move the slower, and a slightly random speed for every move. The accepted build stays as it is until then. Proposal: yaw ±35°, pitch 5–40°, still inside the checked start range; about 12–20°/s for the shortest moves, rising to 25–35°/s for the longest, random within that. Below 10°/s the steps of the servo become visible | PC |
 | 4.7d | Done 2026-12-27, build accepted. First two or three looks without the PC after a tap, then the wider looks, and a touch that ends a running move | Robot, own approval |
+| 4.6h | Done 2026-12-27 on the PC. Longer and wider looks, owner after 4.7d | PC |
+| 4.7e | The longer looks, and a photo during a move | Robot, own approval |
 | 4.6e | Done 2026-12-27 on the PC, together with 4.6g: looks without the PC after power on, screen hold to stop | PC |
 | 4.6f | Named moves of the contract: left, right, nod, center | PC |
 | 4.8 | Later, owner idea 2026-12-27: a joystick in Studio to steer the head, with the camera picture next to it | After 4.7c |

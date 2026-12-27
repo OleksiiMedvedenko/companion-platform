@@ -65,8 +65,8 @@ int main() {
             ++moves;
         }
         assert(moves > 180 && moves < 600 && waits.size() > moves / 2 && centered > moves / 10);
-        assert(low.yaw < -300 && high.yaw > 300 && low.pitch < 80 && high.pitch > 350); // looks all four ways
-        assert(slowest < 160 && fastest > 300);
+        assert(low.yaw < -480 && high.yaw > 480 && low.pitch < 80 && high.pitch > 430); // looks all four ways
+        assert(slowest < 190 && fastest > 300);
         assert(idle_speed(home, {30, 150}, .99) < idle_speed(home, {300, 150}, 0)); // short is slower, always
     }
     { // While it must keep still nothing starts, and afterwards it waits again.

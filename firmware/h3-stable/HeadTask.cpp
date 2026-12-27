@@ -16,7 +16,7 @@ constexpr auto port = UART_NUM_1;
 constexpr std::uint32_t staleMs = 250;
 // Where a move may start, for example after a hand turned the head. The targets
 // stay inside the smaller range of the planner. The owner chose the top speed in 4.7b2.
-constexpr HeadLimits startLimits{450, -20, 450, 350};
+constexpr HeadLimits startLimits{700, -20, 600, 350};
 std::uint32_t milliseconds() { return static_cast<std::uint32_t>(esp_timer_get_time() / 1000); }
 
 class BoardHead final : public HeadIo {

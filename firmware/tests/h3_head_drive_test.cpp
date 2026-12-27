@@ -37,7 +37,7 @@ struct Head final : HeadIo {
     }
     bool goal(Servo servo, int raw, std::uint16_t) noexcept override {
         auto& a = axis[at(servo)];
-        assert(servo_raw(servo, servo == Servo::yaw ? -450 : -20) <= raw && raw <= servo_raw(servo, 450));
+        assert(servo_raw(servo, servo == Servo::yaw ? -700 : -20) <= raw && raw <= servo_raw(servo, servo == Servo::yaw ? 700 : 600));
         if (deaf(a)) return false;
         a.goal = raw;
         return true;
@@ -233,9 +233,9 @@ int main() {
         }
     }
     { // Looks by itself with the values of the image: the head comes back from any side, all looks end well.
-        Head head; HeadWatchdog dog; HeadDrive drive{head, dog, {450, -20, 450, 350}};
+        Head head; HeadWatchdog dog; HeadDrive drive{head, dog, {700, -20, 600, 350}};
         IdleHead idle;
-        head.axis[0].raw = 460 + 130; head.axis[1].raw = 620; // turned 40 degrees and set straight by hand
+        head.axis[0].raw = 460 + 208; head.axis[1].raw = 620; // turned 65 degrees and set straight by hand
         std::uint32_t now = 0, seed = 7, looks = 0, stops = 0;
         const auto random = [&] { seed = seed * 1664525 + 1013904223; return seed / 4294967296.0; };
         while (looks < 300) {
@@ -251,10 +251,10 @@ int main() {
             stops += was && !allowed;
             assert(drive.fault() == HeadFault::none && (allowed || !head.powered));
         }
-        assert(stops > 5 && std::abs(drive.pose().yaw) <= 370);
+        assert(stops > 5 && std::abs(drive.pose().yaw) <= 570);
         // Turned further away than a look may start from: no torque, and it works again later.
         while (drive.busy()) { head.now = now += 20; head.pass(); drive.step(now, true); }
-        head.axis[0].raw = 460 + 200;
+        head.axis[0].raw = 460 + 260;
         bool ok = drive.begin(now, {0, 150}); assert(ok);
         while (drive.busy()) { head.now = now += 20; head.pass(); drive.step(now, true); assert(!head.force()); }
         assert(drive.fault() == HeadFault::range && drive.recover());

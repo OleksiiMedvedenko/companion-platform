@@ -60,17 +60,17 @@ private:
 };
 
 // The range of the looks around, wider than that of the named moves.
-inline constexpr HeadLimits idleLimits{350, 50, 400, 350};
+inline constexpr HeadLimits idleLimits{550, 50, 500, 350};
 // The shorter the move the slower, and never quite the same. Peak, tenths of a degree per second.
 constexpr int idle_speed(HeadPose from, HeadPose to, double random) {
     const auto size = [](int value) { return value < 0 ? -value : value; };
     const int yaw = size(to.yaw - from.yaw), pitch = size(to.pitch - from.pitch);
     const int distance = yaw > pitch ? yaw : pitch;
-    const double part = distance < 300 ? distance / 300.0 : 1;
+    const double part = distance < 400 ? distance / 400.0 : 1;
     return static_cast<int>(120 + 130 * part + random * (80 + 20 * part));
 }
 
-// Small looks at irregular times, so the robot seems alive, like its blinking.
+// Looks at irregular times, so the robot seems alive, like its blinking.
 // Any reason to keep still restarts the wait: no move is saved up.
 class IdleHead {
 public:
@@ -89,8 +89,12 @@ public:
         if (now - since_ < wait_) return false;
         waiting_ = false;
         const auto spread = [&](int size) { return static_cast<int>((random() * 2 - 1) * size); };
+        const auto shift = [&](int least, int most) { // never so small that it only makes noise
+            const double part = random() * 2 - 1;
+            return static_cast<int>(part * (most - least)) + (part < 0 ? -least : least);
+        };
         const double kind = random();
-        if (kind < .4) target = {current.yaw + spread(80), current.pitch + spread(50)}; // a small shift
+        if (kind < .3) target = {current.yaw + shift(60, 160), current.pitch + spread(80)}; // a short one
         else if (kind < .8) { // a look anywhere, as often down as up
             const double tilt = random() * 2 - 1;
             const int room = tilt < 0 ? home.pitch - limits_.pitchLow : limits_.pitchHigh - home.pitch;
