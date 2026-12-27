@@ -145,12 +145,12 @@ bool cutHeadPower(SharedBusGate& gate) {
     if (!head) head = new (storage) Head(gate);
     return head->io.power(false) == PowerResult::ok;
 }
-bool startHeadMove(SharedBusGate& gate, HeadPose target, int speed) {
+bool startHeadMove(SharedBusGate& gate, HeadPose target, int speed, bool gentle) {
     if (moving) return false;
     if (!head) head = new (storage) Head(gate);
     const auto now = milliseconds();
     // After a fault the caller asks again only when the owner recovered it.
-    if (head->drive.busy() || (head->drive.fault() != HeadFault::none && !head->drive.recover()) || !head->drive.begin(now, target, false, speed)) return false;
+    if (head->drive.busy() || (head->drive.fault() != HeadFault::none && !head->drive.recover()) || !head->drive.begin(now, target, false, speed, gentle)) return false;
     permittedAt = now;
     permitted = moving = true;
     if (xTaskCreate(run, "koko-head", stackBytes / sizeof(StackType_t), nullptr, 2, nullptr) != pdPASS) {

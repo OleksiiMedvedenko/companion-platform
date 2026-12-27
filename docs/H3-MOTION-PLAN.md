@@ -191,6 +191,24 @@ Owner idea of 2026-12-27, chosen for this image. `Rest.hpp`, on the robot alone,
 - Camera build `6635cd77f8ad29a5946070c5259f181b6b2b2b50472037e3cd6677720f7e0364`, 4.6h included: two equal builds,
   audit passed, install and return rehearsed. Accepted in 4.7e, on the robot.
 
+## Drowsy, and a lift for petting, 4.6j
+
+Owner ideas of 2026-12-27, evening.
+
+- Between 15 and 30 minutes alone KoKo is drowsy (`Drowsy.hpp`): the lids get heavy and fall shut, then one eye peeks
+  while the other sleeps, or both open wide, in random order and with random pauses. The first time, and then about
+  every third time the eyes fall shut, the head sinks to 7-10° and comes up to 13-16° together with the open eyes.
+- Any company ends it, as with sleep.
+- A stroke with hearts: about a second later the head lifts up to 7° at 12°/s, once per petting. Strokes less than
+  3 s apart are one petting. No lift near the top of the range.
+- This is the one move allowed under a hand. A lag, a stall or a load of 300 of 1000 for about 60 ms ends it without a
+  fault. The screen, a photo and Stop end it as any other move. Heat, voltage and servo errors stay faults.
+- The Expression lab in Studio shows both faces, "Fighting sleep" and "One eye open". The PC cannot send them to the
+  robot: the list in the contract is unchanged.
+- A trial image gets drowsy after 2 minutes and sleeps after 3.
+- Camera build `e18f1de0baae52029441d1b6870ab4216a2b3e3fc3bad592689042504ab841b9`: two equal builds, audit passed,
+  install and return rehearsed. For 4.7f, not approved yet.
+
 ## Ideas for later
 
 Motion ideas of 2026-12-27; the full list is in [IDEAS](IDEAS.md). Plan only, each needs its own task, limits and approval.
@@ -241,6 +259,8 @@ The third image (4.6b) replaces the reading with one slow move:
 | 4.7d | Done 2026-12-27, build accepted. First two or three looks without the PC after a tap, then the wider looks, and a touch that ends a running move | Robot, own approval |
 | 4.6h | Done 2026-12-27 on the PC. Longer and wider looks, owner after 4.7d | PC |
 | 4.6i | 2026-12-27 on the PC. Arrival and stall rule, rest and sleep, together with 4.6h in one image | PC |
+| 4.6j | Done 2026-12-27 on the PC. Drowsy face with rare nods, a small lift for petting, both faces in the lab | PC |
+| 4.7f | The image of 4.6j: drowsy, sleep, the lift under a hand | Robot, own approval |
 | 4.7e | Done 2026-12-27, build accepted, see [evidence](H3-PHYSICAL-EVIDENCE.md). The image of 4.6i: longer looks, sleep and waking up, a photo | Robot, own approval |
 | 4.6e | Done 2026-12-27 on the PC, together with 4.6g: looks without the PC after power on, screen hold to stop | PC |
 | 4.6f | Named moves of the contract: left, right, nod, center | PC |

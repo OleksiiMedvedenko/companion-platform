@@ -8,7 +8,7 @@ using Change = Rest::Change;
 
 int main() {
     constexpr std::uint64_t minute = 60000;
-    { // Looks around for 15 minutes, still for 15 more, then sleeps until somebody comes.
+    { // Looks around for 15 minutes, drowsy for 15 more, then sleeps until somebody comes.
         Rest rest;
         unsigned slept = 0, woke = 0;
         for (std::uint64_t now = 0; now < 300 * minute; now += 1000) {
@@ -38,7 +38,7 @@ int main() {
         Rest rest;
         assert(rest.step(119999, true, false, Rest::trial) == Change::none && rest.stage() == Stage::awake);
         assert(rest.step(120000, true, false, Rest::trial) == Change::none && rest.stage() == Stage::resting);
-        assert(rest.step(150000, true, false, Rest::trial) == Change::slept);
+        assert(rest.step(180000, true, false, Rest::trial) == Change::slept);
     }
     std::puts("rest");
 }

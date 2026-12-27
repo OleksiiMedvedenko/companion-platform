@@ -226,6 +226,23 @@ int main() {
         b.run();
         assert(b.control.completed() && std::abs(b.control.pose().yaw + 36) > 20);
     }
+    { // Under a hand: from where the head is, and any resistance ends it without a fault.
+        Bench b;
+        const auto lift = [&] { b.head.axis[1].raw = 668; const bool ok = b.control.begin(b.now, {0, 70}, false, 120, true); assert(ok); };
+        lift(); b.run();
+        assert(b.control.completed() && std::abs(b.control.pose().pitch - 220) <= 10 && std::abs(b.control.pose().yaw - 10) <= 5);
+        lift();
+        const auto held = b.run([&](std::uint32_t) { b.head.axis[1].blocked = b.head.axis[1].torque; });
+        assert(!b.control.completed() && b.control.fault() == HeadFault::none && held < 2600);
+        b.head.axis[1].blocked = false;
+        lift();
+        const auto pushed = b.run([&](std::uint32_t) { b.head.axis[1].load = b.head.axis[1].torque ? -320 : 50; });
+        assert(!b.control.completed() && b.control.fault() == HeadFault::none && pushed < 1500);
+        b.head.axis[1].load = 50;
+        lift();
+        b.run([&](std::uint32_t t) { b.head.axis[1].celsius = t > 1200 ? 55 : 30; });
+        assert(b.control.fault() == HeadFault::heat); // a real defect stays one
+    }
     { // Three stalls in a row are a defect, a finished move starts the count again.
         StallPatience patience;
         const auto stall = [&] { return patience.judge(HeadFault::stall); };

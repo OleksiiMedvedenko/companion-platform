@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import type { Messages } from "../../localization/messages";
 import type { Expression, FaceStyle } from "./faceModel";
 import { defaultColor, expressions, isColor, palette } from "./faceModel";
+import { drowsyModes } from "./drowsyModel";
+import type { DrowsyMode } from "./drowsyModel";
 import { RobotFace } from "./RobotFace";
 import { useSpeechPreview } from "./useSpeechPreview";
 import type { SampleLanguage } from "./useSpeechPreview";
 
 export function ExpressionLab({ t }: { t: Messages }) {
-    const [expression, setExpression] = useState<Expression>("neutral");
+    const [expression, setExpression] = useState<Expression | DrowsyMode>("neutral");
     const [style, setStyle] = useState<FaceStyle>("pixel");
     const [color, setColor] = useState(defaultColor);
     const [motion, setMotion] = useState(true);
@@ -39,6 +41,8 @@ export function ExpressionLab({ t }: { t: Messages }) {
         setSampleLanguage("en-US");
     };
     const visibleExpression = petting ? "affection" : expression;
+    const drowsy = drowsyModes.find((mode) => mode === visibleExpression);
+    const drawn = visibleExpression === "drowsy" || visibleExpression === "peek" ? "neutral" : visibleExpression;
 
     return (
         <section className="panel lab" aria-labelledby="lab-title">
@@ -54,7 +58,8 @@ export function ExpressionLab({ t }: { t: Messages }) {
                 <div className="face-column">
                     <button className="face-frame" onClick={pet} aria-label={t.touch}>
                         <RobotFace
-                            expression={visibleExpression}
+                            expression={drawn}
+                            drowsy={drowsy}
                             color={color}
                             style={style}
                             motion={motion}
@@ -107,7 +112,7 @@ export function ExpressionLab({ t }: { t: Messages }) {
                     <fieldset>
                         <legend>{t.expression}</legend>
                         <div className="choice-grid">
-                            {expressions.map((item) => (
+                            {[...expressions, ...drowsyModes].map((item) => (
                                 <button
                                     key={item}
                                     aria-pressed={expression === item && !petting}

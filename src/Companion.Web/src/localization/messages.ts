@@ -80,6 +80,8 @@ const en = {
     wink: "Wink",
     skeptical: "Skeptical",
     thinking: "Thinking",
+    drowsy: "Fighting sleep",
+    peek: "One eye open",
     next: "Next: physical expression and media integration.",
     reduced: "Reduced motion preference is active."
 };
@@ -165,6 +167,8 @@ const pl: Messages = {
     wink: "Oczko",
     skeptical: "Sceptycyzm",
     thinking: "Zamyślenie",
+    drowsy: "Walka ze snem",
+    peek: "Jednym okiem",
     next: "Następnie integracja fizycznej mimiki i multimediów.",
     reduced: "Aktywna preferencja ograniczonego ruchu."
 };
@@ -249,6 +253,8 @@ const uk: Messages = {
     wink: "Підморгування",
     skeptical: "Скепсис",
     thinking: "Задумливість",
+    drowsy: "Боротьба зі сном",
+    peek: "Одним оком",
     next: "Далі — фізична міміка та мультимедіа.",
     reduced: "Увімкнено обмеження руху."
 };

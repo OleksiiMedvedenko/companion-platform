@@ -2,6 +2,8 @@ import { useEffect, useRef } from "react";
 import type { RefObject } from "react";
 import { changeExpression, createAnimation, sampleFrame, stillFrame } from "./faceAnimation";
 import type { FaceAnimation } from "./faceAnimation";
+import { createDrowsy, drowsyFrame, sampleLids, stillLids } from "./drowsyModel";
+import type { DrowsyMode } from "./drowsyModel";
 import { renderFace } from "./faceRenderer";
 import type { Expression, FaceStyle } from "./faceModel";
 import type { SpeechFrame } from "./speechModel";
@@ -12,9 +14,10 @@ type Options = {
     style: FaceStyle;
     motion: boolean;
     reactionId: number;
+    drowsy?: DrowsyMode;
     readSpeech?: (now: number) => SpeechFrame;
 };
-export function useFaceMotion(canvas: RefObject<HTMLCanvasElement | null>, { expression, initialExpression, color, style, motion, reactionId, readSpeech }: Options): void {
+export function useFaceMotion(canvas: RefObject<HTMLCanvasElement | null>, { expression, initialExpression, color, style, motion, reactionId, drowsy, readSpeech }: Options): void {
     const animation = useRef<FaceAnimation | null>(null);
     const previousReaction = useRef(reactionId);
     useEffect(() => {
@@ -27,6 +30,7 @@ export function useFaceMotion(canvas: RefObject<HTMLCanvasElement | null>, { exp
         animation.current = engine;
         changeExpression(engine, expression, now, previousReaction.current !== reactionId);
         previousReaction.current = reactionId;
+        const tired = drowsy ? createDrowsy(drowsy, now) : null;
         let raf = 0;
         let last = -Infinity;
         const enabled = () => motion && !media.matches && !document.hidden;
@@ -34,7 +38,8 @@ export function useFaceMotion(canvas: RefObject<HTMLCanvasElement | null>, { exp
             if (!enabled())
                 return;
             if (time - last >= 1000 / 60 - 1) {
-                renderFace(context, sampleFrame(engine, time), color, style, readSpeech?.(time));
+                const frame = sampleFrame(engine, time);
+                renderFace(context, tired ? drowsyFrame(frame, sampleLids(tired, time)) : frame, color, style, readSpeech?.(time));
                 last = time;
             }
             raf = window.requestAnimationFrame(tick);
@@ -46,7 +51,8 @@ export function useFaceMotion(canvas: RefObject<HTMLCanvasElement | null>, { exp
                 raf = window.requestAnimationFrame(tick);
             }
             else {
-                renderFace(context, stillFrame(expression), color, style);
+                const frame = stillFrame(expression);
+                renderFace(context, drowsy ? drowsyFrame(frame, stillLids(drowsy)) : frame, color, style);
             }
         };
         refresh();
@@ -57,5 +63,5 @@ export function useFaceMotion(canvas: RefObject<HTMLCanvasElement | null>, { exp
             media.removeEventListener("change", refresh);
             document.removeEventListener("visibilitychange", refresh);
         };
-    }, [canvas, expression, initialExpression, color, style, motion, reactionId, readSpeech]);
+    }, [canvas, expression, initialExpression, color, style, motion, reactionId, drowsy, readSpeech]);
 }

@@ -89,6 +89,8 @@ public:
     static constexpr std::uint16_t goalMs = 40;
     static constexpr int exact = 5, arrived = 40; // tenths of a degree: ends at once, good enough after arriveMs (friction left 2.6 degrees)
 
+    static constexpr int gentleLoad = 300; // of 1000, for about 60 ms. Free moves needed up to 165
+
     HeadDrive(HeadIo& io, HeadWatchdog& watchdog, HeadLimits limits = {}, HeadGuardLimits guard = {}) noexcept
         : io_(io), watchdog_(watchdog), limits_(limits), margin_(guard.margin), move_(limits), guards_{ServoGuard(guard), ServoGuard(guard)} {}
     HeadDrive(const HeadDrive&) = delete;
@@ -96,9 +98,13 @@ public:
 
     // One target at a time. Refused while busy or after a fault.
     // holdPitch keeps the present pitch, so that only yaw moves.
-    bool begin(std::uint32_t now, HeadPose target, bool holdPitch = false, int speed = 0) noexcept {
+    // gentle: a hand is on the head. The target counts from where the head is, and any
+    // resistance ends the move without a fault.
+    bool begin(std::uint32_t now, HeadPose target, bool holdPitch = false, int speed = 0, bool gentle = false) noexcept {
         if (state_ != State::off || fault_ != HeadFault::none || watchdog_.tripped()) return false;
-        target_ = limits_.clamp(target);
+        target_ = gentle ? target : limits_.clamp(target);
+        gentle_ = gentle;
+        pressed_ = 0;
         completed_ = false;
         holdPitch_ = holdPitch;
         speed_ = speed > 0 ? speed : limits_.speed;
@@ -191,6 +197,7 @@ private:
         measured_ = {servo_tenths(Servo::yaw, seen[0].raw), servo_tenths(Servo::pitch, seen[1].raw)};
         from_ = measured_;
         wokeMs_ = now - since_;
+        if (gentle_) target_ = limits_.clamp({measured_.yaw + target_.yaw, measured_.pitch + target_.pitch});
         if (holdPitch_) target_.pitch = measured_.pitch;
         if (!limits_.contains(measured_)) { fail(HeadFault::range, now); return; }
         for (int i = 0; i < 2; ++i) {
@@ -205,7 +212,7 @@ private:
 
     void follow(std::uint32_t now) noexcept {
         const auto wanted = move_.at(now);
-        int seen[2]{measured_.yaw, measured_.pitch};
+        int seen[2]{measured_.yaw, measured_.pitch}, resisting = 0;
         bool there = !move_.moving();
         const bool waited = now - since_ >= move_.duration() + arriveMs;
         const int close = waited ? arrived : exact;
@@ -220,14 +227,19 @@ private:
                 const int behind = part(wanted, i) - seen[i];
                 if (behind > lag_ || -behind > lag_) lag_ = behind < 0 ? -behind : behind;
                 bad = guards_[i].check(f, part(wanted, i), seen[i], speed_);
+                if (gentle_ && (f.load >= gentleLoad || -f.load >= gentleLoad)) ++resisting;
                 const int off = part(target_, i) - seen[i];
                 there = there && off <= close && off >= -close;
             }
+            if (gentle_ && (bad == HeadFault::stall || bad == HeadFault::load)) { release(now); return; }
             if (bad != HeadFault::none) { fail(bad, now); return; }
         }
+        pressed_ = resisting ? pressed_ + 1 : 0;
+        if (pressed_ >= 3) { release(now); return; }
         measured_ = {seen[0], seen[1]};
         if (outside(measured_)) { fail(HeadFault::range, now); return; }
         if (there) { completed_ = true; release(now); return; }
+        if (waited && gentle_) { release(now); return; }
         if (waited) { fail(HeadFault::stall, now); return; }
         for (int i = 0; i < 2; ++i)
             if (!io_.goal(servos[i], servo_raw(servos[i], part(wanted, i)), goalMs))
@@ -264,9 +276,9 @@ private:
     HeadPose target_{}, measured_{}, from_{};
     ServoReading seen_[2]{};
     std::uint32_t since_ = 0, last_ = 0, wokeMs_ = 0, awakeAt_ = 0;
-    int lag_ = 0, speed_ = 0;
+    int lag_ = 0, speed_ = 0, pressed_ = 0;
     State state_ = State::off;
     HeadFault fault_ = HeadFault::none;
-    bool completed_ = false, holdPitch_ = false, awake_ = false;
+    bool completed_ = false, holdPitch_ = false, awake_ = false, gentle_ = false;
 };
 }

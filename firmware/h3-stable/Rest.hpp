@@ -2,7 +2,7 @@
 #include <cstdint>
 
 namespace koko::h3 {
-// Without company KoKo first keeps the head still, then falls asleep. A touch, a photo
+// Without company KoKo first gets drowsy, then falls asleep. A touch, a photo
 // or anything shown by the PC wakes it. Decides only, moves and draws nothing.
 class Rest {
 public:
@@ -10,7 +10,7 @@ public:
     enum class Change : std::uint8_t { none, slept, woke };
     struct Times { std::uint32_t rest, sleep; }; // milliseconds without company
     static constexpr Times usual{15 * 60000, 30 * 60000};
-    static constexpr Times trial{120000, 150000}; // a trial lasts ten minutes in all
+    static constexpr Times trial{120000, 180000}; // a trial lasts ten minutes in all
 
     // On every loop pass. allowed: not stopped and not pairing.
     constexpr Change step(std::uint64_t now, bool allowed, bool company, Times times = usual) {

@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { display } from "./faceModel";
 import type { Expression, FaceStyle } from "./faceModel";
+import type { DrowsyMode } from "./drowsyModel";
 import { useFaceMotion } from "./useFaceMotion";
 import styles from "./RobotFace.module.css";
 import type { SpeechFrame } from "./speechModel";
@@ -13,6 +14,7 @@ type Props = {
     motion: boolean;
     label: string;
     reactionId?: number;
+    drowsy?: DrowsyMode;
     readSpeech?: (now: number) => SpeechFrame;
 };
 
@@ -24,6 +26,7 @@ export function RobotFace({
     motion,
     label,
     reactionId = 0,
+    drowsy,
     readSpeech,
 }: Props) {
     const canvas = useRef<HTMLCanvasElement>(null);
@@ -34,6 +37,7 @@ export function RobotFace({
         style,
         motion,
         reactionId,
+        drowsy,
         readSpeech,
     });
     return (

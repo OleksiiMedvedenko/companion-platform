@@ -10,7 +10,8 @@ plans. New ideas go here first. Done means seen on the robot or used on the PC; 
 | Life | Smile and blush for a touch, hearts for a stroke | Done |
 | Life | Longer and wider moves | Done |
 | Life | Rests, falls asleep, a stroke wakes it | Done |
-| Life | Head lifts a little while stroked | Open |
+| Life | Drowsy before sleep: fights to stay awake, one eye peeks, the head nods now and then | Built, waits for a trial |
+| Life | Head lifts a little while stroked | Built, waits for a trial |
 | Life | Different reactions to repeated petting, sometimes a remark | Open |
 | Life | Reacts to being shaken and to light | Open |
 | Life | Color lights that fit the mood | Open |
