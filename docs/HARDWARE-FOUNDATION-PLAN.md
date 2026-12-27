@@ -132,13 +132,14 @@ each task separately. One operator works with the physical robot, with the owner
 | 3.2b2 | Done 2026-12-27, accepted. Install the camera build with non-blocking reports, remembered trial steps and a guided script, separate approval: [steps](H3-TRIAL-RUNBOOK.md#camera-build-with-a-reliable-end-task-32b2) | 3.2b |
 | 3.2b | Camera works 2026-12-27, build not accepted: [evidence](H3-PHYSICAL-EVIDENCE.md). Approved separately. The camera variant needs a restore to H2.13 and a new install | 3.1 |
 | 4.x | Owner request, 2026-12-27, plan only: during a long stroke with a blush the head lifts a little. After the motor stage has proven small, limited moves; same limits, Stop and fault rules as other emotion-linked moves. The hand is on the head then, so the move must be slow, small and stop on resistance | 3.2a2, stage 4 |
+| 4.1–4.7 | Head motion in small tasks, including idle looks so that KoKo seems alive (owner request, 2026-12-27): [motion plan](H3-MOTION-PLAN.md) | 3.2d |
 | 4–6 | Physical stages above, each trial separately approved | 3.2b |
 | 7 | Dialogue quality and memory | 6 |
 
 The stage 2 image contains no motor control.
 
 **State on 2026-12-27: small steps.** Tasks 1.1–2.9b are done.
-2.10a–2.10d are done; 2.11, 3.0 and 3.1 are done, 3.2a passed, 3.2a2 is on the robot (3.2a4); 3.2a3 passed; 3.2b: camera works, 3.2b2: the H3 camera build is on the robot; 3.2d: the build with stroke hearts is on the robot. Stage 3 is done except 3.2e; next is stage 4, first on the PC. Findings and reasons are in the
+2.10a–2.10d are done; 2.11, 3.0 and 3.1 are done, 3.2a passed, 3.2a2 is on the robot (3.2a4); 3.2a3 passed; 3.2b: camera works, 3.2b2: the H3 camera build is on the robot; 3.2d: the build with stroke hearts is on the robot. Stage 3 is done except 3.2e; next is stage 4: 4.1 and 4.2 done, 4.3 next, on the PC. Findings and reasons are in the
 [stage 2 review](H3-STAGE2-REVIEW.md). Keep token use low: few subagents, one at a
 time where possible, small scopes.
 

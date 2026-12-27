@@ -1,0 +1,68 @@
+# Head motion plan (stage 4)
+
+Status 2026-12-27: PC work only. No image contains motor code. Motor power and every move on
+the robot need separate owner approval.
+
+## Goal
+
+1. KoKo moves its head a little from time to time by itself, irregularly, like its blinking.
+2. Named moves: nod, turn, center, as in the [wire contract](../contracts/device/v2-capabilities/WIRE.md).
+3. Later: the head lifts slightly while being stroked (4.x).
+
+## Facts
+
+From vendor firmware `1f49cfe`, read again on 2026-12-27, and the local flash backup.
+
+| Topic | Fact |
+|---|---|
+| Servos | Yaw ID 1, pitch ID 2, UART1 at 1 Mbaud, TX 6, RX 7. One step is 0.3125 degrees |
+| Zero position | Yaw 460, pitch 620 in the vendor storage of this unit. Same as the vendor defaults, so not proof of an individual calibration |
+| Power | PY32 pin 0: direction, pull and output bits in three registers. On at vendor boot, off in KoKo so far |
+| Power-on order | The vendor turns power on, waits 200 ms, reads positions, then turns torque off. What the servos do in that gap is unknown |
+| A move | The vendor writes a position every 20 ms with a 20 ms goal time. A silent controller leaves the servo at its last target, still with torque |
+| Feedback | Position, load, voltage, temperature, moving flag and current can be read |
+| Vendor stall rule | Position stuck, and current or load rising, twice in a row at 50 ms. Pitch only |
+| Vendor idle motion | Every 4–8 s, yaw up to about 80 degrees, wide pitch. Too lively for a first version |
+
+## Design
+
+- **Small.** Provisional limits: yaw ±15°, pitch 5–25° above the vendor zero, peak 20°/s. Far
+  inside the vendor range, to be replaced by values checked on the unit.
+- **Irregular.** 6–20 s between looks, smooth start and end. Small shifts, some looks aside,
+  regular returns to the center. In `firmware/h3-review/HeadMotion.hpp`, tested on the PC.
+- **Still when needed.** No idle move during a touch, a photo, listening, pairing or after Stop.
+  A missed move is dropped, not made up for.
+- **Position first.** Read both positions before torque. Outside the range: no move, a fault.
+- **Independent stop.** Stop, lost PC, stuck task, stall, heat, low voltage or a bad read end the
+  move on the robot itself, without the PC.
+- **No servo settings.** Never write servo limits, IDs, the servo EEPROM or vendor storage, and
+  never use the vendor's PWM mode.
+
+Without a meter, a register that reads "off" does not prove that the motors have no power. The
+power button, tested by the owner, stays the physical stop.
+
+## Decisions
+
+| Question | Working choice, owner may change it |
+|---|---|
+| O-1: after Stop, fault or lost PC, hold or release? | End the move, then release torque and switch motor power off. No force on a finger. The head may sink, see 4.1b |
+| When may KoKo move by itself? | Only after the owner enables it in Studio, again after every start. Whether it may later start without the PC is decided after the trials |
+| Between idle moves | Release torque if the head stays up by itself, otherwise hold. Decided by 4.1b |
+
+The contract limits a motion grant to 60 seconds and has no idle mode. Task 4.4 changes it, which
+gives a new contract revision.
+
+## Tasks
+
+| Task | Scope | Where |
+|---|---|---|
+| 4.1 | Facts, design and tasks. Done | PC |
+| 4.1b | Owner looks at the switched-off robot: does the head stay up or hang down? | Owner, no writes |
+| 4.2 | Move planner and idle looks with tests. Done | PC |
+| 4.3 | Servo messages and motor power switch over fakes, with a short list of allowed writes | PC |
+| 4.4 | Contract: idle mode and named moves; Host, simulator and a "Head" test in Studio | PC |
+| 4.5 | Watchdog, stall, heat, voltage and Stop rules, tested with faults | PC |
+| 4.6 | Join it in the firmware, new audit rules, build, rehearse | PC |
+| 4.7a | First trial: motor power on, torque off, only read positions and temperature | Robot, own approval |
+| 4.7b | One axis, one small move, Stop during a move | Robot, own approval |
+| 4.7c | Both axes, then idle looks for a few minutes | Robot, own approval |

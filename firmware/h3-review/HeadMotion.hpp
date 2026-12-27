@@ -1,0 +1,92 @@
+#pragma once
+#include <cstdint>
+
+// Plans head moves only. No servo, power or bus access, and in no device image.
+namespace koko::h3 {
+// Tenths of a degree from the servo zero, as in the vendor code.
+struct HeadPose {
+    int yaw = 0, pitch = 0;
+    constexpr bool operator==(const HeadPose& other) const { return yaw == other.yaw && pitch == other.pitch; }
+};
+
+// PROVISIONAL, far inside the vendor range. Not approved for the unit.
+struct HeadLimits {
+    int yaw = 150, pitchLow = 50, pitchHigh = 250;
+    int speed = 200; // peak, tenths of a degree per second
+    constexpr HeadPose clamp(HeadPose pose) const {
+        const auto within = [](int value, int low, int high) { return value < low ? low : value > high ? high : value; };
+        return {within(pose.yaw, -yaw, yaw), within(pose.pitch, pitchLow, pitchHigh)};
+    }
+    constexpr bool contains(HeadPose pose) const { return clamp(pose) == pose; }
+    constexpr HeadPose center() const { return {0, (pitchLow + pitchHigh) / 2}; }
+};
+
+// One smooth move from rest to rest. Time is a wrapping millisecond counter.
+class HeadMove {
+public:
+    constexpr explicit HeadMove(HeadLimits limits = {}) : limits_(limits) {}
+    // Refuses to start from an unexpected position instead of jumping into range.
+    constexpr bool start(std::uint32_t now, HeadPose from, HeadPose to) {
+        if (moving_ || !limits_.contains(from)) return false;
+        from_ = from; to_ = limits_.clamp(to); begin_ = now;
+        const auto size = [](int value) { return value < 0 ? -value : value; };
+        const int yaw = size(to_.yaw - from.yaw), pitch = size(to_.pitch - from.pitch);
+        const int distance = yaw > pitch ? yaw : pitch;
+        // The curve peaks at 1.875 times the average speed.
+        const auto needed = static_cast<std::uint32_t>(distance * 1875 / limits_.speed + 1);
+        duration_ = needed < 400 ? 400 : needed;
+        moving_ = distance > 0;
+        return moving_;
+    }
+    constexpr HeadPose at(std::uint32_t now) {
+        if (!moving_) return to_;
+        const auto elapsed = now - begin_;
+        if (elapsed >= duration_) { moving_ = false; return to_; }
+        const double t = static_cast<double>(elapsed) / duration_;
+        const double part = t * t * t * (10 + t * (6 * t - 15));
+        return {from_.yaw + round((to_.yaw - from_.yaw) * part), from_.pitch + round((to_.pitch - from_.pitch) * part)};
+    }
+    // Ends the move where it is. Nothing continues it later.
+    constexpr HeadPose stop(std::uint32_t now) { to_ = at(now); moving_ = false; return to_; }
+    constexpr bool moving() const { return moving_; }
+    constexpr std::uint32_t duration() const { return duration_; }
+private:
+    static constexpr int round(double value) { return static_cast<int>(value < 0 ? value - 0.5 : value + 0.5); }
+    HeadLimits limits_;
+    HeadPose from_{}, to_{};
+    std::uint32_t begin_ = 0, duration_ = 0;
+    bool moving_ = false;
+};
+
+// Small looks at irregular times, so the robot seems alive, like its blinking.
+// Any reason to keep still restarts the wait: no move is saved up.
+class IdleHead {
+public:
+    static constexpr std::uint32_t waitMin = 6000, waitMax = 20000;
+    constexpr explicit IdleHead(HeadLimits limits = {}) : limits_(limits) {}
+    // random() returns 0 up to but not including 1. True when target was set.
+    template<class Random>
+    constexpr bool step(std::uint32_t now, bool allowed, bool moving, HeadPose current, Random random, HeadPose& target) {
+        if (!allowed || moving || !waiting_) {
+            waiting_ = allowed && !moving;
+            since_ = now;
+            wait_ = waitMin + static_cast<std::uint32_t>(random() * (waitMax - waitMin));
+            return false;
+        }
+        if (now - since_ < wait_) return false;
+        waiting_ = false;
+        const auto spread = [&](int size) { return static_cast<int>((random() * 2 - 1) * size); };
+        const auto center = limits_.center();
+        const double kind = random();
+        if (kind < .55) target = {current.yaw + spread(50), current.pitch + spread(30)};          // a small shift
+        else if (kind < .75) target = {spread(limits_.yaw), center.pitch + spread(50)};           // a look aside
+        else target = center;
+        target = limits_.clamp(target);
+        return !(target == current);
+    }
+private:
+    HeadLimits limits_;
+    std::uint32_t since_ = 0, wait_ = 0;
+    bool waiting_ = false;
+};
+}
