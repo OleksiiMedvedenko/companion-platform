@@ -193,3 +193,21 @@ Variant `camera`, app SHA256 `d72397d3…2c7a`, owner approval for the write and
 One tap gave `servo result=voltage`: the first answer after waking up was valid but all zeros, also
 the voltage. Torque was never switched on, power went off, no move. In 4.7a the reading started one
 step later and saw no zeros. Not accepted. Log: `KoKo-Temp/H3-guide-47b1.log`.
+
+## Trial 4.7b, second try, 2026-12-27 — first head moves passed
+
+Variant `camera`, app SHA256 `6edcfa14…3c0d`, owner approval for the write and slow yaw moves.
+
+| | Move 1, to the middle | Move 2, aside, Stop pressed |
+|---|---|---|
+| Result | done | stopped |
+| Yaw | 6.8° to 1.5° | 1.5° to 3.4°, target 10° |
+| Pitch, held | 8.1° | 8.1° |
+| Largest lag | 1.8° | 2.3° |
+| Yaw load, of 1000 | 105 | 105 |
+| Voltage, hottest servo | 5.0–5.1 V, 18 °C | 5.0–5.1 V, 17 °C |
+
+- Awake with a voltage 1,039 ms after power on, including the 200 ms wait. No lost reading, no servo error, no fault.
+- A move counts as finished within 2° of the target, so move 1 ended 1.5° before the middle.
+- Ended by Stop, review READY. Not accepted. The owner's impression of the motion is still open.
+  Log: `KoKo-Temp/H3-guide-47b2.log`.

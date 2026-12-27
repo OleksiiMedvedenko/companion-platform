@@ -107,6 +107,12 @@ the build audit checks that.
 - The input register does not show motor power. Only the servos' answers do. At power off, silent
   servos are the better check.
 
+## Changes for 4.6c
+
+- Finish closer to the target than 2°: the first move stopped 1.5° short.
+- At 5°/s the lag was up to 2.3° and the limit is 4°. Check it before a higher speed.
+- Yaw load stayed at 105 of 1000 and the voltage fell by at most 0.1 V.
+
 ## Tasks
 
 The third image (4.6b) replaces the reading with one slow move:
@@ -119,7 +125,7 @@ The third image (4.6b) replaces the reading with one slow move:
 - Pitch may start at -2° to 30°, because it is only held: a head set straight reads about 0°.
 - The USB report has the start and end position, the largest lag, load and the lowest voltage.
 - Camera build `6edcfa14c5158c59df68c7d68da23a4feccffdae12c3b3586660e275659a3c0d`: two equal builds, audit
-  passed, install and return rehearsed. Not on the robot, not approved.
+  passed, install and return rehearsed. Used for 4.7b, not accepted.
 
 | Task | Scope | Where |
 |---|---|---|
@@ -132,7 +138,7 @@ The third image (4.6b) replaces the reading with one slow move:
 | 4.6a | Done 2026-12-27, see above. Firmware that only reads the servos, new audit rules, build, rehearse | PC |
 | 4.7a | Done 2026-12-27 on the second try, see [evidence](H3-PHYSICAL-EVIDENCE.md). First trial: motor power on, torque off, only read positions and temperature | Robot, own approval |
 | 4.6b | Done 2026-12-27. One slow yaw move for a tap, with the 4.7a findings, build, rehearse | PC |
-| 4.7b | First try 2026-12-27: no torque, no move. The waking servos answered with zeros and the voltage rule ended the start. Repeat with a corrected build. One axis, one small move, Stop during a move | Robot, own approval |
+| 4.7b | Done 2026-12-27 on the second try: one yaw move finished, one ended by Stop, no fault. The first try ended before torque, because waking servos answer zeros. One axis, one small move, Stop during a move | Robot, own approval |
 | 4.6c | Named moves and idle looks of the contract in the firmware, limits from 4.7b | PC |
 | 4.7c | Both axes, then idle looks for a few minutes | Robot, own approval |
 | 4.8 | Later, owner idea 2026-12-27: a joystick in Studio to steer the head, with the camera picture next to it | After 4.7c |
