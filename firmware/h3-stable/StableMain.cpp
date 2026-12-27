@@ -1,4 +1,4 @@
-// H3 STAGE 2 CANDIDATE - NOT APPROVED. H2.13 behavior plus head touch and camera.
+// H3 STAGE 2 CANDIDATE - NOT APPROVED. H2.13 behavior plus head touch, camera and one servo reading.
 #include <Arduino.h>
 #include <M5GFX.h>
 #undef bit // Arduino macro, clashes with koko::device::bit
@@ -122,7 +122,7 @@ void printRail() {
 }
 void report(std::uint64_t at, bool pressed) {
     const bool review = reviewEligible && lifecycle.withinTrial(at) && koko_radio_denies() == 0 &&
-        koko_network_worker_quiesced() && h3::mediaTaskQuiesced() && !pump->indicator() &&
+        koko_network_worker_quiesced() && h3::mediaTaskQuiesced() && !pump->indicator() && !h3::servoReviewBusy() &&
         koko_network_pipe()->epoch() == 0 && !pressed && !lcd.stablePressed();
     Serial.printf(KOKO_FIRMWARE_LABEL " state=%u ota=%s net=%s error=%d guard_denies=%u review=%s uptime_ms=%llu heap=%lu psram=%lu\n",
         static_cast<unsigned>(lifecycle.state()), lifecycle.pending() ? "PENDING" : "VALID",
@@ -141,6 +141,12 @@ void report(std::uint64_t at, bool pressed) {
     };
     wss("wss", d);
     wss("media", h3::mediaDiagnostics);
+    Serial.printf(KOKO_FIRMWARE_LABEL " servo result=%s stack=%u\n", h3::servo_result_name(h3::servoReviewResult()), h3::servoStackFree());
+    for (const auto servo : {h3::Servo::yaw, h3::Servo::pitch})
+        if (const auto* r = h3::servoReading(servo))
+            Serial.printf(KOKO_FIRMWARE_LABEL " servo id=%u limp_ms=%u good=%u missing=%u raw=%d..%d first=%d last=%d dv=%d..%d c=%d load=%d current=%d errors=%02x\n",
+                static_cast<unsigned>(servo), static_cast<unsigned>(r->limpMs), r->good, r->missing, r->low, r->high, r->first, r->last,
+                r->decivoltsLow, r->decivoltsHigh, r->celsius, r->load, r->current, r->errors);
     constexpr auto internal = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
     const auto& faults = pump->client().core().faults();
     Serial.printf(KOKO_FIRMWARE_LABEL " caps head=%u camera=%u indicator=%u fault_head=%u fault_camera=%u internal=%u largest=%u lowest=%u media_refused=%u camera_refused=%u stack_loop=%u stack_cam=%u stack_media=%u head_local=%u review_armed=%u review_tap=%u\n",
@@ -176,7 +182,7 @@ extern "C" bool koko_review_start(const Provision* p) {
 void setup() {
     // Reports must never hold up touch, Stop or the session. A PC that keeps USB
     // connected but stops reading would otherwise block each write for seconds.
-    Serial.setTxBufferSize(3072); // one full report
+    Serial.setTxBufferSize(4096); // one full report
     Serial.setTxTimeoutMs(0);
     Serial.begin(115200);
     Serial.println(KOKO_FIRMWARE_LABEL " STAGE 2 CANDIDATE - NOT APPROVED");
@@ -237,6 +243,13 @@ void loop() {
     const bool running = lifecycle.state() == State::running;
     Uuid tap{};
     if (running && action == Action::networkTap && eventSeq != UINT32_MAX) tap = nextEvent();
+    // Trial only: the tap on an active display starts the reading. An accepted
+    // image never switches motor power on.
+    const bool servoAllowed = lifecycle.state() == State::running && lifecycle.pending() && pump->armed() &&
+        !pump->lockedOut() && koko_radio_denies() == 0;
+    if (tap != Uuid{} && servoAllowed && !pump->indicator()) h3::startServoReview(busGate);
+    h3::serveServoReview(servoAllowed);
+    pump->holdCamera(h3::servoReviewBusy());
     h3::HeadTap headTap;
     h3::HeadTouchEvent touch;
     // A stopped robot reads no head sensor. An unsafe rail reading keeps it off too.

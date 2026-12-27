@@ -50,7 +50,7 @@ public:
             const auto admitted = window.request(request.session, request.seq, request.id, request.correlation, now);
             if (admitted == device::OfferResult::closed) return fail(now, submit);
             const CapabilityCore::Session session{window.leased(), window.armed(), window.generation(), window.anchor(), window.anchorSent()};
-            const bool blocked = !frame_ || dirty_ || !camera_.idle() || !media_.transferIdle();
+            const bool blocked = held_ || !frame_ || dirty_ || !camera_.idle() || !media_.transferIdle();
             if (!core_.request(request, admitted == device::OfferResult::duplicate, session, blocked, now)) return fail(now, submit);
             enforce();
             return true;
@@ -88,6 +88,9 @@ public:
         }
         return indicate(now, showIndicator, allowStart) && ok;
     }
+
+    // While motor power is on: a photo would keep the bus that switches it off.
+    void holdCamera(bool held) { held_ = held; }
 
     bool lcdTouch(const Uuid& event, std::uint64_t now) { return core_.lcdTouch(event, now); }
     bool headTouch(const Uuid& event, std::uint32_t zone, std::uint32_t heldMs, std::uint64_t now) {
@@ -205,6 +208,6 @@ private:
     std::uint32_t seen_ = 0;
     // launched_: the worker owns the camera and the buffer.
     // transferring_: the media task reads the buffer.
-    bool launched_ = false, transferring_ = false, dirty_ = false, shown_ = false;
+    bool launched_ = false, transferring_ = false, dirty_ = false, shown_ = false, held_ = false;
 };
 }

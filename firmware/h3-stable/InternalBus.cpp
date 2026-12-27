@@ -48,6 +48,12 @@ bool RailBus::read_register(std::uint8_t address, std::uint8_t reg, std::uint8_t
     if (address == rail_py32_address) return py32_.read(reg, value);
     return address == rail_aw9523_address && aw9523_.read(reg, value);
 }
+bool MotorBus::write_register(std::uint8_t reg, std::uint8_t value) noexcept { return device_.write(reg, value); }
+bool MotorBus::ready() {
+    i2c_master_bus_handle_t bus = nullptr;
+    if (!attached_) attached_ = borrowInternalBus(bus) && attach(bus);
+    return attached_;
+}
 bool HeadBus::write_register(std::uint8_t reg, std::uint8_t value) noexcept {
     if (device_.write(reg, value)) return true;
     i2c_master_bus_handle_t bus = nullptr;
@@ -67,7 +73,15 @@ bool readRailBeforeDisplay(SharedBusGate& gate, RailReport& report) {
     if (i2c_new_master_bus(&config, &bus) != ESP_OK) return false;
     RailBus rail;
     if (rail.attach(bus)) report = readRail(gate, rail, milliseconds, pause);
-    return rail.detach() && i2c_del_master_bus(bus) == ESP_OK;
+    bool released = rail.detach();
+    if (report.verdict != RailVerdict::off) {
+        MotorBus motors;
+        MotorPower power(gate, motors);
+        if (motors.attach(bus))
+            for (int i = 0; i < 3 && power.off() != PowerResult::ok; ++i) pause();
+        released = motors.detach() && released;
+    }
+    return released && i2c_del_master_bus(bus) == ESP_OK;
 }
 void readRailAfterDisplay(SharedBusGate& gate, RailReport& report) {
     i2c_master_bus_handle_t bus = nullptr;

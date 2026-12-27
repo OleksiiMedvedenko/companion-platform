@@ -1,7 +1,7 @@
 #pragma once
 #include "RailProbe.hpp"
 
-// Motor power switch, PY32 pin 0. PC review only: in no device image.
+// Motor power switch, PY32 pin 0.
 namespace koko::h3 {
 class MotorPowerBus : public RailReadBus {
 public:

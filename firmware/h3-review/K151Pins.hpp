@@ -7,6 +7,7 @@ namespace koko::h3 {
 inline constexpr std::array<int, 8> k151_camera_data{39, 40, 41, 42, 15, 16, 48, 47};
 inline constexpr int k151_vsync = 46, k151_href = 38, k151_pclk = 45;
 inline constexpr int k151_i2c_sda = 12, k151_i2c_scl = 11, k151_i2c_port = 1;
+inline constexpr int k151_servo_tx = 6, k151_servo_rx = 7;
 inline constexpr int k151_external_clock_hz = 20000000;
 inline constexpr std::array<int, 11> k151_camera_pins{
     k151_camera_data[0], k151_camera_data[1], k151_camera_data[2], k151_camera_data[3],

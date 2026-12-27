@@ -3,8 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 
-// Messages for the two SCS0009 head servos. PC review only: in no device image.
-// Only these three requests exist: torque, goal position and one feedback read.
+// Messages for the two SCS0009 head servos. Only these three requests exist: torque, goal position and one feedback read.
 // Servo IDs, limits, modes and stored settings cannot be written from here.
 namespace koko::h3 {
 enum class Servo : std::uint8_t { yaw = 1, pitch = 2 };
@@ -78,5 +77,12 @@ constexpr bool servo_reply(Servo servo, const std::uint8_t* data, std::size_t si
     if (word(0) > servo_raw_max) return false;
     out = {word(0), sign(word(4), 10), sign(word(13), 15), reg[6], reg[7], data[4], reg[10] != 0};
     return true;
+}
+// The answer may follow noise or an echo of the request: take the first valid one.
+template<class Match>
+constexpr bool servo_find(const std::uint8_t* data, std::size_t size, std::size_t length, Match match) {
+    for (std::size_t at = 0; at + length <= size; ++at)
+        if (match(data + at, length)) return true;
+    return false;
 }
 }

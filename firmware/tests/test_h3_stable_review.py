@@ -14,19 +14,21 @@ SPEC.loader.exec_module(build)
 BASE, TABLE = 0x42000000, 0x3c000000
 RUN = "_ZN4koko2h312_GLOBAL__N_1L3runEPv"
 READ, ATTACH = build.DEVICE_READ, build.DEVICE_ATTACH + "P16i2c_master_bus_t"
+SERVO_IO = build.H3 + "12_GLOBAL__N_19BoardHead4lineEb"
 WORKER = "_ZN12_GLOBAL__N_1L6workerEPv"
 BEFORE, AFTER = build.RAIL_BEFORE + "Ev", build.RAIL_AFTER + "Ev"
 M5_INIT, M5_WRITE = "_ZN4lgfx2v13i2c4initEi", "_ZN4lgfx2v13i2c14writeRegister8EihhhJ"
-PROJECT = (build.SLOT_REVIEW, build.SETUP, build.LOOP, RUN, build.HEAD_STEP, build.HEAD_SETUP, build.HEAD_WRITE, build.DEVICE_WRITE,
+PROJECT = (build.SLOT_REVIEW, build.SETUP, build.LOOP, RUN, build.HEAD_STEP, build.HEAD_SETUP, build.HEAD_WRITE, build.MOTOR_WRITE, build.SERVO_START, SERVO_IO, build.DEVICE_WRITE,
            BEFORE, AFTER, READ, ATTACH, "koko_tls_date_review", WORKER, "koko_radio_start", "koko_radio_stop", "__wrap_koko_radio_stop", *build.WRAPPED)
-SDK = (build.TASK, "sdk_ctor", "sdk_init", M5_INIT, M5_WRITE, "m5_light", "SCCB_Write", "SCCB_Deinit", "stray", "initArduino",
+SDK = (build.TASK, *build.SERVO_UART, "sdk_ctor", "sdk_init", M5_INIT, M5_WRITE, "m5_light", "SCCB_Write", "SCCB_Deinit", "stray", "initArduino",
        "i2c_new_master_bus", "i2c_del_master_bus", "i2c_master_transmit", "i2c_master_receive", "i2c_master_transmit_receive",
        "i2c_master_multi_buffer_transmit", "i2c_master_probe", "i2c_master_bus_add_device", "SCCB_Read", "SCCB_Probe",
        "SCCB_Install_Device", *build.CAMERA,
        "__wrap_SCCB_Probe", "__wrap_SCCB_Init", *(name for name in build.SECURITY if name != "koko_tls_date_review"))
 CALLS = ((build.SETUP, build.SLOT_REVIEW), (WORKER, "__wrap_koko_radio_stop"), ("__wrap_koko_radio_stop", "koko_radio_stop"), ("koko_radio_start", "koko_radio_stop"),
          (build.TASK, build.SETUP), (build.TASK, build.LOOP), (build.SETUP, BEFORE), (build.SETUP, AFTER),
-         (build.LOOP, build.HEAD_STEP), (build.HEAD_STEP, build.HEAD_SETUP), (build.HEAD_WRITE, build.DEVICE_WRITE),
+         (build.LOOP, build.HEAD_STEP), (build.HEAD_STEP, build.HEAD_SETUP), (build.HEAD_WRITE, build.DEVICE_WRITE), (build.MOTOR_WRITE, build.DEVICE_WRITE), (build.LOOP, build.SERVO_START),
+         *((SERVO_IO, name) for name in build.SERVO_UART),
          (build.DEVICE_WRITE, "i2c_master_transmit"), ("SCCB_Write", "i2c_master_transmit"),
          ("i2c_master_transmit", "i2c_master_multi_buffer_transmit"), (READ, "i2c_master_transmit_receive"),
          ("SCCB_Read", "i2c_master_receive"), ("SCCB_Probe", "i2c_master_probe"), (ATTACH, "i2c_master_bus_add_device"),
@@ -44,9 +46,9 @@ class Image:
         self.bodies = {name: ["entry\ta1, 32", "callx8\ta8", "retw.n"] for name in self.symbols}
         self.symbols.update({"__preinit_array_start": TABLE, "__init_array_end": TABLE + 4,
                              "_esp_sys_init_fn_start": TABLE + 8, "_esp_sys_init_fn_end": TABLE + 16})
-        self.data = bytearray(struct.pack("<8I", self.symbols["sdk_ctor"], 0, self.symbols["sdk_init"], 1,
-                                          self.symbols[build.HEAD_WRITE], 0, 0, 0))  # one vtable slot
-        self.extra = ""
+        self.data = bytearray(struct.pack("<9I", self.symbols["sdk_ctor"], 0, self.symbols["sdk_init"], 1,
+                                          self.symbols[build.HEAD_WRITE], 0, 0, 0, self.symbols[build.MOTOR_WRITE]))  # one vtable slot each
+        self.extra, self.code = "", bytearray(0x8000)
         for owner, target in CALLS:
             self.call(owner, target)
 
@@ -54,7 +56,7 @@ class Image:
         text = f"{self.symbols[target]:x} <{target}>"
         self.bodies[owner].insert(-1, f"l32r\ta8, 42000020 <_stext> ({text})" if op == "l32r" else f"{op}\t{text}")
 
-    def audit(self, camera=True):
+    def audit(self, camera=True, ends=None):
         text = "Disassembly of section .flash.text:\n"
         for name, body in self.bodies.items():
             start = self.symbols[name]
@@ -62,8 +64,8 @@ class Image:
             text += "".join(f"{start + 3 * index:x}:\t004136        \t{op}\n" for index, op in enumerate(body))
         mapping = "".join(f" .text.f\n                0x{self.symbols[name]:x}       0x100 K:\\T\\build\\sketch\\src\\a.cpp.o\n"
                           for name in PROJECT)
-        sections = [(".flash.text", BASE, bytes(0x8000), True), (".flash.rodata", TABLE, bytes(self.data), False)]
-        lines, failures = build.audit_calls(text + self.extra, self.symbols, sections, mapping, camera)
+        sections = [(".flash.text", BASE, bytes(self.code), True), (".flash.rodata", TABLE, bytes(self.data), False)]
+        lines, failures = build.audit_calls(text + self.extra, self.symbols, sections, mapping, camera, ends)
         return lines, build.audit_names(self.symbols, camera) + failures
 
 
@@ -93,7 +95,8 @@ class StableAuditTests(unittest.TestCase):
                               ("stray", "i2c_master_multi_buffer_transmit"), ("stray", "i2c_master_probe"),
                               (build.LOOP, "i2c_master_bus_add_device"),
                               (build.SETUP, build.HEAD_SETUP), (build.SETUP, build.HEAD_STEP), (BEFORE, build.DEVICE_WRITE),
-                              (build.SETUP, build.HEAD_WRITE), (build.LOOP, BEFORE),
+                              (build.SETUP, build.HEAD_WRITE), (build.LOOP, BEFORE), (build.SETUP, build.MOTOR_WRITE), (BEFORE, build.SERVO_START),
+                              (build.LOOP, "uart_write_bytes"), ("stray", "uart_driver_install"),
                               ("stray", "mbedtls_ssl_conf_authmode"), (WORKER, "koko_radio_stop"),
                               (build.LOOP, "__wrap_koko_radio_stop")):
             for op in ("call8", "l32r", "j"):
@@ -112,6 +115,29 @@ class StableAuditTests(unittest.TestCase):
     def test_undecoded_words_fail(self):
         self.image.extra = "42007000:\t81004136 \t\n"
         self.failures("1 words were not disassembled")
+
+    def test_call_bytes_count_only_where_the_decoding_is_unsure(self):
+        # Byte 1 of the second instruction looks like a call. Data follows the function.
+        def failures(body):
+            self.image = image = Image()
+            image.bodies["stray"] = body
+            pc, target = image.symbols["stray"] + 4, image.symbols["i2c_master_receive"]
+            word = ((target - (pc & ~3) - 4) // 4 & 0x3ffff) << 6 | 0x25
+            image.code[pc - BASE:pc - BASE + 3] = word.to_bytes(3, "little")
+            return [item for item in image.audit()[1] if "unattributed" in item]
+        self.assertEqual(failures(["entry\ta1, 32", "or\ta1, a1, a1", "retw.n", ".byte\t0x60"]), [])
+        self.assertEqual(len(failures(["entry\ta1, 32", ".byte\t0x60", "retw.n"])), 1)
+        self.assertEqual(len(failures([".byte\t0x60", "or\ta1, a1, a1", "retw.n"])), 1)
+
+    def test_only_literal_loads_after_the_function_end_are_ignored(self):
+        self.assertEqual(build.symbol_ends("42001000 0000001f T f\n42001000 00000003 W g\n42002000 T asm\n"), {0x42001000: 0x4200101f})
+        for op, size, count in (("l32r", 3, 0), ("l32r", 0x100, 1), ("call8", 3, 1)):
+            with self.subTest(op=op, size=size):
+                self.image = Image()
+                self.image.call("stray", "i2c_del_master_bus", op)
+                start = self.image.symbols["stray"]
+                failures = self.image.audit(ends={start: start + size})[1]
+                self.assertEqual(sum("i2c_del_master_bus has an unreviewed caller: stray" in item for item in failures), count)
 
     def test_second_pointer_to_the_head_write_fails(self):
         struct.pack_into("<I", self.image.data, 24, self.image.symbols[build.HEAD_WRITE])
@@ -136,7 +162,7 @@ class StableAuditTests(unittest.TestCase):
 
     def test_forbidden_and_missing_symbols_fail(self):
         for name in ("_ZN8SCServo8WritePosEhtt", "_ZN2m59M5Unified5beginEv", "i2s_new_channel", "i2s_channel_write", "led_strip_new_rmt_device",
-                     "bsp_i2c_init", "_ZN8SMS_STS10WritePosExEhshh", "uart_driver_install", "esp_ota_set_boot_partition"):
+                     "bsp_i2c_init", "_ZN8SMS_STS10WritePosExEhshh", "_ZN4koko2h39HeadDrive4stepEmb", "esp_ota_set_boot_partition"):
             with self.subTest(name=name):
                 self.image = Image()
                 self.add(name)
@@ -172,6 +198,8 @@ class StableAuditTests(unittest.TestCase):
                    ("InternalBus.hpp", "device_{head_sensor_address}", "device_{rail_py32_address}"),
                    ("InternalBus.hpp", "device_{head_sensor_address};", "device_{head_sensor_address}; InternalDevice more_{0x40};"),
                    ("CameraTask.cpp", "gc0308Address = 0x21", "gc0308Address = 0x68"),
+                   ("ServoTask.cpp", "servo_torque(servo, false)", "servo_torque(servo, true)"),
+                   ("ServoTask.cpp", "servo_ask(servo)", "servo_goal(servo, 460, 20)"),
                    ("MediaTask.cpp", "namespace koko::h3 {", "void f() { i2c_master_bus_add_device(a, b, c); }\nnamespace koko::h3 {"))
         with tempfile.TemporaryDirectory() as folder:
             sketch = Path(folder) / build.NAME

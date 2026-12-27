@@ -39,6 +39,10 @@ DEVICE_READ = H3 + "14InternalDevice4readEhRh"
 DEVICE_ATTACH = H3 + "14InternalDevice6attachE"
 DEVICE_WRITE = H3 + "14InternalDevice5writeEhh"
 HEAD_WRITE = H3 + "7HeadBus14write_registerEhh"
+MOTOR_WRITE = H3 + "8MotorBus14write_registerEhh"
+SERVO_START = H3 + "16startServoReviewERNS0_13SharedBusGateE"
+BOARD_HEAD = rf"{H3}12_GLOBAL__N_1"
+SERVO_UART = ("uart_driver_install", "uart_driver_delete", "_uart_set_pin6", "uart_write_bytes", "uart_read_bytes")
 HEAD_SETUP = H3 + "9HeadTouch5setupEm"
 HEAD_STEP = H3 + "11HeadControl4stepEmbbRNS0_14HeadTouchEventE"
 M5_INIT = r"_ZN4lgfx2v13i2c4initEi"
@@ -48,12 +52,12 @@ CAMERA = ("esp_camera_init", "esp_camera_deinit", "esp_camera_fb_get", "esp_came
 SECURITY = ("mbedtls_ssl_conf_authmode", "mbedtls_ssl_conf_verify", "mbedtls_ssl_set_hostname", "mbedtls_ssl_get_verify_result",
             "mbedtls_ssl_conf_ca_chain", "koko_tls_date_review")
 
-# Nothing of these families may be linked: servo, vendor HAL/BSP, M5Unified, audio, RGB.
+# Nothing of these families may be linked: moving the head, vendor servo library, HAL/BSP, M5Unified, audio, RGB.
 FORBIDDEN = re.compile(
-    r"SCServo|SMS_STS|SCSCL|FTServo|ServoEasing|scs_?servo|dynamixel|"
+    r"HeadDrive|HeadMove|IdleHead|SCServo|SMS_STS|SCSCL|FTServo|ServoEasing|scs_?servo|dynamixel|"
     r"M5Unified|M5StackChan|StackChanBSP|^bsp_|\dHal(?:Servo|Audio|Rgb|Motion)|"
     r"^i2s_(?:new_channel|channel_|driver_|write|read)|es7210|aw88298|"
-    r"led_strip|neopixel|ws2812|^mcpwm_|^uart_write_bytes$|^uart_driver_install$|"
+    r"led_strip|neopixel|ws2812|^mcpwm_|"
     r"^esp_ota_(?:set_boot|begin|write|end)|^esp_partition_set_boot", re.I)
 # Exact callers. A new caller must be reviewed here before it can ship.
 CALLERS = {
@@ -69,8 +73,12 @@ CALLERS = {
     "i2c_master_probe": r"^SCCB_Probe$",
     "i2c_master_bus_add_device": rf"^(?:{DEVICE_ATTACH}|SCCB_Install_Device$)",
     "i2c_device_change_address": r"^$",
-    DEVICE_WRITE: rf"^{HEAD_WRITE}$",
+    DEVICE_WRITE: rf"^(?:{HEAD_WRITE}|{MOTOR_WRITE})$",
     HEAD_WRITE: r"^$",
+    MOTOR_WRITE: r"^$",
+    SERVO_START: rf"^{LOOP}$",
+    **{name: rf"^{BOARD_HEAD}" for name in SERVO_UART},
+    "uart_driver_delete": rf"^(?:{BOARD_HEAD}|uart_driver_install$)",  # its own error path
     HEAD_SETUP: rf"^{re.escape(HEAD_STEP)}$",
     HEAD_STEP: rf"^{LOOP}$",
     # Both connections must take the verifying setup. Nothing may relax it.
@@ -128,7 +136,7 @@ def stage_sources(firmware: Path, sketch: Path, camera: bool) -> None:
         folder = source / relative
         folder.mkdir(parents=True)
         for header in sorted((firmware / relative).glob("*.hpp")):
-            if header.name not in ("DeviceProfile.hpp", "StableTasks.hpp"):
+            if header.name not in ("DeviceProfile.hpp", "StableTasks.hpp", "HeadDrive.hpp", "HeadMotion.hpp"):
                 shutil.copyfile(header, folder / header.name)
     profile = (firmware / "h3-stable/DeviceProfile.hpp").read_text(encoding="utf-8")
     (source / "device/DeviceProfile.hpp").write_text(
@@ -136,6 +144,8 @@ def stage_sources(firmware: Path, sketch: Path, camera: bool) -> None:
 
 
 # The compiled code holds addresses only as data, so they are checked in the source.
+# The first servo image only reads. These would move the head.
+MOVING = re.compile(r"\bservo_goal\s*\(|\bservo_torque\s*\((?!servo, false\))|\bHeadDrive\b|\bHeadIo\b")
 ADDRESSES = {"rail_py32_address": 0x6F, "rail_aw9523_address": 0x58, "head_sensor_address": 0x68, "gc0308Address": 0x21}
 
 
@@ -146,6 +156,10 @@ def audit_addresses(source: Path) -> list[str]:
         if path.suffix not in (".hpp", ".cpp"):
             continue
         text = re.sub(r"//.*", "", path.read_text(encoding="utf-8"))
+        if path.name in ("HeadDrive.hpp", "HeadMotion.hpp"):
+            failures.append(f"{path.name} is staged")
+        elif path.name != "ServoWire.hpp" and (found := MOVING.findall(text)):
+            failures.append(f"{path.name} can move the head: {found}")
         for name, value in re.findall(r"\b(\w+)\s*=\s*(0x[0-9a-fA-F]+|\d+)\s*;", text):
             if name in ADDRESSES:
                 values.setdefault(name, set()).add(int(value, 0))
@@ -155,7 +169,7 @@ def audit_addresses(source: Path) -> list[str]:
         opened += [path.name + ":" + item.strip() for item in re.findall(r"\bdevice_address\s*=\s*([^;]+);", text)]
     if values != {name: {value} for name, value in ADDRESSES.items()}:
         failures.append(f"I2C addresses changed: {values}")
-    if sorted(devices) != ["head_sensor_address", "rail_aw9523_address", "rail_py32_address"]:
+    if sorted(devices) != ["head_sensor_address", "rail_aw9523_address", "rail_py32_address", "rail_py32_address"]:
         failures.append(f"I2C devices changed: {devices}")
     if sorted(opened) != ["InternalBus.cpp", "InternalBus.cpp:address_"]:
         failures.append(f"I2C devices are opened elsewhere: {opened}")
@@ -165,7 +179,7 @@ def audit_addresses(source: Path) -> list[str]:
 def audit_names(symbols: dict[str, int], camera: bool) -> list[str]:
     """Presence and absence of linked symbols."""
     failures = []
-    required = [*WRAPPED, *SECURITY, SETUP, LOOP, TASK, DEVICE_WRITE, HEAD_WRITE, HEAD_SETUP, HEAD_STEP, "i2c_new_master_bus", RADIO_STOP, "__wrap_" + RADIO_STOP, SLOT_REVIEW]
+    required = [*WRAPPED, *SECURITY, SETUP, LOOP, TASK, DEVICE_WRITE, HEAD_WRITE, MOTOR_WRITE, SERVO_START, *SERVO_UART, HEAD_SETUP, HEAD_STEP, "i2c_new_master_bus", RADIO_STOP, "__wrap_" + RADIO_STOP, SLOT_REVIEW]
     if camera:
         required += [*CAMERA, *("__wrap_" + name for name in SDK_WRAPS)]
     if missing := [name for name in required if name not in symbols]:
@@ -180,7 +194,16 @@ def audit_names(symbols: dict[str, int], camera: bool) -> list[str]:
     return failures
 
 
-def audit_calls(text: str, symbols: dict[str, int], sections, mapping: str, camera: bool) -> tuple[list[str], list[str]]:
+def symbol_ends(nm: str) -> dict[int, int]:
+    """End of each function from `nm -S`, for symbols that have a size."""
+    ends = {}
+    for address, size in re.findall(r"^([0-9a-f]{8}) ([0-9a-f]{8}) [tTwW] ", nm, re.M):
+        start = int(address, 16)
+        ends[start] = max(ends.get(start, 0), start + int(size, 16))
+    return ends
+
+
+def audit_calls(text: str, symbols: dict[str, int], sections, mapping: str, camera: bool, ends: dict[int, int] | None = None) -> tuple[list[str], list[str]]:
     code, project = link.Disassembly(text), link.project_ranges(mapping)
     targets = {name: address for name, address in symbols.items()
                if name in CALLERS or name in LEFTOVERS or name in WRAPPED or any(name.startswith(key) for key in (RAIL_BEFORE, RAIL_AFTER))}
@@ -210,9 +233,14 @@ def audit_calls(text: str, symbols: dict[str, int], sections, mapping: str, came
 
     for name in sorted(targets, key=lambda item: (item in WRAPPED, item)):
         target = targets[name]
-        found = code.callers(target)
+        # Constants after a function's end can look like a load of any nearby literal.
+        found = [(owner, pc, op) for owner, pc, op in code.callers(target)
+                 if op != "l32r" or pc < (ends or {}).get(owner, 1 << 32)]
         decoded = {pc for _, pc, _ in found}
-        extra = sorted(pc for pc in raw_calls.get(target, set()) - decoded if code.interior.get(pc) in garbled)
+        # Code is decoded from the function's start, so it is reliable up to the first
+        # undecodable byte. Bytes inside an instruction before that are not a call.
+        extra = sorted(pc for pc in raw_calls.get(target, set()) - decoded
+                       if code.interior.get(pc) in garbled and pc > code.broken.get(code.interior.get(pc), 0))
         literals = {pc for _, pc, op in found if op == "l32r"}
         lines.append(f"{name}: " + ("; ".join(f"{label(owner)} @{pc:08x} {op}" for owner, pc, op in found) or "no direct reference"))
         if extra:
@@ -227,10 +255,10 @@ def audit_calls(text: str, symbols: dict[str, int], sections, mapping: str, came
         if extra:
             failures.append(f"{name} has unattributed call bytes: " + ", ".join(map(hex, extra)))
         # A virtual method owns exactly one vtable word. Nothing else may be called by pointer.
-        allowed = 1 if name == HEAD_WRITE else 0
+        allowed = 1 if name in (HEAD_WRITE, MOTOR_WRITE) else 0
         if len(pointers) > allowed and not literals:
             failures.append(f"{name} is referenced by pointer: " + ", ".join(map(hex, pointers)))
-        if not found and name != HEAD_WRITE and name not in LEFTOVERS and (camera or name not in CAMERA_ONLY):
+        if not found and name not in (HEAD_WRITE, MOTOR_WRITE) and name not in LEFTOVERS and (camera or name not in CAMERA_ONLY):
             failures.append(f"Parser control failed: no caller of {name}")
 
     writers = {address: name for name, address in symbols.items() if M5_WRITES.search(name)}
@@ -321,7 +349,7 @@ def build_review(arduino: Path, scratch: Path, camera: bool) -> None:
         symbols = link.symbol_table(base.run([nm, "--defined-only", elf]))
         failures = audit_names(symbols, camera) + audit_addresses(stage / NAME / "src")
         lines, bad = audit_calls(link.disassemble(tools, elf, stage), symbols, link.loaded_sections(elf.read_bytes()),
-                                 mapfile.read_text(encoding="utf-8", errors="replace"), camera)
+                                 mapfile.read_text(encoding="utf-8", errors="replace"), camera, symbol_ends(base.run([nm, "-S", "--defined-only", elf])))
         failures += bad + audit_builds(first, base.read_hash(app), app.stat().st_size, base.read_hash(parts))
         memory = static_memory(base.run([objdump, "-h", elf]))
         report = stage / f"{stem}-review.txt"

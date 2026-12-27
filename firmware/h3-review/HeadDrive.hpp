@@ -1,18 +1,13 @@
 #pragma once
 #include "HeadMotion.hpp"
-#include "MotorPower.hpp"
-#include "ServoWire.hpp"
-#include <atomic>
+#include "HeadWatchdog.hpp"
 
 // Runs one head move with its protection. PC review only: in no device image.
 namespace koko::h3 {
-class HeadIo {
+class HeadIo : public HeadReadIo {
 public:
-    // power() is also called by the watchdog task. Bounded and without retries. False or "failed" for any missing or bad answer.
-    virtual PowerResult power(bool on) noexcept = 0;
-    virtual bool torque(Servo servo, bool on) noexcept = 0;
+    virtual bool hold(Servo servo) noexcept = 0; // torque on
     virtual bool goal(Servo servo, int raw, std::uint16_t timeMs) noexcept = 0;
-    virtual bool ask(Servo servo, ServoFeedback& out) noexcept = 0;
 protected:
     ~HeadIo() = default;
 };
@@ -61,41 +56,18 @@ private:
     int silent_ = 0, voltage_ = 0, load_ = 0, lag_ = 0;
 };
 
-// Served by another task, so that a stuck motion task cannot leave the motors on.
-// Once tripped it keeps switching off until the motion task confirms power off.
-class HeadWatchdog {
-public:
-    static constexpr std::uint32_t limit = 250;
-    void start(std::uint32_t now) noexcept { beat_ = now; active_ = true; }
-    void beat(std::uint32_t now) noexcept { beat_ = now; }
-    void finish() noexcept { active_ = false; }
-    bool tripped() const noexcept { return tripped_; }
-    // Only for a recover request, while nothing runs.
-    bool clear() noexcept { if (active_) return false; tripped_ = false; return true; }
-    void serve(std::uint32_t now, HeadIo& io) noexcept {
-        if (!active_) return;
-        // Read the beat first: a newer beat than now must not look like a huge gap.
-        const auto gap = static_cast<std::int32_t>(now - beat_.load());
-        if (gap > static_cast<std::int32_t>(limit)) tripped_ = true;
-        if (tripped_) (void)io.power(false);
-    }
-private:
-    std::atomic<std::uint32_t> beat_{0};
-    std::atomic<bool> active_{false}, tripped_{false};
-};
-
 // Power on, look, move, let go, power off. One owner task calls step() about every
 // 20 ms. Stop is step(now, false): torque and power go off in that same call.
-class HeadControl {
+class HeadDrive {
 public:
     static constexpr std::uint32_t settleMs = 200, lateMs = 100, busyMs = 500, arriveMs = 500, offMs = 500;
     static constexpr std::uint16_t goalMs = 40;
     static constexpr int arrived = 20; // tenths of a degree
 
-    HeadControl(HeadIo& io, HeadWatchdog& watchdog, HeadLimits limits = {}, HeadGuardLimits guard = {}) noexcept
+    HeadDrive(HeadIo& io, HeadWatchdog& watchdog, HeadLimits limits = {}, HeadGuardLimits guard = {}) noexcept
         : io_(io), watchdog_(watchdog), limits_(limits), margin_(guard.margin), move_(limits), guards_{ServoGuard(guard), ServoGuard(guard)} {}
-    HeadControl(const HeadControl&) = delete;
-    HeadControl& operator=(const HeadControl&) = delete;
+    HeadDrive(const HeadDrive&) = delete;
+    HeadDrive& operator=(const HeadDrive&) = delete;
 
     // One target at a time. Refused while busy or after a fault.
     bool begin(std::uint32_t now, HeadPose target) noexcept {
@@ -157,7 +129,7 @@ private:
 
     void power(std::uint32_t now) noexcept {
         const auto result = io_.power(true);
-        if (result == PowerResult::ok) enter(State::settling, now);
+        if (result == PowerResult::ok) { io_.line(true); enter(State::settling, now); }
         else if (result == PowerResult::failed) fail(HeadFault::power, now);
         else if (now - since_ >= busyMs) finish(); // the bus was taken and nothing was switched: dropped, not a fault
     }
@@ -167,7 +139,7 @@ private:
     void look(std::uint32_t now) noexcept {
         ServoFeedback seen[2];
         for (int i = 0; i < 2; ++i) {
-            if (!io_.torque(servos[i], false) || !io_.ask(servos[i], seen[i])) {
+            if (!io_.limp(servos[i]) || !io_.ask(servos[i], seen[i])) {
                 if (const auto bad = guards_[i].missing(); bad != HeadFault::none) fail(bad, now);
                 return;
             }
@@ -177,7 +149,7 @@ private:
         if (!limits_.contains(measured_)) { fail(HeadFault::range, now); return; }
         for (int i = 0; i < 2; ++i) {
             guards_[i].reset();
-            if (!io_.goal(servos[i], seen[i].raw, goalMs) || !io_.torque(servos[i], true)) { fail(HeadFault::silent, now); return; }
+            if (!io_.goal(servos[i], seen[i].raw, goalMs) || !io_.hold(servos[i])) { fail(HeadFault::silent, now); return; }
         }
         if (move_.start(now, measured_, target_)) enter(State::moving, now);
         else { completed_ = true; release(now); } // already there
@@ -216,12 +188,13 @@ private:
 
     void finish() noexcept {
         for (auto& guard : guards_) guard.reset();
+        io_.line(false);
         state_ = State::off;
         watchdog_.finish();
     }
     // Repeats until power is confirmed off. Never gives up, but reports it.
     void let_go(std::uint32_t now) noexcept {
-        for (const auto servo : servos) (void)io_.torque(servo, false);
+        for (const auto servo : servos) (void)io_.limp(servo);
         if (io_.power(false) == PowerResult::ok) finish();
         else if (now - since_ >= offMs) {
             fault_ = HeadFault::powerStuck;

@@ -111,6 +111,13 @@ int main() {
         r.passes(200); assert(r.pump.quiet());
         r.pipe.close(r.epoch); r.passes(4); assert(!r.pump.quiet());
     }
+    { // No photo while motor power is on, and again afterwards.
+        Robot r;
+        r.pump.holdCamera(true);
+        const auto held = r.ask(r.host.capture(2, 1)); assert(held == "rejected:busy" && !r.lit);
+        r.pump.holdCamera(false);
+        const auto next = r.ask(r.host.capture(3, 1)); assert(next.empty() && r.lit);
+    }
     { // Remote Stop during init: ACK in the next pass, indicator until the camera is off.
         Robot r;
         r.camera.duringInit = [&r] {

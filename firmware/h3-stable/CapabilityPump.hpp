@@ -27,6 +27,7 @@ public:
     bool quiet() { return live() && armedSeen_ && !client_.display().armed(); }
     // Draw the capture indicator in every frame while this is true.
     bool indicator() const { return client_.core().indicator(); }
+    void holdCamera(bool held) { client_.holdCamera(held); }
     bool headTouchGranted() const { return client_.core().granted(Capability::headTouch); }
     const CapabilityClient& client() const { return client_; }
 

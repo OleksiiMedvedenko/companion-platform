@@ -1,5 +1,5 @@
 // The protected head move against a fake head with faults. Proves the rules, not the hardware.
-#include "../h3-review/HeadControl.hpp"
+#include "../h3-review/HeadDrive.hpp"
 #include <cassert>
 #include <cstdio>
 #include <cstdlib>
@@ -9,7 +9,7 @@ using namespace koko::h3;
 struct Head final : HeadIo {
     struct Axis { double raw; int goal = -1; bool torque = false, blocked = false, silent = false; int load = 50, celsius = 30, decivolts = 60, error = 0; };
     Axis axis[2]{{460 + 3.2}, {620 + 48}}; // about 1 and 15 degrees
-    bool powered = false, stuck = false, broken = false;
+    bool powered = false, open = false, stuck = false, broken = false;
     int busy = 0, powerOns = 0, highest = 0;
     std::uint32_t offAt = 0, now = 0;
     static int at(Servo servo) { return servo == Servo::yaw ? 0 : 1; }
@@ -23,9 +23,12 @@ struct Head final : HeadIo {
         if (!on) for (auto& a : axis) { a.torque = false; a.goal = -1; }
         return PowerResult::ok;
     }
-    bool torque(Servo servo, bool on) noexcept override {
+    void line(bool on) noexcept override { assert(on == powered || stuck); open = on; }
+    bool limp(Servo servo) noexcept override { return torque(servo, false); }
+    bool hold(Servo servo) noexcept override { return torque(servo, true); }
+    bool torque(Servo servo, bool on) noexcept {
         auto& a = axis[at(servo)];
-        if (!powered || a.silent) return false;
+        if (!powered || !open || a.silent) return false;
         if (on && !a.torque) assert(a.goal >= 0 && a.goal - a.raw < 1.1 && a.raw - a.goal < 1.1); // never a jump
         a.torque = on;
         return true;
@@ -48,7 +51,7 @@ struct Head final : HeadIo {
 };
 
 struct Bench {
-    Head head; HeadWatchdog dog; HeadControl control{head, dog};
+    Head head; HeadWatchdog dog; HeadDrive control{head, dog};
     std::uint32_t now = UINT32_MAX - 300; // the counter wraps during the move
     void step(bool allowed = true) {
         head.now = now += 20;

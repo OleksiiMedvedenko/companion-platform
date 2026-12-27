@@ -121,6 +121,7 @@ class Disassembly:
 
     def __init__(self, text: str):
         self.bodies, self.names, self.edges, self.interior = {}, {}, [], {}
+        self.broken = {}  # function: first address that is not an instruction
         self.counts = dict.fromkeys(("call", "callx", "l32r", "l32r_unresolved"), 0)
         owner = None
         for line in text.splitlines():
@@ -133,6 +134,8 @@ class Disassembly:
                 if op not in (".byte", "ill"):
                     for offset in range(1, len(match[2].replace(" ", "")) // 2):
                         self.interior[pc + offset] = owner
+                if op in (".byte", "ill"):
+                    self.broken.setdefault(owner, pc)
                 self.add(owner, pc, op, match[4] or "")
 
     def add(self, owner: int, pc: int, op: str, operands: str) -> None:

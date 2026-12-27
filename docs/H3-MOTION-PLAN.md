@@ -1,6 +1,6 @@
 # Head motion plan (stage 4)
 
-Status 2026-12-27: PC work only. No image contains motor code. Motor power and every move on
+Status 2026-12-27: PC work only. No image on the robot contains motor code. Motor power and every move on
 the robot need separate owner approval.
 
 ## Goal
@@ -79,6 +79,23 @@ A fault stays until an explicit recover. Power off travels over the bus shared w
 separate servo line. A crash of the whole chip is not covered: after a restart KoKo must switch
 motor power off before anything else (4.6), and the power button stays the physical stop.
 
+## First servo image (4.6a)
+
+It cannot move the head: the code for a target position and for torque on is not in the image, and
+the build audit checks that.
+
+- The owner's tap on the active display starts one reading per start, in a trial only. An accepted
+  image never switches motor power on.
+- Power on, torque off as soon as the servos answer, three seconds of reading, power off. Stop,
+  a lost PC, 55 °C or a stuck task end it earlier.
+- No photo during the reading. The serial pins are released while the motors have no power.
+- If the power register does not read off at start, KoKo switches it off and stays locked until
+  the next start.
+- Unknown until 4.7a: what the servos do between power on and torque off. The head may twitch.
+- Camera build `b23172165418a394699fbb27ded019023cd074bb0798737b3f9b0e62f996ca47`: two equal builds, audit passed, install
+  and return rehearsed on a copy of the last backup. Not on the robot, not approved.
+- The USB report has position, voltage, temperature, load and errors of each servo.
+
 ## Tasks
 
 | Task | Scope | Where |
@@ -88,9 +105,10 @@ motor power off before anything else (4.6), and the power button stays the physi
 | 4.2 | Move planner and idle looks with tests. Done | PC |
 | 4.3 | Done 2026-12-27. `ServoWire.hpp`: only torque, goal position and one feedback read, checked against the vendor code. `MotorPower.hpp`: changes only PY32 pin 0, checks every write, switches off again after any error | PC |
 | 4.4 | Done 2026-12-27. Contract, Host and simulator for named moves and idle looks. Studio Tests page: "Head movement" check and a "Lively mode" switch. The robot itself shows both as unsupported until 4.6 | PC |
-| 4.5 | Done 2026-12-27. `HeadControl.hpp`: watchdog, stall, heat, voltage and Stop rules, tested with faults on a fake head | PC |
-| 4.6 | Join it in the firmware, new audit rules, build, rehearse | PC |
+| 4.5 | Done 2026-12-27. `HeadDrive.hpp`: watchdog, stall, heat, voltage and Stop rules, tested with faults on a fake head | PC |
+| 4.6a | Done 2026-12-27, see above. Firmware that only reads the servos, new audit rules, build, rehearse | PC |
 | 4.7a | First trial: motor power on, torque off, only read positions and temperature | Robot, own approval |
+| 4.6b | Join the head moves, with limits taken from 4.7a, build, rehearse | PC |
 | 4.7b | One axis, one small move, Stop during a move | Robot, own approval |
 | 4.7c | Both axes, then idle looks for a few minutes | Robot, own approval |
 | 4.8 | Later, owner idea 2026-12-27: a joystick in Studio to steer the head, with the camera picture next to it | After 4.7c |

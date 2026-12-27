@@ -6,13 +6,15 @@ import time
 
 STATE = re.compile(r"H3 state=(\d+) ota=(\w+) net=(\w+) .*review=(\w+) uptime_ms=(\d+) ")
 CAPS = re.compile(r"H3 caps .*review_armed=(\d) review_tap=(\d)")
+SERVO = re.compile(r"H3 servo result=(\w+) ")
 PHOTO = re.compile(r"H3 photo frames=\d+ luma_first=\d+ luma_last=([1-9]\d*) ")
 TRIAL_MS = 600000
 STEPS = {
     "connect": "Wait. The robot is connecting to the PC.",
     "photo": "STEP 1 of 5: in Studio open 'Tests' and take ONE photo. Check the red dot on the robot.",
     "arm": "STEP 2 of 5: in Studio open 'Physical KoKo' and press 'Activate display'.",
-    "tap": "STEP 3 of 5: stroke the head from front to back (hearts?). Then tap the robot's screen ONCE, briefly.",
+    "tap": "STEP 3 of 5: hands off the head, then tap the robot's screen ONCE, briefly. The motors get power for 3 seconds. The head should not move.",
+    "servo": "Do not touch the head. The robot is reading its motors.",
     "stop": "STEP 4 of 5: press STOP in Studio.",
     "hold": "STEP 5 of 5: hold the robot's screen for 2 seconds, then release. No hurry.",
     "done": "DONE. Do not touch the robot, the cable or the power. Tell Claude: done.",
@@ -26,6 +28,7 @@ class Guide:
     def __init__(self):
         self.state = self.left = None
         self.photo = False
+        self.servo = None
 
     def feed(self, line):
         """Returns the current step at the end of a report, else None."""
@@ -33,6 +36,8 @@ class Guide:
         if state:
             self.state = state
         self.photo = self.photo or bool(PHOTO.match(line))
+        servo = SERVO.match(line)
+        self.servo = servo[1] if servo else self.servo
         caps = CAPS.match(line)
         if not caps or not self.state:
             return None
@@ -49,6 +54,10 @@ class Guide:
             return "connect"
         if not self.photo:
             return "photo"
+        if self.servo == "running":
+            return "servo"
+        if tapped and self.servo == "idle":  # a photo was still open
+            return "tap"
         return "stop" if tapped else "tap" if armed else "arm"
 
 
