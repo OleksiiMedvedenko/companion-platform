@@ -131,6 +131,8 @@ public:
         detector_.ignore_current_touch();
     }
 
+    bool touching() const noexcept { return ready_ && detector_.touching(); }
+    std::uint32_t touch_started() const noexcept { return detector_.started(); }
     bool ready() const noexcept { return ready_ && !health_.faulted(); }
     bool faulted() const noexcept { return health_.faulted(); }
     std::uint32_t errors() const noexcept { return health_.errors(); }

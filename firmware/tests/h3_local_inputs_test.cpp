@@ -4,6 +4,7 @@
 #include "../h3-stable/LocalInputs.hpp"
 #include <cassert>
 #include <cstdio>
+#include <initializer_list>
 #include <vector>
 using namespace koko::h3;
 using koko::stable::Lifecycle;
@@ -33,14 +34,14 @@ void head() {
     HeadControl control(gate, bus);
     HeadTouchEvent event;
     std::uint32_t now = 0;
-    const auto run = [&](std::uint32_t ms, bool granted) {
+    const auto run = [&](std::uint32_t ms, bool granted, bool local = false) {
         for (const auto end = now + ms; now < end; now += 5) {
-            const auto result = control.step(now, granted, event);
+            const auto result = control.step(now, local, granted, event);
             if (result != Result::none) { now += 5; return result; }
         }
         return Result::none;
     };
-    assert(run(5000, false) == Result::none && bus.writes == 0 && bus.reads == 0); // never without a grant
+    assert(run(5000, false) == Result::none && bus.writes == 0 && bus.reads == 0); // never without a user
     { // Camera init holds the bus: no access, no fault.
         SharedBusGate::Lease camera(gate);
         assert(run(1000, true) == Result::none && bus.writes == 0);
@@ -63,6 +64,49 @@ void head() {
     assert(run(1000, false) == Result::none);
     bus.writeOk = true;
     assert(run(1000, true) == Result::none && bus.writes == writes + head_fault_failures + head_setup_writes.size());
+}
+
+void localHead() {
+    using Result = HeadControl::Result;
+    SharedBusGate gate;
+    FakeHead bus;
+    HeadControl control(gate, bus);
+    HeadTouchEvent event;
+    std::uint32_t now = 0;
+    const auto run = [&](std::uint32_t ms, bool local, bool granted) {
+        for (const auto end = now + ms; now < end; now += 5) {
+            const auto result = control.step(now, local, granted, event);
+            if (result != Result::none) { now += 5; return result; }
+        }
+        return Result::none;
+    };
+    // Without a grant the touch is seen at once and never reported.
+    run(500, true, false);
+    bus.raw = 1; const auto from = now;
+    while (!control.touching()) { assert(now - from <= 110); run(5, true, false); }
+    // A stroke over all zones, with one empty sample between them, is one touch.
+    for (const std::uint8_t raw : {1, 4, 0, 4, 16, 0, 16}) { bus.raw = raw; run(50, true, false); assert(control.touching()); }
+    assert(control.touchedMs(now) >= 350);
+    bus.raw = 0; assert(run(300, true, false) == Result::none && !control.touching());
+    // The grant arrives or ends during a touch: no report.
+    run(2000, true, false);
+    bus.raw = 1; run(300, true, false); run(300, true, true);
+    bus.raw = 0; assert(run(300, true, true) == Result::none);
+    bus.raw = 1; run(300, true, true); run(50, true, false); run(100, true, true);
+    bus.raw = 0; assert(run(300, true, true) == Result::none);
+    run(2000, true, true);
+    bus.raw = 1; run(300, true, true);
+    bus.raw = 0; assert(run(300, true, true) == Result::touched);
+    assert(bus.writes == head_setup_writes.size()); // grants do not repeat the setup
+    // A broken sensor stays off quietly until a grant asks for it.
+    bus.readOk = false; assert(run(10000, true, false) == Result::none && control.failed());
+    const auto reads = bus.reads; run(1000, true, false); assert(bus.reads == reads);
+    assert(run(10000, true, true) == Result::readFailed);
+    // Switched off: no bus access and no touch left over.
+    bus.readOk = true; run(100, true, false); run(500, true, true);
+    bus.raw = 1; run(300, true, true); assert(control.touching());
+    const auto before = bus.reads; run(1000, false, false);
+    assert(!control.touching() && bus.reads == before);
 }
 
 struct Panel {
@@ -119,4 +163,4 @@ void hold() {
         assert(p.run(3000, true));
     }
 }
-int main() { head(); hold(); std::puts("local inputs"); }
+int main() { head(); localHead(); hold(); std::puts("local inputs"); }

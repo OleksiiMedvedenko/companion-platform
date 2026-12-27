@@ -37,8 +37,8 @@ sequence and remain useful for the later dialogue work.
 
 The owner resumed stage 2 on 2026-12-26 and wants small steps and low token use.
 2.8–3.1 are done. **H3 `no-camera` is on the robot in OTA0, VALID; H2.13 is the fallback in
-OTA1**, see the [evidence](H3-PHYSICAL-EVIDENCE.md). Head touch (3.2a) passed. Next is 3.2a2:
-an immediate reaction to touch in firmware, then camera, each write with its own approval. The write tools stay locked in code. Tasks are in the [task table](HARDWARE-FOUNDATION-PLAN.md#tasks), using the [stage 2 review](H3-STAGE2-REVIEW.md). Work is on the local branch
+OTA1**, see the [evidence](H3-PHYSICAL-EVIDENCE.md). Head touch (3.2a) passed. The immediate
+touch reaction (3.2a2) is built, not installed. Next are 3.2a3 and 3.2a4, then camera, each write with its own approval. The write tools stay locked in code. Tasks are in the [task table](HARDWARE-FOUNDATION-PLAN.md#tasks), using the [stage 2 review](H3-STAGE2-REVIEW.md). Work is on the local branch
 `feat/h3-h4-foundation`, not pushed.
 Request separate approval for an exact flash artifact and each physical trial.
 The [brain priorities](ai/brain-priorities.md) resume in stage 7.

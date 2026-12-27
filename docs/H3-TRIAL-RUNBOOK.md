@@ -97,6 +97,37 @@ If the head moves, holds or buzzes: hand away, long power press. If the sensor f
 times in a row, the page reports it and the capability turns off; do not restart, report.
 Record: zones, durations, false touches, `fault_head`, `lowest`, `stack_loop`.
 
+## Update H3 to the local touch build (task 3.2a4)
+
+**Not approved yet.** Artifact: `no-camera`, app SHA256 `ea220bd4…9437`. The robot runs
+`4e415c3f…742c`. Rehearsed only in memory on the saved image of the accepted robot; the
+tool refuses to install over a running H3, so the update goes through H2.13.
+
+What changes on the robot:
+
+- A smile about 0.1 s after the head touch starts, a blush after 0.7 s, neutral 1.5 s after
+  the touch ends. An LCD tap smiles too. Both work without the PC. A stroke across zones is
+  one touch.
+- A Host expression always wins. After Stop, on the LCD or in Studio, the robot does not
+  react to touch. After a Studio Stop it reacts again when the PC connection ends.
+- **The head sensor is now also used without a grant**, only for the face on the robot.
+  Its 14 setup values are written at every start. Touches go to the PC only under a grant,
+  as before. An unsafe servo rail reading at start still turns the sensor off.
+
+Steps:
+
+1. Section 0, step 2: power on, USB connected. Host ready as in step 3.
+2. Section 4 (`--restore`): one 4 KB write. Expected: the H2.13 face.
+3. Section 1 (`--install`): 5 MB and 4 KB. The earlier H3 app in OTA0 is replaced; it stays
+   in the full backup that the tool makes first.
+4. Before pairing: touch the head briefly, then for 2 seconds, then stroke front to back.
+   Tap the LCD. Expected: smile; smile then blush; one reaction; smile.
+5. Section 2, with the same touches while connected and again after a Studio Stop: nothing
+   may react after Stop. All of it must fit into the 10 minutes.
+6. Section 3 (`--accept`) only if everything was right, else section 4.
+
+Record `head_local` (1 = sensor works, 0 = failed), `lowest` and `stack_loop`.
+
 ## Later, camera trial (task 3.2b)
 
 - A red dot with a white ring must be visible during every photo. The software cannot

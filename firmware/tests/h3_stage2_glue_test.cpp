@@ -76,7 +76,8 @@ struct Robot {
         assert(life.provisioned(time));
         passes(20);
         epoch = pipe.opened(); passes(4);
-        ask(host.welcome(uuid(9000))); ask(host.control(true));
+        ask(host.welcome(uuid(9000))); assert(!pump.quiet());
+        ask(host.control(true)); assert(!pump.quiet());
         const auto grant = ask(host.grant(Capability::camera, 1)); assert(grant == "applied");
     }
     void capture() { log.clear(); const bool ok = pipe.receive(epoch, time, host.capture(2, 1)); assert(ok); passes(2); assert(lit); worker.run([this] { pass(); }); }
@@ -85,6 +86,12 @@ bool FakeCamera::init() { ++inits; SharedBusGate::Lease other(robot.gate); asser
 bool FakeCamera::deinit() { ++deinits; SharedBusGate::Lease other(robot.gate); assert(!other); if (duringDeinit) duringDeinit(); return true; }
 
 int main() {
+    { // Local touch reactions: silent after a remote Stop, back once the PC is gone.
+        Robot r;
+        r.ask(r.host.stop()); assert(r.pump.quiet());
+        r.passes(200); assert(r.pump.quiet());
+        r.pipe.close(r.epoch); r.passes(4); assert(!r.pump.quiet());
+    }
     { // Remote Stop during init: ACK in the next pass, indicator until the camera is off.
         Robot r;
         r.camera.duringInit = [&r] {

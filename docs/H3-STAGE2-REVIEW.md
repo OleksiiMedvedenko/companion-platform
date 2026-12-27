@@ -8,6 +8,12 @@ binary evidence; nothing ran on hardware.
 `64a6246c` and pass the stricter audit. App SHA256: with camera `da07bb3d…d84b`, without
 camera `4e415c3f…742c`. They start only from OTA0 beside H2.13. Still not approved for flashing and not tested on hardware.
 
+**Update after 3.2a2 (2026-12-27):** rebuilt with the local touch reaction. App SHA256: with
+camera `08ba6e15…4d0b`, without camera `ea220bd4…9437`. Two identical builds each, audit
+PASS. In the audit only the pinned name of `HeadControl::step` changed, because it got a
+parameter; the allowed callers are the same. The author reviewed this change, not a second
+reviewer. Not on the robot.
+
 Limits that stay: the camera memory reserve (16 KB) is provisional; a dark panel cannot
 be detected by software, so the operator must see the red dot during a capture (L2).
 

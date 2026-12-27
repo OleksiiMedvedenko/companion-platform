@@ -18,6 +18,9 @@ public:
         auto& display = client_.display();
         return live() && !needsClear_ && display.leased() && !display.armed() && display.applied() && touchQueued_;
     }
+    // Stopped by the PC in this session. The wire sends one flag for "not armed
+    // yet" and "stopped", so only a lost arm counts as Stop.
+    bool quiet() { return live() && armedSeen_ && !client_.display().armed(); }
     // Draw the capture indicator in every frame while this is true.
     bool indicator() const { return client_.core().indicator(); }
     bool headTouchGranted() const { return client_.core().granted(Capability::headTouch); }
@@ -37,7 +40,7 @@ public:
         }
         if (active != current_) {
             if (!client_.disconnect(clock(), submit)) { pipe_.close(active); current_ = 0; needsClear_ = true; return false; }
-            current_ = active; touchQueued_ = false;
+            current_ = active; touchQueued_ = armedSeen_ = false;
             if (active) {
                 const auto now = clock();
                 heartbeatAt_ = now; sentHeartbeat_ = false;
@@ -63,6 +66,7 @@ public:
         if (!client_.service(clock(), showIndicator, quiet)) return fail(clock(), submit);
         auto now = clock();
         auto& display = client_.display();
+        if (display.armed()) armedSeen_ = true;
         if (display.heartbeatReady() && (!sentHeartbeat_ || now - heartbeatAt_ >= 1000)) {
             if (!display.heartbeat(now, now, heap, psram, out_) || !queue(now)) return fail(now, submit);
             heartbeatAt_ = now; sentHeartbeat_ = true;
@@ -112,6 +116,6 @@ private:
     device::WireOutput out_{};
     std::uint32_t current_ = 0;
     std::uint64_t heartbeatAt_ = 0;
-    bool sentHeartbeat_ = false, needsClear_ = false, touchQueued_ = false;
+    bool sentHeartbeat_ = false, needsClear_ = false, touchQueued_ = false, armedSeen_ = false;
 };
 }

@@ -88,6 +88,10 @@ public:
         streak_ = 0;
     }
 
+    // A touch that is still going on. Moving between zones does not end it.
+    constexpr bool touching() const { return state_ == State::touching; }
+    constexpr std::uint32_t started() const { return started_; }
+
     constexpr std::uint32_t dropped() const { return dropped_; }
     constexpr std::uint32_t interrupted() const { return interrupted_; }
 

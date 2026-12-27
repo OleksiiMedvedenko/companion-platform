@@ -16,6 +16,7 @@
 #include "h3-stable/CapabilityPump.hpp"
 #include "h3-stable/InternalBus.hpp"
 #include "h3-stable/LocalInputs.hpp"
+#include "h3-stable/LocalReaction.hpp"
 #include "h3-stable/SlotReview.hpp"
 
 extern "C" bool koko_radio_startup_blocked();
@@ -46,6 +47,7 @@ h3::DisplayAccess<h3::M5DisplayAdapter> screen(panel, busGate);
 h3::LcdSample lcdSample;
 h3::HeadBus headBus;
 h3::HeadControl head(busGate, headBus);
+h3::LocalReaction reaction;
 h3::CameraSlot cameraSlot;
 h3::MediaLink mediaLink;
 h3::BootRail rail;
@@ -53,7 +55,7 @@ std::optional<h3::CapabilityPump> pump;
 std::uint8_t* frameBuffer = nullptr;
 std::uint32_t eventSeq = 0;
 bool ready = false, started = false, reviewEligible = false, capturing = false;
-std::uint64_t naturalEnd = 0, lastRender = 0, lastReport = 0, lastPump = 0, localHappyUntil = 0, nextLocalTap = 0;
+std::uint64_t naturalEnd = 0, lastRender = 0, lastReport = 0, lastPump = 0;
 koko::h1::Review ota = koko::h1::Review::blocked;
 
 std::uint64_t now() { return static_cast<std::uint64_t>(esp_timer_get_time()) / 1000; }
@@ -101,14 +103,13 @@ Uuid nextEvent() {
 void stopped(bool eligible) {
     reviewEligible = eligible;
     lifecycle.fail(); packet.reset(); wipeBytes(&provision, sizeof provision);
-    localHappyUntil = 0;
     pump->halt(now(), submit); // revokes the media link before its task ends
     if (started) { h3::stopMediaTask(); koko_network_worker_stop(); }
     show(Expression::neutral);
     Serial.println(KOKO_FIRMWARE_LABEL " STOPPED; NO AUTO REARM");
 }
 void openWindow() {
-    localHappyUntil = 0; show(Expression::neutral);
+    show(Expression::neutral);
     // Never interpret queued USB bytes from before a physical grant.
     for (unsigned i = 0; i < 256 && Serial.available(); ++i) Serial.read();
     if (Serial.available()) { stopped(false); return; }
@@ -142,13 +143,14 @@ void report(std::uint64_t at, bool pressed) {
     wss("media", h3::mediaDiagnostics);
     constexpr auto internal = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
     const auto& faults = pump->client().core().faults();
-    Serial.printf(KOKO_FIRMWARE_LABEL " caps head=%u camera=%u indicator=%u fault_head=%u fault_camera=%u internal=%u largest=%u lowest=%u media_refused=%u camera_refused=%u stack_loop=%u stack_cam=%u stack_media=%u\n",
+    Serial.printf(KOKO_FIRMWARE_LABEL " caps head=%u camera=%u indicator=%u fault_head=%u fault_camera=%u internal=%u largest=%u lowest=%u media_refused=%u camera_refused=%u stack_loop=%u stack_cam=%u stack_media=%u head_local=%u\n",
         pump->client().core().granted(Capability::headTouch) ? 1u : 0u, pump->client().core().granted(Capability::camera) ? 1u : 0u,
         pump->indicator() ? 1u : 0u, static_cast<unsigned>(faults[slot(Capability::headTouch)]),
         static_cast<unsigned>(faults[slot(Capability::camera)]), static_cast<unsigned>(heap_caps_get_free_size(internal)),
         static_cast<unsigned>(heap_caps_get_largest_free_block(internal)),
         static_cast<unsigned>(heap_caps_get_minimum_free_size(internal)), h3::mediaHeapRefusals.load(), h3::cameraHeapRefusals.load(),
-        static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)), h3::cameraStackFree(), h3::mediaStackFree());
+        static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)), h3::cameraStackFree(), h3::mediaStackFree(),
+        head.failed() ? 0u : 1u);
     printRail();
 }
 }
@@ -211,11 +213,6 @@ void loop() {
             stamp >= lastPump && stamp - lastPump < 250 && pump->reviewReady() && koko_radio_denies() == 0;
         stopped(eligible);
     } else if (action == Action::openWindow) openWindow();
-    else if (action == Action::offlineTap && stamp >= nextLocalTap) {
-        nextLocalTap = stamp + 2000; localHappyUntil = stamp + 1500;
-        show(Expression::happy); naturalEnd = localHappyUntil; Serial.println(KOKO_FIRMWARE_LABEL " LCD LOCAL TAP");
-    }
-    if (localHappyUntil && stamp >= localHappyUntil) { localHappyUntil = 0; show(Expression::neutral); }
     if (lifecycle.state() == State::window && packet.expired(stamp)) stopped(false);
     for (unsigned i = 0; i < 128 && Serial.available(); ++i) {
         const int c = Serial.read();
@@ -235,7 +232,9 @@ void loop() {
     if (running && action == Action::networkTap && eventSeq != UINT32_MAX) tap = nextEvent();
     h3::HeadTap headTap;
     h3::HeadTouchEvent touch;
-    switch (head.step(millis(), running && pump->headTouchGranted(), touch)) {
+    // A stopped robot reads no head sensor. An unsafe rail reading keeps it off too.
+    const bool localHead = lifecycle.state() != State::stopped && !pump->lockedOut();
+    switch (head.step(millis(), localHead, running && pump->headTouchGranted(), touch)) {
     case h3::HeadControl::Result::touched:
         if (eventSeq != UINT32_MAX) headTap = {nextEvent(), touch.zone, touch.held_ms};
         break;
@@ -256,6 +255,14 @@ void loop() {
         const auto remaining = pump->displayRemaining(lastPump);
         naturalEnd = remaining ? lastPump + remaining : 0;
     }
+    h3::LocalReaction::Input input;
+    input.allowed = lifecycle.state() == State::locked || (lifecycle.state() == State::running && !pump->quiet());
+    input.hostBusy = pump->displayRemaining(now()) > 0;
+    input.lcd = lcd.stablePressed();
+    input.head = head.touching();
+    input.headMs = head.touchedMs(millis());
+    reaction.step(now(), input, [](Expression pose) { show(pose); });
+    if (reaction.until()) naturalEnd = reaction.until();
     const auto next = now();
     if (next - lastRender >= 40) render(next);
     if (next - lastReport >= 2000) { lastReport = next; report(next, raw); }
