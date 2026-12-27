@@ -92,7 +92,7 @@ the build audit checks that.
 - If the power register does not read off at start, KoKo switches it off and stays locked until
   the next start.
 - Unknown until 4.7a: what the servos do between power on and torque off. The head may twitch.
-- Camera build ``: two equal builds, audit passed, install
+- Camera build `c26eb9f24d38f459c5f7e695a1f8e79ba6f4f667a3b87e688ed011e1acd4cf8c`: two equal builds, audit passed, install
   and return rehearsed on a copy of the last backup. Not on the robot, not approved.
 - The USB report has position, voltage, temperature, load and errors of each servo.
 

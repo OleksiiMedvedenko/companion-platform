@@ -118,15 +118,16 @@ class StableAuditTests(unittest.TestCase):
 
     def test_call_bytes_count_only_where_the_decoding_is_unsure(self):
         # Byte 1 of the second instruction looks like a call. Data follows the function.
-        def failures(body):
+        def failures(body, size=0x100):
             self.image = image = Image()
             image.bodies["stray"] = body
             pc, target = image.symbols["stray"] + 4, image.symbols["i2c_master_receive"]
             word = ((target - (pc & ~3) - 4) // 4 & 0x3ffff) << 6 | 0x25
             image.code[pc - BASE:pc - BASE + 3] = word.to_bytes(3, "little")
-            return [item for item in image.audit()[1] if "unattributed" in item]
+            return [item for item in image.audit(ends={pc - 4: pc - 4 + size})[1] if "unattributed" in item]
         self.assertEqual(failures(["entry\ta1, 32", "or\ta1, a1, a1", "retw.n", ".byte\t0x60"]), [])
         self.assertEqual(len(failures(["entry\ta1, 32", ".byte\t0x60", "retw.n"])), 1)
+        self.assertEqual(failures([".byte\t0x60", "or\ta1, a1, a1", "retw.n"], 3), [])
         self.assertEqual(len(failures([".byte\t0x60", "or\ta1, a1, a1", "retw.n"])), 1)
 
     def test_only_literal_loads_after_the_function_end_are_ignored(self):

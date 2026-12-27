@@ -215,6 +215,9 @@ def audit_calls(text: str, symbols: dict[str, int], sections, mapping: str, came
         index = bisect.bisect_right(project, (address, float("inf"))) - 1
         return index >= 0 and address < project[index][1]
 
+    def past(owner: int | None, address: int) -> bool:
+        return address >= (ends or {}).get(owner, 1 << 32)
+
     def label(address: int) -> str:
         return code.names.get(address, hex(address))
 
@@ -233,14 +236,15 @@ def audit_calls(text: str, symbols: dict[str, int], sections, mapping: str, came
 
     for name in sorted(targets, key=lambda item: (item in WRAPPED, item)):
         target = targets[name]
-        # Constants after a function's end can look like a load of any nearby literal.
+        # Constants after a function's end can look like a load of any nearby literal or like a call.
         found = [(owner, pc, op) for owner, pc, op in code.callers(target)
-                 if op != "l32r" or pc < (ends or {}).get(owner, 1 << 32)]
+                 if op != "l32r" or not past(owner, pc)]
         decoded = {pc for _, pc, _ in found}
         # Code is decoded from the function's start, so it is reliable up to the first
         # undecodable byte. Bytes inside an instruction before that are not a call.
         extra = sorted(pc for pc in raw_calls.get(target, set()) - decoded
-                       if code.interior.get(pc) in garbled and pc > code.broken.get(code.interior.get(pc), 0))
+                       if code.interior.get(pc) in garbled and pc > code.broken.get(code.interior.get(pc), 0)
+                       and not past(code.interior.get(pc), pc))
         literals = {pc for _, pc, op in found if op == "l32r"}
         lines.append(f"{name}: " + ("; ".join(f"{label(owner)} @{pc:08x} {op}" for owner, pc, op in found) or "no direct reference"))
         if extra:
