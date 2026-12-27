@@ -133,6 +133,30 @@ the steps come one by one, about 16 per second. The fourth image compares faster
 - Camera build `dacdf801b618514d184c308b74f81774bad9e01dd3551a92b850dd7ddee3fd74`: two equal builds,
   audit passed, install and return rehearsed. Accepted after 4.7c, permanent on the robot.
 
+## Wider and more varied looks, 4.6g
+
+- Yaw up to 35° to each side, pitch 5–40°. A look goes down as often as up, and home stays at 15° up.
+- Peak speed 12–20°/s for the shortest moves, 25–35°/s from 30° on, random within that.
+- The start range, the protection rules and the named moves stay as in 4.6d.
+- The trial guide goes on only after a touch ended a running move.
+
+## Alive without the PC, 4.6e
+
+Owner, 2026-12-27: a must for the next image, in one build with 4.6g.
+
+- An accepted image looks around from power on, without pairing. A trial image waits for one tap on the
+  screen, so that nothing moves before the owner is ready.
+- Pairing ends it until the owner activates KoKo in Studio. Then Studio decides: Stop and the switch work as before.
+- When the PC goes away KoKo goes on only if it was allowed at that moment. After Stop it stays still.
+- Stop at the robot: hold the screen for 2 seconds. Without the PC that opens pairing, nothing moves,
+  and after 30 s without a PC everything stays off until the next power on.
+- A protection fault without the PC keeps the head still until the owner recovers it in Studio or restarts.
+- A restart during a move could leave the motors powered. At boot the image now switches them off,
+  checks that and goes on. Only an unclear reading still locks everything.
+- A flash tool must not start during a move, for the same reason.
+- Camera build with 4.6g and 4.6e `6622aafc159729b3b82f843445771e7e357bf5be4458475b1e012e172c6b91e4`: two equal
+  builds, audit passed, install and return rehearsed. For 4.7d, not approved yet.
+
 ## Ideas for later
 
 All from the owner, 2026-12-27. Plan only, each needs its own task, limits and approval.
@@ -145,6 +169,7 @@ All from the owner, 2026-12-27. Plan only, each needs its own task, limits and a
 | "Look left, right, up, down" by voice or text, almost to the maximum | The real end stops of this unit, found in small steps. The contract has only small moves now |
 | Spoken degrees, such as "20 degrees to the left" | A new command with an angle. The robot keeps its own limits and says when the angle is too large |
 | Head lowers when sad | Below the present 5° limit, so it needs checked lower limits. Rises again slowly |
+| Quiet between moves | The owner hears a faint sound while the head rests. Motor power reads off then. Perhaps the speaker amplifier, which M5GFX releases from reset at start: hold it in reset (AW9523 P0_2 low) and listen |
 | A sad face without a tear | The sad face exists in Studio and on the robot, but always with a tear. Needs a variant without it, tear only for strong sadness |
 
 ## Tasks
@@ -177,9 +202,9 @@ The third image (4.6b) replaces the reading with one slow move:
 | 4.7b2 | Moves done 2026-12-27 without a fault, see [evidence](H3-PHYSICAL-EVIDENCE.md). The owner picked 35°/s | Robot, own approval |
 | 4.6d | Done 2026-12-27 on the PC. Idle looks on both axes at the chosen speed, on by themselves after activation | PC |
 | 4.7c | Done 2026-12-27, build accepted, no fault, see [evidence](H3-PHYSICAL-EVIDENCE.md). A touch during a move is still to be seen. First up and down moves and idle looks for a few minutes, then touch, photo and Stop | Robot, own approval |
-| 4.6g | Owner after 4.7c: "all great", but wider angles, the shorter the move the slower, and a slightly random speed for every move. The accepted build stays as it is until then. Proposal: yaw ±35°, pitch 5–40°, still inside the checked start range; about 12–20°/s for the shortest moves, rising to 25–35°/s for the longest, random within that. Below 10°/s the steps of the servo become visible | PC |
-| 4.7d | The wider looks, and a touch that ends a running move | Robot, own approval |
-| 4.6e | Looks without the PC after power on, with a way to stop them at the robot | PC, after 4.7c |
+| 4.6g | Done 2026-12-27 on the PC. Owner after 4.7c: "all great", but wider angles, the shorter the move the slower, and a slightly random speed for every move. The accepted build stays as it is until then. Proposal: yaw ±35°, pitch 5–40°, still inside the checked start range; about 12–20°/s for the shortest moves, rising to 25–35°/s for the longest, random within that. Below 10°/s the steps of the servo become visible | PC |
+| 4.7d | First two or three looks without the PC after a tap, then the wider looks, and a touch that ends a running move | Robot, own approval |
+| 4.6e | Done 2026-12-27 on the PC, together with 4.6g: looks without the PC after power on, screen hold to stop | PC |
 | 4.6f | Named moves of the contract: left, right, nod, center | PC |
 | 4.8 | Later, owner idea 2026-12-27: a joystick in Studio to steer the head, with the camera picture next to it | After 4.7c |
 

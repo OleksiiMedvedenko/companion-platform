@@ -18,7 +18,7 @@ SERVO_IO = build.H3 + "12_GLOBAL__N_19BoardHead4lineEb"
 WORKER = "_ZN12_GLOBAL__N_1L6workerEPv"
 BEFORE, AFTER = build.RAIL_BEFORE + "Ev", build.RAIL_AFTER + "Ev"
 M5_INIT, M5_WRITE = "_ZN4lgfx2v13i2c4initEi", "_ZN4lgfx2v13i2c14writeRegister8EihhhJ"
-PROJECT = (build.SLOT_REVIEW, build.SETUP, build.LOOP, RUN, build.HEAD_STEP, build.HEAD_SETUP, build.HEAD_WRITE, build.MOTOR_WRITE, build.SERVO_START, SERVO_IO, build.DEVICE_WRITE,
+PROJECT = (build.SLOT_REVIEW, build.SETUP, build.LOOP, RUN, build.HEAD_STEP, build.HEAD_SETUP, build.HEAD_WRITE, build.MOTOR_WRITE, build.HEAD_CUT, build.SERVO_START, SERVO_IO, build.DEVICE_WRITE,
            BEFORE, AFTER, READ, ATTACH, "koko_tls_date_review", WORKER, "koko_radio_start", "koko_radio_stop", "__wrap_koko_radio_stop", *build.WRAPPED)
 SDK = (build.TASK, *build.SERVO_UART, "sdk_ctor", "sdk_init", M5_INIT, M5_WRITE, "m5_light", "SCCB_Write", "SCCB_Deinit", "stray", "initArduino",
        "i2c_new_master_bus", "i2c_del_master_bus", "i2c_master_transmit", "i2c_master_receive", "i2c_master_transmit_receive",
@@ -27,7 +27,7 @@ SDK = (build.TASK, *build.SERVO_UART, "sdk_ctor", "sdk_init", M5_INIT, M5_WRITE,
        "__wrap_SCCB_Probe", "__wrap_SCCB_Init", *(name for name in build.SECURITY if name != "koko_tls_date_review"))
 CALLS = ((build.SETUP, build.SLOT_REVIEW), (WORKER, "__wrap_koko_radio_stop"), ("__wrap_koko_radio_stop", "koko_radio_stop"), ("koko_radio_start", "koko_radio_stop"),
          (build.TASK, build.SETUP), (build.TASK, build.LOOP), (build.SETUP, BEFORE), (build.SETUP, AFTER),
-         (build.LOOP, build.HEAD_STEP), (build.HEAD_STEP, build.HEAD_SETUP), (build.HEAD_WRITE, build.DEVICE_WRITE), (build.MOTOR_WRITE, build.DEVICE_WRITE), (build.LOOP, build.SERVO_START),
+         (build.LOOP, build.HEAD_STEP), (build.HEAD_STEP, build.HEAD_SETUP), (build.HEAD_WRITE, build.DEVICE_WRITE), (build.MOTOR_WRITE, build.DEVICE_WRITE), (build.LOOP, build.SERVO_START), (build.SETUP, build.HEAD_CUT),
          *((SERVO_IO, name) for name in build.SERVO_UART),
          (build.DEVICE_WRITE, "i2c_master_transmit"), ("SCCB_Write", "i2c_master_transmit"),
          ("i2c_master_transmit", "i2c_master_multi_buffer_transmit"), (READ, "i2c_master_transmit_receive"),
@@ -95,7 +95,7 @@ class StableAuditTests(unittest.TestCase):
                               ("stray", "i2c_master_multi_buffer_transmit"), ("stray", "i2c_master_probe"),
                               (build.LOOP, "i2c_master_bus_add_device"),
                               (build.SETUP, build.HEAD_SETUP), (build.SETUP, build.HEAD_STEP), (BEFORE, build.DEVICE_WRITE),
-                              (build.SETUP, build.HEAD_WRITE), (build.LOOP, BEFORE), (build.SETUP, build.MOTOR_WRITE), (BEFORE, build.SERVO_START),
+                              (build.SETUP, build.HEAD_WRITE), (build.LOOP, BEFORE), (build.SETUP, build.MOTOR_WRITE), (BEFORE, build.SERVO_START), (build.LOOP, build.HEAD_CUT),
                               (build.LOOP, "uart_write_bytes"), ("stray", "uart_driver_install"),
                               ("stray", "mbedtls_ssl_conf_authmode"), (WORKER, "koko_radio_stop"),
                               (build.LOOP, "__wrap_koko_radio_stop")):

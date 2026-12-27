@@ -2,12 +2,14 @@
 #include "../h3-review/RailProbe.hpp"
 
 namespace koko::h3 {
-// Both reads must say off. Everything else refuses all capabilities until reboot.
+// The motors must be off. A restart during a move leaves them on: then they are switched off
+// first. Everything else refuses all capabilities until reboot.
 struct BootRail {
     RailReport before{}, after{};
+    bool switchedOff = false;  // found on, then confirmed off
     bool busReleased = false;  // the temporary bus was gone before the display started
     constexpr bool allowed() const {
-        return busReleased && before.verdict == RailVerdict::off && after.verdict == RailVerdict::off;
+        return busReleased && (before.verdict == RailVerdict::off || (before.verdict == RailVerdict::on && switchedOff)) && after.verdict == RailVerdict::off;
     }
 };
 

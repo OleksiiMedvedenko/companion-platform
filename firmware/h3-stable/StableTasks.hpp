@@ -46,7 +46,8 @@ struct HeadReport {
     unsigned stackFree = 0;
     HeadTotals totals{};
 };
-bool startHeadMove(SharedBusGate& gate, HeadPose target);
+bool cutHeadPower(SharedBusGate& gate); // at boot, before any move
+bool startHeadMove(SharedBusGate& gate, HeadPose target, int speed);
 void serveHeadMove(bool allowed);
 bool headMoving();               // no photo while true
 unsigned headMoves();            // started in this boot

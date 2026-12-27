@@ -59,12 +59,24 @@ private:
     bool moving_ = false;
 };
 
+// The range of the looks around, wider than that of the named moves.
+inline constexpr HeadLimits idleLimits{350, 50, 400, 350};
+// The shorter the move the slower, and never quite the same. Peak, tenths of a degree per second.
+constexpr int idle_speed(HeadPose from, HeadPose to, double random) {
+    const auto size = [](int value) { return value < 0 ? -value : value; };
+    const int yaw = size(to.yaw - from.yaw), pitch = size(to.pitch - from.pitch);
+    const int distance = yaw > pitch ? yaw : pitch;
+    const double part = distance < 300 ? distance / 300.0 : 1;
+    return static_cast<int>(120 + 130 * part + random * (80 + 20 * part));
+}
+
 // Small looks at irregular times, so the robot seems alive, like its blinking.
 // Any reason to keep still restarts the wait: no move is saved up.
 class IdleHead {
 public:
     static constexpr std::uint32_t waitMin = 6000, waitMax = 20000;
-    constexpr explicit IdleHead(HeadLimits limits = {}) : limits_(limits) {}
+    static constexpr HeadPose home{0, 150};
+    constexpr explicit IdleHead(HeadLimits limits = idleLimits) : limits_(limits) {}
     // random() returns 0 up to but not including 1. True when target was set.
     template<class Random>
     constexpr bool step(std::uint32_t now, bool allowed, bool moving, HeadPose current, Random random, HeadPose& target) {
@@ -77,11 +89,13 @@ public:
         if (now - since_ < wait_) return false;
         waiting_ = false;
         const auto spread = [&](int size) { return static_cast<int>((random() * 2 - 1) * size); };
-        const auto center = limits_.center();
         const double kind = random();
-        if (kind < .4) target = {current.yaw + spread(50), current.pitch + spread(30)};          // a small shift
-        else if (kind < .8) target = {spread(limits_.yaw), center.pitch + spread(limits_.pitchHigh - center.pitch)}; // a look anywhere
-        else target = center;
+        if (kind < .4) target = {current.yaw + spread(80), current.pitch + spread(50)}; // a small shift
+        else if (kind < .8) { // a look anywhere, as often down as up
+            const double tilt = random() * 2 - 1;
+            const int room = tilt < 0 ? home.pitch - limits_.pitchLow : limits_.pitchHigh - home.pitch;
+            target = {spread(limits_.yaw), home.pitch + static_cast<int>(tilt * room)};
+        } else target = home;
         target = limits_.clamp(target);
         return !(target == current);
     }

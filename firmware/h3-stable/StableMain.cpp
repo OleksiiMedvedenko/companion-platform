@@ -14,6 +14,7 @@
 #include "StableLifecycle.hpp"
 #include "StableTasks.hpp"
 #include "h3-review/M5DisplayAdapter.hpp"
+#include "h3-stable/Aliveness.hpp"
 #include "h3-stable/CapabilityPump.hpp"
 #include "h3-stable/InternalBus.hpp"
 #include "h3-stable/LocalInputs.hpp"
@@ -50,6 +51,8 @@ h3::HeadBus headBus;
 h3::HeadControl head(busGate, headBus);
 h3::LocalReaction reaction;
 h3::IdleHead idleHead;
+h3::Aliveness aliveness;
+bool alive = false;
 h3::CameraSlot cameraSlot;
 h3::MediaLink mediaLink;
 h3::BootRail rail;
@@ -119,8 +122,8 @@ void openWindow() {
 }
 void printRail() {
     Serial.printf(KOKO_FIRMWARE_LABEL " rail boot %s\n", h3::rail_text(rail.before).data());
-    Serial.printf(KOKO_FIRMWARE_LABEL " rail display %s released=%u capabilities=%s\n", h3::rail_text(rail.after).data(),
-        rail.busReleased ? 1u : 0u, rail.allowed() ? "ALLOWED" : "LOCKED");
+    Serial.printf(KOKO_FIRMWARE_LABEL " rail display %s released=%u switched_off=%u capabilities=%s\n", h3::rail_text(rail.after).data(),
+        rail.busReleased ? 1u : 0u, rail.switchedOff ? 1u : 0u, rail.allowed() ? "ALLOWED" : "LOCKED");
 }
 void report(std::uint64_t at, bool pressed) {
     const bool review = reviewEligible && lifecycle.withinTrial(at) && koko_radio_denies() == 0 &&
@@ -145,7 +148,7 @@ void report(std::uint64_t at, bool pressed) {
     wss("media", h3::mediaDiagnostics);
     const auto* move = h3::headReport();
     Serial.printf(KOKO_FIRMWARE_LABEL " servo result=%s moves=%u lively=%u\n", move ? move->result : "running", h3::headMoves(),
-        pump->idleMotionGranted() ? 1u : 0u);
+        alive ? 1u : 0u);
     if (move && h3::headMoves()) {
         const auto& p = move->power;
         const auto& l = move->line;
@@ -219,6 +222,7 @@ void setup() {
     auto stamp = now();
     animation = koko::studio::Animation(stamp, millis() ^ 0x73a129b5u);
     render(stamp);
+    if (rail.before.verdict == h3::RailVerdict::on) rail.switchedOff = h3::cutHeadPower(busGate);
     h3::readRailAfterDisplay(busGate, rail.after);
     if (!rail.allowed()) pump->lockOut(now());
     stamp = now();
@@ -258,13 +262,19 @@ void loop() {
     const bool running = lifecycle.state() == State::running;
     Uuid tap{};
     if (running && action == Action::networkTap && eventSeq != UINT32_MAX) tap = nextEvent();
-    // KoKo looks around by itself only while the owner allows it in Studio.
+    // KoKo looks around by itself, also without the PC. Holding the screen or Stop in Studio ends that.
     // Any touch or photo ends a move, and the wait for the next one starts again.
     const bool still = raw || lcd.stablePressed() || head.touching() || pump->indicator();
-    const bool lively = running && pump->armed() && pump->idleMotionGranted() && !pump->lockedOut() && koko_radio_denies() == 0 && !still;
+    using Mode = h3::Aliveness::Mode;
+    alive = aliveness.step({lifecycle.state() == State::locked ? Mode::alone : running ? Mode::paired : Mode::still,
+                            ota == koko::h1::Review::trial, action == Action::offlineTap, pump->connected(),
+                            pump->armed() && pump->idleMotionGranted()}) &&
+        !pump->lockedOut() && pump->client().core().faults()[slot(Capability::idleMotion)] == FaultReason::none && koko_radio_denies() == 0;
+    const bool lively = alive && !still;
     h3::HeadPose look;
-    if (idleHead.step(static_cast<std::uint32_t>(stamp), lively, h3::headMoving(), h3::headPose(),
-                      [] { return esp_random() / 4294967296.0; }, look)) h3::startHeadMove(busGate, look);
+    const auto random = [] { return esp_random() / 4294967296.0; };
+    if (idleHead.step(static_cast<std::uint32_t>(stamp), lively, h3::headMoving(), h3::headPose(), random, look))
+        h3::startHeadMove(busGate, look, h3::idle_speed(h3::headPose(), look, random()));
     h3::serveHeadMove(lively);
     pump->holdCamera(h3::headMoving());
     // A head turned too far by hand is no defect: the next look tries again.

@@ -15,7 +15,7 @@ namespace {
 constexpr auto port = UART_NUM_1;
 constexpr std::uint32_t staleMs = 250;
 // Where a move may start, for example after a hand turned the head. The targets
-// stay inside the smaller range of the planner. The owner chose the speed in 4.7b2.
+// stay inside the smaller range of the planner. The owner chose the top speed in 4.7b2.
 constexpr HeadLimits startLimits{450, -20, 450, 350};
 std::uint32_t milliseconds() { return static_cast<std::uint32_t>(esp_timer_get_time() / 1000); }
 
@@ -138,12 +138,17 @@ void run(void*) {
     vTaskDelete(nullptr);
 }
 }
-bool startHeadMove(SharedBusGate& gate, HeadPose target) {
+bool cutHeadPower(SharedBusGate& gate) {
+    if (moving) return false;
+    if (!head) head = new (storage) Head(gate);
+    return head->io.power(false) == PowerResult::ok;
+}
+bool startHeadMove(SharedBusGate& gate, HeadPose target, int speed) {
     if (moving) return false;
     if (!head) head = new (storage) Head(gate);
     const auto now = milliseconds();
     // After a fault the caller asks again only when the owner recovered it.
-    if (head->drive.busy() || (head->drive.fault() != HeadFault::none && !head->drive.recover()) || !head->drive.begin(now, target)) return false;
+    if (head->drive.busy() || (head->drive.fault() != HeadFault::none && !head->drive.recover()) || !head->drive.begin(now, target, false, speed)) return false;
     permittedAt = now;
     permitted = moving = true;
     if (xTaskCreate(run, "koko-head", stackBytes / sizeof(StackType_t), nullptr, 2, nullptr) != pdPASS) {

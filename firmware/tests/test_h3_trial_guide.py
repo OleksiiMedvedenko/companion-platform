@@ -54,8 +54,8 @@ class GuideTest(unittest.TestCase):
         on = lambda servo, moves, lively=1, tap=1, luma=0: report(2, "CONNECTED", "WAIT", 1, tap, servo=servo, moves=moves, lively=lively, luma=luma)
         start = [report(2, "TLS", "WAIT", servo="idle", luma=0), report(2, "CONNECTED", "WAIT", servo="idle", luma=0), on("idle", 0, 0, 0)]
         end = [report(2, "CONNECTED", "HOLD_STOP", 0, 1, servo="done", moves=9), report(3, "STOPPED", "READY", servo="done", moves=9)]
-        _, said, _ = run([*start, on("idle", 0), on("running", 1), on("stopped", 3), on("done", 8), on("stopped", 9, luma=90), *end])
-        self.assertEqual(self.names(said), ["connect", "arm", "tap", "watch", "stroke", "stop", "hold", "done"])
+        _, said, _ = run([*start, on("idle", 0), on("running", 1), on("stopped", 3), on("done", 8), on("stopped", 9), on("done", 10, luma=90), *end])
+        self.assertEqual(self.names(said), ["connect", "arm", "tap", "watch", "stroke", "snap", "stop", "hold", "done"])
         _, said, _ = run([*start, on("idle", 0, 0), on("done", 2), on("stall", 3, 0)])
         self.assertEqual(self.names(said), ["connect", "arm", "tap", "lively", "watch", "fault"])
 

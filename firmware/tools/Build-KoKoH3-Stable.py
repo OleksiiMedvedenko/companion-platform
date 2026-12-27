@@ -40,7 +40,8 @@ DEVICE_ATTACH = H3 + "14InternalDevice6attachE"
 DEVICE_WRITE = H3 + "14InternalDevice5writeEhh"
 HEAD_WRITE = H3 + "7HeadBus14write_registerEhh"
 MOTOR_WRITE = H3 + "8MotorBus14write_registerEhh"
-SERVO_START = H3 + "13startHeadMoveERNS0_13SharedBusGateENS0_8HeadPoseE"
+HEAD_CUT = H3 + "12cutHeadPowerERNS0_13SharedBusGateE"
+SERVO_START = H3 + "13startHeadMoveERNS0_13SharedBusGateENS0_8HeadPoseEi"
 BOARD_HEAD = rf"{H3}12_GLOBAL__N_1"
 SERVO_UART = ("uart_driver_install", "uart_driver_delete", "_uart_set_pin6", "uart_write_bytes", "uart_read_bytes")
 HEAD_SETUP = H3 + "9HeadTouch5setupEm"
@@ -76,6 +77,7 @@ CALLERS = {
     DEVICE_WRITE: rf"^(?:{HEAD_WRITE}|{MOTOR_WRITE})$",
     HEAD_WRITE: r"^$",
     MOTOR_WRITE: r"^$",
+    HEAD_CUT: rf"^{SETUP}$",
     SERVO_START: rf"^{LOOP}$",
     **{name: rf"^{BOARD_HEAD}" for name in SERVO_UART},
     "uart_driver_delete": rf"^(?:{BOARD_HEAD}|uart_driver_install$)",  # its own error path
@@ -178,7 +180,7 @@ def audit_addresses(source: Path) -> list[str]:
 def audit_names(symbols: dict[str, int], camera: bool) -> list[str]:
     """Presence and absence of linked symbols."""
     failures = []
-    required = [*WRAPPED, *SECURITY, SETUP, LOOP, TASK, DEVICE_WRITE, HEAD_WRITE, MOTOR_WRITE, SERVO_START, *SERVO_UART, HEAD_SETUP, HEAD_STEP, "i2c_new_master_bus", RADIO_STOP, "__wrap_" + RADIO_STOP, SLOT_REVIEW]
+    required = [*WRAPPED, *SECURITY, SETUP, LOOP, TASK, DEVICE_WRITE, HEAD_WRITE, MOTOR_WRITE, HEAD_CUT, SERVO_START, *SERVO_UART, HEAD_SETUP, HEAD_STEP, "i2c_new_master_bus", RADIO_STOP, "__wrap_" + RADIO_STOP, SLOT_REVIEW]
     if camera:
         required += [*CAMERA, *("__wrap_" + name for name in SDK_WRAPS)]
     if missing := [name for name in required if name not in symbols]:

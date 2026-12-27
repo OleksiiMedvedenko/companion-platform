@@ -62,9 +62,12 @@ int main() {
     unsigned allowed = 0;
     for (const auto before : pins) for (const auto after : pins) for (const bool released : {false, true}) {
         std::uint32_t first = 0, second = 0;
-        const BootRail rail{read(before, first), read(after, second), released};
+        const BootRail rail{read(before, first), read(after, second), false, released};
         assert(first <= 1500 && second <= 1500);
         assert(rail.allowed() == (before == Pin::off && after == Pin::off && released));
+        // Found on after a restart in a move: fine once it is switched off and reads off.
+        const BootRail cut{rail.before, rail.after, true, released};
+        assert(cut.allowed() == ((before == Pin::off || before == Pin::on) && after == Pin::off && released));
         allowed += rail.allowed();
         assert((before == Pin::silent) == (rail.before.attempts == rail_max_attempts));
     }

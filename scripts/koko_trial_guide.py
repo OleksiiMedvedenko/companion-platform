@@ -12,14 +12,15 @@ TRIAL_MS = 600000
 STEPS = {
     "connect": "Wait. The robot is connecting to the PC.",
     "photo": "In Studio open 'Tests' and take ONE photo. Check the red dot on the robot.",
-    "arm": "STEP 1 of 6: in Studio open 'Physical KoKo' and press 'Activate display'.",
-    "tap": "STEP 2 of 6: tap the robot's screen ONCE, briefly.",
-    "watch": "STEP 3 of 6: hands off the head and watch. KoKo looks around by itself every 6 to 20 seconds. This takes about 2 minutes.",
-    "stroke": "STEP 4 of 6: when the head moves, touch the top of the head. It must stop. Then take ONE photo in Studio 'Tests'.",
+    "arm": "STEP 1 of 7: in Studio open 'Physical KoKo' and press 'Activate display'.",
+    "tap": "STEP 2 of 7: tap the robot's screen ONCE, briefly.",
+    "watch": "STEP 3 of 7: hands off the head and watch. KoKo looks around by itself every 6 to 20 seconds. This takes about 2 minutes.",
+    "stroke": "STEP 4 of 7: wait until the head MOVES, then touch the top of the head. It must stop at once. Try again until this step changes.",
+    "snap": "STEP 5 of 7: take ONE photo in Studio 'Tests'.",
     "lively": "Looking around is off. In Studio open 'Tests' and turn on 'Lively mode'.",
     "fault": "The protection locked the motors. Press STOP in Studio.",
-    "stop": "STEP 5 of 6: press STOP in Studio.",
-    "hold": "STEP 6 of 6: hold the robot's screen for 2 seconds, then release. No hurry.",
+    "stop": "STEP 6 of 7: press STOP in Studio.",
+    "hold": "STEP 7 of 7: hold the robot's screen for 2 seconds, then release. No hurry.",
     "done": "DONE. Do not touch the robot, the cable or the power. Tell Claude: done.",
     "early": "STOPPED TOO EARLY: the screen was held before the last step. Touch nothing and tell Claude.",
     "accepted": "This robot is not in a trial. Nothing to do.",
@@ -31,7 +32,7 @@ class Guide:
     def __init__(self):
         self.state = self.left = None
         self.photo = False
-        self.servo, self.moves, self.lively = None, 0, False
+        self.servo, self.moves, self.lively, self.touched = None, 0, False, False
 
     def feed(self, line):
         """Returns the current step at the end of a report, else None."""
@@ -68,7 +69,11 @@ class Guide:
             return "fault"
         if self.moves < 8:
             return "watch" if self.lively else "lively"
-        return "stop" if self.photo else "stroke"
+        # After ten more moves go on without the touch, the time is limited.
+        self.touched = self.touched or self.servo == "stopped" or self.moves >= 18
+        if not self.touched:
+            return "stroke"
+        return "stop" if self.photo else "snap"
 
 
 def follow(dev, log, say=print, clock=time.monotonic, limit=660):

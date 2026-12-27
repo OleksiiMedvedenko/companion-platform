@@ -38,29 +38,36 @@ int main() {
     std::mt19937 engine(7);
     const auto random = [&] { return std::uniform_real_distribution<double>(0, 1)(engine); };
     { // An hour of idle life.
-        IdleHead idle; HeadMove move;
-        auto pose = center;
+        constexpr auto range = idleLimits; constexpr auto home = IdleHead::home;
+        IdleHead idle; HeadMove move{range};
+        auto pose = home;
         std::uint32_t now = 0, ended = 0;
         std::set<std::uint32_t> waits;
         unsigned moves = 0, centered = 0;
-        auto low = center, high = center;
+        auto low = home, high = home;
+        int slowest = 1000, fastest = 0;
         for (; now < 3600000; now += 20) {
             HeadPose target;
             const bool was = move.moving();
             if (was) pose = move.at(now);
             if (was && !move.moving()) ended = now;
-            assert(limits.contains(pose));
+            assert(range.contains(pose));
             if (!idle.step(now, true, move.moving(), pose, random, target)) continue;
-            assert(limits.contains(target) && now - ended >= IdleHead::waitMin); // longer when a look changes nothing
+            assert(range.contains(target) && now - ended >= IdleHead::waitMin); // longer when a look changes nothing
             waits.insert(now - ended);
-            centered += target == center;
+            centered += target == home;
             low = {std::min(low.yaw, target.yaw), std::min(low.pitch, target.pitch)};
             high = {std::max(high.yaw, target.yaw), std::max(high.pitch, target.pitch)};
-            assert(move.start(now, pose, target));
+            const int speed = idle_speed(pose, target, random());
+            assert(speed >= 120 && speed <= range.speed);
+            slowest = std::min(slowest, speed); fastest = std::max(fastest, speed);
+            assert(move.start(now, pose, target, speed));
             ++moves;
         }
         assert(moves > 180 && moves < 600 && waits.size() > moves / 2 && centered > moves / 10);
-        assert(low.yaw < -120 && high.yaw > 120 && low.pitch < 70 && high.pitch > 230); // looks all four ways
+        assert(low.yaw < -300 && high.yaw > 300 && low.pitch < 80 && high.pitch > 350); // looks all four ways
+        assert(slowest < 160 && fastest > 300);
+        assert(idle_speed(home, {30, 150}, .99) < idle_speed(home, {300, 150}, 0)); // short is slower, always
     }
     { // While it must keep still nothing starts, and afterwards it waits again.
         IdleHead idle; HeadPose target;

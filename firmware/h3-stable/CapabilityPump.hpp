@@ -29,6 +29,7 @@ public:
     }
     // Remembered for this boot, so a reconnect after the PC Stop does not undo it.
     bool reviewPassed() const { return reviewPassed_; }
+    bool connected() const { return live(); }
     bool armed() { return live() && client_.display().armed(); }
     bool tapSeen() const { return live() && touchQueued_; }
     // Stopped by the PC in this session. The wire sends one flag for "not armed

@@ -243,15 +243,15 @@ int main() {
             const bool allowed = random() > .001; // a touch now and then
             HeadPose look;
             if (idle.step(now, allowed, drive.busy(), drive.pose(), random, look)) {
-                assert(HeadLimits{}.contains(look));
-                const bool ok = drive.begin(now, look); assert(ok); ++looks;
+                assert(idleLimits.contains(look));
+                const bool ok = drive.begin(now, look, false, idle_speed(drive.pose(), look, random())); assert(ok); ++looks;
             }
             const bool was = drive.busy();
             drive.step(now, allowed); dog.serve(now, head);
             stops += was && !allowed;
             assert(drive.fault() == HeadFault::none && (allowed || !head.powered));
         }
-        assert(stops > 5 && std::abs(drive.pose().yaw) <= 170);
+        assert(stops > 5 && std::abs(drive.pose().yaw) <= 370);
         // Turned further away than a look may start from: no torque, and it works again later.
         while (drive.busy()) { head.now = now += 20; head.pass(); drive.step(now, true); }
         head.axis[0].raw = 460 + 200;
