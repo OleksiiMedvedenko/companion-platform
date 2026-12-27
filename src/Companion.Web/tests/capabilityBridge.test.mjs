@@ -13,7 +13,7 @@ const bound = { ...browser, "X-KoKo-Session": session };
 const mutation = { ...bound, Origin: "http://127.0.0.1:5173", "Content-Length": "0" };
 const wire = () => ({
     simulated: true, connected: true, sessionId: session, supported: true, armed: true, stop: "none",
-    capabilities: ["headTouch", "camera", "motion", "speaker", "microphone"].map((name, index) => ({
+    capabilities: ["headTouch", "camera", "motion", "idleMotion", "speaker", "microphone"].map((name, index) => ({
         name, advertised: index < 2, implemented: index < 2, state: index === 1 ? "on" : "off", secondsLeft: index === 1 ? 42 : null,
         busy: false, fault: null, lastResult: index === 1 ? { id, action: "enable", result: "applied", reason: null } : null })),
     headTouch: { count: 1, lastZone: 2, lastHeldMs: 180 },
@@ -66,14 +66,15 @@ test("only the exact capability operations are forwarded, with the observed sess
     const calls = [];
     const send = await fixture(t, async (_, action, id_) => { calls.push([action, id_]); return { status: 202, body: { accepted: true, reason: null, requestId: id } }; },
         () => assert.fail("no photo request expected"));
-    const allowed = ["headTouch", "camera"].flatMap((name) => ["enable", "disable", "recover"].map((verb) => `capability/${name}/${verb}`)).concat("camera/capture");
+    const allowed = ["headTouch", "camera", "motion", "idleMotion"].flatMap((name) => ["enable", "disable", "recover"].map((verb) => `capability/${name}/${verb}`))
+        .concat("camera/capture", "motion/nod", "motion/left", "motion/right", "motion/center");
     for (const action of allowed) {
         assert.equal(isCapabilityRequest(action), true);
         const reply = await send(action, "POST", mutation);
         assert.equal(reply.code, 202); assert.deepEqual(reply.json(), { accepted: true, reason: null, requestId: id });
     }
     assert.deepEqual(calls.splice(0), allowed.map((action) => [action, session]));
-    for (const action of ["capability/motion/enable", "capability/speaker/enable", "capability/microphone/enable", "capability/camera/Enable",
+    for (const action of ["motion/up", "motion/nod/fast", "capability/speaker/enable", "capability/microphone/enable", "capability/camera/Enable",
         "capability/camera/enable/", "capability/camera", "camera/capture?x=1", "camera/snapshot?x=1", "camera/../arm"]) {
         assert.equal((await send(action, "POST", mutation)).code, 404, action);
         assert.equal(isCapabilityRequest(action), false);

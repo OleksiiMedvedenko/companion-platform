@@ -1,13 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { isCapabilityStatus } from "../src/contracts/capabilities.ts";
-import { blocker, initialTests, RobotTests } from "../src/features/tests/robotTests.ts";
+import { blocker, initialTests, isAlive, RobotTests, testIds } from "../src/features/tests/robotTests.ts";
 import { activityText, summaryText } from "../src/features/tests/testTexts.ts";
 import { testMessages } from "../src/localization/testMessages.ts";
 import { PhysicalUnavailable } from "../src/services/physicalDeviceApi.ts";
 
 const uuid = (number) => `00000000-0000-4000-8000-${String(number).padStart(12, "0")}`;
-const names = ["headTouch", "camera", "motion", "speaker", "microphone"];
+const names = ["headTouch", "camera", "motion", "idleMotion", "speaker", "microphone"];
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
 function virtualClock() {
@@ -46,7 +46,7 @@ function fixture(t, { simulated = true, supported = true } = {}) {
     let number = 100;
     const robot = {
         clock, calls, urls, session: uuid(1), connected: true, armed: false, stopState: "none", failRead: null, onRequest: null, onStop: null,
-        states: { headTouch: "off", camera: "off" }, last: { headTouch: null, camera: null }, faults: {},
+        states: { headTouch: "off", camera: "off", motion: "off", idleMotion: "off" }, last: {}, faults: {},
         touches: 0, media: false, snapshot: null, photoTakes: 500, ignoreDisable: false,
         status() {
             const age = robot.snapshot && clock.now() - robot.snapshot.at;
@@ -67,7 +67,7 @@ function fixture(t, { simulated = true, supported = true } = {}) {
         },
         reset() {
             robot.armed = false; robot.media = false; robot.snapshot = null;
-            robot.states = { headTouch: "off", camera: "off" };
+            robot.states = { headTouch: "off", camera: "off", motion: "off", idleMotion: "off" };
         },
     };
     const later = (milliseconds, action) => void clock.sleep(milliseconds, new AbortController().signal).then(action);
@@ -92,7 +92,8 @@ function fixture(t, { simulated = true, supported = true } = {}) {
             calls.push(action);
             assert.equal(session, robot.session);
             const id = uuid(++number);
-            const [, name, verb] = action === "camera/capture" ? [null, "camera", "capture"] : action.split("/");
+            const [, name, verb] = action === "camera/capture" ? [null, "camera", "capture"]
+                : action.startsWith("motion/") ? [null, "motion", "move"] : action.split("/");
             const result = (value, reason = null) => { robot.last[name] = { id, action: verb, result: value, reason }; };
             const answer = { accepted: true, reason: null, requestId: id };
             const custom = robot.onRequest?.(action, id, result);
@@ -105,6 +106,9 @@ function fixture(t, { simulated = true, supported = true } = {}) {
                 result("applied");
             } else if (verb === "recover") {
                 robot.states[name] = "off"; robot.faults = {}; result("applied");
+            } else if (verb === "move") {
+                result("running");
+                later(300, () => { if (robot.states.motion === "on") result("completed"); });
             } else {
                 result("running");
                 later(robot.photoTakes, () => {
@@ -385,11 +389,53 @@ test("Check everything runs only on the simulator and shows the photo before Sto
     tests.start(); await clock.advance(10);
     void tests.runAll(); await clock.advance(4500);
     robot.touches = 1;
-    await clock.advance(3000);
+    await clock.advance(7000);
     assert.equal(state().running, "stop"); assert.ok(state().photo);
-    await clock.advance(15000);
-    assert.deepEqual(Object.values(state().cards).map((card) => card.result.outcome), ["passed", "passed", "passed", "passed"]);
+    await clock.advance(20000);
+    assert.deepEqual(testIds.map((id) => state().cards[id].result.outcome), ["passed", "passed", "passed", "passed", "passed"]);
+    assert.equal(state().cards.alive.result, null);
     assert.equal(state().photo, null); assert.equal(state().all, false); assert.equal(robot.armed, false);
+});
+
+test("the head test makes four named moves and turns movement off", async (t) => {
+    const { robot, tests, clock, state } = fixture(t);
+    tests.start(); await clock.advance(10);
+    void tests.run("head"); await clock.advance(6000);
+    assert.equal(state().cards.head.result.outcome, "passed");
+    assert.deepEqual(robot.calls, ["arm", "capability/motion/enable", "motion/left", "motion/right", "motion/nod", "motion/center", "capability/motion/disable"]);
+    assert.equal(robot.states.motion, "off");
+});
+
+test("a failed or refused head move is not blamed on the camera, and movement is turned off", async (t) => {
+    for (const [answer, problem] of [["failed", "headFault"], ["muted", "muted"], ["silent", "headFault"]]) {
+        const { robot, tests, clock, state } = fixture(t);
+        robot.onRequest = (action, _, result) => {
+            if (action !== "motion/right") return null;
+            if (answer === "muted") return { accepted: false, reason: "muted", requestId: null };
+            result(answer === "failed" ? "failed" : "running", answer === "failed" ? "hardware" : null);
+            return true;
+        };
+        tests.start(); await clock.advance(10);
+        void tests.run("head"); await clock.advance(20000);
+        assert.deepEqual(state().cards.head.result, { outcome: "failed", problem });
+        assert.equal(robot.calls.at(-1), "capability/motion/disable");
+    }
+});
+
+test("lively mode stays on after the switch, next to other tests, until it is switched off or stopped", async (t) => {
+    const { robot, tests, clock, state } = fixture(t);
+    tests.start(); await clock.advance(10);
+    void tests.run("alive"); await clock.advance(2000);
+    assert.deepEqual(state().cards.alive.result, { outcome: "passed", facts: { alive: true } });
+    void tests.run("head"); await clock.advance(6000);
+    assert.equal(state().cards.head.result.outcome, "passed");
+    assert.equal(isAlive(state().status), true);
+    void tests.run("alive"); await clock.advance(2000);
+    assert.deepEqual(state().cards.alive.result, { outcome: "passed", facts: { alive: false } });
+    assert.equal(robot.calls.at(-1), "capability/idleMotion/disable");
+    void tests.run("alive"); await clock.advance(2000);
+    void tests.stop(); await clock.advance(2000);
+    assert.equal(state().stop, "stopped"); assert.equal(isAlive(state().status), false);
 });
 
 test("an older robot can check the connection and Stop, but not touch or photo", async (t) => {

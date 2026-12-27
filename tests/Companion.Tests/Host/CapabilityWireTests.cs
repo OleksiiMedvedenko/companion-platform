@@ -75,6 +75,17 @@ public sealed class CapabilityWireTests
     }
 
     [Fact]
+    public void TheRobotsFirstCapabilityRevisionStillWorksWithoutIdleMotion()
+    {
+        var frame = CapabilityContract.Frame("hello");
+        frame["contractHash"] = GatewaySettings.FirstCapabilityWireRevision;
+        Assert.False(CapabilityContract.Read(frame, out _));
+        frame["capabilities"] = new JsonArray("lcd", "lcdTouch", "headTouch", "camera");
+        Assert.True(CapabilityContract.Read(frame, out _));
+        Assert.True(GatewaySettings.SupportsRevision(GatewaySettings.FirstCapabilityWireRevision));
+    }
+
+    [Fact]
     public void CapabilityFramesNeedTheNegotiatedRevision()
     {
         foreach (var name in Inbound.Where(name => name is not ("hello" or "mediaHello")))
@@ -92,6 +103,9 @@ public sealed class CapabilityWireTests
             ["grant"] = new CapabilityFrame("gateway.grant", id, 4, 2, 2000, new GrantCommand(id, id, now, 0, DeviceCapability.Camera, 60_000)),
             ["recover"] = new CapabilityFrame("gateway.recover", id, 4, 2, 2000, new RecoverCommand(id, id, now, 0, DeviceCapability.Camera)),
             ["capture"] = new CapabilityFrame("device.capture", id, 4, 2, 2000, new CaptureCommand(id, id, now, 0, id)),
+            ["nod"] = new CapabilityFrame("device.motion", id, 4, 2, 2000, new MotionCommand(id, id, now, 0, id, HeadMove.Nod)),
+            ["turn"] = new CapabilityFrame("device.motion", id, 4, 2, 2000, new MotionCommand(id, id, now, 0, id, HeadMove.Left)),
+            ["center"] = new CapabilityFrame("device.motion", id, 4, 2, 2000, new MotionCommand(id, id, now, 0, id, HeadMove.Center)),
             ["revoke"] = new RevokeFrame(id, 4, id, id, DeviceCapability.HeadTouch, id)
         };
         foreach (var (name, frame) in frames)

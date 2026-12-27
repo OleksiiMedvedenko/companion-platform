@@ -3,12 +3,12 @@
 #include <cstdint>
 
 namespace fixture {
-inline constexpr char revision[] = "64a6246c2907ceba354bdcf922a5f7f655dd6de32bd03f7b334bba4e4e02de7c";
+inline constexpr char revision[] = "857abe0d351c571ccc4bf44c4afbe0c8d939a3a52ce0e143a5f01c96a16a4ae6";
 struct Frame { const char* name; const char* json; };
 inline constexpr Frame frames[] = {
-    {"hello", R"j({"v":1,"type":"device.hello","seq":1,"deviceId":"11111111-2222-4333-8444-555555555555","bootId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","contractHash":"64a6246c2907ceba354bdcf922a5f7f655dd6de32bd03f7b334bba4e4e02de7c","capabilities":["lcd","lcdTouch","headTouch","camera","motion","speaker","microphone"]})j"},
-    {"helloInert", R"j({"v":1,"type":"device.hello","seq":1,"deviceId":"11111111-2222-4333-8444-555555555555","bootId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","contractHash":"64a6246c2907ceba354bdcf922a5f7f655dd6de32bd03f7b334bba4e4e02de7c","capabilities":["lcd","lcdTouch"]})j"},
-    {"helloStage2", R"j({"v":1,"type":"device.hello","seq":1,"deviceId":"11111111-2222-4333-8444-555555555555","bootId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","contractHash":"64a6246c2907ceba354bdcf922a5f7f655dd6de32bd03f7b334bba4e4e02de7c","capabilities":["lcd","lcdTouch","headTouch","camera","speaker","microphone"]})j"},
+    {"hello", R"j({"v":1,"type":"device.hello","seq":1,"deviceId":"11111111-2222-4333-8444-555555555555","bootId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","contractHash":"857abe0d351c571ccc4bf44c4afbe0c8d939a3a52ce0e143a5f01c96a16a4ae6","capabilities":["lcd","lcdTouch","headTouch","camera","motion","idleMotion","speaker","microphone"]})j"},
+    {"helloInert", R"j({"v":1,"type":"device.hello","seq":1,"deviceId":"11111111-2222-4333-8444-555555555555","bootId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","contractHash":"857abe0d351c571ccc4bf44c4afbe0c8d939a3a52ce0e143a5f01c96a16a4ae6","capabilities":["lcd","lcdTouch"]})j"},
+    {"helloStage2", R"j({"v":1,"type":"device.hello","seq":1,"deviceId":"11111111-2222-4333-8444-555555555555","bootId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","contractHash":"857abe0d351c571ccc4bf44c4afbe0c8d939a3a52ce0e143a5f01c96a16a4ae6","capabilities":["lcd","lcdTouch","headTouch","camera","speaker","microphone"]})j"},
     {"control", R"j({"v":1,"type":"gateway.control","sessionId":"93db54b9-8839-4051-977a-4a46ec649263","seq":4,"controlRevision":1,"outputGeneration":0,"armed":true,"stopped":false,"muted":false})j"},
     {"grant", R"j({"v":1,"type":"gateway.grant","sessionId":"93db54b9-8839-4051-977a-4a46ec649263","seq":4,"anchorSeq":2,"remainingMs":2000,"command":{"v":1,"type":"gateway.grant","id":"7971a6df-7014-42f4-9984-69657fb65e38","correlationId":"0672c2d4-44ae-47cc-870c-2c3cad78c499","issuedAt":"2026-12-22T12:00:00Z","ttlMs":2000,"outputGeneration":0,"capability":"camera","durationMs":60000}})j"},
     {"recover", R"j({"v":1,"type":"gateway.recover","sessionId":"93db54b9-8839-4051-977a-4a46ec649263","seq":4,"anchorSeq":2,"remainingMs":2000,"command":{"v":1,"type":"gateway.recover","id":"7971a6df-7014-42f4-9984-69657fb65e38","correlationId":"0672c2d4-44ae-47cc-870c-2c3cad78c499","issuedAt":"2026-12-22T12:00:00Z","ttlMs":2000,"outputGeneration":0,"capability":"motion"}})j"},
@@ -27,8 +27,8 @@ inline constexpr Frame frames[] = {
     {"endFailed", R"j({"v":1,"type":"device.capabilityEnd","sessionId":"93db54b9-8839-4051-977a-4a46ec649263","seq":4,"commandId":"7971a6df-7014-42f4-9984-69657fb65e38","correlationId":"0672c2d4-44ae-47cc-870c-2c3cad78c499","capability":"speaker","outputGeneration":0,"result":"failed","reason":"underrun","mediaBytes":32000})j"},
     {"fault", R"j({"v":1,"type":"device.fault","sessionId":"93db54b9-8839-4051-977a-4a46ec649263","seq":4,"faults":{"camera":"initFailed","motion":"hardware"},"uptimeMs":120})j"},
     {"headTouch", R"j({"v":1,"type":"device.headTouch","sessionId":"93db54b9-8839-4051-977a-4a46ec649263","seq":4,"eventId":"7971a6df-7014-42f4-9984-69657fb65e38","grantId":"2f0d3a52-6d0b-4a5e-9a39-0b8d5d1f7c01","zone":2,"heldMs":180,"uptimeMs":120})j"},
-    {"mediaHello", R"j({"v":1,"type":"media.hello","seq":1,"sessionId":"93db54b9-8839-4051-977a-4a46ec649263","deviceId":"11111111-2222-4333-8444-555555555555","bootId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","grantId":"2f0d3a52-6d0b-4a5e-9a39-0b8d5d1f7c01","contractHash":"64a6246c2907ceba354bdcf922a5f7f655dd6de32bd03f7b334bba4e4e02de7c"})j"},
-    {"mediaWelcome", R"j({"v":1,"type":"media.welcome","seq":1,"sessionId":"93db54b9-8839-4051-977a-4a46ec649263","deviceId":"11111111-2222-4333-8444-555555555555","bootId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","grantId":"2f0d3a52-6d0b-4a5e-9a39-0b8d5d1f7c01","contractHash":"64a6246c2907ceba354bdcf922a5f7f655dd6de32bd03f7b334bba4e4e02de7c"})j"},
+    {"mediaHello", R"j({"v":1,"type":"media.hello","seq":1,"sessionId":"93db54b9-8839-4051-977a-4a46ec649263","deviceId":"11111111-2222-4333-8444-555555555555","bootId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","grantId":"2f0d3a52-6d0b-4a5e-9a39-0b8d5d1f7c01","contractHash":"857abe0d351c571ccc4bf44c4afbe0c8d939a3a52ce0e143a5f01c96a16a4ae6"})j"},
+    {"mediaWelcome", R"j({"v":1,"type":"media.welcome","seq":1,"sessionId":"93db54b9-8839-4051-977a-4a46ec649263","deviceId":"11111111-2222-4333-8444-555555555555","bootId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","grantId":"2f0d3a52-6d0b-4a5e-9a39-0b8d5d1f7c01","contractHash":"857abe0d351c571ccc4bf44c4afbe0c8d939a3a52ce0e143a5f01c96a16a4ae6"})j"},
     {"mediaReady", R"j({"v":1,"type":"media.ready","seq":2,"sessionId":"93db54b9-8839-4051-977a-4a46ec649263","commandId":"7971a6df-7014-42f4-9984-69657fb65e38"})j"},
 };
 // Replace `remove` bytes of frames[frame] at `at` with `insert`. Every result must be refused.
@@ -42,6 +42,8 @@ inline constexpr Mutation mutations[] = {
     {4, 364, 4, R"j()j"}, // command.durationMs
     {4, 364, 5, R"j(999)j"}, // command.durationMs
     {4, 368, 1, R"j(1)j"}, // command.durationMs
+    {4, 343, 26, R"j(headTouch","durationMs":300001)j"}, // command
+    {4, 343, 26, R"j(idleMotion","durationMs":3600001)j"}, // command
     {4, 350, 19, R"j()j"}, // command.durationMs
     {4, 369, 0, R"j(,"source":"touch")j"}, // command.source
     {4, 147, 13, R"j(device.motion)j"}, // command.type
@@ -100,7 +102,7 @@ inline constexpr Media media[] = {
     {"01010100000000257971a6df701442f4998469657fb65e38", 2936, 37, 150664, 153600, true},
 };
 enum class Op : std::uint8_t { heartbeat, tick, touch, lcdTouch, mediaOpen, mediaLost, mediaDone, cameraReady, cameraStopped, fault, disconnect, connect, reboot, arm, stop, mute, grant, recover, nod, turn, center, capture, play, listen, revoke, release };
-enum Cap : std::uint8_t { headTouch, camera, motion, speaker, microphone };
+enum Cap : std::uint8_t { headTouch, camera, motion, idleMotion, speaker, microphone };
 // id and ref are labels. seq and anchor are 0 unless the scenario overrides them.
 struct Step { std::uint32_t at; Op op; std::uint16_t repeat; Cap cap; std::uint16_t id, ref; std::uint32_t seq, anchor, remaining, value; std::uint8_t generation; bool foreign, indicator; const char* expect; };
 inline constexpr Step steps[] = {
@@ -200,6 +202,26 @@ inline constexpr Step steps[] = {
     {10, Op::grant, 1, motion, 1, 2, 0, 0, 2000, 60000, 0, false, false, "rejected:unsupported"},
     {1000, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     {1010, Op::nod, 1, camera, 1000, 1, 0, 2, 2000, 0, 0, false, false, "rejected:unsupported"},
+    // idle motion is a grant without commands
+    {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
+    {1, Op::grant, 1, idleMotion, 1000, 1, 0, 0, 2000, 60000, 0, false, false, "rejected:unsupported"},
+    {5, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
+    {10, Op::grant, 1, idleMotion, 2, 1, 0, 0, 2000, 3600000, 0, false, false, "rejected:unsupported"},
+    {11, Op::grant, 1, motion, 3, 1, 0, 0, 2000, 60000, 0, false, false, "rejected:unsupported"},
+    {12, Op::turn, 1, camera, 1001, 2, 0, 0, 2000, 0, 0, false, false, "rejected:unsupported"},
+    {13, Op::turn, 1, camera, 1002, 3, 0, 0, 2000, 0, 0, false, false, "rejected:unsupported"},
+    {30, Op::revoke, 1, idleMotion, 1003, 2, 0, 0, 2000, 0, 0, false, false, "rejected:unsupported"},
+    {31, Op::grant, 1, idleMotion, 4, 1, 0, 0, 2000, 60000, 0, false, false, "rejected:unsupported"},
+    {32, Op::mute, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
+    {33, Op::grant, 1, idleMotion, 1004, 1, 0, 0, 2000, 60000, 0, false, false, "rejected:unsupported"},
+    {34, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
+    {35, Op::grant, 1, idleMotion, 1005, 1, 0, 0, 2000, 60000, 0, false, false, "rejected:unsupported"},
+    {40, Op::stop, 1, camera, 0, 0, 0, 0, 2000, 0, 1, false, false, "control"},
+    {41, Op::grant, 1, idleMotion, 1006, 1, 0, 0, 2000, 60000, 1, false, false, "rejected:unsupported"},
+    // uncalibrated idle motion
+    {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
+    {5, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
+    {10, Op::grant, 1, idleMotion, 1000, 1, 0, 0, 2000, 60000, 0, false, false, "rejected:unsupported"},
     // stop preempts motion
     {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     {5, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
@@ -546,46 +568,48 @@ inline constexpr Scenario scenarios[] = {
     {"duplicate command", 66, 5},
     {"start deadline", 71, 6},
     {"stale anchor", 77, 5},
-    {"stop preempts motion", 82, 8},
-    {"stop during blocked acquisition", 90, 11},
-    {"stop before playback starts", 101, 5},
-    {"generation change revokes", 106, 6},
-    {"stale generation", 112, 5},
-    {"generation regression closes", 117, 3},
-    {"mute revokes audio and motion only", 120, 12},
-    {"explicit revoke", 132, 10},
-    {"old revoke keeps new grant", 142, 6},
-    {"disconnect revokes and never replays", 148, 9},
-    {"lease loss closes", 157, 6},
-    {"sequence gap closes", 163, 4},
-    {"sequence repeat closes", 167, 4},
-    {"old session closes", 171, 4},
-    {"half duplex", 175, 11},
-    {"push to talk bound", 186, 7},
-    {"playback start expires", 193, 6},
-    {"media loss keeps control session", 199, 7},
-    {"no media connection", 206, 4},
-    {"fault needs recovery and new grant", 210, 9},
-    {"fault survives reconnect", 219, 10},
-    {"reboot starts disabled", 229, 9},
-    {"drain survives reconnect", 238, 13},
-    {"camera stops while disconnected", 251, 12},
-    {"reboot clears drain", 263, 11},
-    {"camera recovery waits for drain", 274, 11},
-    {"grant does not start the camera", 285, 5},
-    {"camera start failure", 290, 6},
-    {"camera start expires", 296, 7},
-    {"fault before playback starts", 303, 4},
-    {"all faults fit one frame", 307, 8},
-    {"grant deadline already past", 315, 6},
-    {"reduced remaining time shortens a grant", 321, 4},
-    {"playback threshold", 325, 6},
-    {"playback underrun is cumulative", 331, 6},
-    {"playback overflow", 337, 4},
-    {"two playbacks on one media connection", 341, 7},
-    {"touch ledger is shared", 348, 6},
-    {"request ledger", 354, 3},
-    {"restrictive refusal order", 357, 9},
-    {"revoke works on a faulted capability", 366, 4},
+    {"idle motion is a grant without commands", 82, 15},
+    {"uncalibrated idle motion", 97, 3},
+    {"stop preempts motion", 100, 8},
+    {"stop during blocked acquisition", 108, 11},
+    {"stop before playback starts", 119, 5},
+    {"generation change revokes", 124, 6},
+    {"stale generation", 130, 5},
+    {"generation regression closes", 135, 3},
+    {"mute revokes audio and motion only", 138, 12},
+    {"explicit revoke", 150, 10},
+    {"old revoke keeps new grant", 160, 6},
+    {"disconnect revokes and never replays", 166, 9},
+    {"lease loss closes", 175, 6},
+    {"sequence gap closes", 181, 4},
+    {"sequence repeat closes", 185, 4},
+    {"old session closes", 189, 4},
+    {"half duplex", 193, 11},
+    {"push to talk bound", 204, 7},
+    {"playback start expires", 211, 6},
+    {"media loss keeps control session", 217, 7},
+    {"no media connection", 224, 4},
+    {"fault needs recovery and new grant", 228, 9},
+    {"fault survives reconnect", 237, 10},
+    {"reboot starts disabled", 247, 9},
+    {"drain survives reconnect", 256, 13},
+    {"camera stops while disconnected", 269, 12},
+    {"reboot clears drain", 281, 11},
+    {"camera recovery waits for drain", 292, 11},
+    {"grant does not start the camera", 303, 5},
+    {"camera start failure", 308, 6},
+    {"camera start expires", 314, 7},
+    {"fault before playback starts", 321, 4},
+    {"all faults fit one frame", 325, 8},
+    {"grant deadline already past", 333, 6},
+    {"reduced remaining time shortens a grant", 339, 4},
+    {"playback threshold", 343, 6},
+    {"playback underrun is cumulative", 349, 6},
+    {"playback overflow", 355, 4},
+    {"two playbacks on one media connection", 359, 7},
+    {"touch ledger is shared", 366, 6},
+    {"request ledger", 372, 3},
+    {"restrictive refusal order", 375, 9},
+    {"revoke works on a faulted capability", 384, 4},
 };
 }

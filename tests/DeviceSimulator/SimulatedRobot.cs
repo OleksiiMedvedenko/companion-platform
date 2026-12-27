@@ -7,20 +7,24 @@ using Companion.Host.Device;
 
 internal enum SimulatedFault { None, SlowCamera, CameraFailure, CameraLocked, Disconnect, LostReply }
 
-// Device side of contracts/device/v2-capabilities for head touch and camera. It
-// follows the wire rules but proves nothing about firmware, timing or hardware.
-internal sealed class SimulatedRobot(RunFolder run, Action<string> log)
+// Device side of contracts/device/v2-capabilities for head touch, camera
+// and head motion. It follows the wire rules but proves nothing about firmware, timing or hardware.
+internal sealed class SimulatedRobot(RunFolder run, Action<string> log, int idleMinMs = 6000, int idleMaxMs = 20_000)
 {
     private readonly Guid _boot = Guid.NewGuid();
     private bool _cameraFault, _cameraLocked; // locked: only a restart of the simulator helps
-    private int _photos, _reactions;
+    private int _photos, _reactions, _looks;
     private volatile Session? _session;
     private int _fault;
+    private int IdleMinMs => idleMinMs;
+    private int IdleMaxMs => idleMaxMs;
 
     // One shot: used up by the next photo or, for a lost reply, the next enable or photo.
     internal SimulatedFault Fault { get => (SimulatedFault)Volatile.Read(ref _fault); set => Volatile.Write(ref _fault, (int)value); }
     internal int Photos => _photos;
     internal int Reactions => Volatile.Read(ref _reactions);
+
+    internal int Looks => Volatile.Read(ref _looks);
 
     internal void TouchHead(int zone) => _session?.Post(new HeadTouched(zone));
 
@@ -71,6 +75,8 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log)
         internal bool Started { get; set; }
     }
 
+    private sealed record Move(JsonElement Command, long DoneAt);
+
     // All state is owned by the single event loop. Other tasks only post events.
     private sealed class Session(SimulatedRobot robot, CancellationToken token) : IAsyncDisposable
     {
@@ -86,6 +92,9 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log)
         private bool _armed, _faultsSent;
         private ClientWebSocket? _media;
         private Capture? _capture;
+        private Move? _move;
+        private long _nextLook;
+        private bool _muted = true;
 
         private long Now => Environment.TickCount64 - _started;
         internal void Post(Event item) => _events.Writer.TryWrite(item);
@@ -103,7 +112,7 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log)
         {
             await _control.ConnectAsync(Address("ws"), _lifetime.Token);
             await Write(_control, new JsonObject { ["v"] = 1, ["type"] = "device.hello", ["seq"] = 1, ["deviceId"] = robot.Run.DeviceId, ["bootId"] = robot._boot,
-                ["contractHash"] = GatewaySettings.CapabilityWireRevision, ["capabilities"] = new JsonArray("lcd", "lcdTouch", "headTouch", "camera") });
+                ["contractHash"] = GatewaySettings.CapabilityWireRevision, ["capabilities"] = new JsonArray("lcd", "lcdTouch", "headTouch", "camera", "motion", "idleMotion") });
             var welcome = await Read(_control) ?? throw new IOException("Gateway refused the simulated robot.");
             _id = welcome.GetProperty("sessionId").GetGuid();
             robot._session = this;
@@ -169,6 +178,23 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log)
                 _grants.Remove(name);
                 robot.Log($"{name} permission ran out.");
                 if (name == "camera") await Cancel("canceled", "grantExpired");
+                if (name == "motion") await StopMove("grantExpired");
+            }
+            if (_move is { } move && Now >= move.DoneAt)
+            {
+                _move = null;
+                robot.Log("Head move finished, motors off.");
+                await SendEnd(move.Command, "motion", 0, "completed", null);
+            }
+            if (_grants.ContainsKey("idleMotion") && Now >= _nextLook)
+            {
+                PlanLook();
+                // A look that is not possible now is dropped, not made up for.
+                if (_move is null && _capture is null)
+                {
+                    Interlocked.Increment(ref robot._looks);
+                    robot.Log("KoKo looks around by itself.");
+                }
             }
             if (_media is { } media && !_grants.ContainsKey("camera") && _capture is null)
             {
@@ -189,7 +215,7 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log)
                     break;
                 case "gateway.control": await Control(frame); break;
                 case "gateway.revoke": await Revoke(frame); break;
-                case "gateway.grant" or "gateway.recover" or "device.capture": await Request(frame); break;
+                case "gateway.grant" or "gateway.recover" or "device.capture" or "device.motion": await Request(frame); break;
                 case "device.reaction" or "device.expression":
                     var command = frame.GetProperty("command");
                     Interlocked.Increment(ref robot._reactions);
@@ -207,17 +233,19 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log)
             var armed = frame.GetProperty("armed").GetBoolean();
             var ends = !armed || generation != _generation;
             var reason = armed ? "generation" : "stop";
-            (_armed, _generation) = (armed, generation);
+            (_armed, _generation, _muted) = (armed, generation, frame.GetProperty("muted").GetBoolean());
             var stopped = _capture;
             if (ends)
             {
                 _grants.Clear();
                 if (stopped is not null) stopped.Canceled = true;
             }
+            else if (_muted) { _grants.Remove("motion"); _grants.Remove("idleMotion"); }
             await Send("device.ack", new() { ["controlSeq"] = frame.GetProperty("seq").GetUInt32(), ["controlRevision"] = frame.GetProperty("controlRevision").GetUInt32(),
                 ["outputGeneration"] = generation, ["result"] = "applied" });
             robot.Log(armed ? "Robot armed. Nothing is enabled yet." : "Robot stopped and disarmed.");
             if (ends) await Cancel("canceled", reason);
+            if (ends || _muted) await StopMove(ends ? reason : "muted");
         }
 
         private async Task Revoke(JsonElement frame)
@@ -229,13 +257,25 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log)
             if (!match) return;
             robot.Log($"{capability} disabled.");
             if (capability == "camera") await Cancel("canceled", "revoked");
+            if (capability == "motion") await StopMove("revoked");
+        }
+
+        private void PlanLook() => _nextLook = Now + Random.Shared.Next(robot.IdleMinMs, robot.IdleMaxMs);
+
+        // The head stays where it is. Nothing returns it to the center.
+        private async Task StopMove(string reason)
+        {
+            if (_move is not { } move) return;
+            _move = null;
+            robot.Log($"Head move stopped: {reason}. Motors off.");
+            await SendEnd(move.Command, "motion", 0, "canceled", reason);
         }
 
         private async Task Request(JsonElement frame)
         {
             var command = frame.GetProperty("command");
             var type = frame.GetProperty("type").GetString()!;
-            var capability = type == "device.capture" ? "camera" : command.GetProperty("capability").GetString()!;
+            var capability = type == "device.capture" ? "camera" : type == "device.motion" ? "motion" : command.GetProperty("capability").GetString()!;
             var id = command.GetProperty("id").GetGuid();
             var remaining = frame.GetProperty("remainingMs").GetInt32();
             var recover = type == "gateway.recover";
@@ -244,16 +284,18 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log)
             var result = "rejected";
             if (!_ids.Add(id)) result = "duplicate";
             else if (_ids.Count > 256) throw new IOException("Command ledger exhausted.");
-            else if (capability is not ("headTouch" or "camera")) reason = "unsupported";
+            else if (capability is not ("headTouch" or "camera" or "motion" or "idleMotion")) reason = "unsupported";
             else if (faulted && !recover) reason = "faulted";
             else if (!_armed && !recover) reason = "disarmed";
             else if (command.GetProperty("outputGeneration").GetInt64() != _generation) reason = "staleGeneration";
             else if (frame.GetProperty("anchorSeq").GetUInt32() != _anchor) reason = "staleAnchor";
             else if (Now >= _anchorAt + remaining - 10) result = "expired";
-            else if (type == "device.capture" && (!_grants.TryGetValue("camera", out var grant) || grant.Id != command.GetProperty("grantId").GetGuid())) reason = "disabled";
+            else if (_muted && !recover && capability is "motion" or "idleMotion") reason = "muted";
+            else if (type is "device.capture" or "device.motion" && (!_grants.TryGetValue(capability, out var grant) || grant.Id != command.GetProperty("grantId").GetGuid())) reason = "disabled";
             else if (type == "device.capture" && _media is null) reason = "mediaUnavailable";
             else if (recover && !faulted) reason = "notFaulted";
             else if (capability == "camera" && (_capture is not null || robot._cameraLocked)) reason = "busy";
+            else if (capability == "motion" && _move is not null) reason = "busy";
             else result = "applied";
 
             if (result == "applied" && type == "device.capture")
@@ -263,7 +305,13 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log)
                 _ = Prepare(_capture);
                 return;
             }
-            if (result == "applied" && recover)
+            if (result == "applied" && type == "device.motion")
+            {
+                var action = command.GetProperty("action").GetString()!;
+                robot.Log($"Head moves: {(command.TryGetProperty("direction", out var side) ? $"{action} {side.GetString()}" : action)}.");
+                _move = new(command, Now + 800);
+            }
+            else if (result == "applied" && recover)
             {
                 robot._cameraFault = false;
                 robot.Log("Camera fault cleared. It stays disabled.");
@@ -277,6 +325,7 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log)
                     _grants[capability] = (id, until);
                     robot.Log($"{capability} enabled.");
                     if (capability == "camera" && _media is null) _ = OpenMedia(id);
+                    if (capability == "idleMotion") PlanLook();
                 }
             }
             if (!recover && robot.Use(SimulatedFault.LostReply)) { robot.Log("Simulated: the reply was lost."); return; }
@@ -359,7 +408,7 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log)
             _capture = null;
             robot._photos++;
             robot.Log("Photo sent, camera indicator off.");
-            await SendEnd(capture, "completed", null);
+            await SendEnd(capture.Command, "camera", capture.SentBytes, "completed", null);
         }
 
         private async Task Cancel(string result, string reason)
@@ -368,7 +417,7 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log)
             capture.Canceled = true;
             _capture = null;
             robot.Log($"Photo ended: {reason}.");
-            if (capture.Started) await SendEnd(capture, result, reason);
+            if (capture.Started) await SendEnd(capture.Command, "camera", capture.SentBytes, result, reason);
             else await Ack(capture.Command, "camera", capture.Command.GetProperty("outputGeneration").GetInt64(), "rejected",
                 reason switch { "stop" => "disarmed", "generation" => "staleGeneration", "mediaLost" => "mediaUnavailable", _ => "disabled" });
         }
@@ -410,10 +459,10 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log)
             return Send("device.capabilityAck", fields);
         }
 
-        private Task SendEnd(Capture capture, string result, string? reason)
+        private Task SendEnd(JsonElement command, string capability, int bytes, string result, string? reason)
         {
-            var fields = new JsonObject { ["commandId"] = capture.Command.GetProperty("id").GetGuid(), ["correlationId"] = capture.Command.GetProperty("correlationId").GetGuid(),
-                ["capability"] = "camera", ["outputGeneration"] = capture.Command.GetProperty("outputGeneration").GetInt64(), ["result"] = result, ["mediaBytes"] = capture.SentBytes };
+            var fields = new JsonObject { ["commandId"] = command.GetProperty("id").GetGuid(), ["correlationId"] = command.GetProperty("correlationId").GetGuid(),
+                ["capability"] = capability, ["outputGeneration"] = command.GetProperty("outputGeneration").GetInt64(), ["result"] = result, ["mediaBytes"] = bytes };
             if (reason is not null) fields["reason"] = reason;
             return Send("device.capabilityEnd", fields);
         }

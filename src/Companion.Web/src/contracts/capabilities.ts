@@ -1,7 +1,8 @@
 import { isSessionId } from "./physicalDevice.ts";
 
-export type TestedCapability = "headTouch" | "camera";
-export type CapabilityRequest = `capability/${TestedCapability}/${"enable" | "disable" | "recover"}` | "camera/capture";
+export type TestedCapability = "headTouch" | "camera" | "motion" | "idleMotion";
+export type HeadMove = "nod" | "left" | "right" | "center";
+export type CapabilityRequest = `capability/${TestedCapability}/${"enable" | "disable" | "recover"}` | "camera/capture" | `motion/${HeadMove}`;
 export type Outcome = { id: string; action: string; result: string; reason: string | null };
 export type CapabilityState = {
     name: string;
@@ -28,8 +29,9 @@ export type CapabilityStatus = {
 export type Receipt = { accepted: boolean; reason: string | null; requestId: string | null };
 
 export const photoBytes = 230454;
-const names = ["headTouch", "camera", "motion", "speaker", "microphone"];
-const requests = ["camera/capture", ...["headTouch", "camera"].flatMap((name) =>
+const names = ["headTouch", "camera", "motion", "idleMotion", "speaker", "microphone"];
+const requests = ["camera/capture", "motion/nod", "motion/left", "motion/right", "motion/center",
+    ...["headTouch", "camera", "motion", "idleMotion"].flatMap((name) =>
     ["enable", "disable", "recover"].map((action) => `capability/${name}/${action}`))];
 
 export function isCapabilityRequest(value: unknown): value is CapabilityRequest {
@@ -55,7 +57,7 @@ function isCapabilityState(value: unknown, name: string | undefined): value is C
     const s = shape(value, ["name", "advertised", "implemented", "state", "secondsLeft", "busy", "fault", "lastResult"]);
     return s !== null && s.name === name && flag(s.advertised) && flag(s.implemented) && flag(s.busy) &&
         ["off", "pending", "on", "fault", "uncertain"].some((state) => state === s.state) &&
-        (s.state === "on" ? integer(s.secondsLeft, 300) : s.secondsLeft === null) &&
+        (s.state === "on" ? integer(s.secondsLeft, 3600) : s.secondsLeft === null) &&
         (s.fault === null || text(s.fault)) && (s.lastResult === null || isOutcome(s.lastResult));
 }
 

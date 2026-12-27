@@ -66,7 +66,7 @@ public static partial class DeviceInboundReader
                     _ => false
                 };
                 var capability = Capability(String(root, "capability"));
-                if (!known || capability == DeviceCapability.HeadTouch) return null;
+                if (!known || capability is DeviceCapability.HeadTouch or DeviceCapability.IdleMotion) return null;
                 return new DeviceCapabilityEnd(seq, session, Id(root, "commandId"), Id(root, "correlationId"), capability,
                     Number(root, "outputGeneration", 0, DisplayExchange.MaxGeneration), result, reason,
                     (int)Number(root, "mediaBytes", 0, MaxMediaBytes));
@@ -96,7 +96,7 @@ public static partial class DeviceInboundReader
     // Advertised capabilities after lcd and lcdTouch, unique and in canonical order.
     private static DeviceCapability[]? Capabilities(JsonElement list)
     {
-        if (list.ValueKind != JsonValueKind.Array || list.GetArrayLength() is < 2 or > 7 ||
+        if (list.ValueKind != JsonValueKind.Array || list.GetArrayLength() is < 2 or > 8 ||
             list[0].GetString() != "lcd" || list[1].GetString() != "lcdTouch") return null;
         var optional = list.EnumerateArray().Skip(2).Select(item => Capability(item.GetString())).ToArray();
         for (var index = 1; index < optional.Length; index++)

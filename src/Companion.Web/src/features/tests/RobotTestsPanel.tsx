@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { Locale } from "../../localization/messages";
 import { testMessages } from "../../localization/testMessages";
 import type { TestMessages } from "../../localization/testMessages";
-import { blocker, testIds } from "./robotTests";
+import { blocker, capabilityOf, isAlive, testIds } from "./robotTests";
 import type { TestId, TestsSnapshot } from "./robotTests";
 import { activityText, fill, linkText, nextText, resultText, summaryText } from "./testTexts";
 import { useRobotTests } from "./useRobotTests";
@@ -31,6 +31,8 @@ function Card({ id, snapshot, t, locale, run }: {
     const text = t.tests[id];
     const active = running === id;
     const blocked = blocker(snapshot, id);
+    const alive = id === "alive" && isAlive(status);
+    const minutes = alive && status ? Math.ceil((capabilityOf(status, "idleMotion")?.secondsLeft ?? 0) / 60) : null;
     const waiting = running !== null || snapshot.stop === "sending" || blocked !== null;
     const touching = active && steps.some((step) => step.id === "touch" && step.state === "active");
     return (
@@ -39,15 +41,16 @@ function Card({ id, snapshot, t, locale, run }: {
             <p className="muted">{text.about}</p>
             {/* aria-disabled keeps keyboard focus on the button while the test runs. */}
             <button className="primary test-run" aria-disabled={waiting} aria-describedby={blocked ? `blocked-${id}` : undefined}
-                aria-label={result && !active ? `${t.again}: ${text.title}` : undefined}
+                aria-label={result && !active && id !== "alive" ? `${t.again}: ${text.title}` : undefined}
                 onClick={() => { if (!waiting) run(id); }}>
-                {active ? t.running : result ? t.again : text.button}
+                {active ? t.running : alive ? t.aliveButtonOff : id !== "alive" && result ? t.again : text.button}
             </button>
             {blocked && !active && (
                 <p id={`blocked-${id}`} className="muted small">
                     {blocked === "unsupported" ? `${t.problems.unsupported.what} ${t.problems.unsupported.next}` : t.notYet}
                 </p>
             )}
+            {alive && minutes !== null && <p className="touch-call">{fill(t.aliveLeft, { n: minutes })}</p>}
             {touching && <p className="touch-call">{status?.simulated ? t.touchSimulator : t.touchRobot}</p>}
             {steps.length > 0 && (
                 <ol className="test-steps">
@@ -60,7 +63,7 @@ function Card({ id, snapshot, t, locale, run }: {
                 </ol>
             )}
             <div role="status" className="test-result">
-                {result && (
+                {result && !(id === "alive" && result.outcome === "passed" && result.facts.alive !== alive) && (
                     <>
                         <strong>{t[result.outcome]}</strong>
                         <p>{resultText(t, locale, id, result)}</p>
@@ -156,12 +159,12 @@ export function RobotTestsPanel({ locale }: { locale: Locale }) {
                 </div>
             )}
             <div className="test-grid">
-                {testIds.map((id) => <Card key={id} id={id} snapshot={snapshot} t={t} locale={locale} run={run} />)}
+                {([...testIds, "alive"] as const).map((id) => <Card key={id} id={id} snapshot={snapshot} t={t} locale={locale} run={run} />)}
             </div>
             <section className="test-later" aria-labelledby="later-title">
                 <h3 id="later-title">{t.laterTitle}</h3>
                 <ul>
-                    {(["motion", "speaker", "microphone"] as const).map((name) => <li key={name}>{t[name]}</li>)}
+                    {(["speaker", "microphone"] as const).map((name) => <li key={name}>{t[name]}</li>)}
                 </ul>
             </section>
             <Summary snapshot={snapshot} t={t} locale={locale} />

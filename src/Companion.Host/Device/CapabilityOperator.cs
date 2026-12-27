@@ -12,10 +12,11 @@ internal static class CapabilityOperator
 {
     private const string Prefix = "/device/operator/";
     private const string List = Prefix + "capabilities", Capture = Prefix + "camera/capture", Snapshot = Prefix + "camera/snapshot";
-    private const string Actions = Prefix + "capability/";
+    private const string Actions = Prefix + "capability/", Moves = Prefix + "motion/";
 
     internal static bool Matches(PathString path) => path.Value is { } text &&
-        (text is List or Capture or Snapshot || text.StartsWith(Actions, StringComparison.Ordinal));
+        (text is List or Capture or Snapshot || text.StartsWith(Actions, StringComparison.Ordinal) ||
+            text.StartsWith(Moves, StringComparison.Ordinal));
 
     internal static async Task HandleAsync(HttpContext context, DeviceGateway gateway)
     {
@@ -23,10 +24,10 @@ internal static class CapabilityOperator
         var path = request.Path.Value!;
         response.Headers.CacheControl = "no-store";
         response.Headers.XContentTypeOptions = "nosniff";
-        (CapabilityAction Action, DeviceCapability Capability)? command = null;
+        (CapabilityAction Action, DeviceCapability Capability, HeadMove Move)? command = null;
         if (path is not (List or Snapshot))
         {
-            command = path == Capture ? (CapabilityAction.Capture, DeviceCapability.Camera) : ParseAction(path);
+            command = path == Capture ? (CapabilityAction.Capture, DeviceCapability.Camera, default) : ParseAction(path);
             if (command is null) { response.StatusCode = 404; return; }
         }
         if (!(command is null ? HttpMethods.IsGet(request.Method) : HttpMethods.IsPost(request.Method)) ||
@@ -64,7 +65,7 @@ internal static class CapabilityOperator
             await response.Body.WriteAsync(bmp, context.RequestAborted);
             return;
         }
-        var reply = gateway.WithSession(expected!.Value, active => active.RequestCapability(command!.Value.Action, command.Value.Capability))
+        var reply = gateway.WithSession(expected!.Value, active => active.RequestCapability(command!.Value.Action, command.Value.Capability, command.Value.Move))
             ?? new(false, "sessionChanged", null);
         response.StatusCode = reply.Accepted ? 202 : 409;
         await response.WriteAsJsonAsync(reply, context.RequestAborted);
@@ -76,15 +77,24 @@ internal static class CapabilityOperator
         await response.WriteAsJsonAsync(new CapabilityReply(false, reason, null), token);
     }
 
-    private static (CapabilityAction, DeviceCapability)? ParseAction(string path)
+    private static (CapabilityAction, DeviceCapability, HeadMove)? ParseAction(string path)
     {
+        if (path.StartsWith(Moves, StringComparison.Ordinal))
+            return path[Moves.Length..] switch
+            {
+                "nod" => (CapabilityAction.Move, DeviceCapability.Motion, HeadMove.Nod),
+                "left" => (CapabilityAction.Move, DeviceCapability.Motion, HeadMove.Left),
+                "right" => (CapabilityAction.Move, DeviceCapability.Motion, HeadMove.Right),
+                "center" => (CapabilityAction.Move, DeviceCapability.Motion, HeadMove.Center),
+                _ => null
+            };
         var parts = path[Actions.Length..].Split('/');
         if (parts.Length != 2 || CapabilityExchange.Parse(parts[0]) is not { } capability) return null;
         return parts[1] switch
         {
-            "enable" => (CapabilityAction.Enable, capability),
-            "disable" => (CapabilityAction.Disable, capability),
-            "recover" => (CapabilityAction.Recover, capability),
+            "enable" => (CapabilityAction.Enable, capability, default),
+            "disable" => (CapabilityAction.Disable, capability, default),
+            "recover" => (CapabilityAction.Recover, capability, default),
             _ => null
         };
     }

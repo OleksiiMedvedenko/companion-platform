@@ -55,14 +55,14 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
 
     internal CapabilitySession? Capabilities => capabilities;
 
-    internal CapabilityReply RequestCapability(CapabilityAction action, DeviceCapability capability)
+    internal CapabilityReply RequestCapability(CapabilityAction action, DeviceCapability capability, HeadMove move = HeadMove.Center)
     {
         lock (_gate)
         {
             if (capabilities is null) return new(false, "notSupported", null);
             // Leave room in the session ledger for the frames that reduce activity.
             return action != CapabilityAction.Disable && _commands >= 250
-                ? new(false, "sessionLimit", null) : capabilities.Request(action, capability, Link());
+                ? new(false, "sessionLimit", null) : capabilities.Request(action, capability, Link(), move);
         }
     }
 
@@ -73,7 +73,7 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
         var ready = _connected && _hasHeartbeat && !_stopPending && _pendingControl is null &&
             _sent is { } sent && sent.Generation == state.OutputGeneration && clock.GetElapsedTime(_heartbeatAt) < Window;
         return new(_armed && _armRequested && !state.IsStopped && state.OutputGeneration == _armGeneration, ready,
-            _sent?.Generation ?? 0, _anchor, _heartbeatAt);
+            _sent?.Generation ?? 0, _anchor, _heartbeatAt, state.IsMuted);
     }
 
     internal bool RequestArm()
@@ -307,6 +307,7 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
                 throw new DeviceProtocolException(WebSocketCloseStatus.ProtocolError);
             if (_sent is { } previous && (previous.Generation != desired.Generation || !arm))
             { _pendingDisplay = null; _pendingLcd = false; _displayStarted = null; _greetingAt = null; CancelExpression("canceled"); }
+            if (desired is { Armed: true, Muted: true }) capabilities?.Mute();
             _armed = false; _muted = true; // wait for application ACK even if arm was requested
             _sent = desired;
             pending = new(NextSequence(), ++_controlRevision, desired, clock.GetTimestamp());

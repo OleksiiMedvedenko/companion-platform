@@ -53,7 +53,8 @@ async Task<int> Run()
             if (host.HasExited || attempt == 150) throw new InvalidOperationException("The Host did not start." + Environment.NewLine + host.Tail);
             await Task.Delay(200, stopping.Token);
         }
-        var robot = new SimulatedRobot(run, text => { if (!check) Console.WriteLine($"  {DateTime.Now:HH:mm:ss}  {text}"); });
+        var robot = new SimulatedRobot(run, text => { if (!check) Console.WriteLine($"  {DateTime.Now:HH:mm:ss}  {text}"); },
+            check ? 100 : 6000, check ? 200 : 20_000);
         if (!check && args.Contains("--camera-locked")) robot.Fault = SimulatedFault.CameraLocked;
         var running = robot.RunAsync(stopping.Token);
         if (check)

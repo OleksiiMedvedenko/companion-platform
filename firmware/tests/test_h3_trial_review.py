@@ -109,8 +109,9 @@ class Tests(unittest.TestCase):
                 put(data, text)
                 with self.assertRaises(ValueError):
                     P.load_app(folder, "camera")
-        wire = (ROOT / "firmware/device/DeviceWire.hpp").read_text(encoding="utf-8")
-        self.assertIn(P.REVISION, wire)
+        # The image on the robot may be older than the current contract, but the Host must know it.
+        host = (ROOT / "src/Companion.Host/Device/GatewaySettings.cs").read_text(encoding="utf-8")
+        self.assertIn(P.REVISION, host)
 
     def test_provisioner_knows_the_h3_label(self):
         profile = (ROOT / "firmware/h3-stable/DeviceProfile.hpp").read_text(encoding="utf-8")

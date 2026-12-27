@@ -1,7 +1,9 @@
+using System.Text.Json.Serialization;
+
 namespace Companion.Host.Contracts.Device;
 
 // Declaration order is the canonical order of device.hello.
-public enum DeviceCapability { HeadTouch, Camera, Motion, Speaker, Microphone }
+public enum DeviceCapability { HeadTouch, Camera, Motion, IdleMotion, Speaker, Microphone }
 
 public sealed record GrantCommand(Guid Id, Guid CorrelationId, DateTimeOffset IssuedAt, long OutputGeneration,
     DeviceCapability Capability, int DurationMs)
@@ -28,6 +30,22 @@ public sealed record CaptureCommand(Guid Id, Guid CorrelationId, DateTimeOffset 
     public string Profile => "qvgaRgb565";
 }
 
+public enum HeadMove { Nod, Left, Right, Center }
+
+// Named moves only. The device table decides the angle, speed and time.
+public sealed record MotionCommand(Guid Id, Guid CorrelationId, DateTimeOffset IssuedAt, long OutputGeneration,
+    Guid GrantId, [property: JsonIgnore] HeadMove Move)
+{
+    public int V => 1;
+    public string Type => "device.motion";
+    public int TtlMs => CapabilityExchange.TtlMs;
+    public string Action => Move switch { HeadMove.Nod => "nod", HeadMove.Center => "center", _ => "turn" };
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Direction => Move switch { HeadMove.Left => "left", HeadMove.Right => "right", _ => null };
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Amount => Move == HeadMove.Center ? null : "small";
+}
+
 // Command is one of the records above. Object keeps its runtime shape on the wire.
 public sealed record CapabilityFrame(string Type, Guid SessionId, uint Seq, uint AnchorSeq, int RemainingMs, object Command)
 {
@@ -46,16 +64,24 @@ public static class CapabilityExchange
 
     // Implemented end to end. Everything else is shown but never granted.
     public static bool IsImplemented(DeviceCapability capability) =>
-        capability is DeviceCapability.HeadTouch or DeviceCapability.Camera;
+        capability is DeviceCapability.HeadTouch or DeviceCapability.Camera or DeviceCapability.Motion or DeviceCapability.IdleMotion;
 
-    public static int GrantMs(DeviceCapability capability) =>
-        capability is DeviceCapability.HeadTouch or DeviceCapability.Speaker ? 300_000 : 60_000;
+    // Mute ends these on the device without a message.
+    public static bool EndsOnMute(DeviceCapability capability) => capability is not (DeviceCapability.HeadTouch or DeviceCapability.Camera);
+
+    public static int GrantMs(DeviceCapability capability) => capability switch
+    {
+        DeviceCapability.IdleMotion => 3_600_000,
+        DeviceCapability.HeadTouch or DeviceCapability.Speaker => 300_000,
+        _ => 60_000
+    };
 
     public static string Name(DeviceCapability capability) => capability switch
     {
         DeviceCapability.HeadTouch => "headTouch",
         DeviceCapability.Camera => "camera",
         DeviceCapability.Motion => "motion",
+        DeviceCapability.IdleMotion => "idleMotion",
         DeviceCapability.Speaker => "speaker",
         DeviceCapability.Microphone => "microphone",
         _ => throw new ArgumentOutOfRangeException(nameof(capability))
@@ -66,6 +92,7 @@ public static class CapabilityExchange
         "headTouch" => DeviceCapability.HeadTouch,
         "camera" => DeviceCapability.Camera,
         "motion" => DeviceCapability.Motion,
+        "idleMotion" => DeviceCapability.IdleMotion,
         "speaker" => DeviceCapability.Speaker,
         "microphone" => DeviceCapability.Microphone,
         _ => null

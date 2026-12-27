@@ -1,21 +1,21 @@
 # Device capability extension | CANDIDATE, not frozen
 
-Extends the exact v1-expressions-long revision in `BASE.sha256` with head touch, camera, head motion, speaker and microphone. Everything not mentioned here is [device/v1](../v1/WIRE.md) unchanged: endpoint, TLS and bearer authentication, one session, strict JSON of at most 4096 bytes, sequences, heartbeat anchor and lease, `gateway.control`, display commands and both `device.ack` forms. RGB is deferred (see ADR-0027).
+Extends the exact v1-expressions-long revision in `BASE.sha256` with head touch, camera, head motion, idle motion, speaker and microphone. Everything not mentioned here is [device/v1](../v1/WIRE.md) unchanged: endpoint, TLS and bearer authentication, one session, strict JSON of at most 4096 bytes, sequences, heartbeat anchor and lease, `gateway.control`, display commands and both `device.ack` forms. RGB is deferred (see ADR-0027).
 
 ## Negotiation
 
 - Envelopes keep numeric `v: 1`. The exact `contractHash` selects this revision, as in H2.12 and H2.13. `REVISION.sha256` holds a candidate hash for PC tests and separately approved, supervised trial images. It changes with every edit until freeze, after the target measurements in ADR-0027. Every image and Host pair must use the same exact hash. The all-zero hash in fixtures must be rejected by every implementation.
 - H2.9, H2.12 and H2.13 devices keep their hashes, frames and limits. The Host sends no frame from this extension to them. An older Host closes a new device with 1008.
-- `capabilities` lists `lcd`, `lcdTouch`, then the compiled-in subset of `headTouch`, `camera`, `motion`, `speaker`, `microphone` in that order. **Advertised means compiled in. It never means enabled, calibrated or healthy.** An image omits what it does not contain. The stage 2 image must not contain or advertise `motion`.
+- `capabilities` lists `lcd`, `lcdTouch`, then the compiled-in subset of `headTouch`, `camera`, `motion`, `idleMotion`, `speaker`, `microphone` in that order. **Advertised means compiled in. It never means enabled, calibrated or healthy.** An image omits what it does not contain. The stage 2 image must not contain or advertise `motion` or `idleMotion`.
 
 ## Grants
 
 1. Every capability is disabled at boot and at the start of each session. An arm enables none of them.
 2. `gateway.grant` enables one capability. The grant ID is its command ID. It needs the acknowledged arm, current generation, current anchor and remaining TTL. It never waits in a queue.
 3. Only an explicit local operator action on the authenticated operator API, bound to the observed session, may create a grant. Touch, model output, startup, reconnect, an ACK and simulator routes cannot. The wire cannot prove origin, so the Host must enforce and test this.
-4. The device deadline is `anchor send time + durationMs - (2000 - remainingMs) - 10 ms`. Transport delay shortens a grant. It expires at equality. A grant whose deadline is not in the future is `expired`, never `applied`. Maximum: 60 s for camera, motion and microphone, 300 s for head touch and speaker (proposed policy).
+4. The device deadline is `anchor send time + durationMs - (2000 - remainingMs) - 10 ms`. Transport delay shortens a grant. It expires at equality. A grant whose deadline is not in the future is `expired`, never `applied`. Maximum: 60 s for camera, motion and microphone, 300 s for head touch and speaker (proposed policy), 3600 s for idle motion, so that KoKo can stay lively while the owner is around.
 5. One grant per capability. A new grant replaces an idle one and is `busy` during an operation. An open media connection stays valid after a replacement. The current Host does not replace, it disables first. A repeated grant ID is `duplicate` and does not extend anything.
-6. All grants end on Stop, disarm, generation change, lease loss, session close, local hold-to-stop and reboot. Mute ends `motion`, `speaker` and `microphone` grants. Unmute does not restore them. `gateway.revoke` ends one grant. Expiry, revocation, fault or media loss also ends the running operation.
+6. All grants end on Stop, disarm, generation change, lease loss, session close, local hold-to-stop and reboot. Mute ends `motion`, `idleMotion`, `speaker` and `microphone` grants. Unmute does not restore them. `gateway.revoke` ends one grant. Expiry, revocation, fault or media loss also ends the running operation.
 
 ## Commands
 
@@ -38,7 +38,7 @@ Order for every request: session, sequence and shape (failure closes), then `dup
 | `disarmed` | No current arm |
 | `staleGeneration`, `staleAnchor` | Not the current generation or anchor |
 | `muted` | Motion or audio while muted |
-| `notCalibrated` | Motion has no approved device calibration |
+| `notCalibrated` | Motion or idle motion has no approved device calibration |
 | `disabled` | No grant, other grant, expired or revoked |
 | `mediaUnavailable` | No media connection |
 | `busy` | Operation running, camera still draining, or not enough memory to start the camera now |
@@ -52,13 +52,15 @@ The Host matches session, ID, correlation, generation and capability. Late ACKs 
 
 - **No ACK in 2 s for grant, recover or a command:** the outcome is uncertain. Never resend. Revoke the grant at once. Only the revoke ACK clears the uncertainty, then a new operator grant is needed. An acknowledged Stop or a closed session also clears it, since both end every grant. The revoke names the grant in use, or the ID of the uncertain grant or recover itself.
 - **No ACK in 2 s for revoke or release:** close the session, as v1 does for a control.
-- **No End in time after `applied`:** the Host sends Stop. The limit is the operation maximum plus 2 s: microphone `maxMs`, speaker `totalBytes / 32` ms plus 500 ms, camera 10 s (provisional), motion TBD.
+- **No End in time after `applied`:** the Host sends Stop. The limit is the operation maximum plus 2 s: microphone `maxMs`, speaker `totalBytes / 32` ms plus 500 ms, camera 10 s (provisional), motion 5 s (provisional).
 
 ## Capabilities
 
 **Head touch.** One `device.headTouch` per debounced touch, sent on release, with zone 1–3 and `heldMs`. At most one per 2 s, matching the Host touch cooldown. Others are dropped, not queued. A touch held for 10 s is reported once and then ignored until release. Zone order and debounce are TBD from measurement. LCD and head touches share the v1 ledger of 256 per session. The 257th closes the session, as in the current Host. The event may feed the existing reaction policy. It cannot arm, grant or start any capability here.
 
 **Motion.** `nod` with an amount, `turn` left or right with an amount, `center`. Amounts are `small` and `normal`, resolved by a device table. No angle, speed, torque, current, duration or servo ID on the wire. Limits live on the device: **range, speed, current and maximum move time are owner/calibration TBD**. Without an approved table every motion grant is `notCalibrated`. The device enforces its limits and a move timeout even if the Host is silent. No automatic centering after boot, Stop, fault or recovery. `turn` goes to an absolute named yaw target measured from the calibrated center, so repeating it does not move further. Left is the robot's own left. `turn` keeps pitch. `nod` keeps yaw and returns to its starting pitch. `center` moves both axes to the calibrated center.
+
+**Idle motion.** A grant without commands. While it is active the device may make small, slow looks at irregular times that it chooses itself, inside the same approved limits as motion. The Host does not trigger, time or describe them, and the device sends nothing about them. It keeps still during a touch, a capture and audio. A named motion replaces an idle look and is not `busy` because of it. A look that was not possible is dropped, not made up for. When the grant ends, a running look stops where it is, as in Stop. Never enabled by boot, arm, touch or a model.
 
 **Camera.** One snapshot per `device.capture`: QVGA RGB565, rows top to bottom, high byte of each pixel first, exactly 153,600 bytes. Byte order needs a color check on the unit. No streaming, repeat or shutter sound. Each capture is an explicit operator request, never model-selected. Init must finish inside the 2 s ACK window. A grant does not initialize the camera, because capture probably starts at `esp_camera_init`. One operation runs in this order: indicator, init, `applied`, discard stale frames (count TBD), capture and copy, return the frame, deinit, finish the transfer, `completed`.
 
@@ -85,7 +87,7 @@ Stop is `gateway.control` as in v1 and preempts everything. Before its ACK the d
 
 - **Capture.** The result is void at once, even if the SDK still blocks in frame acquisition. The Stop ACK does not wait for the SDK. Until the camera has stopped, the indicator stays and camera grants and recovery are `busy`. This drain state survives session loss and ends only when the camera stops or at reboot. Exceeding the drain bound (10 s, provisional) latches a fault. A failed init or deinit may leave the sensor running, so both need a reboot. The Host discards partial data.
 - **Microphone.** Buffers are wiped. Nothing is transcribed.
-- **Servo.** The trajectory stops. **Whether the servo then holds position or releases torque is an open owner decision (O-1).** No image may advertise `motion` until it is decided and this section is updated. The same decision covers disconnect, fault and idle after a normal move.
+- **Servo.** The trajectory stops where it is, without a return to the center. The servo then releases torque and motor power is switched off (O-1, working decision of 2026-12-27, to be confirmed by the owner before the first motor trial; the unpowered head stays in place). The same applies to disconnect, fault, a lost grant and rest after a move. Maximum times are TBD from measurement.
 
 Disconnect and lease loss do the same locally, without messages. Lease detection can take up to 6 s, so device move, capture and audio bounds apply independently.
 
@@ -97,7 +99,7 @@ Disconnect and lease loss do the same locally, without messages. Lease detection
 
 The existing DevicePipe send ring has 4 slots and closes the session on overflow. Heartbeat, control ACK and display ACK enter it directly, at most one of each outstanding. All other frames, including LCD taps, wait in a bounded outbox of 16 and move **one at a time, only when the ring is empty**. Sequence numbers are assigned at that move. Three slots therefore stay free for direct frames.
 
-The Host keeps at most one unanswered request and one unanswered revoke or release per capability. Worst case in the outbox: 10 ACKs, 2 Ends, 1 combined fault and 1 touch, 14 entries. A touch is dropped if one is waiting. Stop during a move and a media operation gives a control ACK, two Ends and possibly a heartbeat: at most three frames in the ring at once. Outbox overflow closes the session.
+The Host keeps at most one unanswered request and one unanswered revoke or release per capability. Worst case in the outbox: 12 ACKs, 2 Ends, 1 combined fault and 1 touch, 16 entries. A touch is dropped if one is waiting. Stop during a move and a media operation gives a control ACK, two Ends and possibly a heartbeat: at most three frames in the ring at once. Outbox overflow closes the session.
 
 ## Privacy
 

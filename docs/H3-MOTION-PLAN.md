@@ -52,8 +52,10 @@ power button, tested by the owner, stays the physical stop.
 The resting pitch may be below the provisional 5° limit, and then the planner refuses to move.
 Task 4.7a reads the real position; the limits are set after that.
 
-The contract limits a motion grant to 60 seconds and has no idle mode. Task 4.4 changes it, which
-gives a new contract revision.
+Contract since 4.4: `motion` allows named moves for 60 seconds. `idleMotion` is a separate
+permission without commands, up to one hour; the robot chooses the looks itself. Stop and Mute end
+both. The Host also keeps the first capability revision, `64a6246c`, because the robot runs it.
+The image from 4.6 needs the new revision, also in `Prepare-H3-ReadOnly.py`.
 
 ## Tasks
 
@@ -63,9 +65,15 @@ gives a new contract revision.
 | 4.1b | Done 2026-12-27. Switched off, the head stays where it is: about 1–2° to the side and up to 10° up, by eye | Owner, no writes |
 | 4.2 | Move planner and idle looks with tests. Done | PC |
 | 4.3 | Done 2026-12-27. `ServoWire.hpp`: only torque, goal position and one feedback read, checked against the vendor code. `MotorPower.hpp`: changes only PY32 pin 0, checks every write, switches off again after any error | PC |
-| 4.4 | Contract: idle mode and named moves; Host, simulator and a "Head" test in Studio | PC |
+| 4.4 | Done 2026-12-27. Contract, Host and simulator for named moves and idle looks. Studio Tests page: "Head movement" check and a "Lively mode" switch. The robot itself shows both as unsupported until 4.6 | PC |
 | 4.5 | Watchdog, stall, heat, voltage and Stop rules, tested with faults | PC |
 | 4.6 | Join it in the firmware, new audit rules, build, rehearse | PC |
 | 4.7a | First trial: motor power on, torque off, only read positions and temperature | Robot, own approval |
 | 4.7b | One axis, one small move, Stop during a move | Robot, own approval |
 | 4.7c | Both axes, then idle looks for a few minutes | Robot, own approval |
+| 4.8 | Later, owner idea 2026-12-27: a joystick in Studio to steer the head, with the camera picture next to it | After 4.7c |
+
+For 4.8 the contract needs a new command, because it has only named moves. Points to settle: the
+head moves only while the joystick is held and stops when it is released or the connection is lost;
+the robot keeps its own limits and speed. The camera sends single photos now, so a live picture is
+a separate step, with the red camera dot on all the time.

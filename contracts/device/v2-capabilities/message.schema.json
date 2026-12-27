@@ -24,7 +24,7 @@
     "seq": { "$ref": "../v1/message.schema.json#/$defs/seq" },
     "safe": { "$ref": "../v1/message.schema.json#/$defs/safe" },
     "hash": { "$ref": "../v1/message.schema.json#/$defs/hash" },
-    "capability": { "enum": ["headTouch", "camera", "motion", "speaker", "microphone"] },
+    "capability": { "enum": ["headTouch", "camera", "motion", "idleMotion", "speaker", "microphone"] },
     "hello": {
       "type": "object",
       "additionalProperties": false,
@@ -41,7 +41,7 @@
           "prefixItems": [{ "const": "lcd" }, { "const": "lcdTouch" }],
           "items": { "$ref": "#/$defs/capability" },
           "minItems": 2,
-          "maxItems": 7,
+          "maxItems": 8,
           "uniqueItems": true
         }
       }
@@ -92,10 +92,18 @@
       "properties": {
         "type": { "const": "gateway.grant" },
         "capability": { "$ref": "#/$defs/capability" },
-        "durationMs": { "type": "integer", "minimum": 1000, "maximum": 300000 }
+        "durationMs": { "type": "integer", "minimum": 1000, "maximum": 3600000 }
       },
-      "if": { "properties": { "capability": { "enum": ["camera", "motion", "microphone"] } } },
-      "then": { "properties": { "durationMs": { "maximum": 60000 } } }
+      "allOf": [
+        {
+          "if": { "properties": { "capability": { "enum": ["camera", "motion", "microphone"] } } },
+          "then": { "properties": { "durationMs": { "maximum": 60000 } } }
+        },
+        {
+          "if": { "properties": { "capability": { "enum": ["headTouch", "speaker"] } } },
+          "then": { "properties": { "durationMs": { "maximum": 300000 } } }
+        }
+      ]
     },
     "recoverCommand": {
       "$ref": "#/$defs/commandBase",

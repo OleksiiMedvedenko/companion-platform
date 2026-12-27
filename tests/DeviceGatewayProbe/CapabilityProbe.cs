@@ -13,7 +13,7 @@ internal sealed class CapabilityProbe(Uri wire, Uri local, HttpClient http, Func
     Guid deviceId, SimulationService simulation, CancellationToken token)
 {
     private const string Revision = GatewaySettings.CapabilityWireRevision;
-    private static readonly string[] All = ["headTouch", "camera", "motion", "speaker", "microphone"];
+    private static readonly string[] All = ["headTouch", "camera", "motion", "idleMotion", "speaker", "microphone"];
 
     internal static void Check(bool condition, string name) { if (!condition) throw new InvalidOperationException(name); }
 
@@ -125,7 +125,7 @@ internal sealed class CapabilityProbe(Uri wire, Uri local, HttpClient http, Func
 
         await Arm(device);
         await device.Silent(300, "Arm enables nothing");
-        foreach (var name in new[] { "motion", "speaker", "microphone" })
+        foreach (var name in new[] { "speaker", "microphone" })
             Check(await Post(device, $"capability/{name}/enable") == "notImplemented", name + " refused");
         await device.Send("device.touch", new() { ["eventId"] = Guid.NewGuid(), ["surface"] = "lcd", ["gesture"] = "tap", ["uptimeMs"] = device.Uptime });
         await AckDisplay(device, await device.Receive());

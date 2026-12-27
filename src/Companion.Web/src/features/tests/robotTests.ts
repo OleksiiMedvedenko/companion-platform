@@ -1,15 +1,18 @@
-import type { CapabilityRequest, CapabilityState, CapabilityStatus, Receipt, TestedCapability } from "../../contracts/capabilities.ts";
+import type { CapabilityRequest, CapabilityState, CapabilityStatus, HeadMove, Receipt, TestedCapability } from "../../contracts/capabilities.ts";
 import { PhysicalUnavailable } from "../../services/physicalDeviceApi.ts";
 
-export const testIds = ["connection", "touch", "photo", "stop"] as const;
-export type TestId = (typeof testIds)[number];
+export const testIds = ["connection", "touch", "photo", "head", "stop"] as const;
+// "alive" is a switch, not a test: it stays on afterwards and is not part of "Check everything".
+export type TestId = (typeof testIds)[number] | "alive";
 export type StepId = "find" | "steady" | "wake" | "clean" | "repair" | "touchOn" | "touch" |
-    "cameraOn" | "cameraReady" | "capture" | "off" | "look" | "stop" | "verify";
+    "cameraOn" | "cameraReady" | "capture" | "off" | "look" | "stop" | "verify" |
+    "headOn" | HeadMove | "aliveOn" | "aliveOff";
 export type Problem = "offline" | "disabled" | "disconnected" | "unsupported" | "notReady" | "busy" | "noAnswer" |
     "stoppedElsewhere" | "sessionLimit" | "noTouch" | "cameraNotReady" | "cameraFault" | "photoFailed" | "photoSlow" |
-    "notOff" | "notStopped" | "cameraUnsure" | "needsRestart";
+    "notOff" | "notStopped" | "cameraUnsure" | "needsRestart" |
+    "headFault" | "muted";
 export type Step = { id: StepId; state: "waiting" | "active" | "done" | "failed" };
-export type Facts = { zone?: number; heldMs?: number };
+export type Facts = { zone?: number; heldMs?: number; alive?: boolean };
 export type TestResult = { outcome: "passed"; facts: Facts } | { outcome: "stopped" } | { outcome: "failed"; problem: Problem };
 // Seconds count down while waiting for a touch and up while waiting for a photo.
 export type TestCard = { steps: Step[]; seconds: number | null; result: TestResult | null };
@@ -42,20 +45,22 @@ export type Images = { create: (photo: Blob) => string; revoke: (url: string) =>
 
 export const limits = {
     poll: 1000, step: 250, steady: 2500, wake: 4000, settle: 5000, enable: 5000, touch: 30000,
-    camera: 6000, photo: 16000, off: 4000, stop: 4000, look: 6000,
+    camera: 6000, photo: 16000, off: 4000, stop: 4000, look: 6000, move: 9000,
 };
 
 const plans: Record<TestId, StepId[]> = {
     connection: ["find", "steady"],
     touch: ["wake", "touchOn", "touch", "off"],
     photo: ["wake", "cameraOn", "cameraReady", "capture", "off"],
+    head: ["wake", "headOn", "left", "right", "nod", "center", "off"],
     stop: ["wake", "touchOn", "stop", "verify"],
+    alive: ["wake", "aliveOn"],
 };
-const needs: Partial<Record<TestId, TestedCapability>> = { touch: "headTouch", photo: "camera" };
+const needs: Partial<Record<TestId, TestedCapability>> = { touch: "headTouch", photo: "camera", head: "motion", alive: "idleMotion" };
 
 const emptyCard: TestCard = { steps: [], seconds: null, result: null };
 const emptyCards = (): Record<TestId, TestCard> =>
-    ({ connection: emptyCard, touch: emptyCard, photo: emptyCard, stop: emptyCard });
+    ({ connection: emptyCard, touch: emptyCard, photo: emptyCard, head: emptyCard, stop: emptyCard, alive: emptyCard });
 export const initialTests: TestsSnapshot = {
     link: "checking", status: null, simulated: null, running: null, all: false, cards: emptyCards(), photo: null, photoEnd: null, stop: "idle",
 };
@@ -92,6 +97,10 @@ function isStopped(status: CapabilityStatus): boolean {
         status.capabilities.every((item) => item.state === "off" || item.state === "fault");
 }
 
+export function isAlive(status: CapabilityStatus | null): boolean {
+    return status !== null && capabilityOf(status, "idleMotion")?.state === "on";
+}
+
 // After a camera fault the sensor may still be running, whatever else is off.
 export function isCameraUnsure(status: CapabilityStatus): boolean {
     return capabilityOf(status, "camera")?.state === "fault";
@@ -116,6 +125,7 @@ function refusal(reason: string | null): Problem {
         case "faulted": case "hardware": return "cameraFault";
         case "mediaUnavailable": return "cameraNotReady";
         case "sessionLimit": return "sessionLimit";
+        case "muted": return "muted";
         default: return "notReady";
     }
 }
@@ -313,7 +323,8 @@ export class RobotTests {
     // False when the remaining tests make no sense any more.
     private async execute(id: TestId, signal: AbortSignal, all: boolean): Promise<boolean> {
         const run: Run = { signal, id, session: "", armed: false, enabled: null };
-        const plan = id === "stop" && all && this.photo ? ["look" as const, ...plans[id]] : plans[id];
+        const plan = id === "stop" && all && this.photo ? ["look" as const, ...plans[id]]
+            : id === "alive" && isAlive(this.snapshot.status) ? ["aliveOff" as const] : plans[id];
         this.update({ running: id, ...(id === "photo" ? { photoEnd: null } : {}) });
         this.card(id, { steps: plan.map((step) => ({ id: step, state: "waiting" })), seconds: null, result: null });
         let result: TestResult;
@@ -337,9 +348,12 @@ export class RobotTests {
 
     private failed(run: Run, error: unknown): TestResult {
         if (run.signal.aborted) return { outcome: "stopped" };
-        const problem = error instanceof Failure ? error.problem : "noAnswer";
-        // The robot keeps a failed camera start until reboot, so repeating cannot help.
-        const locked = problem === "cameraFault" && this.snapshot.status && capabilityOf(this.snapshot.status, "camera")?.fault === "initFailed";
+        const found = error instanceof Failure ? error.problem : "noAnswer";
+        const head = run.id === "head" || run.id === "alive";
+        const problem = head && ["cameraFault", "photoFailed", "photoSlow"].includes(found) ? "headFault" : found;
+        // The robot keeps a failed start until reboot, so repeating cannot help.
+        const locked = (problem === "cameraFault" || problem === "headFault") && this.snapshot.status &&
+            capabilityOf(this.snapshot.status, needs[run.id] ?? "camera")?.fault === "initFailed";
         return { outcome: "failed", problem: locked ? "needsRestart" : problem };
     }
 
@@ -348,7 +362,9 @@ export class RobotTests {
             case "connection": return this.testConnection(run);
             case "touch": return this.testTouch(run);
             case "photo": return this.testPhoto(run);
+            case "head": return this.testHead(run);
             case "stop": return this.testStop(run);
+            case "alive": return this.switchAlive(run);
         }
     }
 
@@ -391,6 +407,31 @@ export class RobotTests {
             this.keepPhoto(id, photo, camera.snapshotSecondsLeft);
         });
         return {};
+    }
+
+    private async testHead(run: Run): Promise<Facts> {
+        await this.step(run, "wake", () => this.wake(run));
+        await this.turnOn(run, "motion", "headOn");
+        for (const move of ["left", "right", "nod", "center"] as const) {
+            await this.step(run, move, async () => {
+                const id = await this.request(run, `motion/${move}`);
+                await this.until(run, (status) => answered(capabilityOf(status, "motion"), id), limits.move, "headFault");
+            });
+        }
+        return {};
+    }
+
+    private async switchAlive(run: Run): Promise<Facts> {
+        if (this.snapshot.cards.alive.steps[0]?.id === "aliveOff") {
+            await this.connect(run);
+            run.enabled = "idleMotion";
+            await this.step(run, "aliveOff", () => this.turnOff(run));
+            return { alive: false };
+        }
+        await this.step(run, "wake", () => this.wake(run));
+        await this.turnOn(run, "idleMotion", "aliveOn");
+        run.enabled = null;
+        return { alive: true };
     }
 
     private async testStop(run: Run): Promise<Facts> {

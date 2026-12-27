@@ -2,17 +2,18 @@ import { request } from "node:http";
 
 export const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export const snapshotBytes = 230454;
-export const capabilityActions = ["capability/headTouch/enable", "capability/headTouch/disable", "capability/headTouch/recover",
-    "capability/camera/enable", "capability/camera/disable", "capability/camera/recover", "camera/capture"];
+export const capabilityActions = [...["headTouch", "camera", "motion", "idleMotion"].flatMap((name) =>
+    ["enable", "disable", "recover"].map((action) => `capability/${name}/${action}`)),
+"camera/capture", "motion/nod", "motion/left", "motion/right", "motion/center"];
 
-const names = ["headTouch", "camera", "motion", "speaker", "microphone"];
+const names = ["headTouch", "camera", "motion", "idleMotion", "speaker", "microphone"];
 const states = new Set(["off", "pending", "on", "fault", "uncertain"]);
 const stops = new Set(["none", "pending", "confirmed"]);
 const faults = new Set(["initFailed", "hardware", "timeout", "powerLimit"]);
-const actions = new Set(["enable", "disable", "recover", "capture"]);
+const actions = new Set(["enable", "disable", "recover", "capture", "move"]);
 const results = new Set(["pending", "running", "applied", "completed", "rejected", "expired", "duplicate", "noAck", "canceled", "failed", "ended"]);
 const refusals = new Set(["notConnected", "notSupported", "notAdvertised", "notImplemented", "sessionChanged", "sessionLimit", "off",
-    "disarmed", "notReady", "uncertain", "pending", "notFaulted", "busy", "faulted", "alreadyOn", "mediaUnavailable"]);
+    "disarmed", "notReady", "uncertain", "pending", "notFaulted", "busy", "faulted", "alreadyOn", "mediaUnavailable", "muted"]);
 // Device and Host reasons are short identifiers, never free text.
 const reason = /^[a-zA-Z]{1,24}$/;
 
@@ -36,7 +37,7 @@ export function projectCapabilities(body) {
         capabilities: capabilities.map((item, index) => {
             const { name, advertised, implemented, state, secondsLeft, busy, fault, lastResult: last } = item;
             check(name === names[index] && [advertised, implemented, busy].every((value) => typeof value === "boolean"));
-            check(states.has(state) && (state === "on" ? integer(secondsLeft, 300) : secondsLeft === null));
+            check(states.has(state) && (state === "on" ? integer(secondsLeft, 3600) : secondsLeft === null));
             check(fault === null || faults.has(fault));
             check(last === null || (uuid.test(last.id) && actions.has(last.action) && results.has(last.result) &&
                 (last.reason === null || reason.test(last.reason))));

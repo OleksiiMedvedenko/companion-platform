@@ -64,7 +64,7 @@ Measure before freeze, on the target and with separate approval:
 | O-7 | Defer RGB | Yes. |
 | O-8 | Guest sessions and roles | Deferred. Owner only for now, see below. |
 
-Owner decision, 2026-12-26: O-3 to O-7 accepted as recommended. O-8: everything is the owner for now. Do not build guest or role checks. They stay planned under AC-033 and must exist before anyone else uses the robot. O-1 and O-2 stay open and block any motion image.
+Owner decision, 2026-12-26: O-3 to O-7 accepted as recommended. O-8: everything is the owner for now. Do not build guest or role checks. They stay planned under AC-033 and must exist before anyone else uses the robot. Working choice for O-1 since 2026-12-27: end the move, release torque, motor power off; the owner confirms it before the first motor trial. O-1 and O-2 stay open and block any motion image.
 
 Also TBD from measurement: head zone order and debounce, speaker volume limit, camera start, stale-frame, drain and End bounds, motion End bound, and the provisional 500 ms and 1 s audio buffers.
 

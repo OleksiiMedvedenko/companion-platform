@@ -4,10 +4,10 @@
 namespace koko::device {
 // Codec for contracts/device/v2-capabilities. Every gateway frame is decoded
 // strictly, including those for capabilities this image does not contain.
-enum class Capability : std::uint8_t { headTouch, camera, motion, speaker, microphone };
-inline constexpr std::size_t capabilityCount = 5;
+enum class Capability : std::uint8_t { headTouch, camera, motion, idleMotion, speaker, microphone };
+inline constexpr std::size_t capabilityCount = 6;
 inline constexpr std::array<const char*, capabilityCount> capabilityNames{
-    "headTouch", "camera", "motion", "speaker", "microphone"};
+    "headTouch", "camera", "motion", "idleMotion", "speaker", "microphone"};
 using CapabilitySet = std::uint8_t;
 constexpr std::size_t slot(Capability value) { return static_cast<std::size_t>(value); }
 constexpr CapabilitySet bit(Capability value) { return static_cast<CapabilitySet>(1u << slot(value)); }
@@ -98,8 +98,9 @@ private:
         using Type = CapabilityRequest::Type;
         if (out.type == Type::grant) {
             if (!json_.object(c, 9) || !capability(c, out.capability)) return false;
-            const bool brief = out.capability != Capability::headTouch && out.capability != Capability::speaker;
-            return u32(c, "durationMs", 1000, brief ? 60000 : 300000, out.value);
+            const bool longer = out.capability == Capability::headTouch || out.capability == Capability::speaker;
+            const std::uint64_t limit = out.capability == Capability::idleMotion ? 3600000 : longer ? 300000 : 60000;
+            return u32(c, "durationMs", 1000, limit, out.value);
         }
         if (out.type == Type::recover) return json_.object(c, 8) && capability(c, out.capability);
         if (!id(c, "grantId", out.reference)) return false;

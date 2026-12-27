@@ -23,7 +23,7 @@ export function activityText(t: TestMessages, { status }: TestsSnapshot): string
     if (!status?.connected) return null;
     if (status.stop === "pending") return t.stopSending;
     if (isCameraUnsure(status)) return t.problems.cameraUnsure.what;
-    const on = (["headTouch", "camera"] as const).filter((name) => ["on", "pending", "uncertain"].includes(capabilityOf(status, name)?.state ?? "off"));
+    const on = (["headTouch", "camera", "motion", "idleMotion"] as const).filter((name) => ["on", "pending", "uncertain"].includes(capabilityOf(status, name)?.state ?? "off"));
     if (on.length > 0) return fill(t.nowOn, { list: on.map((name) => t[name]).join(", ") });
     return status.armed ? t.awake : t.allOff;
 }
@@ -31,7 +31,8 @@ export function activityText(t: TestMessages, { status }: TestsSnapshot): string
 export function resultText(t: TestMessages, locale: Locale, id: TestId, result: TestResult): string {
     if (result.outcome === "stopped") return t.stoppedText;
     if (result.outcome === "failed") return t.problems[result.problem].what;
-    const { zone, heldMs } = result.facts;
+    const { zone, heldMs, alive } = result.facts;
+    if (alive === false) return t.aliveEnded;
     if (zone === undefined || heldMs === undefined) return t.tests[id].passed;
     const time = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(heldMs / 1000);
     return `${t.tests[id].passed} ${fill(t.touchFacts, { zone, time })}`;

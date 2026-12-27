@@ -40,11 +40,12 @@ public sealed class CapabilitySessionTests
         CapabilityFrame { Command: GrantCommand grant } => (grant.Id, grant.CorrelationId),
         CapabilityFrame { Command: RecoverCommand recover } => (recover.Id, recover.CorrelationId),
         CapabilityFrame { Command: CaptureCommand capture } => (capture.Id, capture.CorrelationId),
+        CapabilityFrame { Command: MotionCommand move } => (move.Id, move.CorrelationId),
         _ => throw new InvalidOperationException()
     };
 
-    private void End(object frame, string result, string? reason = null, int bytes = 0) =>
-        _session.End(new(9, _id, Ids(frame).Id, Ids(frame).Correlation, DeviceCapability.Camera, 0, result, reason, bytes));
+    private void End(object frame, string result, string? reason = null, int bytes = 0, DeviceCapability capability = DeviceCapability.Camera) =>
+        _session.End(new(9, _id, Ids(frame).Id, Ids(frame).Correlation, capability, 0, result, reason, bytes));
 
     private Guid Enable(DeviceCapability capability = DeviceCapability.Camera)
     {
@@ -91,7 +92,6 @@ public sealed class CapabilitySessionTests
     }
 
     [Theory]
-    [InlineData(DeviceCapability.Motion)]
     [InlineData(DeviceCapability.Speaker)]
     [InlineData(DeviceCapability.Microphone)]
     public void UnimplementedCapabilitiesAreShownButNeverGranted(DeviceCapability capability)
@@ -101,6 +101,99 @@ public sealed class CapabilitySessionTests
         foreach (var action in new[] { CapabilityAction.Enable, CapabilityAction.Disable, CapabilityAction.Recover })
             Assert.Equal("notImplemented", Ask(action, capability).Reason);
         Assert.Null(Next());
+    }
+
+    private object StartMove(HeadMove move = HeadMove.Left)
+    {
+        Assert.True(_session.Request(CapabilityAction.Move, DeviceCapability.Motion, Link(), move).Accepted);
+        var frame = Next()!;
+        Ack(frame, capability: DeviceCapability.Motion);
+        Assert.Equal("running", State(DeviceCapability.Motion).LastResult!.Result);
+        return frame;
+    }
+
+    [Fact]
+    public void MovesNeedTheMotionGrantAndRunOneAtATimeNextToThePhoto()
+    {
+        Assert.Equal("off", Ask(CapabilityAction.Move, DeviceCapability.Motion).Reason);
+        Enable(DeviceCapability.IdleMotion);
+        Assert.Equal("off", Ask(CapabilityAction.Move, DeviceCapability.Motion).Reason);
+        var grant = Enable(DeviceCapability.Motion);
+        var (_, capture) = StartCapture();
+        var move = StartMove();
+        var command = Assert.IsType<MotionCommand>(Assert.IsType<CapabilityFrame>(move).Command);
+        Assert.Equal((grant, "turn", "left", "small"), (command.GrantId, command.Action, command.Direction, command.Amount));
+        Assert.Equal("busy", Ask(CapabilityAction.Move, DeviceCapability.Motion).Reason);
+        End(move, "completed", capability: DeviceCapability.Motion);
+        Assert.Equal(("completed", "running"), (State(DeviceCapability.Motion).LastResult!.Result, State().LastResult!.Result));
+        End(capture, "failed", "hardware");
+        StartMove(HeadMove.Center);
+    }
+
+    [Fact]
+    public void AMoveWithoutEndLeadsToStop()
+    {
+        Enable(DeviceCapability.Motion);
+        StartMove();
+        Wait(6999);
+        Assert.False(_session.CheckDeadlines());
+        Wait(1);
+        Assert.True(_session.CheckDeadlines());
+        Assert.Equal("noEnd", State(DeviceCapability.Motion).LastResult!.Reason);
+    }
+
+    [Fact]
+    public void StopEndsAMoveAndTheLooks()
+    {
+        Enable(DeviceCapability.IdleMotion);
+        Enable(DeviceCapability.Motion);
+        StartMove();
+        _session.Cancel();
+        _session.StopAcknowledged();
+        Assert.Equal(("off", "stop"), (State(DeviceCapability.Motion).State, State(DeviceCapability.Motion).LastResult!.Reason));
+        Assert.Equal("off", State(DeviceCapability.IdleMotion).State);
+    }
+
+    [Fact]
+    public void MuteEndsMotionButNotTouchOrCamera()
+    {
+        Enable();
+        Enable(DeviceCapability.HeadTouch);
+        Enable(DeviceCapability.IdleMotion);
+        Enable(DeviceCapability.Motion);
+        StartMove();
+        _session.Mute();
+        Assert.Equal(("off", "muted"), (State(DeviceCapability.Motion).State, State(DeviceCapability.Motion).LastResult!.Reason));
+        Assert.Equal("off", State(DeviceCapability.IdleMotion).State);
+        Assert.Equal(("on", "on"), (State().State, State(DeviceCapability.HeadTouch).State));
+        Assert.Equal("muted", Ask(CapabilityAction.Enable, DeviceCapability.IdleMotion, Link() with { Muted = true }).Reason);
+        Assert.Null(Next());
+    }
+
+    [Fact]
+    public void MuteRevokesAGrantThatIsStillUnanswered()
+    {
+        Assert.True(Ask(CapabilityAction.Enable, DeviceCapability.IdleMotion).Accepted);
+        var grant = Next()!;
+        _session.Mute();
+        Ack(grant, capability: DeviceCapability.IdleMotion);
+        Assert.Equal("uncertain", State(DeviceCapability.IdleMotion).State);
+        var revoke = Assert.IsType<RevokeFrame>(Next());
+        Assert.Equal(Ids(grant).Id, revoke.GrantId);
+        Ack(revoke, capability: DeviceCapability.IdleMotion);
+        Assert.Equal("off", State(DeviceCapability.IdleMotion).State);
+    }
+
+    [Fact]
+    public void LooksStayAllowedForAnHour()
+    {
+        Enable(DeviceCapability.IdleMotion);
+        Wait(3_599_000);
+        _session.CheckDeadlines();
+        Assert.Equal("on", State(DeviceCapability.IdleMotion).State);
+        Wait(1000);
+        _session.CheckDeadlines();
+        Assert.Equal("grantExpired", State(DeviceCapability.IdleMotion).LastResult!.Reason);
     }
 
     [Fact]

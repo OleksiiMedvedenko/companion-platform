@@ -8,9 +8,9 @@ internal sealed class SelfCheck(RunFolder run, SimulatedRobot robot, OperatorCli
         var session = await Connected(null);
         Check((await Overview()).GetProperty("simulated").GetBoolean(), "Status is marked as simulated");
         Check((await Overview()).GetProperty("capabilities").EnumerateArray().Where(c => c.GetProperty("advertised").GetBoolean())
-            .Select(c => c.GetProperty("name").GetString()).SequenceEqual(["headTouch", "camera"]), "Advertised capabilities");
+            .Select(c => c.GetProperty("name").GetString()).SequenceEqual(["headTouch", "camera", "motion", "idleMotion"]), "Advertised capabilities");
         await Refused("capability/headTouch/enable", session, "disarmed");
-        await Refused("capability/motion/enable", session, "notAdvertised");
+        await Refused("capability/speaker/enable", session, "notAdvertised");
         await Arm(session);
         await Task.Delay(300, token);
         Check(await State("headTouch") == "off" && await State("camera") == "off", "Arm enables nothing");
@@ -26,6 +26,8 @@ internal sealed class SelfCheck(RunFolder run, SimulatedRobot robot, OperatorCli
         await Accepted("capability/headTouch/disable", session);
         await Reaches("headTouch", "off");
         Console.WriteLine("PASS connect, arm, head touch, disable");
+
+        await Head(session);
 
         await Camera(session);
         await Photo(session);
@@ -85,6 +87,45 @@ internal sealed class SelfCheck(RunFolder run, SimulatedRobot robot, OperatorCli
             .SequenceEqual(["gateway.json", "gateway.pfx", "operator.json"]), "No image or log in the run folder");
         Console.WriteLine("PASS no image written to the run folder");
     }
+
+    private async Task Head(Guid session)
+    {
+        await Refused("motion/nod", session, "off");
+        await Enable("motion", session);
+        foreach (var move in new[] { "left", "right", "nod", "center" })
+        {
+            await Accepted("motion/" + move, session);
+            await Moved("completed", null);
+        }
+        Check(robot.Looks == 0, "KoKo looks around only when that is enabled");
+        await Accepted("capability/motion/disable", session);
+        await Reaches("motion", "off");
+        await Enable("idleMotion", session);
+        await Refused("motion/nod", session, "off");
+        await Until(() => Task.FromResult(robot.Looks >= 2), "KoKo looks around by itself");
+        await Accepted("capability/idleMotion/disable", session);
+        await Reaches("idleMotion", "off");
+        var looks = robot.Looks;
+        await Task.Delay(500, token);
+        Check(robot.Looks == looks, "Disabled looks stay off");
+        await Enable("motion", session);
+        await Enable("idleMotion", session);
+        await Accepted("motion/left", session);
+        await Moved("running", null);
+        await Accepted("stop", session);
+        await Moved("canceled", "stop");
+        await Reaches("idleMotion", "off");
+        looks = robot.Looks;
+        await Task.Delay(500, token);
+        Check(robot.Looks == looks, "Stop also ends the looks");
+        await Arm(session);
+        Check(await State("motion") == "off" && await State("idleMotion") == "off", "Arm does not bring motion back");
+        Console.WriteLine("PASS head moves, looks by itself, Stop during a move");
+    }
+
+    private Task Moved(string result, string? reason) => Until(async () =>
+        (await Capability("motion")).GetProperty("lastResult") is var last && last.GetProperty("result").GetString() == result &&
+        last.GetProperty("reason").GetString() == reason, $"Head move {result}");
 
     private async Task<Guid> Connected(Guid? previous)
     {

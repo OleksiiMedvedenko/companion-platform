@@ -21,9 +21,10 @@ except ImportError:
 ROOT = Path(__file__).resolve().parents[1]
 DEVICE = ROOT / "contracts/device"
 DRAFT = DEVICE / "v2-capabilities"
-ORDER = ["headTouch", "camera", "motion", "speaker", "microphone"]
+ORDER = ["headTouch", "camera", "motion", "idleMotion", "speaker", "microphone"]
+MOVES = {"motion", "idleMotion"}
 MEDIA = {"camera": 1, "speaker": 2, "microphone": 3}
-MUTED = {"motion", "speaker", "microphone"}
+MUTED = {"motion", "idleMotion", "speaker", "microphone"}
 COMMAND = {"device.motion": "motion", "device.capture": "camera", "device.play": "speaker", "device.listen": "microphone"}
 FROM_GATEWAY = {"grant", "recover", "nod", "turn", "center", "capture", "play", "listen", "revoke", "release", "control",
                 "mediaWelcome"}
@@ -240,7 +241,7 @@ class Device:
             ("ttl", now >= self.sent + frame["remainingMs"] - MARGIN, "expired"),
             ("grantDeadline", kind == "gateway.grant" and now >= self.grant_deadline(frame), "expired"),
             ("muted", self.muted and capability in MUTED and not recover, "muted"),
-            ("calibrated", capability == "motion" and not self.calibrated and not recover, "notCalibrated"),
+            ("calibrated", capability in MOVES and not self.calibrated and not recover, "notCalibrated"),
             ("grant", kind in COMMAND and (not grant or grant["id"] != command["grantId"]), "disabled"),
             ("media", kind in COMMAND and capability in MEDIA and not self.media, "mediaUnavailable"),
             ("busy", occupied and not recover, "busy"),
@@ -567,7 +568,7 @@ class Sender:
 
 def verify_sender():
     # Host limit: one unanswered request and one revoke/release per capability.
-    most = [f"ack{n}" for n in range(10)] + ["end1", "end2", "fault", "touch"]
+    most = [f"ack{n}" for n in range(12)] + ["end1", "end2", "fault", "touch"]
     for gated in (True, False):
         sender = Sender(gated)
         # One capability frame is already in the ring when the worker stalls.

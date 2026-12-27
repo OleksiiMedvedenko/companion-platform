@@ -76,7 +76,7 @@ public sealed class DeviceGateway(GatewaySettings settings, SimulationService si
                 throw new DeviceProtocolException(WebSocketCloseStatus.PolicyViolation);
             await GatewayWire.Send(socket, new { v = 1, type = "gateway.welcome", seq = 1, sessionId = id,
                 hostId = _hostId, deviceId = hello.DeviceId, bootId = hello.BootId, contractHash = hello.ContractHash }, context.RequestAborted);
-            var extended = hello.ContractHash == GatewaySettings.CapabilityWireRevision;
+            var extended = GatewaySettings.HasCapabilities(hello.ContractHash);
             session = new(socket, ingress, id, simulation, clock, hello.ContractHash != GatewaySettings.WireRevision,
                 extended || hello.ContractHash == GatewaySettings.EffectsWireRevision,
                 extended ? new CapabilitySession(hello, id, clock) : null);

@@ -113,10 +113,10 @@ inline int outbound() {
         k = parse("0672c2d4-44ae-47cc-870c-2c3cad78c499"), g = parse("2f0d3a52-6d0b-4a5e-9a39-0b8d5d1f7c01");
     const auto hello = frame("hello");
     const auto d = field(hello, "deviceId"), b = field(hello, "bootId");
-    assert(capabilityHelloFrame(out, d, b, 0x1f) && same("hello") && capabilityHelloFrame(out, d, b, 0) && same("helloInert"));
+    assert(capabilityHelloFrame(out, d, b, 0x3f) && same("hello") && capabilityHelloFrame(out, d, b, 0) && same("helloInert"));
     assert(capabilityHelloFrame(out, d, b, compiledCapabilities));
     assert(out.text().find("[\"lcd\",\"lcdTouch\",\"headTouch\",\"camera\"]") != std::string_view::npos);
-    assert(!capabilityHelloFrame(out, d, b, 0x20) && !capabilityHelloFrame(out, Uuid{}, b, 0) && !out.size);
+    assert(!capabilityHelloFrame(out, d, b, 0x40) && !capabilityHelloFrame(out, Uuid{}, b, 0) && !out.size);
 
     assert(capabilityAckFrame(out, s, 4, c, k, Capability::camera, 0, AckResult::applied, Refusal::none) && same("ackApplied"));
     assert(capabilityAckFrame(out, s, 4, c, k, Capability::camera, 0, AckResult::rejected, Refusal::disabled) && same("ackRejected"));

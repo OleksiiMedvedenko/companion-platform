@@ -111,6 +111,29 @@
     {"at": 1000, "local": "heartbeat", "expect": []},
     {"at": 1010, "send": "nod", "grant": "g1", "set": {"anchorSeq": 2}, "expect": ["rejected:staleAnchor"]}
   ]},
+  {"name": "idle motion is a grant without commands", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 1, "send": "grant", "capability": "idleMotion", "expect": ["rejected:disarmed"]},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "idleMotion", "id": "g1", "duration": 3600000, "expect": ["applied"]},
+    {"at": 11, "send": "grant", "capability": "motion", "id": "g2", "expect": ["applied"]},
+    {"at": 12, "send": "turn", "grant": "g1", "expect": ["rejected:disabled"]},
+    {"at": 13, "send": "turn", "grant": "g2", "expect": ["applied"]},
+    {"at": 20, "local": "moveDone", "expect": ["end:completed"]},
+    {"at": 30, "send": "revoke", "capability": "idleMotion", "grant": "g1", "expect": ["applied"]},
+    {"at": 31, "send": "grant", "capability": "idleMotion", "id": "g3", "expect": ["applied"]},
+    {"at": 32, "send": "mute", "expect": ["control"]},
+    {"at": 33, "send": "grant", "capability": "idleMotion", "expect": ["rejected:muted"]},
+    {"at": 34, "send": "arm", "expect": ["control"]},
+    {"at": 35, "send": "grant", "capability": "idleMotion", "expect": ["applied"]},
+    {"at": 40, "send": "stop", "expect": ["control"]},
+    {"at": 41, "send": "grant", "capability": "idleMotion", "expect": ["rejected:disarmed"]}
+  ]},
+  {"name": "uncalibrated idle motion", "calibrated": false, "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "idleMotion", "expect": ["rejected:notCalibrated"]}
+  ]},
   {"name": "stop preempts motion", "steps": [
     {"at": 0, "local": "heartbeat", "expect": []},
     {"at": 5, "send": "arm", "expect": ["control"]},

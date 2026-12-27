@@ -7,7 +7,8 @@ type Messages = {
     connected: string; disconnected: string; checking: string; offline: string; disabled: string;
     nextChecking: string; nextOffline: string; nextDisabled: string; nextSimulatorGone: string; nextRobotGone: string;
     nextSimulator: string; nextRobot: string; nextOldRobot: string;
-    allOff: string; awake: string; nowOn: string; headTouch: string; camera: string;
+    allOff: string; awake: string; nowOn: string; headTouch: string; camera: string; idleMotion: string;
+    aliveButtonOff: string; aliveLeft: string; aliveEnded: string;
     stop: string; stopHint: string; stopSending: string; stopStopped: string; stopNothing: string; stopUnconfirmed: string; stopCameraUnsure: string;
     runAll: string; runAllHint: string; running: string; again: string; notYet: string; faultKeys: string;
     seconds: string; passed: string; failed: string; stopped: string; stoppedText: string;
@@ -34,14 +35,15 @@ const uk: Messages = {
     nextSimulator: "Усе готово. Натисни «Перевірити все» або вибери одну перевірку нижче.",
     nextRobot: "Усе готово. Почни з перевірки зв’язку.",
     nextOldRobot: "Програма в роботі ще не підтримує датчик голови й камеру. Можна перевірити зв’язок і «Стоп».",
-    allOff: "Зараз камера й датчик голови не дозволені.", awake: "Робот активний, але камера й датчик голови не дозволені. Кнопка «Стоп» його заспокоїть.",
-    nowOn: "Зараз увімкнено: {list}.", headTouch: "датчик голови", camera: "камера",
+    allOff: "Зараз камера, датчик голови й рухи не дозволені.", awake: "Робот активний, але камера, датчик голови й рухи не дозволені. Кнопка «Стоп» його заспокоїть.",
+    nowOn: "Зараз увімкнено: {list}.", headTouch: "датчик голови", camera: "камера", idleMotion: "«живий» режим",
+    aliveButtonOff: "Вимкнути «живий» режим", aliveLeft: "KoKo сам час від часу рухає головою. Ще приблизно {n} хв.", aliveEnded: "KoKo більше не рухається сам.",
     stop: "СТОП", stopHint: "Одразу вимикає все. Під час тесту також Esc.",
     stopSending: "Зупиняю…", stopStopped: "Робот підтвердив зупинку. Якщо червона крапка на ньому ще світиться, камера завершує роботу. Якщо не згасне за 10 секунд, запитай, що робити.",
     stopCameraUnsure: "Робот підтвердив зупинку, але камера повідомила про збій. Якщо червона крапка світиться, камера може ще працювати. Запитай, перш ніж перезапускати робота.",
     stopNothing: "Робот не на зв’язку. Коли він повернеться, усе буде вимкнено.",
     stopUnconfirmed: "Не вдалося підтвердити зупинку. Натисни «Стоп» ще раз. На справжньому роботі тримай палець на екрані 2 секунди.",
-    runAll: "Перевірити все", runAllHint: "Чотири перевірки поспіль. Для дотику знадобиться вікно симулятора.",
+    runAll: "Перевірити все", runAllHint: "П’ять перевірок поспіль. Для дотику знадобиться вікно симулятора.",
     running: "Триває…", again: "Повторити", notYet: "Зараз недоступно",
     faultKeys: "Хочеш побачити збій? Перед фото натисни у вікні симулятора: S (повільна камера), F (збій камери), R (камера заблокується до перезапуску), D (обрив зв’язку) або L (загублена відповідь).",
     seconds: "{n} с", passed: "Працює", failed: "Не вийшло", stopped: "Зупинено", stoppedText: "Перевірку зупинено. Результату немає.",
@@ -49,13 +51,15 @@ const uk: Messages = {
     touchFacts: "Зона {zone}, дотик тривав {time} с.",
     photoAlt: "Щойно зроблене фото", photoLeft: "Фото зникне через {n} с. Воно ніде не зберігається.",
     photoExpired: "Час вийшов, фото видалено.", photoStopped: "Фото видалено після зупинки.", photoRemoved: "Фото видалено, бо зв’язок змінився.",
-    laterTitle: "Буде пізніше", motion: "Рухи", speaker: "Динамік", microphone: "Мікрофон",
+    laterTitle: "Буде пізніше", motion: "рухи голови", speaker: "Динамік", microphone: "Мікрофон",
     summary: "Підсумок", summaryHeading: "Перевірка KoKo", summaryEmpty: "Тут з’явиться короткий підсумок після першої перевірки.",
     notRun: "не перевірено", copy: "Скопіювати підсумок", copied: "Скопійовано", copyFailed: "Не вдалося скопіювати. Виділи текст і скопіюй вручну.",
     tests: {
         connection: { title: "Зв’язок", about: "Перевіряє, чи робот стабільно на зв’язку. Нічого не вмикає.", button: "Перевірити зв’язок", passed: "Робот відповідає, зв’язок тримається." },
         touch: { title: "Дотик до голови", about: "Вмикає датчик голови й чекає на твій дотик до 30 секунд.", button: "Перевірити дотик", passed: "Дотик помічено." },
         photo: { title: "Фото", about: "Вмикає камеру, робить одне фото й вимикає камеру.", button: "Зробити фото", passed: "Фото отримано, камеру вимкнено." },
+        head: { title: "Рухи голови", about: "Повертає голову трохи ліворуч і праворуч, киває та повертає її прямо.", button: "Перевірити рухи", passed: "Усі чотири рухи виконано, рухи вимкнено." },
+        alive: { title: "«Живий» режим", about: "KoKo сам час від часу трохи рухає головою, як людина, що роздивляється. Діє до години. «Стоп» вимикає.", button: "Увімкнути «живий» режим", passed: "Увімкнено." },
         stop: { title: "Кнопка «Стоп»", about: "Вмикає датчик голови, зупиняє робота й чекає його підтвердження.", button: "Перевірити «Стоп»", passed: "Робот підтвердив зупинку. Червона крапка може світитися ще кілька секунд." },
     },
     steps: {
@@ -63,6 +67,8 @@ const uk: Messages = {
         repair: "Відновлюю після збою", touchOn: "Вмикаю датчик голови", touch: "Чекаю на дотик", cameraOn: "Вмикаю камеру",
         cameraReady: "Чекаю, доки камера буде готова", capture: "Роблю фото й отримую його", off: "Вимикаю",
         look: "Показую фото перед зупинкою", stop: "Натискаю «Стоп»", verify: "Чекаю підтвердження від робота",
+        headOn: "Дозволяю рухи голови", left: "Повертаю голову ліворуч", right: "Повертаю голову праворуч", nod: "Киваю", center: "Повертаю голову прямо",
+        aliveOn: "Вмикаю «живий» режим", aliveOff: "Вимикаю «живий» режим",
     },
     problems: {
         offline: { what: "KoKo на комп’ютері перестав відповідати.", next: "Перевір, чи відкрите його вікно, і запусти знову." },
@@ -82,6 +88,8 @@ const uk: Messages = {
         notOff: { what: "Не вдалося підтвердити вимкнення, тому я зупинив робота.", next: "Глянь на стан зверху. Якщо щось ще ввімкнено, натисни «Стоп»." },
         needsRestart: { what: "Робот заблокував цю частину до перезапуску.", next: "Повторювати немає сенсу. Симулятор просто запусти знову. Справжнього робота не перезапускай сам: спершу запитай." },
         cameraUnsure: { what: "Камера повідомила про збій. Невідомо, чи вона вимкнулася.", next: "Подивись на червону крапку на роботі. Якщо вона світиться, запитай, перш ніж перезапускати робота." },
+        headFault: { what: "Рух голови не вдався.", next: "Перевір, чи голові нічого не заважає, і повтори." },
+        muted: { what: "KoKo у режимі без звуку, тому він і не рухається.", next: "Увімкни звук KoKo у Studio й повтори." },
         notStopped: { what: "Робот не підтвердив зупинку.", next: "Натисни червону кнопку «Стоп». На справжньому роботі тримай палець на екрані 2 секунди." },
     },
 };
@@ -99,14 +107,15 @@ const pl: Messages = {
     nextSimulator: "Wszystko gotowe. Naciśnij „Sprawdź wszystko” albo wybierz jeden test poniżej.",
     nextRobot: "Wszystko gotowe. Zacznij od sprawdzenia połączenia.",
     nextOldRobot: "Program robota nie obsługuje jeszcze czujnika głowy ani kamery. Można sprawdzić połączenie i „Stop”.",
-    allOff: "Kamera i czujnik głowy nie są teraz dozwolone.", awake: "Robot jest aktywny, ale kamera i czujnik głowy nie są dozwolone. Przycisk „Stop” go uspokoi.",
-    nowOn: "Teraz włączone: {list}.", headTouch: "czujnik głowy", camera: "kamera",
+    allOff: "Kamera, czujnik głowy i ruchy nie są teraz dozwolone.", awake: "Robot jest aktywny, ale kamera, czujnik głowy i ruchy nie są dozwolone. Przycisk „Stop” go uspokoi.",
+    nowOn: "Teraz włączone: {list}.", headTouch: "czujnik głowy", camera: "kamera", idleMotion: "tryb „żywy”",
+    aliveButtonOff: "Wyłącz tryb „żywy”", aliveLeft: "KoKo sam od czasu do czasu porusza głową. Jeszcze około {n} min.", aliveEnded: "KoKo już nie porusza się sam.",
     stop: "STOP", stopHint: "Od razu wyłącza wszystko. W trakcie testu też Esc.",
     stopSending: "Zatrzymuję…", stopStopped: "Robot potwierdził zatrzymanie. Jeśli czerwona kropka na nim jeszcze świeci, kamera kończy pracę. Jeśli nie zgaśnie w 10 sekund, zapytaj, co robić.",
     stopCameraUnsure: "Robot potwierdził zatrzymanie, ale kamera zgłosiła awarię. Jeśli czerwona kropka świeci, kamera może nadal działać. Zapytaj, zanim uruchomisz robota ponownie.",
     stopNothing: "Robot nie jest połączony. Gdy wróci, wszystko będzie wyłączone.",
     stopUnconfirmed: "Nie udało się potwierdzić zatrzymania. Naciśnij „Stop” jeszcze raz. Na prawdziwym robocie przytrzymaj palec na ekranie przez 2 sekundy.",
-    runAll: "Sprawdź wszystko", runAllHint: "Cztery testy po kolei. Do testu dotyku przyda się okno symulatora.",
+    runAll: "Sprawdź wszystko", runAllHint: "Pięć testów po kolei. Do testu dotyku przyda się okno symulatora.",
     running: "Trwa…", again: "Powtórz", notYet: "Teraz niedostępne",
     faultKeys: "Chcesz zobaczyć awarię? Przed zdjęciem naciśnij w oknie symulatora: S (wolna kamera), F (awaria kamery), R (kamera zablokuje się do ponownego uruchomienia), D (zerwane połączenie) lub L (zgubiona odpowiedź).",
     seconds: "{n} s", passed: "Działa", failed: "Nie udało się", stopped: "Zatrzymano", stoppedText: "Test zatrzymano. Nie ma wyniku.",
@@ -114,13 +123,15 @@ const pl: Messages = {
     touchFacts: "Strefa {zone}, dotyk trwał {time} s.",
     photoAlt: "Właśnie zrobione zdjęcie", photoLeft: "Zdjęcie zniknie za {n} s. Nigdzie nie jest zapisywane.",
     photoExpired: "Czas minął, zdjęcie usunięto.", photoStopped: "Zdjęcie usunięto po zatrzymaniu.", photoRemoved: "Zdjęcie usunięto, bo połączenie się zmieniło.",
-    laterTitle: "Będzie później", motion: "Ruch", speaker: "Głośnik", microphone: "Mikrofon",
+    laterTitle: "Będzie później", motion: "ruchy głowy", speaker: "Głośnik", microphone: "Mikrofon",
     summary: "Podsumowanie", summaryHeading: "Test KoKo", summaryEmpty: "Po pierwszym teście pojawi się tu krótkie podsumowanie.",
     notRun: "nie sprawdzono", copy: "Skopiuj podsumowanie", copied: "Skopiowano", copyFailed: "Nie udało się skopiować. Zaznacz tekst i skopiuj go ręcznie.",
     tests: {
         connection: { title: "Połączenie", about: "Sprawdza, czy robot jest stale połączony. Niczego nie włącza.", button: "Sprawdź połączenie", passed: "Robot odpowiada, połączenie jest stabilne." },
         touch: { title: "Dotyk głowy", about: "Włącza czujnik głowy i czeka na twój dotyk do 30 sekund.", button: "Sprawdź dotyk", passed: "Dotyk zauważony." },
         photo: { title: "Zdjęcie", about: "Włącza kamerę, robi jedno zdjęcie i wyłącza kamerę.", button: "Zrób zdjęcie", passed: "Zdjęcie odebrane, kamera wyłączona." },
+        head: { title: "Ruchy głowy", about: "Obraca głowę trochę w lewo i w prawo, kiwa i ustawia ją prosto.", button: "Sprawdź ruchy", passed: "Wszystkie cztery ruchy wykonane, ruchy wyłączone." },
+        alive: { title: "Tryb „żywy”", about: "KoKo sam od czasu do czasu lekko porusza głową, jakby się rozglądał. Działa do godziny. „Stop” wyłącza.", button: "Włącz tryb „żywy”", passed: "Włączono." },
         stop: { title: "Przycisk „Stop”", about: "Włącza czujnik głowy, zatrzymuje robota i czeka na jego potwierdzenie.", button: "Sprawdź „Stop”", passed: "Robot potwierdził zatrzymanie. Czerwona kropka może świecić jeszcze kilka sekund." },
     },
     steps: {
@@ -128,6 +139,8 @@ const pl: Messages = {
         repair: "Przywracam po awarii", touchOn: "Włączam czujnik głowy", touch: "Czekam na dotyk", cameraOn: "Włączam kamerę",
         cameraReady: "Czekam, aż kamera będzie gotowa", capture: "Robię i odbieram zdjęcie", off: "Wyłączam",
         look: "Pokazuję zdjęcie przed zatrzymaniem", stop: "Naciskam „Stop”", verify: "Czekam na potwierdzenie robota",
+        headOn: "Zezwalam na ruchy głowy", left: "Obracam głowę w lewo", right: "Obracam głowę w prawo", nod: "Kiwam głową", center: "Ustawiam głowę prosto",
+        aliveOn: "Włączam tryb „żywy”", aliveOff: "Wyłączam tryb „żywy”",
     },
     problems: {
         offline: { what: "KoKo na komputerze przestał odpowiadać.", next: "Sprawdź, czy jego okno jest otwarte, i uruchom go ponownie." },
@@ -147,6 +160,8 @@ const pl: Messages = {
         notOff: { what: "Nie udało się potwierdzić wyłączenia, więc zatrzymałem robota.", next: "Spójrz na stan u góry. Jeśli coś jest jeszcze włączone, naciśnij „Stop”." },
         needsRestart: { what: "Robot zablokował tę część do ponownego uruchomienia.", next: "Powtarzanie nic nie da. Symulator po prostu uruchom ponownie. Prawdziwego robota nie uruchamiaj ponownie bez pytania." },
         cameraUnsure: { what: "Kamera zgłosiła awarię. Nie wiadomo, czy się wyłączyła.", next: "Spójrz na czerwoną kropkę na robocie. Jeśli świeci, zapytaj, zanim uruchomisz robota ponownie." },
+        headFault: { what: "Ruch głowy się nie udał.", next: "Sprawdź, czy nic nie blokuje głowy, i powtórz." },
+        muted: { what: "KoKo jest wyciszony, więc też się nie porusza.", next: "Włącz dźwięk KoKo w Studio i powtórz." },
         notStopped: { what: "Robot nie potwierdził zatrzymania.", next: "Naciśnij czerwony przycisk „Stop”. Na prawdziwym robocie przytrzymaj palec na ekranie przez 2 sekundy." },
     },
 };
@@ -164,14 +179,15 @@ const en: Messages = {
     nextSimulator: "All set. Press “Check everything” or pick one check below.",
     nextRobot: "All set. Start with the connection check.",
     nextOldRobot: "The software in this robot has no head sensor or camera support yet. You can check the connection and Stop.",
-    allOff: "The camera and head sensor are not allowed right now.", awake: "The robot is awake, but the camera and head sensor are not allowed. Press Stop to put it to rest.",
-    nowOn: "On right now: {list}.", headTouch: "head sensor", camera: "camera",
+    allOff: "The camera, head sensor and movement are not allowed right now.", awake: "The robot is awake, but the camera, head sensor and movement are not allowed. Press Stop to put it to rest.",
+    nowOn: "On right now: {list}.", headTouch: "head sensor", camera: "camera", idleMotion: "lively mode",
+    aliveButtonOff: "Turn lively mode off", aliveLeft: "KoKo moves its head by itself now and then. About {n} min left.", aliveEnded: "KoKo no longer moves by itself.",
     stop: "STOP", stopHint: "Turns everything off at once. Esc works during a check.",
     stopSending: "Stopping…", stopStopped: "The robot confirmed the stop. If its red dot is still lit, the camera is finishing. If it does not go out in 10 seconds, ask what to do.",
     stopCameraUnsure: "The robot confirmed the stop, but the camera reported a failure. If the red dot is lit, the camera may still be running. Ask before restarting the robot.",
     stopNothing: "The robot is not connected. When it comes back, everything will be off.",
     stopUnconfirmed: "Could not confirm the stop. Press Stop again. On the real robot, hold a finger on its screen for 2 seconds.",
-    runAll: "Check everything", runAllHint: "Four checks in a row. You will need the simulator window for the touch.",
+    runAll: "Check everything", runAllHint: "Five checks in a row. You will need the simulator window for the touch.",
     running: "Running…", again: "Repeat", notYet: "Not available now",
     faultKeys: "Want to see a failure? Before a photo, press in the simulator window: S (slow camera), F (camera failure), R (camera locks until a restart), D (lost connection) or L (lost reply).",
     seconds: "{n} s", passed: "Works", failed: "Did not work", stopped: "Stopped", stoppedText: "The check was stopped. There is no result.",
@@ -179,13 +195,15 @@ const en: Messages = {
     touchFacts: "Zone {zone}, held for {time} s.",
     photoAlt: "The photo just taken", photoLeft: "The photo disappears in {n} s. It is not saved anywhere.",
     photoExpired: "Time is up, the photo was deleted.", photoStopped: "The photo was deleted after stopping.", photoRemoved: "The photo was deleted because the connection changed.",
-    laterTitle: "Coming later", motion: "Movement", speaker: "Speaker", microphone: "Microphone",
+    laterTitle: "Coming later", motion: "head movement", speaker: "Speaker", microphone: "Microphone",
     summary: "Summary", summaryHeading: "KoKo check", summaryEmpty: "A short summary appears here after the first check.",
     notRun: "not checked", copy: "Copy summary", copied: "Copied", copyFailed: "Could not copy. Select the text and copy it by hand.",
     tests: {
         connection: { title: "Connection", about: "Checks that the robot stays connected. Turns nothing on.", button: "Check connection", passed: "The robot answers and the connection holds." },
         touch: { title: "Head touch", about: "Turns the head sensor on and waits up to 30 seconds for your touch.", button: "Check touch", passed: "Touch noticed." },
         photo: { title: "Photo", about: "Turns the camera on, takes one photo and turns the camera off.", button: "Take a photo", passed: "Photo received, camera off." },
+        head: { title: "Head movement", about: "Turns the head a little left and right, nods and brings it back to the front.", button: "Check movement", passed: "All four moves done, movement off." },
+        alive: { title: "Lively mode", about: "KoKo moves its head a little by itself now and then, as if looking around. Lasts up to an hour. Stop turns it off.", button: "Turn lively mode on", passed: "Turned on." },
         stop: { title: "Stop button", about: "Turns the head sensor on, stops the robot and waits for it to confirm.", button: "Check Stop", passed: "The robot confirmed the stop. The red dot may stay lit for a few more seconds." },
     },
     steps: {
@@ -193,6 +211,8 @@ const en: Messages = {
         repair: "Recovering after a failure", touchOn: "Turning the head sensor on", touch: "Waiting for a touch", cameraOn: "Turning the camera on",
         cameraReady: "Waiting for the camera to be ready", capture: "Taking and receiving the photo", off: "Turning off",
         look: "Showing the photo before stopping", stop: "Pressing Stop", verify: "Waiting for the robot to confirm",
+        headOn: "Allowing head movement", left: "Turning the head left", right: "Turning the head right", nod: "Nodding", center: "Bringing the head to the front",
+        aliveOn: "Turning lively mode on", aliveOff: "Turning lively mode off",
     },
     problems: {
         offline: { what: "KoKo on the computer stopped answering.", next: "Check that its window is open and start it again." },
@@ -212,6 +232,8 @@ const en: Messages = {
         notOff: { what: "Turning off could not be confirmed, so I stopped the robot.", next: "Look at the state at the top. If anything is still on, press Stop." },
         needsRestart: { what: "The robot locked this part until it is restarted.", next: "Repeating will not help. Simply start the simulator again. Ask before restarting the real robot." },
         cameraUnsure: { what: "The camera reported a failure. It is not known whether it went off.", next: "Look at the red dot on the robot. If it is lit, ask before restarting the robot." },
+        headFault: { what: "The head move failed.", next: "Check that nothing blocks the head and repeat." },
+        muted: { what: "KoKo is muted, so it does not move either.", next: "Unmute KoKo in Studio and repeat." },
         notStopped: { what: "The robot did not confirm the stop.", next: "Press the red Stop button. On the real robot, hold a finger on its screen for 2 seconds." },
     },
 };
