@@ -59,7 +59,7 @@ The image from 4.6 needs the new revision, also in `Prepare-H3-ReadOnly.py`.
 
 ## Protection (4.5)
 
-Motor power is on only during one move. Order: power on, 200 ms wait, torque off, read both servos,
+Motor power is on only during one move. Order: power on, torque off as soon as the servos answer, read both,
 hold the present position, torque on, move, torque off, power off. All numbers are provisional
 until 4.7a shows what the servos report at rest.
 
@@ -70,6 +70,7 @@ until 4.7a shows what the servos report at rest.
 | Load of 40 %, voltage outside 4.5–9 V, no answer | Off after three readings in a row, about 60 ms |
 | Head more than 4° behind the plan, or not at the target 0.5 s after the planned end | Off, stall |
 | Position outside the limits | No start. During a move: off beyond 3° outside |
+| Servos silent for 1.5 s after power on | Off, silent |
 | Motion task late by over 100 ms | Off, the move is not continued |
 | Motion task stuck for 250 ms | A second task switches power off by itself |
 | Power does not switch off | Retried without end, reported, recover refused |
@@ -106,6 +107,15 @@ the build audit checks that.
 
 ## Tasks
 
+The third image (4.6b) replaces the reading with one slow move:
+
+- In a trial only, a tap on the active display moves yaw alone: first to the middle, then 10° aside,
+  in turn. 5°/s at most, about 4 s for 10°. Pitch is held where it rests.
+- All rules of 4.5 apply. A fault blocks more moves until the next start.
+- The USB report has the start and end position, the largest lag, load and the lowest voltage.
+- Camera build `d72397d36a3b36a4433a1b75ffd8ab5fcf5e6898cbabb468365fcd95e6fe2c7a`: two equal builds, audit
+  passed, install and return rehearsed. Not on the robot, not approved.
+
 | Task | Scope | Where |
 |---|---|---|
 | 4.1 | Facts, design and tasks. Done | PC |
@@ -116,8 +126,9 @@ the build audit checks that.
 | 4.5 | Done 2026-12-27. `HeadDrive.hpp`: watchdog, stall, heat, voltage and Stop rules, tested with faults on a fake head | PC |
 | 4.6a | Done 2026-12-27, see above. Firmware that only reads the servos, new audit rules, build, rehearse | PC |
 | 4.7a | Done 2026-12-27 on the second try, see [evidence](H3-PHYSICAL-EVIDENCE.md). First trial: motor power on, torque off, only read positions and temperature | Robot, own approval |
-| 4.6b | Join the head moves, with limits taken from 4.7a, build, rehearse | PC |
+| 4.6b | Done 2026-12-27. One slow yaw move for a tap, with the 4.7a findings, build, rehearse | PC |
 | 4.7b | One axis, one small move, Stop during a move | Robot, own approval |
+| 4.6c | Named moves and idle looks of the contract in the firmware, limits from 4.7b | PC |
 | 4.7c | Both axes, then idle looks for a few minutes | Robot, own approval |
 | 4.8 | Later, owner idea 2026-12-27: a joystick in Studio to steer the head, with the camera picture next to it | After 4.7c |
 

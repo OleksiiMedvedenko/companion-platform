@@ -6,15 +6,16 @@ import time
 
 STATE = re.compile(r"H3 state=(\d+) ota=(\w+) net=(\w+) .*review=(\w+) uptime_ms=(\d+) ")
 CAPS = re.compile(r"H3 caps .*review_armed=(\d) review_tap=(\d)")
-SERVO = re.compile(r"H3 servo result=(\w+) ")
+SERVO = re.compile(r"H3 servo result=(\w+) moves=(\d+)")
 PHOTO = re.compile(r"H3 photo frames=\d+ luma_first=\d+ luma_last=([1-9]\d*) ")
 TRIAL_MS = 600000
 STEPS = {
     "connect": "Wait. The robot is connecting to the PC.",
-    "photo": "STEP 1 of 5: in Studio open 'Tests' and take ONE photo. Check the red dot on the robot.",
-    "arm": "STEP 2 of 5: in Studio open 'Physical KoKo' and press 'Activate display'.",
-    "tap": "STEP 3 of 5: hands off the head, then tap the robot's screen ONCE, briefly. The motors get power for 3 seconds. The head should not move.",
-    "servo": "Do not touch the head. The robot is reading its motors.",
+    "photo": "In Studio open 'Tests' and take ONE photo. Check the red dot on the robot.",
+    "arm": "STEP 1 of 5: in Studio open 'Physical KoKo' and press 'Activate display'.",
+    "tap": "STEP 2 of 5: hands off the head, then tap the robot's screen ONCE, briefly. The head turns slowly.",
+    "servo": "Do not touch the head. It is moving.",
+    "again": "STEP 3 of 5: get the mouse ready on STOP in Studio. Tap the robot's screen ONCE. While the head turns, press STOP.",
     "stop": "STEP 4 of 5: press STOP in Studio.",
     "hold": "STEP 5 of 5: hold the robot's screen for 2 seconds, then release. No hurry.",
     "done": "DONE. Do not touch the robot, the cable or the power. Tell Claude: done.",
@@ -28,7 +29,7 @@ class Guide:
     def __init__(self):
         self.state = self.left = None
         self.photo = False
-        self.servo = None
+        self.servo, self.moves = None, 0
 
     def feed(self, line):
         """Returns the current step at the end of a report, else None."""
@@ -37,7 +38,8 @@ class Guide:
             self.state = state
         self.photo = self.photo or bool(PHOTO.match(line))
         servo = SERVO.match(line)
-        self.servo = servo[1] if servo else self.servo
+        if servo:
+            self.servo, self.moves = servo[1], int(servo[2])
         caps = CAPS.match(line)
         if not caps or not self.state:
             return None
@@ -48,17 +50,21 @@ class Guide:
             return "accepted"
         if state[1] == "3":
             return "done" if state[4] == "READY" else "early"
-        if state[4] == "HOLD_STOP" and self.photo:
+        if state[4] == "HOLD_STOP" and (self.photo or self.moves):
             return "hold"
         if state[3] != "CONNECTED":
             return "connect"
-        if not self.photo:
+        if not self.photo and self.servo is None:  # an image without head moves
             return "photo"
         if self.servo == "running":
             return "servo"
-        if tapped and self.servo == "idle":  # a photo was still open
+        if not armed:
+            return "stop" if tapped else "arm"
+        if self.servo is None:
+            return "stop" if tapped else "tap"
+        if not self.moves:
             return "tap"
-        return "stop" if tapped else "tap" if armed else "arm"
+        return "again" if self.servo == "done" else "stop"
 
 
 def follow(dev, log, say=print, clock=time.monotonic, limit=660):

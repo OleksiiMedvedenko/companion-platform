@@ -6,16 +6,19 @@
 #include <esp_timer.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
+#include <new>
 
-// Reads the head servos once per boot. This image cannot move them: no goal
-// and no torque-on message is sent anywhere.
+// First moves of the head, trial only: yaw alone, slowly, to the middle and
+// about 10 degrees aside in turn. The one file that sends moves to the servos.
 namespace koko::h3 {
 namespace {
 constexpr auto port = UART_NUM_1;
 constexpr std::uint32_t staleMs = 250;
+constexpr HeadLimits trialLimits{150, 50, 250, 50}; // 5 degrees per second leave time to press Stop
+constexpr int trialYaw[]{0, 100};
 std::uint32_t milliseconds() { return static_cast<std::uint32_t>(esp_timer_get_time() / 1000); }
 
-class BoardHead final : public HeadReadIo {
+class BoardHead final : public HeadIo {
 public:
     explicit BoardHead(SharedBusGate& gate) : gate_(gate), motors_(gate, bus_) {}
     PowerResult power(bool on) noexcept override {
@@ -52,16 +55,22 @@ public:
         }
         open_ = false;
     }
-    bool limp(Servo servo) noexcept override {
-        std::uint8_t error = 0;
-        return exchange(servo_torque(servo, false), 6,
-                        [&](const std::uint8_t* data, std::size_t size) { return servo_ack(servo, data, size, error); });
+    bool limp(Servo servo) noexcept override { return tell(servo, servo_torque(servo, false)); }
+    bool hold(Servo servo) noexcept override { return tell(servo, servo_torque(servo, true)); }
+    bool goal(Servo servo, int raw, std::uint16_t timeMs) noexcept override {
+        ServoFrame frame;
+        return servo_goal(servo, raw, timeMs, frame) && tell(servo, frame);
     }
     bool ask(Servo servo, ServoFeedback& out) noexcept override {
         return exchange(servo_ask(servo), servo_reply_size,
                         [&](const std::uint8_t* data, std::size_t size) { return servo_reply(servo, data, size, out); });
     }
 private:
+    // A servo error in the answer is judged from the next reading.
+    bool tell(Servo servo, const ServoFrame& frame) {
+        std::uint8_t error = 0;
+        return exchange(frame, 6, [&](const std::uint8_t* data, std::size_t size) { return servo_ack(servo, data, size, error); });
+    }
     // At most about 5 ms.
     template<class Match>
     bool exchange(const ServoFrame& frame, std::size_t length, Match match) {
@@ -90,56 +99,64 @@ private:
     bool open_ = false;
 };
 struct Head {
-    explicit Head(SharedBusGate& gate) : io(gate), review(io, watchdog) {}
+    explicit Head(SharedBusGate& gate) : io(gate), drive(io, watchdog, trialLimits) {}
     BoardHead io;
     HeadWatchdog watchdog;
-    ServoReview review;
+    HeadDrive drive;
 };
 alignas(Head) unsigned char storage[sizeof(Head)];
 Head* head = nullptr;
-// From the heap and only for these seconds: the camera needs the internal memory.
+// From the heap and only during a move: the camera needs the internal memory.
 constexpr unsigned stackBytes = 4096;
-bool started = false;
-std::atomic<bool> permitted{false}, finished{false};
+unsigned moves = 0;
+// moving: the task owns head and report, except for the watchdog.
+std::atomic<bool> moving{false}, permitted{false};
 std::atomic<std::uint32_t> permittedAt{0};
-std::atomic<unsigned> stackFree{0};
-std::atomic<ServoResult> outcome{ServoResult::idle};
+HeadReport report;
 
 void run(void*) {
-    auto& review = head->review;
+    auto& drive = head->drive;
     auto wake = xTaskGetTickCount();
-    review.begin(milliseconds());
-    while (review.busy()) {
+    bool stopped = false;
+    while (drive.busy()) {
         const auto at = permittedAt.load(), now = milliseconds();
-        review.step(now, permitted && static_cast<std::int32_t>(now - at) <= static_cast<std::int32_t>(staleMs));
-        outcome = review.result();
+        const bool allowed = permitted && static_cast<std::int32_t>(now - at) <= static_cast<std::int32_t>(staleMs);
+        stopped = stopped || !allowed;
+        drive.step(now, allowed);
         vTaskDelayUntil(&wake, pdMS_TO_TICKS(20));
     }
-    outcome = review.result();
-    stackFree = static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr) * sizeof(StackType_t));
-    finished = true;
+    report = {drive.fault() != HeadFault::none ? head_fault_name(drive.fault()) : drive.completed() ? "done" : stopped ? "stopped" : "dropped",
+              drive.from(), drive.pose(), {drive.reading(Servo::yaw), drive.reading(Servo::pitch)}, drive.wokeMs(), drive.lag(),
+              head->io.seen(), head->io.trace(), static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr) * sizeof(StackType_t))};
+    moving = false;
     vTaskDelete(nullptr);
 }
 }
-bool startServoReview(SharedBusGate& gate) {
-    if (started) return false;
-    permittedAt = milliseconds();
-    permitted = true;
-    head = new (storage) Head(gate);
-    started = xTaskCreate(run, "koko-head", stackBytes / sizeof(StackType_t), nullptr, 2, nullptr) == pdPASS;
-    return started; // without memory the next tap tries again
-}
-void serveServoReview(bool allowed) {
-    if (!started || finished) return;
+bool startHeadMove(SharedBusGate& gate) {
+    if (moving) return false;
+    if (!head) head = new (storage) Head(gate);
     const auto now = milliseconds();
-    if (!allowed) permitted = false; // for good: the reading does not resume
+    // Refused after a fault until the next start.
+    if (head->drive.busy() || !head->drive.begin(now, {trialYaw[moves % 2], 0}, true)) return false;
+    permittedAt = now;
+    permitted = moving = true;
+    if (xTaskCreate(run, "koko-head", stackBytes / sizeof(StackType_t), nullptr, 2, nullptr) != pdPASS) {
+        head->drive.step(now, false); // nothing was switched on
+        report.result = "memory";
+        moving = false;
+        return false;
+    }
+    ++moves;
+    return true;
+}
+void serveHeadMove(bool allowed) {
+    if (!moving) return;
+    const auto now = milliseconds();
+    if (!allowed) permitted = false; // for good: a stopped move does not go on
     else permittedAt = now;
     head->watchdog.serve(now, head->io);
 }
-bool servoReviewBusy() { return started && !finished; }
-ServoResult servoReviewResult() { return outcome; }
-const ServoReading* servoReading(Servo servo) { return finished ? &head->review.reading(servo) : nullptr; }
-const ServoLine* servoLine() { return finished ? &head->io.seen() : nullptr; }
-const PowerTrace* servoPowerTrace() { return finished ? &head->io.trace() : nullptr; }
-unsigned servoStackFree() { return stackFree; }
+bool headMoving() { return moving; }
+unsigned headMoves() { return moves; }
+const HeadReport* headReport() { return moving ? nullptr : &report; }
 }

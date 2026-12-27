@@ -1,7 +1,7 @@
 #pragma once
 #include <cstdint>
 
-// Plans head moves only. No servo, power or bus access, and in no device image.
+// Plans head moves only. No servo, power or bus access here.
 namespace koko::h3 {
 // Tenths of a degree from the servo zero, as in the vendor code.
 struct HeadPose {

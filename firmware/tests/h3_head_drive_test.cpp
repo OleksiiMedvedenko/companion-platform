@@ -11,13 +11,15 @@ struct Head final : HeadIo {
     Axis axis[2]{{460 + 3.2}, {620 + 48}}; // about 1 and 15 degrees
     bool powered = false, open = false, stuck = false, broken = false;
     int busy = 0, powerOns = 0, highest = 0;
-    std::uint32_t offAt = 0, now = 0;
+    std::uint32_t offAt = 0, onAt = 0, now = 0;
+    std::uint32_t wake = 840; // as measured in 4.7a
+    bool deaf(const Axis& a) const { return !powered || a.silent || now - onAt < wake; }
     static int at(Servo servo) { return servo == Servo::yaw ? 0 : 1; }
     PowerResult power(bool on) noexcept override {
         if (busy > 0) { --busy; return PowerResult::busy; }
         if (on && broken) return PowerResult::failed;
         if (!on && stuck) return PowerResult::failed;
-        if (on) ++powerOns;
+        if (on) { ++powerOns; onAt = now; }
         else if (powered) offAt = now;
         powered = on;
         if (!on) for (auto& a : axis) { a.torque = false; a.goal = -1; }
@@ -28,7 +30,7 @@ struct Head final : HeadIo {
     bool hold(Servo servo) noexcept override { return torque(servo, true); }
     bool torque(Servo servo, bool on) noexcept {
         auto& a = axis[at(servo)];
-        if (!powered || !open || a.silent) return false;
+        if (!open || deaf(a)) return false;
         if (on && !a.torque) assert(a.goal >= 0 && a.goal - a.raw < 1.1 && a.raw - a.goal < 1.1); // never a jump
         a.torque = on;
         return true;
@@ -36,13 +38,13 @@ struct Head final : HeadIo {
     bool goal(Servo servo, int raw, std::uint16_t) noexcept override {
         auto& a = axis[at(servo)];
         assert(servo_raw(servo, servo == Servo::yaw ? -150 : 50) <= raw && raw <= servo_raw(servo, servo == Servo::yaw ? 150 : 250));
-        if (!powered || a.silent) return false;
+        if (deaf(a)) return false;
         a.goal = raw;
         return true;
     }
     bool ask(Servo servo, ServoFeedback& out) noexcept override {
         const auto& a = axis[at(servo)];
-        if (!powered || a.silent) return false;
+        if (deaf(a)) return false;
         out = {static_cast<int>(a.raw), a.load, 0, static_cast<std::uint8_t>(a.decivolts), static_cast<std::uint8_t>(a.celsius), static_cast<std::uint8_t>(a.error), false};
         return true;
     }
@@ -78,7 +80,7 @@ static void faulted(HeadFault expected, std::uint32_t within, const std::functio
     Bench b;
     std::uint32_t since = 0;
     assert(b.begin({150, 200}));
-    b.run([&](std::uint32_t t) { if (t >= 600 && !since) { since = b.now; damage(b.head); } });
+    b.run([&](std::uint32_t t) { if (t >= 1500 && !since) { since = b.now; damage(b.head); } });
     assert(b.control.fault() == expected && !b.control.completed() && b.head.offAt - since <= within);
     assert(!b.begin({0, 150}) && !b.control.busy());
     repair(b.head);
@@ -101,7 +103,7 @@ int main() {
         assert(!b.head.powered && b.head.powerOns == 5);
     }
     // Stop, lost PC or a lost permission at any moment: no force after that same step, no fault, a new move works.
-    for (int at = 0; at < 120; ++at) {
+    for (int at = 0; at < 160; ++at) {
         Bench b;
         assert(b.begin({150, 200}));
         for (int i = 0; i < at; ++i) b.step();
@@ -131,12 +133,12 @@ int main() {
         assert(b.begin({40, 150}));
         b.head.axis[0].blocked = true;
         const auto took = b.run();
-        assert(b.control.fault() == HeadFault::stall && took < 1500);
+        assert(b.control.fault() == HeadFault::stall && took < 2300);
     }
     { // One bad reading is noise.
         Bench b;
         assert(b.begin({150, 200}));
-        b.run([&](std::uint32_t t) { b.head.axis[0].silent = t == 600; b.head.axis[1].load = t == 800 ? 900 : 50; });
+        b.run([&](std::uint32_t t) { b.head.axis[0].silent = t == 1500; b.head.axis[1].load = t == 1700 ? 900 : 50; });
         assert(b.control.completed());
     }
     // Bad state before the move: motors never get torque.
@@ -160,7 +162,7 @@ int main() {
     { // Power that does not go off: torque is off at once, retried for ever, reported, no recover meanwhile.
         Bench b;
         assert(b.begin({150, 200}));
-        for (int i = 0; i < 40; ++i) b.step();
+        for (int i = 0; i < 70; ++i) b.step();
         assert(b.head.force());
         b.head.stuck = true;
         b.step(false);
@@ -173,7 +175,7 @@ int main() {
     { // The motion task hangs: the other task switches off alone, and a late return moves nothing.
         Bench b;
         assert(b.begin({150, 200}));
-        for (int i = 0; i < 40; ++i) b.step();
+        for (int i = 0; i < 70; ++i) b.step();
         assert(b.head.force());
         const auto hung = b.now;
         while (b.head.powered) { b.head.now = b.now += 20; b.dog.serve(b.now, b.head); assert(b.now - hung <= 280); }
@@ -188,9 +190,26 @@ int main() {
     { // A shorter pause than the watchdog limit also ends the move, without a jump.
         Bench b;
         assert(b.begin({150, 200}));
-        for (int i = 0; i < 40; ++i) b.step();
+        for (int i = 0; i < 70; ++i) b.step();
         b.now += 100; b.step();
         assert(b.control.fault() == HeadFault::late && !b.head.powered);
     }
-    std::puts("head control");
+    { // Only yaw moves, slowly enough to press Stop, and the report has the extremes.
+        Head head; HeadWatchdog dog; HeadDrive drive{head, dog, {150, 50, 250, 50}};
+        std::uint32_t now = 0;
+        const auto pitch = head.axis[1].raw;
+        for (const int yaw : {0, 100, 0}) {
+            const auto begun = now; bool ok = drive.begin(now, {yaw, 0}, true); assert(ok);
+            while (drive.busy()) { head.now = now += 20; head.pass(); drive.step(now, true); }
+            assert(drive.completed() && std::abs(drive.pose().yaw - yaw) <= 20 && std::abs(head.axis[1].raw - pitch) < 1);
+            assert(yaw == 0 || (now - begun > 4000 && now - begun < 5500));
+            assert(drive.wokeMs() >= 840 && drive.wokeMs() < 900 && drive.lag() < 20 && drive.reading(Servo::yaw).good > 10 && drive.reading(Servo::yaw).decivoltsLow == 60);
+        }
+    }
+    { // Servos that wake up too late are not waited for without end.
+        Bench b; b.head.wake = 3000;
+        assert(b.begin({0, 150}));
+        assert(b.run() < 1700 && b.control.fault() == HeadFault::silent);
+    }
+    std::puts("head drive");
 }

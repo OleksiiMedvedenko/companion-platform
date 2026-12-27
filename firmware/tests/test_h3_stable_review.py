@@ -163,7 +163,7 @@ class StableAuditTests(unittest.TestCase):
 
     def test_forbidden_and_missing_symbols_fail(self):
         for name in ("_ZN8SCServo8WritePosEhtt", "_ZN2m59M5Unified5beginEv", "i2s_new_channel", "i2s_channel_write", "led_strip_new_rmt_device",
-                     "bsp_i2c_init", "_ZN8SMS_STS10WritePosExEhshh", "_ZN4koko2h39HeadDrive4stepEmb", "esp_ota_set_boot_partition"):
+                     "bsp_i2c_init", "_ZN8SMS_STS10WritePosExEhshh", "_ZN4koko2h38IdleHead4stepEmb", "esp_ota_set_boot_partition"):
             with self.subTest(name=name):
                 self.image = Image()
                 self.add(name)
@@ -199,8 +199,8 @@ class StableAuditTests(unittest.TestCase):
                    ("InternalBus.hpp", "device_{head_sensor_address}", "device_{rail_py32_address}"),
                    ("InternalBus.hpp", "device_{head_sensor_address};", "device_{head_sensor_address}; InternalDevice more_{0x40};"),
                    ("CameraTask.cpp", "gc0308Address = 0x21", "gc0308Address = 0x68"),
-                   ("ServoTask.cpp", "servo_torque(servo, false)", "servo_torque(servo, true)"),
-                   ("ServoTask.cpp", "servo_ask(servo)", "servo_goal(servo, 460, 20)"),
+                   ("MediaTask.cpp", "namespace koko::h3 {", "void f() { servo_torque(servo, true); }\nnamespace koko::h3 {"),
+                   ("CameraTask.cpp", "namespace koko::h3 {", "void f() { servo_goal(servo, 460, 20, frame); }\nnamespace koko::h3 {"),
                    ("MediaTask.cpp", "namespace koko::h3 {", "void f() { i2c_master_bus_add_device(a, b, c); }\nnamespace koko::h3 {"))
         with tempfile.TemporaryDirectory() as folder:
             sketch = Path(folder) / build.NAME

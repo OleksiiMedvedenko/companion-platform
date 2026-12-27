@@ -40,7 +40,7 @@ DEVICE_ATTACH = H3 + "14InternalDevice6attachE"
 DEVICE_WRITE = H3 + "14InternalDevice5writeEhh"
 HEAD_WRITE = H3 + "7HeadBus14write_registerEhh"
 MOTOR_WRITE = H3 + "8MotorBus14write_registerEhh"
-SERVO_START = H3 + "16startServoReviewERNS0_13SharedBusGateE"
+SERVO_START = H3 + "13startHeadMoveERNS0_13SharedBusGateE"
 BOARD_HEAD = rf"{H3}12_GLOBAL__N_1"
 SERVO_UART = ("uart_driver_install", "uart_driver_delete", "_uart_set_pin6", "uart_write_bytes", "uart_read_bytes")
 HEAD_SETUP = H3 + "9HeadTouch5setupEm"
@@ -52,9 +52,9 @@ CAMERA = ("esp_camera_init", "esp_camera_deinit", "esp_camera_fb_get", "esp_came
 SECURITY = ("mbedtls_ssl_conf_authmode", "mbedtls_ssl_conf_verify", "mbedtls_ssl_set_hostname", "mbedtls_ssl_get_verify_result",
             "mbedtls_ssl_conf_ca_chain", "koko_tls_date_review")
 
-# Nothing of these families may be linked: moving the head, vendor servo library, HAL/BSP, M5Unified, audio, RGB.
+# Nothing of these families may be linked: idle head moves, vendor servo library, HAL/BSP, M5Unified, audio, RGB.
 FORBIDDEN = re.compile(
-    r"HeadDrive|HeadMove|IdleHead|SCServo|SMS_STS|SCSCL|FTServo|ServoEasing|scs_?servo|dynamixel|"
+    r"IdleHead|SCServo|SMS_STS|SCSCL|FTServo|ServoEasing|scs_?servo|dynamixel|"
     r"M5Unified|M5StackChan|StackChanBSP|^bsp_|\dHal(?:Servo|Audio|Rgb|Motion)|"
     r"^i2s_(?:new_channel|channel_|driver_|write|read)|es7210|aw88298|"
     r"led_strip|neopixel|ws2812|^mcpwm_|"
@@ -136,7 +136,7 @@ def stage_sources(firmware: Path, sketch: Path, camera: bool) -> None:
         folder = source / relative
         folder.mkdir(parents=True)
         for header in sorted((firmware / relative).glob("*.hpp")):
-            if header.name not in ("DeviceProfile.hpp", "StableTasks.hpp", "HeadDrive.hpp", "HeadMotion.hpp"):
+            if header.name not in ("DeviceProfile.hpp", "StableTasks.hpp"):
                 shutil.copyfile(header, folder / header.name)
     profile = (firmware / "h3-stable/DeviceProfile.hpp").read_text(encoding="utf-8")
     (source / "device/DeviceProfile.hpp").write_text(
@@ -144,8 +144,9 @@ def stage_sources(firmware: Path, sketch: Path, camera: bool) -> None:
 
 
 # The compiled code holds addresses only as data, so they are checked in the source.
-# The first servo image only reads. These would move the head.
-MOVING = re.compile(r"\bservo_goal\s*\(|\bservo_torque\s*\((?!servo, false\))|\bHeadDrive\b|\bHeadIo\b")
+# Only these files may move the head.
+MOVING = re.compile(r"\bservo_goal\s*\(|\bservo_torque\s*\((?!servo, false\))|\bHeadDrive\s*[({]|\bHeadIo\b")
+MOVERS = ("ServoWire.hpp", "HeadDrive.hpp", "HeadTask.cpp")
 ADDRESSES = {"rail_py32_address": 0x6F, "rail_aw9523_address": 0x58, "head_sensor_address": 0x68, "gc0308Address": 0x21}
 
 
@@ -156,9 +157,7 @@ def audit_addresses(source: Path) -> list[str]:
         if path.suffix not in (".hpp", ".cpp"):
             continue
         text = re.sub(r"//.*", "", path.read_text(encoding="utf-8"))
-        if path.name in ("HeadDrive.hpp", "HeadMotion.hpp"):
-            failures.append(f"{path.name} is staged")
-        elif path.name != "ServoWire.hpp" and (found := MOVING.findall(text)):
+        if path.name not in MOVERS and (found := MOVING.findall(text)):
             failures.append(f"{path.name} can move the head: {found}")
         for name, value in re.findall(r"\b(\w+)\s*=\s*(0x[0-9a-fA-F]+|\d+)\s*;", text):
             if name in ADDRESSES:

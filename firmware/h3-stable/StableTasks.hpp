@@ -2,7 +2,7 @@
 // Staged beside the h3-stable .cpp files, like the h2-stable sources.
 #include "h3-stable/CameraWorker.hpp"
 #include "h3-stable/MediaLink.hpp"
-#include "h3-review/ServoReview.hpp"
+#include "h3-review/HeadDrive.hpp"
 #include "NetworkDiagnostics.hpp"
 #include "NetworkWorker.hpp"
 
@@ -17,17 +17,24 @@ bool startMediaTask(const radio::Provision& provision, MediaLink& link);
 void stopMediaTask();
 bool mediaTaskQuiesced();    // also true when it never started
 unsigned mediaStackFree();
-// Motor power for about three seconds with torque off, once per boot. Call
-// serveServoReview on every loop pass: it carries Stop and is the watchdog.
-bool startServoReview(SharedBusGate& gate);
-void serveServoReview(bool allowed);
-bool servoReviewBusy();      // no photo while true
-ServoResult servoReviewResult();
-const ServoReading* servoReading(Servo servo); // null until it is over
+// One slow yaw move with motor power only during the move. Call serveHeadMove
+// on every loop pass: it carries Stop and is the watchdog.
 struct ServoLine { bool opened = false; unsigned sent = 0, answered = 0, bytes = 0; std::array<std::uint8_t, 12> last{}; };
-const ServoLine* servoLine();                    // both null until it is over
-const PowerTrace* servoPowerTrace();
-unsigned servoStackFree();
+struct HeadReport {
+    const char* result = "idle"; // done, stopped, dropped, memory or a fault name
+    HeadPose from{}, to{};
+    ServoReading servo[2]{};
+    std::uint32_t wokeMs = 0;
+    int lag = 0;
+    ServoLine line{};
+    PowerTrace power{};
+    unsigned stackFree = 0;
+};
+bool startHeadMove(SharedBusGate& gate);
+void serveHeadMove(bool allowed);
+bool headMoving();               // no photo while true
+unsigned headMoves();            // started in this boot
+const HeadReport* headReport();  // the last move, null while moving
 // Numbers only. Separate from the control connection.
 extern radio::Diagnostics mediaDiagnostics;
 extern std::atomic<unsigned> mediaHeapRefusals, cameraHeapRefusals;

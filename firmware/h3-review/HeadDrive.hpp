@@ -1,8 +1,9 @@
 #pragma once
 #include "HeadMotion.hpp"
 #include "HeadWatchdog.hpp"
+#include "ServoReading.hpp"
 
-// Runs one head move with its protection. PC review only: in no device image.
+// Runs one head move with its protection.
 namespace koko::h3 {
 class HeadIo : public HeadReadIo {
 public:
@@ -15,6 +16,10 @@ protected:
 enum class HeadFault : std::uint8_t {
     none, power, powerStuck, silent, servo, range, stall, load, heat, voltage, late
 };
+constexpr const char* head_fault_name(HeadFault fault) {
+    constexpr const char* names[]{"none", "power", "power_stuck", "silent", "servo", "range", "stall", "load", "heat", "voltage", "late"};
+    return names[static_cast<unsigned>(fault)];
+}
 
 // PROVISIONAL until task 4.7a shows what the servos report at rest.
 struct HeadGuardLimits {
@@ -60,7 +65,7 @@ private:
 // 20 ms. Stop is step(now, false): torque and power go off in that same call.
 class HeadDrive {
 public:
-    static constexpr std::uint32_t settleMs = 200, lateMs = 100, busyMs = 500, arriveMs = 500, offMs = 500;
+    static constexpr std::uint32_t wakeMs = 1500, lateMs = 100, busyMs = 500, arriveMs = 500, offMs = 500;
     static constexpr std::uint16_t goalMs = 40;
     static constexpr int arrived = 20; // tenths of a degree
 
@@ -70,10 +75,15 @@ public:
     HeadDrive& operator=(const HeadDrive&) = delete;
 
     // One target at a time. Refused while busy or after a fault.
-    bool begin(std::uint32_t now, HeadPose target) noexcept {
+    // holdPitch keeps the present pitch, so that only yaw moves.
+    bool begin(std::uint32_t now, HeadPose target, bool holdPitch = false) noexcept {
         if (state_ != State::off || fault_ != HeadFault::none || watchdog_.tripped()) return false;
         target_ = limits_.clamp(target);
         completed_ = false;
+        holdPitch_ = holdPitch;
+        seen_[0] = seen_[1] = {};
+        wokeMs_ = 0;
+        lag_ = 0;
         enter(State::powering, now);
         last_ = now;
         watchdog_.start(now);
@@ -92,7 +102,7 @@ public:
         }
         switch (state_) {
             case State::powering: power(now); break;
-            case State::settling: if (now - since_ >= settleMs) look(now); break;
+            case State::settling: look(now); break;
             case State::moving: follow(now); break;
             default: break;
         }
@@ -110,6 +120,10 @@ public:
     bool completed() const noexcept { return completed_ && state_ == State::off && fault_ == HeadFault::none; }
     HeadFault fault() const noexcept { return fault_; }
     HeadPose pose() const noexcept { return measured_; } // last reading
+    HeadPose from() const noexcept { return from_; }
+    const ServoReading& reading(Servo servo) const noexcept { return seen_[servo == Servo::yaw ? 0 : 1]; }
+    std::uint32_t wokeMs() const noexcept { return wokeMs_; } // power on until both servos answered
+    int lag() const noexcept { return lag_; }                 // largest, tenths of a degree
 
 private:
     enum class State : std::uint8_t { off, powering, settling, moving, releasing };
@@ -140,12 +154,16 @@ private:
         ServoFeedback seen[2];
         for (int i = 0; i < 2; ++i) {
             if (!io_.limp(servos[i]) || !io_.ask(servos[i], seen[i])) {
-                if (const auto bad = guards_[i].missing(); bad != HeadFault::none) fail(bad, now);
+                if (now - since_ >= wakeMs) fail(HeadFault::silent, now); // they need about 0.84 s after power on
                 return;
             }
+            seen_[i].add(seen[i]);
             if (const auto bad = guards_[i].ready(seen[i]); bad != HeadFault::none) { fail(bad, now); return; }
         }
         measured_ = {servo_tenths(Servo::yaw, seen[0].raw), servo_tenths(Servo::pitch, seen[1].raw)};
+        from_ = measured_;
+        wokeMs_ = now - since_;
+        if (holdPitch_) target_.pitch = measured_.pitch;
         if (!limits_.contains(measured_)) { fail(HeadFault::range, now); return; }
         for (int i = 0; i < 2; ++i) {
             guards_[i].reset();
@@ -163,9 +181,12 @@ private:
             ServoFeedback f;
             auto bad = HeadFault::none;
             // The reading belongs to the previous goal, so compare before the new one.
-            if (!io_.ask(servos[i], f)) { bad = guards_[i].missing(); there = false; }
+            if (!io_.ask(servos[i], f)) { bad = guards_[i].missing(); there = false; ++seen_[i].missing; }
             else {
                 seen[i] = servo_tenths(servos[i], f.raw);
+                seen_[i].add(f);
+                const int behind = part(wanted, i) - seen[i];
+                if (behind > lag_ || -behind > lag_) lag_ = behind < 0 ? -behind : behind;
                 bad = guards_[i].check(f, part(wanted, i), seen[i]);
                 const int off = part(target_, i) - seen[i];
                 there = there && off <= arrived && off >= -arrived;
@@ -208,10 +229,12 @@ private:
     int margin_;
     HeadMove move_;
     ServoGuard guards_[2];
-    HeadPose target_{}, measured_{};
-    std::uint32_t since_ = 0, last_ = 0;
+    HeadPose target_{}, measured_{}, from_{};
+    ServoReading seen_[2]{};
+    std::uint32_t since_ = 0, last_ = 0, wokeMs_ = 0;
+    int lag_ = 0;
     State state_ = State::off;
     HeadFault fault_ = HeadFault::none;
-    bool completed_ = false;
+    bool completed_ = false, holdPitch_ = false;
 };
 }

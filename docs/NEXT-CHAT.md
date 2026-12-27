@@ -39,7 +39,7 @@ The owner resumed stage 2 on 2026-12-26 and wants small steps and low token use.
 2.8–3.2b2 are done. **The robot runs the H3 camera build
 from OTA0, VALID; H2.13 is the fallback in OTA1**, see the [evidence](H3-PHYSICAL-EVIDENCE.md).
 Touch reaction and camera work. Touch zones: front 3, middle 2, back 1.
-Hearts for a stroke are on the robot; dark photos wait as 3.2e. 4.7a passed: a trial build read both servos, it was not kept. Next is 4.6b in the [motion plan](H3-MOTION-PLAN.md), each write with its own approval. The write tools stay locked in code. Tasks are in the [task table](HARDWARE-FOUNDATION-PLAN.md#tasks), using the [stage 2 review](H3-STAGE2-REVIEW.md). Work is on the local branch
+Hearts for a stroke are on the robot; dark photos wait as 3.2e. 4.7a passed: a trial build read both servos, it was not kept. 4.6b (one slow yaw move for a tap) is built, not on the robot. Next is 4.7b in the [motion plan](H3-MOTION-PLAN.md), each write with its own approval. The write tools stay locked in code. Tasks are in the [task table](HARDWARE-FOUNDATION-PLAN.md#tasks), using the [stage 2 review](H3-STAGE2-REVIEW.md). Work is on the local branch
 `feat/h3-h4-foundation`, pushed on 2026-12-27 after task 4.5.
 Request separate approval for an exact flash artifact and each physical trial.
 The [brain priorities](ai/brain-priorities.md) resume in stage 7.
