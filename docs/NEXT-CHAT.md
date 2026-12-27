@@ -36,8 +36,8 @@ sequence and remain useful for the later dialogue work.
 ## Next task
 
 The owner resumed stage 2 on 2026-12-26 and wants small steps and low token use.
-2.8–2.10a2 are done; H3 goes to OTA0, see [H3-TRIAL-SEQUENCE](H3-TRIAL-SEQUENCE.md).
-Continue with 2.10b from the [task table](HARDWARE-FOUNDATION-PLAN.md#tasks), using the [stage 2 review](H3-STAGE2-REVIEW.md). Work is on the local branch
+2.8–2.10b are done; H3 goes to OTA0, see [H3-TRIAL-SEQUENCE](H3-TRIAL-SEQUENCE.md).
+Continue with 2.10c from the [task table](HARDWARE-FOUNDATION-PLAN.md#tasks), using the [stage 2 review](H3-STAGE2-REVIEW.md). Work is on the local branch
 `feat/h3-h4-foundation`, not pushed.
 Request separate approval for an exact flash artifact and each physical trial.
 The [brain priorities](ai/brain-priorities.md) resume in stage 7.
