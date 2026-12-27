@@ -18,6 +18,9 @@ matched before and after the write. Private evidence: `KoKoBackup/h3-before-22zb
 | Internal heap connected | 151,680 free, 143,524 lowest, 106,484 largest block | Serial |
 | Loop task stack | 2,316 bytes free at lowest | Serial |
 
+**Accepted at 02:42 local time** with owner approval: only the 4 KB record was written, all
+16 MiB matched, and H3 restarted as `ota=VALID` (`KoKoBackup/h3-trial-evj1wx_2`).
+
 Not covered: camera, media link, head touch, sound, motors, a real crash or reset during
 a trial, and the return to H2.13. The rail result is a register reading, not a voltage.
 

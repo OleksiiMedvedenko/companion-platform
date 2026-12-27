@@ -21,7 +21,7 @@ sequence and remain useful for the later dialogue work.
 
 ## Current evidence
 
-- H2.13 is the accepted physical display baseline. Owner reports everyday
+- H2.13 is the earlier accepted display baseline, now the fallback. Owner reports everyday
   reconnect and A2 dialogue checks passed. Long soak remains open.
 - H3 pin checks, target compilation, partial link and native mocks passed.
   Camera, shared-bus behavior, head touch and motion remain physically unverified.
@@ -36,9 +36,9 @@ sequence and remain useful for the later dialogue work.
 ## Next task
 
 The owner resumed stage 2 on 2026-12-26 and wants small steps and low token use.
-2.8–2.11 are done; H3 goes to OTA0, see [H3-TRIAL-SEQUENCE](H3-TRIAL-SEQUENCE.md).
-Next is 3.0: the owner tests the power button and approves the exact artifact, see the
-[runbook](H3-TRIAL-RUNBOOK.md). Only then unlock `REVIEWED_FOR_DEVICE`. Tasks are in the [task table](HARDWARE-FOUNDATION-PLAN.md#tasks), using the [stage 2 review](H3-STAGE2-REVIEW.md). Work is on the local branch
+2.8–3.1 are done. **H3 `no-camera` is on the robot in OTA0, VALID; H2.13 is the fallback in
+OTA1**, see the [evidence](H3-PHYSICAL-EVIDENCE.md). Next is 3.2: head touch on this image, then
+camera, each with its own approval. The write tools stay locked in code. Tasks are in the [task table](HARDWARE-FOUNDATION-PLAN.md#tasks), using the [stage 2 review](H3-STAGE2-REVIEW.md). Work is on the local branch
 `feat/h3-h4-foundation`, not pushed.
 Request separate approval for an exact flash artifact and each physical trial.
 The [brain priorities](ai/brain-priorities.md) resume in stage 7.

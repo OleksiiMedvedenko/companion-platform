@@ -2,20 +2,21 @@
 
 ## Hardware foundation stage 2, in progress (2026-12-26)
 
-PC-only work. No flash, device access, motor or capture. Next are
-task 3.0 in the [plan](HARDWARE-FOUNDATION-PLAN.md#tasks).
+Next is task 3.2 in the [plan](HARDWARE-FOUNDATION-PLAN.md#tasks).
 
 - Done: firmware grants, Stop, camera and head touch core; integrated candidate image
   with audit; Host contract support; simulated robot; Studio Tests page
   (`scripts/Start-KoKoSimulator.ps1`); offline H3-to-H2.13 return tool, locked.
-- Lead-run evidence: 37 native C++ and 148 firmware Python tests, 285 .NET tests, 108
+- Lead-run evidence: 37 native C++ and 162 firmware Python tests, 285 .NET tests, 108
   Studio tests, contract verifier (55 scenarios), simulator self-check, reproducible
   target build. The simulator does not prove firmware or hardware behavior.
 - The [independent review](H3-STAGE2-REVIEW.md) found the image not ready for a flash.
   Its firmware findings are fixed (2.8) and both variants are rebuilt and audited.
   Owner approval comes before any flash.
 
-H2.13 remains the accepted image on the robot.
+**On the robot since 2026-12-27: H3 `no-camera` in OTA0, VALID**, accepted by the owner after a
+clean display trial ([evidence](H3-PHYSICAL-EVIDENCE.md)). H2.13 stays in OTA1 as the fallback.
+Factory firmware is only in the backups. No motor, head touch or camera trial has run.
 
 ## Hardware foundation stage 1 (2026-12-22)
 
