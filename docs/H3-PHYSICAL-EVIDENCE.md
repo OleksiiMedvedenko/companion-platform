@@ -228,3 +228,25 @@ Variant `camera`, app SHA256 `b586af3b…0847`, owner approval for the write and
   probably the dead band of the servo.
 - Ended by Stop, review READY. Not accepted. Owner: speed 3, with micro jerks at most; maybe faster later.
   Log: `KoKo-Temp/H3-guide-47b3.log`.
+
+## Trial 4.7c, 2026-12-27 — looking around, first up and down moves
+
+Variant `camera`, app SHA256 `dacdf801…fd74`, owner approval for the write and idle looks with
+yaw ±15°, pitch 5–25°, up to 35°/s. Allowed by the activation in Studio, no other command.
+
+| Move | Yaw | Pitch | Largest lag |
+|---|---|---|---|
+| 1 | -9.0° to -0.9° | 8.1° to 14.3° | 4.2° |
+| 2 | -0.9° to -5.0° | 14.3° | 3.5° |
+| 3 | -5.0° to -0.9° | 14.3° | 3.4° |
+| 4 | -0.9° to -13.7° | 14.3° to 7.8° | 4.3° |
+| 5 | -14.0° to 10.9° | 7.8° to 22.1° | 4.2° |
+| 6 | 10.6° to 9.6° | 22.1° to 19.3° | 1.7° |
+| 7 | 9.6° to 1.2° | 19.3° to 15.0° | 3.5° |
+| 8 | 0.9° to 1.8° | 15.0° to 14.0° | 1.8° |
+
+- Eight of eight finished in about 2 minutes. No fault, no lost reading, 5.0–5.1 V, 18 °C at most,
+  load up to 150 of 1000 on both axes. The head holds its pitch without power between moves.
+- A photo was taken with the permission on, then ended by Stop, review READY. Not accepted.
+- Not seen on the robot: a touch or a photo that ends a running move. Both are only tested on the PC.
+  Log: `KoKo-Temp/H3-guide-47c.log`.
