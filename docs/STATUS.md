@@ -3,7 +3,7 @@
 ## Hardware foundation stage 2, in progress (2026-12-26)
 
 PC-only work. No flash, device access, motor or capture. Next are
-task 2.11 in the [plan](HARDWARE-FOUNDATION-PLAN.md#tasks).
+task 3.0 in the [plan](HARDWARE-FOUNDATION-PLAN.md#tasks).
 
 - Done: firmware grants, Stop, camera and head touch core; integrated candidate image
   with audit; Host contract support; simulated robot; Studio Tests page
@@ -13,7 +13,7 @@ task 2.11 in the [plan](HARDWARE-FOUNDATION-PLAN.md#tasks).
   target build. The simulator does not prove firmware or hardware behavior.
 - The [independent review](H3-STAGE2-REVIEW.md) found the image not ready for a flash.
   Its firmware findings are fixed (2.8) and both variants are rebuilt and audited.
-  A further review (2.11) and owner approval come before any flash.
+  Owner approval comes before any flash.
 
 H2.13 remains the accepted image on the robot.
 
