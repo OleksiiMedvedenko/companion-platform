@@ -267,3 +267,17 @@ pitch 5–40°, 12–35°/s, also without the PC.
   worked. Probable cause: the memory of the move was not back yet. The source now waits 0.2 s after a move
   and tries three times. Not built yet.
   Log: `KoKo-Temp/H3-guide-47d.log`.
+
+## Trial 4.7e, 2026-12-27 — longer looks, rest and sleep
+
+Variant `camera`, app SHA256 `6635cd77…0364`, owner approval for the write, looks up to yaw ±55° and pitch 5–50°, and sleep.
+
+- Six looks finished: yaw -37.1° to 50.9°, pitch 6.5° to 36.5°. No fault, lag up to 4.6°, load up to 150 of 1000,
+  at least 4.9 V, 19 °C at most.
+- With the trial times KoKo rested after 2 minutes and slept 30 s later: the head went down to 5.0°. The owner saw the
+  sleepy face. A stroke woke it, the head rose to 14.0° and the looks went on.
+- Look 9 ended by a touch during the move. A photo was taken, no refusal. It was dark (last brightness 28), see 3.2e.
+- Accepted by the owner: permanent in OTA0 (`ota=VALID`), H2.13 in OTA1 is the fallback. It moved without the PC after
+  the restart.
+- Not seen yet: the normal times of 15 and 30 minutes, and a small miss or a stall handled by the new rule.
+  Log: `KoKo-Temp/keep-47e/H3-guide.log`.

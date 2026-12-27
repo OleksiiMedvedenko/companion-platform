@@ -189,7 +189,7 @@ Owner idea of 2026-12-27, chosen for this image. `Rest.hpp`, on the robot alone,
 - With the looks off or locked it sleeps too, only without the moves. A Stop or pairing ends the sleep.
 - A trial image uses 2 and 2.5 minutes, so that the guide can show it.
 - Camera build `6635cd77f8ad29a5946070c5259f181b6b2b2b50472037e3cd6677720f7e0364`, 4.6h included: two equal builds,
-  audit passed, install and return rehearsed. For 4.7e, not approved yet.
+  audit passed, install and return rehearsed. Accepted in 4.7e, on the robot.
 
 ## Ideas for later
 
@@ -241,7 +241,7 @@ The third image (4.6b) replaces the reading with one slow move:
 | 4.7d | Done 2026-12-27, build accepted. First two or three looks without the PC after a tap, then the wider looks, and a touch that ends a running move | Robot, own approval |
 | 4.6h | Done 2026-12-27 on the PC. Longer and wider looks, owner after 4.7d | PC |
 | 4.6i | 2026-12-27 on the PC. Arrival and stall rule, rest and sleep, together with 4.6h in one image | PC |
-| 4.7e | The image of 4.6i: longer looks, sleep and waking up, a photo | Robot, own approval |
+| 4.7e | Done 2026-12-27, build accepted, see [evidence](H3-PHYSICAL-EVIDENCE.md). The image of 4.6i: longer looks, sleep and waking up, a photo | Robot, own approval |
 | 4.6e | Done 2026-12-27 on the PC, together with 4.6g: looks without the PC after power on, screen hold to stop | PC |
 | 4.6f | Named moves of the contract: left, right, nod, center | PC |
 | 4.8 | Later, owner idea 2026-12-27: a joystick in Studio to steer the head, with the camera picture next to it | After 4.7c |
