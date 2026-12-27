@@ -28,6 +28,8 @@ SDK_WRAPS = ("SCCB_Probe", "SCCB_Init")
 RADIO_STOP = "koko_radio_stop"  # waits for the media task first
 WRAPPED = link.WRAPPED
 RADIO_SOURCES = ("NetworkWorker.cpp", "RadioFlashGuard.cpp", "RadioStation.cpp", "TlsDateReview.cpp", "TlsWebSocket.cpp")
+SLOT_REVIEW = "_ZN4koko2h312inspectSlotsEv"
+OLD_SLOT_REVIEW = "_ZN4koko2h110inspectOtaEv"
 SETUP, LOOP, TASK = link.SETUP, link.LOOP, link.LOOP_TASK
 
 H3 = "_ZN4koko2h3"
@@ -77,6 +79,7 @@ CALLERS = {
     # RadioStation.cpp calls it directly only to clean up a failed start.
     RADIO_STOP: rf"^(?:__wrap_{RADIO_STOP}|koko_radio_start)$",
     "__wrap_" + RADIO_STOP: WORKER,
+    SLOT_REVIEW: rf"^{SETUP}$",
     RAIL_BEFORE: rf"^{SETUP}$",
     RAIL_AFTER: rf"^{SETUP}$",
 }
@@ -90,7 +93,8 @@ LEFTOVERS = {
 }
 CAMERA_ONLY = ("esp_camera_init", "i2c_master_receive", "i2c_master_probe")
 # SCCB_Init would create a second bus. __wrap_SCCB_Init replaces it.
-ABSENT = ("SCCB_Init",)
+# inspectOta accepts the old slot layout, where a failed trial starts factory firmware.
+ABSENT = ("SCCB_Init", OLD_SLOT_REVIEW)
 M5_WRITES = re.compile(r"^_ZN4lgfx2v13i2c(?:13writeRegister|14writeRegister8|10writeBytes|16beginTransaction|19transactionWrite)")
 LIMITS = link.LIMITS
 
@@ -126,7 +130,6 @@ def stage_sources(firmware: Path, sketch: Path, camera: bool) -> None:
         for header in sorted((firmware / relative).glob("*.hpp")):
             if header.name not in ("DeviceProfile.hpp", "StableTasks.hpp"):
                 shutil.copyfile(header, folder / header.name)
-    shutil.copyfile(firmware / "KoKoH1/src/OtaReview.cpp", source / "KoKoH1/src/OtaReview.cpp")
     profile = (firmware / "h3-stable/DeviceProfile.hpp").read_text(encoding="utf-8")
     (source / "device/DeviceProfile.hpp").write_text(
         profile.rstrip("\n") + f"\n#define KOKO_H3_CAMERA {int(camera)}\n", encoding="utf-8", newline="\n")
@@ -162,7 +165,7 @@ def audit_addresses(source: Path) -> list[str]:
 def audit_names(symbols: dict[str, int], camera: bool) -> list[str]:
     """Presence and absence of linked symbols."""
     failures = []
-    required = [*WRAPPED, *SECURITY, SETUP, LOOP, TASK, DEVICE_WRITE, HEAD_WRITE, HEAD_SETUP, HEAD_STEP, "i2c_new_master_bus", RADIO_STOP, "__wrap_" + RADIO_STOP]
+    required = [*WRAPPED, *SECURITY, SETUP, LOOP, TASK, DEVICE_WRITE, HEAD_WRITE, HEAD_SETUP, HEAD_STEP, "i2c_new_master_bus", RADIO_STOP, "__wrap_" + RADIO_STOP, SLOT_REVIEW]
     if camera:
         required += [*CAMERA, *("__wrap_" + name for name in SDK_WRAPS)]
     if missing := [name for name in required if name not in symbols]:

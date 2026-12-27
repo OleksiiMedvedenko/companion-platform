@@ -1,6 +1,8 @@
 # H3 trial sequence (task 2.10a, 2026-12-26)
 
-Offline analysis. It authorizes no flash. The slot choice waits for the owner.
+Offline analysis. It authorizes no flash. The owner accepted the recommended slot on
+2026-12-27. Writing it to the robot needs a separate approval of the exact artifact,
+which must say again that factory firmware is replaced.
 
 ## Problem
 
@@ -10,7 +12,8 @@ the bootloader selects OTA0: factory 1.6.2, which powers the servo rail (finding
 ## Recommendation: put H3 in OTA0 and leave H2.13 untouched
 
 Write order: H3 app into OTA0, then the first metadata sector (0xD000) with
-sequence 3, PENDING. OTA1 and the second sector are never written.
+sequence 3, NEW. The bootloader turns NEW into PENDING at the first start and into
+ABORTED at the next reset. OTA1 and the second sector are never written.
 
 | Moment | Earlier plan, H3 in OTA1 | Recommended, H3 in OTA0 |
 |---|---|---|
@@ -36,8 +39,8 @@ VALID at once (a crash would loop in H3 with no fallback).
 
 ## Work it needs
 
-- H3 `OtaReview`: accept running from OTA0 with sequence 3, OTA1 VALID as fallback.
-  H2.13 sources stay unchanged. Rebuild and audit both variants.
+- Done (2.10a2): `SlotReview` starts H3 only from OTA0 with sequence 3 and OTA1 VALID as
+  fallback. H2.13 sources are unchanged.
 - 2.10b–2.10c tools: write only OTA0 and 0xD000. Return: first sector only.
 - `H3ReturnPlan.py`: cover this layout. Factory restore into OTA0 stays a separate step.
 
@@ -48,7 +51,15 @@ VALID at once (a crash would loop in H3 with no fallback).
 | USB port, runs unplugged | Runs from the charged battery; port not named | Unplugging USB is not a stop. Use the base port: M5Stack recommends it because of head movement |
 | Long power press | Full power off | It is the emergency stop. Not stated by M5Stack for a connected USB cable, so it is tested first in the runbook |
 | Button reachable | Yes, from the side and from below | Hands stay away from the head |
-| Multimeter or USB meter | None | Rail voltage cannot be measured. The first trial relies on register reads and never powers the rail. A meter is needed before stage 4 motors |
+| Multimeter or USB meter | None | Rail voltage cannot be measured. The first trial relies on register reads and never powers the rail. The owner will not buy a meter, see below |
+
+## Motors without a meter (stage 4)
+
+Without a meter nobody can prove 0 V on the servo rail. Indirect signs only: the PY32
+register, the INA226 battery current, the servo voltage register once the rail is on,
+and a head that does not hold, buzz or warm up. Stage 4 must therefore treat the rail as
+possibly live at all times: hands clear, and full power-off by the button as the stop.
+A safe order is proposed before stage 4.
 
 Every trial starts from a full power-off, so an earlier firmware cannot leave the rail on.
 

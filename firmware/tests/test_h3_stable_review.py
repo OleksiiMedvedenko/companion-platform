@@ -17,14 +17,14 @@ READ, ATTACH = build.DEVICE_READ, build.DEVICE_ATTACH + "P16i2c_master_bus_t"
 WORKER = "_ZN12_GLOBAL__N_1L6workerEPv"
 BEFORE, AFTER = build.RAIL_BEFORE + "Ev", build.RAIL_AFTER + "Ev"
 M5_INIT, M5_WRITE = "_ZN4lgfx2v13i2c4initEi", "_ZN4lgfx2v13i2c14writeRegister8EihhhJ"
-PROJECT = (build.SETUP, build.LOOP, RUN, build.HEAD_STEP, build.HEAD_SETUP, build.HEAD_WRITE, build.DEVICE_WRITE,
+PROJECT = (build.SLOT_REVIEW, build.SETUP, build.LOOP, RUN, build.HEAD_STEP, build.HEAD_SETUP, build.HEAD_WRITE, build.DEVICE_WRITE,
            BEFORE, AFTER, READ, ATTACH, "koko_tls_date_review", WORKER, "koko_radio_start", "koko_radio_stop", "__wrap_koko_radio_stop", *build.WRAPPED)
 SDK = (build.TASK, "sdk_ctor", "sdk_init", M5_INIT, M5_WRITE, "m5_light", "SCCB_Write", "SCCB_Deinit", "stray", "initArduino",
        "i2c_new_master_bus", "i2c_del_master_bus", "i2c_master_transmit", "i2c_master_receive", "i2c_master_transmit_receive",
        "i2c_master_multi_buffer_transmit", "i2c_master_probe", "i2c_master_bus_add_device", "SCCB_Read", "SCCB_Probe",
        "SCCB_Install_Device", *build.CAMERA,
        "__wrap_SCCB_Probe", "__wrap_SCCB_Init", *(name for name in build.SECURITY if name != "koko_tls_date_review"))
-CALLS = ((WORKER, "__wrap_koko_radio_stop"), ("__wrap_koko_radio_stop", "koko_radio_stop"), ("koko_radio_start", "koko_radio_stop"),
+CALLS = ((build.SETUP, build.SLOT_REVIEW), (WORKER, "__wrap_koko_radio_stop"), ("__wrap_koko_radio_stop", "koko_radio_stop"), ("koko_radio_start", "koko_radio_stop"),
          (build.TASK, build.SETUP), (build.TASK, build.LOOP), (build.SETUP, BEFORE), (build.SETUP, AFTER),
          (build.LOOP, build.HEAD_STEP), (build.HEAD_STEP, build.HEAD_SETUP), (build.HEAD_WRITE, build.DEVICE_WRITE),
          (build.DEVICE_WRITE, "i2c_master_transmit"), ("SCCB_Write", "i2c_master_transmit"),
@@ -149,9 +149,10 @@ class StableAuditTests(unittest.TestCase):
                 symbols = dict(Image().symbols)
                 del symbols[name]
                 self.assertIn("Missing linked symbols: " + name, build.audit_names(symbols, True))
-        self.image = Image()
-        self.add("SCCB_Init")
-        self.failures("Symbols that must not be linked: SCCB_Init")
+        for name in ("SCCB_Init", build.OLD_SLOT_REVIEW):
+            self.image = Image()
+            self.add(name)
+            self.failures("Symbols that must not be linked: " + name)
 
     def test_image_without_camera(self):
         self.image.bodies[RUN] = self.image.bodies[RUN][:1] + ["retw.n"]
@@ -195,7 +196,7 @@ class StableAuditTests(unittest.TestCase):
                 sketch = Path(folder) / build.NAME
                 build.stage_sources(FIRMWARE, sketch, camera)
                 names = {path.relative_to(sketch / "src").as_posix() for path in (sketch / "src").rglob("*") if path.is_file()}
-                self.assertLessEqual({"StableMain.cpp", "CameraTask.cpp", "MediaTask.cpp", "InternalBus.cpp", "RadioFlashGuard.cpp",
+                self.assertLessEqual({"StableMain.cpp", "CameraTask.cpp", "MediaTask.cpp", "InternalBus.cpp", "SlotReview.cpp", "RadioFlashGuard.cpp",
                                       "StableLifecycle.hpp", "h3-stable/CapabilityPump.hpp", "h3-review/K151Pins.hpp"}, names)
                 self.assertFalse({"ReviewMain.cpp", "LinkBindings.cpp", "InterfaceProbe.cpp", "M5PeripheralProbe.cpp"} &
                                  {name.split("/")[-1] for name in names})

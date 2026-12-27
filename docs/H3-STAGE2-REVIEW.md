@@ -4,9 +4,9 @@ Reviewed `a20fbfd..4e40714`. **Verdict: do not propose this image for a first fl
 No path that powers the servo rail or moves a servo was found. This is source and
 binary evidence; nothing ran on hardware.
 
-**Update after 2.8 (2026-12-26):** both variants were rebuilt with contract revision
-`64a6246c` and pass the stricter audit. App SHA256: with camera `e8c8b465…afd2`, without
-camera `5e73c0d0…78da`. Still not approved for flashing and not tested on hardware.
+**Update after 2.10a2 (2026-12-27):** both variants were rebuilt with contract revision
+`64a6246c` and pass the stricter audit. App SHA256: with camera `da07bb3d…d84b`, without
+camera `4e415c3f…742c`. They start only from OTA0 beside H2.13. Still not approved for flashing and not tested on hardware.
 
 Limits that stay: the camera memory reserve (16 KB) is provisional; a dark panel cannot
 be detected by software, so the operator must see the red dot during a capture (L2).

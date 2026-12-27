@@ -114,7 +114,7 @@ each task separately. One operator works with the physical robot, with the owner
 | 2.9 | Host and Studio: "stopped" only after the robot acknowledges it (F2) | 2.5 |
 | 2.9b | Studio: restart advice for a locked fault (L8), wait for a confirmed Stop before starting, browser check; simulator key R. Done. Left for later: simulator drain and late media | 2.9 |
 | 2.10a | Analysis: a safer trial sequence than a factory boot, with the owner decision it needs. Done: [H3-TRIAL-SEQUENCE](H3-TRIAL-SEQUENCE.md) | 2.8 |
-| 2.10a2 | H3 slot check for the chosen layout; rebuild and audit | 2.10a, owner choice |
+| 2.10a2 | H3 slot check for the chosen layout; rebuild and audit. Done | 2.10a |
 | 2.10b | Locked H3 preflight and provisioning (B1, B3), tested offline | 2.10a2 |
 | 2.10c | Locked H3 install and accept tools (B1), tested offline | 2.10b |
 | 2.10d | One-page trial runbook, including L5 and the visible red dot | 2.10c |
@@ -128,12 +128,13 @@ each task separately. One operator works with the physical robot, with the owner
 The stage 2 image contains no motor control.
 
 **State on 2026-12-26: resumed by the owner in small steps.** Tasks 1.1–2.9b are done.
-2.10a is done and waits for the owner choice of slot; then 2.10a2. Findings and reasons are in the
+2.10a and 2.10a2 are done; next 2.10b. Findings and reasons are in the
 [stage 2 review](H3-STAGE2-REVIEW.md). Keep token use low: few subagents, one at a
 time where possible, small scopes.
 
 The owner answered the four physical questions on 2026-12-26; see the
-[trial sequence](H3-TRIAL-SEQUENCE.md). Open owner choice: H3 in OTA0 instead of OTA1.
+[trial sequence](H3-TRIAL-SEQUENCE.md). On 2026-12-27 the owner accepted H3 in OTA0 with H2.13
+as the fallback, and motors planned without a multimeter.
 
 ### Owner decisions, 2026-12-26
 

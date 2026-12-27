@@ -193,9 +193,9 @@ The owner must confirm on the unit:
 
 | Quantity | Where | Note |
 | --- | --- | --- |
-| Servo rail voltage | Servo supply connector or a test point to be found | Multimeter; the only proof that the rail is off |
+| Servo rail voltage | Servo supply connector or a test point to be found | Multimeter; the only proof that the rail is off. **Not available**, see [trial sequence](H3-TRIAL-SEQUENCE.md) |
 | Battery voltage and current | INA226 0x41 | Vendor uses it as a *battery* monitor. On USB it may miss servo current (I) |
-| Input current | USB meter on the port in use | Covers USB operation |
+| Input current | USB meter on the port in use | Covers USB operation. **Not available** |
 | Servo load, current, voltage, temperature, position | Servo registers 56-70 | Needs the rail on, so stage 4 only |
 | Case and servo temperature | External thermometer | |
 | Reset reason, heap, I2C errors, loop delay | KoKo telemetry | |
@@ -274,11 +274,11 @@ Engineering:
 
 - [x] H2.13 VALID image stored as a file with a verified hash (2026-12-22).
 - [ ] H3-to-H2.13 return tool reviewed and tested offline, including core dump, larger-app, and factory-changed NVS or assets cases.
-- [ ] Rollback behavior decided: accept a factory boot with the area clear, or change the plan.
+- [x] Rollback behavior decided (2026-12-27): H3 goes to OTA0, a failed trial starts H2.13.
 - [ ] Linked image contains no vendor HAL, BSP, M5Unified begin, servo UART or PY32 write path.
 - [ ] Stage 2 image ran with camera, audio, RGB, servos and head sensor unused; reset reason and memory normal.
 - [ ] Servo rail reads done for each power case, all consistent, no stop condition.
-- [ ] Rail voltage measured at least once with the register reading "off".
+- [ ] No meter (owner, 2026-12-27): rail treated as possibly live; indirect signs recorded with the register reading "off".
 - [ ] Head sensor setup writes approved, or the first pass labeled presence-only.
 - [ ] Shared I2C has one owner, with bounded waits and visible errors.
 

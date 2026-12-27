@@ -6,7 +6,6 @@
 #include <esp_timer.h>
 #include <cstring>
 #include <optional>
-#include "KoKoH1/src/OtaReview.hpp"
 #include "KoKoH1/src/StudioAnimation.hpp"
 #include "KoKoH1/src/StudioEffects.hpp"
 #include "KoKoH1/src/FaceState.hpp"
@@ -17,6 +16,7 @@
 #include "h3-stable/CapabilityPump.hpp"
 #include "h3-stable/InternalBus.hpp"
 #include "h3-stable/LocalInputs.hpp"
+#include "h3-stable/SlotReview.hpp"
 
 extern "C" bool koko_radio_startup_blocked();
 extern "C" unsigned koko_radio_denies();
@@ -153,7 +153,7 @@ void report(std::uint64_t at, bool pressed) {
 }
 }
 
-// The image is permanently read-only at runtime, even when OTA1 is VALID.
+// The image is permanently read-only at runtime, even when its slot is VALID.
 // A pending candidate can only become VALID via the separately reviewed PC tool.
 extern "C" bool koko_review_start(const Provision* p) {
     if (!ready || lifecycle.state() != State::window || !p || boot != Uuid{} || started || !lifecycle.provisioned(now())) return false;
@@ -171,7 +171,7 @@ extern "C" bool koko_review_start(const Provision* p) {
 void setup() {
     Serial.begin(115200);
     Serial.println(KOKO_FIRMWARE_LABEL " STAGE 2 CANDIDATE - NOT APPROVED");
-    ota = koko::h1::inspectOta();
+    ota = h3::inspectSlots();
     if (!koko_radio_startup_blocked() || ota == koko::h1::Review::blocked) {
         Serial.println(KOKO_FIRMWARE_LABEL " BLOCKED: unexpected OTA metadata or missing flash guard"); return;
     }
