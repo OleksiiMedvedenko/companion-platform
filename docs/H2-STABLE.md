@@ -1,4 +1,4 @@
-# KoKo H2.9 Stable — accepted firmware and operating runbook
+# Companion H2.9 Stable — accepted firmware and operating runbook
 
 State: H29 permanently accepted in OTA1 (`VALID`), exact post-exercise PENDING and pre-reboot VALID full-flash comparisons PASS, fresh VALID reboot telemetry PASS. Authentic WSS, extended retry, physical display ACK, two LCD events and both Stop paths passed during the PENDING exercise. Full power removal, offline LCD observation after acceptance and extended soak remain open. No reinstallation or acceptance needed. See [ADR-0018](adr/0018-guarded-permanent-firmware.md), [H28 physical evidence](H2-PHYSICAL-EVIDENCE.md) and [STATUS](STATUS.md).
 
@@ -30,7 +30,7 @@ Windows compiled 4 Xtensa test objects (not executed), 1,168,551 sketch bytes an
 Start Host before the PENDING boot to preserve the ten-minute review budget. Use a separate PowerShell window; keep Studio closed for this test:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Start-KoKoHost.ps1 -AiProvider fake
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Start-CompanionHost.ps1 -AiProvider fake
 ```
 
 The script uses the existing private gateway configuration, checks the bound IP remains local, and changes no firewall/router/VPN settings. Leave this terminal open; Ctrl+C stops it. From repository root in another PowerShell, with the reviewed device connected by USB and other serial monitors closed:
@@ -43,11 +43,11 @@ py -3.12 -B firmware/tools/Deploy-H29-Stable.py --install --port COM3
 `--plan` is offline. `--install` asks `INSTALL H29 TRIAL`, verifies identity/security and all 16 MiB against the exact saved H1 image, writes only the reviewed OTA1 extent, verifies it, writes NEW second metadata, compares all flash and boots once PENDING. Observe offline blink and a short physical tap/release. Do not reset or power off during PENDING. Start the existing volatile provisioning and live exercise:
 
 ```powershell
-py -3.12 -B scripts/connect-koko.py --port COM3
+py -3.12 -B scripts/connect-companion.py --port COM3
 py -3.12 -B firmware/tools/Deploy-H29-Stable.py --exercise --port COM3
 ```
 
-For provision, hold LCD two seconds only after the prompt, then release. `connect-koko.py` uses existing private `device.json` and DPAPI `wifi.json`; no password entry. The exercise guides Host stop/restart until a retry count above the old four-attempt cap is observed, then checks a different disarmed/muted session, explicit arm, one greeting and applied ACK, owner physical confirmation, two new LCD events, Host Stop and physical neutral. Each tap must be 0.1–0.5 seconds, then lift completely; wait for `LCD TAP received` before the next tap. Holding for two seconds in running state stops the trial. Follow the prompts: only after `HOLD_STOP`, hold the LCD at least two seconds and release to stop radio. `review=READY` must be fresh PENDING, with zero guard denies, cleared epoch and successful radio teardown. Script saves a private review receipt outside Git. Exercise does not flash, confirm or reset; report its output before acceptance. No automatic greeting resend; on failure it requests Host Stop if arm may have succeeded. The retry counter is printed while Host is down; do not restart Host before `PASS stable retry count`.
+For provision, hold LCD two seconds only after the prompt, then release. `connect-companion.py` uses existing private `device.json` and DPAPI `wifi.json`; no password entry. The exercise guides Host stop/restart until a retry count above the old four-attempt cap is observed, then checks a different disarmed/muted session, explicit arm, one greeting and applied ACK, owner physical confirmation, two new LCD events, Host Stop and physical neutral. Each tap must be 0.1–0.5 seconds, then lift completely; wait for `LCD TAP received` before the next tap. Holding for two seconds in running state stops the trial. Follow the prompts: only after `HOLD_STOP`, hold the LCD at least two seconds and release to stop radio. `review=READY` must be fresh PENDING, with zero guard denies, cleared epoch and successful radio teardown. Script saves a private review receipt outside Git. Exercise does not flash, confirm or reset; report its output before acceptance. No automatic greeting resend; on failure it requests Host Stop if arm may have succeeded. The retry counter is printed while Host is down; do not restart Host before `PASS stable retry count`.
 
 After explicit acceptance approval, `--accept --port COM3` requires the completed receipt, matching install/staged journals, typed `ACCEPT H29 STABLE`, another fresh READY sample and exact full PENDING flash. It writes ONLY the second 4 KiB metadata sector to VALID, compares all flash and resets. `--monitor --port COM3` passively checks fresh VALID telemetry; no writes/reset. Verify actual power cycle, blinking/local tap and fresh network session afterwards. Do not run `--accept` after any reset/fallback or if review is incomplete. No automatic retry; if a write/readback fails, leave connected and report. `--restore --port COM3` asks `RESTORE H1 FROM H29`, checks all protected bytes and restores the exact reviewed H1 image/metadata; it works without H29 app or report. If protected bytes differ, stop without writes. Pending reset may select factory OTA0, not H1; accepted H29 does not intentionally roll back on reset. Never use archived deployment tools or a merged image.
 
@@ -55,7 +55,7 @@ After explicit acceptance approval, `--accept --port COM3` requires the complete
 
 Owner reported exact H29 preboot staging PASS, private DPAPI provision accepted, authenticated initial and fresh disarmed sessions, attempts 4 → 8 with Host down, greeting ACK applied and visible change confirmed. LCD exercise did not receive two events; Host Stop unavailable. At uptime 390–394 s, `state=3 ota=PENDING net=STOPPED error=0 guard_denies=0 review=WAIT`; attempts=9, association/IP=1, WSS sessions=3, failures=6, stage OPEN, TLS flags zero. Local long hold is consistent with the earlier-than-deadline Stop but the actual input duration was not captured. The review was not eligible; no approval to accept. Do not reset the PENDING app ordinarily.
 
-One additional trial was authorized and used, with the same pinned binary. `--retry --port COM3` requires matching install/staged journals, no review/acceptance/retry marker, explicit `RETRY H29 TRIAL`, and exact full PENDING or ABORTED candidate bytes. It writes ONLY second metadata sector `[0xe000,0xf000)` (NEW), compares all flash, and boots once. No automatic retry or application rewrite. It cannot run again; on failure stop and report. Start Host first; after retry, `connect-koko.py` and `--exercise` as above. The same complete physical review and separate acceptance approval are mandatory. The tool displays observed tap counts; if a session stops, the test fails without silently treating it as success.
+One additional trial was authorized and used, with the same pinned binary. `--retry --port COM3` requires matching install/staged journals, no review/acceptance/retry marker, explicit `RETRY H29 TRIAL`, and exact full PENDING or ABORTED candidate bytes. It writes ONLY second metadata sector `[0xe000,0xf000)` (NEW), compares all flash, and boots once. No automatic retry or application rewrite. It cannot run again; on failure stop and report. Start Host first; after retry, `connect-companion.py` and `--exercise` as above. The same complete physical review and separate acceptance approval are mandatory. The tool displays observed tap counts; if a session stops, the test fails without silently treating it as success.
 
 ## Successful retry and permanent acceptance (2026-12-19)
 
@@ -63,11 +63,11 @@ The metadata-only retry compared all 16 MiB against the exact existing candidate
 
 ## Normal VALID operation
 
-No flash operation is necessary for daily use. Start the existing gateway and connect KoKo by USB (from repository root, separate terminals):
+No flash operation is necessary for daily use. Start the existing gateway and connect Companion by USB (from repository root, separate terminals):
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Start-KoKoHost.ps1 -AiProvider fake
-py -3.12 -B scripts/connect-koko.py --port COM3
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Start-CompanionHost.ps1 -AiProvider fake
+py -3.12 -B scripts/connect-companion.py --port COM3
 ```
 
 Follow the LCD two-second hold/release prompt. No password re-entry. Once connected, operate using the authenticated local gateway. This is still the display transport increment, not automatic voice/motion. With the robot VALID and idle, an ordinary power off/on is allowed; power removal is not required for provisioning. After each cold boot, expect offline animation then volatile provisioning again. `--monitor` is purely diagnostic. Do not execute `--install`, `--retry`, `--exercise` or `--accept` on this accepted firmware.

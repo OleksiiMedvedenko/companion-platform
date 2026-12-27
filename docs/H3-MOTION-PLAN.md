@@ -5,7 +5,7 @@ the robot need separate owner approval.
 
 ## Goal
 
-1. KoKo moves its head a little from time to time by itself, irregularly, like its blinking.
+1. Companion moves its head a little from time to time by itself, irregularly, like its blinking.
 2. Named moves: nod, turn, center, as in the [wire contract](../contracts/device/v2-capabilities/WIRE.md).
 3. Later: the head lifts slightly while being stroked (4.x).
 
@@ -17,7 +17,7 @@ From vendor firmware `1f49cfe`, read again on 2026-12-27, and the local flash ba
 |---|---|
 | Servos | Yaw ID 1, pitch ID 2, UART1 at 1 Mbaud, TX 6, RX 7. One step is 0.3125 degrees |
 | Zero position | Yaw 460, pitch 620 in the vendor storage of this unit. Same as the vendor defaults, so not proof of an individual calibration |
-| Power | PY32 pin 0: direction, pull and output bits in three registers. On at vendor boot, off in KoKo so far |
+| Power | PY32 pin 0: direction, pull and output bits in three registers. On at vendor boot, off in Companion so far |
 | Power-on order | The vendor turns power on, waits 200 ms, reads positions, then turns torque off. What the servos do in that gap is unknown |
 | A move | The vendor writes a position every 20 ms with a 20 ms goal time. A silent controller leaves the servo at its last target, still with torque |
 | Feedback | Position, load, voltage, temperature, moving flag and current can be read |
@@ -46,7 +46,7 @@ power button, tested by the owner, stays the physical stop.
 | Question | Working choice, owner may change it |
 |---|---|
 | O-1: after Stop, fault or lost PC, hold or release? | End the move, then release torque and switch motor power off. No force on a finger. The head did not sink without power (4.1b) |
-| When may KoKo move by itself? | Always, like blinking (owner, 2026-12-27). First step: with every activation in Studio, until Stop. After a good trial of a few minutes also without the PC, right after power on |
+| When may Companion move by itself? | Always, like blinking (owner, 2026-12-27). First step: with every activation in Studio, until Stop. After a good trial of a few minutes also without the PC, right after power on |
 | Between idle moves | Release torque: the head stays up by itself (4.1b) |
 
 The resting pitch may be below the provisional 5° limit, and then the planner refuses to move.
@@ -79,7 +79,7 @@ until 4.7a shows what the servos report at rest.
 
 A fault stays until an explicit recover. Power off travels over the bus shared with the camera, so
 4.6 must not start a photo while motor power is on, nor a move during a photo. Torque off uses the
-separate servo line. A crash of the whole chip is not covered: after a restart KoKo must switch
+separate servo line. A crash of the whole chip is not covered: after a restart Companion must switch
 motor power off before anything else (4.6), and the power button stays the physical stop.
 
 ## First servo image (4.6a)
@@ -92,7 +92,7 @@ the build audit checks that.
 - Power on, torque off as soon as the servos answer, three seconds of reading, power off. Stop,
   a lost PC, 55 °C or a stuck task end it earlier.
 - No photo during the reading. The serial pins are released while the motors have no power.
-- If the power register does not read off at start, KoKo switches it off and stays locked until
+- If the power register does not read off at start, Companion switches it off and stays locked until
   the next start.
 - Unknown until 4.7a: what the servos do between power on and torque off. The head may twitch.
 - Camera build `c26eb9f24d38f459c5f7e695a1f8e79ba6f4f667a3b87e688ed011e1acd4cf8c`: two equal builds, audit passed, install
@@ -120,7 +120,7 @@ the steps come one by one, about 16 per second. The fourth image compares faster
 
 ## Looking around, 4.6d
 
-- KoKo looks left, right, up and down by itself: yaw up to 15° to each side, pitch 5–25° up, random
+- Companion looks left, right, up and down by itself: yaw up to 15° to each side, pitch 5–25° up, random
   angle, random pause of 6–20 s, up to 35°/s. Often both axes at once.
 - The owner's activation in Studio allows it; the Host renews it until Stop. The switch on the Tests
   page turns it off until the next activation. Mute and a lost PC also end it.
@@ -146,8 +146,8 @@ Owner, 2026-12-27: a must for the next image, in one build with 4.6g.
 
 - An accepted image looks around from power on, without pairing. A trial image waits for one tap on the
   screen, so that nothing moves before the owner is ready.
-- Pairing ends it until the owner activates KoKo in Studio. Then Studio decides: Stop and the switch work as before.
-- When the PC goes away KoKo goes on only if it was allowed at that moment. After Stop it stays still.
+- Pairing ends it until the owner activates Companion in Studio. Then Studio decides: Stop and the switch work as before.
+- When the PC goes away Companion goes on only if it was allowed at that moment. After Stop it stays still.
 - Stop at the robot: hold the screen for 2 seconds. Without the PC that opens pairing, nothing moves,
   and after 30 s without a PC everything stays off until the next power on.
 - A protection fault without the PC keeps the head still until the owner recovers it in Studio or restarts.
@@ -195,7 +195,7 @@ Owner idea of 2026-12-27, chosen for this image. `Rest.hpp`, on the robot alone,
 
 Owner ideas of 2026-12-27, evening.
 
-- Between 15 and 30 minutes alone KoKo is drowsy (`Drowsy.hpp`): the lids get heavy and fall shut, then one eye peeks
+- Between 15 and 30 minutes alone Companion is drowsy (`Drowsy.hpp`): the lids get heavy and fall shut, then one eye peeks
   while the other sleeps, or both open wide, in random order and with random pauses. The first time, and then about
   every third time the eyes fall shut, the head sinks to 7-10° and comes up to 13-16° together with the open eyes.
 - Any company ends it, as with sleep.
@@ -264,7 +264,7 @@ The third image (4.6b) replaces the reading with one slow move:
 | 4.6i | 2026-12-27 on the PC. Arrival and stall rule, rest and sleep, together with 4.6h in one image | PC |
 | 4.6j | Done 2026-12-27 on the PC. Drowsy face with rare nods, a small lift for petting, both faces in the lab | PC |
 | 4.7f | Done 2026-12-27, moves passed, build not accepted because of its stack use, see [evidence](H3-PHYSICAL-EVIDENCE.md) | Robot, own approval |
-| 4.7g | Done 2026-12-27, build accepted, see [evidence](H3-PHYSICAL-EVIDENCE.md). The corrected image, also with petting while KoKo is awake | Robot, own approval |
+| 4.7g | Done 2026-12-27, build accepted, see [evidence](H3-PHYSICAL-EVIDENCE.md). The corrected image, also with petting while Companion is awake | Robot, own approval |
 | 4.7e | Done 2026-12-27, build accepted, see [evidence](H3-PHYSICAL-EVIDENCE.md). The image of 4.6i: longer looks, sleep and waking up, a photo | Robot, own approval |
 | 4.6e | Done 2026-12-27 on the PC, together with 4.6g: looks without the PC after power on, screen hold to stop | PC |
 | 4.6f | Named moves of the contract: left, right, nod, center | PC |

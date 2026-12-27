@@ -1,5 +1,5 @@
 # Shared configuration for the standalone and combined Windows development launchers.
-function Get-KoKoHostConfig {
+function Get-CompanionHostConfig {
     $config = Join-Path $env:USERPROFILE 'KoKoBackup\H27-private\gateway.json'
     if (-not (Test-Path -LiteralPath $config -PathType Leaf)) {
         throw 'Existing private gateway.json is required. Do not regenerate pairing automatically.'
@@ -11,15 +11,15 @@ function Get-KoKoHostConfig {
     return $config
 }
 
-function Set-KoKoHostEnvironment {
+function Set-CompanionHostEnvironment {
     param([string]$Config, [string]$AiProvider)
-    $env:KOKO_DEVICE_GATEWAY_CONFIG = $Config
+    $env:COMPANION_DEVICE_GATEWAY_CONFIG = $Config
     $env:ASPNETCORE_ENVIRONMENT = 'Development'
     $env:DOTNET_ENVIRONMENT = 'Development'
     $env:Ai__Provider = $AiProvider
 }
 
-function Get-KoKoStudioConfig {
+function Get-CompanionStudioConfig {
     param([string]$Web)
     $config = Join-Path $env:USERPROFILE 'KoKoBackup\H27-private\operator.json'
     if (-not (Test-Path -LiteralPath $config -PathType Leaf)) {
@@ -31,9 +31,9 @@ function Get-KoKoStudioConfig {
     return $config
 }
 
-function Set-KoKoContextEnvironment {
+function Set-CompanionContextEnvironment {
     param([string]$Data, [string]$AiProvider, [switch]$Disabled, [switch]$Required)
-    $env:KOKO_CONTEXT_DATA = $null
+    $env:COMPANION_CONTEXT_DATA = $null
     if ($Disabled -or $AiProvider -ne 'ollama') {
         if ($Required) { throw 'ContextualText requires Ollama and cannot be disabled.' }
         return
@@ -47,11 +47,11 @@ function Set-KoKoContextEnvironment {
         if (!(Test-Path -LiteralPath (Join-Path $Data $file) -PathType Leaf)) { $missing = $true }
     }
     if ($missing) {
-        $message = 'Local context files missing on D:. Run Install-KoKoContext.ps1.'
+        $message = 'Local context files missing on D:. Run Install-CompanionContext.ps1.'
         if ($Required) { throw $message }
         Write-Warning "$message Using original text."
         return
     }
-    $env:KOKO_CONTEXT_DATA = $Data
+    $env:COMPANION_CONTEXT_DATA = $Data
     Write-Host 'Local contextual text processing enabled.'
 }

@@ -5,7 +5,7 @@ rollback path. Ollama launchers start the local worker when assets are
 installed; missing assets fall back to original input. The first release
 keeps selected UK/PL/EN spelling edits. Uncertain alternatives stay out of
 live dialogue by default. Local experimental configuration
-`KOKO_CONTEXT_AMBIGUOUS=1` allows Ukrainian alternatives for comparison.
+`COMPANION_CONTEXT_AMBIGUOUS=1` allows Ukrainian alternatives for comparison.
 No model selection, STT or hardware setting changes.
 
 Review the original Studio transcript and generated reply after restart.

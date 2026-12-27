@@ -1,6 +1,6 @@
 import type { Locale } from "../../localization/messages.ts";
 
-export const pages = ["koko", "chat", "emotions", "moves", "checks", "character", "settings"] as const;
+export const pages = ["home", "chat", "emotions", "moves", "checks", "character", "settings"] as const;
 export type Page = (typeof pages)[number];
 const locales = ["en-US", "pl-PL", "uk-UA"] as const;
 

@@ -13,7 +13,7 @@ export class PhysicalUnavailable extends Error {
 export async function getDeviceStatus(signal: AbortSignal): Promise<DeviceStatus> {
     const response = await fetch(base + "status", {
         signal, cache: "no-store", redirect: "error",
-        headers: { Accept: "application/json", "X-KoKo-Studio": "1" },
+        headers: { Accept: "application/json", "X-Companion-Studio": "1" },
     });
     if (!response.ok) throw new PhysicalUnavailable(response.status === 503 || response.status === 404);
     const body: unknown = await response.json();
@@ -25,7 +25,7 @@ export async function sendDeviceAction(action: PhysicalAction, session: string, 
     if (!isSessionId(session) || !isPhysicalAction(action)) throw new Error("Invalid physical action or session");
     const response = await fetch(base + action, {
         method: "POST", signal, cache: "no-store", redirect: "error",
-        headers: { Accept: "application/json", "X-KoKo-Studio": "1", "X-KoKo-Session": session },
+        headers: { Accept: "application/json", "X-Companion-Studio": "1", "X-Companion-Session": session },
     });
     if (response.status !== 202 && response.status !== 409) throw new PhysicalUnavailable(false);
     const body: unknown = await response.json();

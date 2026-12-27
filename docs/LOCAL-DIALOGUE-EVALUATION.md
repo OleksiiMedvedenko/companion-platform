@@ -62,7 +62,7 @@ provider configuration remains unchanged when `-LocalModel` is omitted.
 
 ```powershell
 Set-Location 'D:\Olek\my projects\Assistant_Koko\companion-platform'
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Start-KoKo.ps1 -AiProvider ollama -LocalModel qwen3.5:9b -Firmware H213
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Start-Companion.ps1 -AiProvider ollama -LocalModel qwen3.5:9b -Firmware H213
 ```
 
 Use `gemma3:12b` or `aya-expanse:8b` to compare. No physical provisioning is
@@ -187,7 +187,7 @@ The evaluation did not establish general conversational quality.
 Tested Mistral Small 3.2 24B, MamayLM v2 12B Q4, Gemma 4 12B,
 Lapa 0.1.2 Q4 and Qwen 3.5 27B and Qwen 3 30B MoE. Each used the same
 ten short conversation scenarios. The latter five ran twice. These were direct
-local Ollama JSON-schema requests with a prompt resembling KoKo, without the
+local Ollama JSON-schema requests with a prompt resembling Companion, without the
 Host correction layer. Reports and timings are in D: KoKo-Temp.
 
 Mistral invented a definition for an unknown word and failed to explain a joke.

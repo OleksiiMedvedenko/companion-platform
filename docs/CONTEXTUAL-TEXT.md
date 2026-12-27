@@ -6,7 +6,7 @@ The provider now keeps the submitted original and passes a selected,
 Host-validated reading as separate user data; it no longer silently replaces
 the turn. Long rare typos have bounded prefix candidates and can be rescored
 after one clear repair. Uncertain alternatives are withheld by default after
-a live regression; `KOKO_CONTEXT_AMBIGUOUS=1` is an experimental UK-only
+a live regression; `COMPANION_CONTEXT_AMBIGUOUS=1` is an experimental UK-only
 comparison. See [design](ai/multilingual-normalization-design.md) and
 [results](ai/multilingual-t9-results.md). The earlier algorithm and numbers
 below describe the previous checkpoint and should not be read as a current
@@ -53,8 +53,8 @@ From the D: repository in PowerShell, with Python 3.12 and internet access
 for the initial installation:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Install-KoKoContext.ps1
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Start-KoKoAll.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Install-CompanionContext.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Start-CompanionAll.ps1
 ```
 
 The installer uses sibling KoKo-Temp on D:, pinned package versions and
@@ -67,7 +67,7 @@ Production paths do not launch the worker.
 
 Build and publish copy the four Python modules, manifest and requirements
 under `contextual-text/` next to the executable. Install Python and model
-data separately on D:. The launcher supplies `KOKO_CONTEXT_DATA`. A standalone
+data separately on D:. The launcher supplies `COMPANION_CONTEXT_DATA`. A standalone
 development deployment needs the same environment setting.
 
 ## Verification
@@ -92,7 +92,7 @@ $tools = '.\scripts\contextual-text'
 & $python -I -B "$tools\normalize_ranked.py" --cases $cases --ranked "$data\context-ranked.json" --output "$data\context-normalized.json"
 ```
 
-Set `KOKO_EVAL_NORMALIZED` to the last file and use the `normalized` variant
+Set `COMPANION_EVAL_NORMALIZED` to the last file and use the `normalized` variant
 of DialogueEvaluation. The baseline uses the original cases. See
 [DIALOGUE-ROBUSTNESS](DIALOGUE-ROBUSTNESS.md) for the build command.
 The evaluation mode reads the generated file only for synthetic cases.

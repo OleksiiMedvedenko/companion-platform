@@ -42,4 +42,4 @@ class PcmCapture extends AudioWorkletProcessor {
     }
 }
 
-registerProcessor("koko-pcm-capture", PcmCapture);
+registerProcessor("companion-pcm-capture", PcmCapture);

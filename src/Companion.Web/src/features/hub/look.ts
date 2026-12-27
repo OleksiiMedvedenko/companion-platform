@@ -4,7 +4,7 @@ import type { FaceStyle } from "../face/faceModel.ts";
 // How the face is drawn on every page of Studio. The robot does not know this choice yet.
 export type Look = { style: FaceStyle; color: string; motion: boolean };
 export const defaultLook: Look = { style: "pixel", color: defaultColor, motion: true };
-const key = "koko.look";
+const key = "companion.look";
 
 export function parseLook(text: string | null): Look {
     if (!text) return defaultLook;

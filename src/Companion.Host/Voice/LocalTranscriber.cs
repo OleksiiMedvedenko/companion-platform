@@ -6,7 +6,7 @@ namespace Companion.Host.Voice;
 
 public sealed class LocalTranscriber(IHostEnvironment environment) : IDisposable
 {
-    private readonly string? _data = Environment.GetEnvironmentVariable("KOKO_STT_DATA");
+    private readonly string? _data = Environment.GetEnvironmentVariable("COMPANION_STT_DATA");
     private readonly string _worker = Path.GetFullPath(Path.Combine(environment.ContentRootPath, "..", "..", "scripts", "transcribe-whisper.py"));
     private readonly SemaphoreSlim _slot = new(1, 1);
     private Process? _process;

@@ -203,7 +203,7 @@ internal sealed class CapabilityProbe(Uri wire, Uri local, HttpClient http, Func
         {
             var bytes = await image.Content.ReadAsByteArrayAsync(token);
             Check(image.StatusCode == HttpStatusCode.OK && image.Content.Headers.ContentType?.MediaType == "image/bmp" && image.Headers.CacheControl?.NoStore == true &&
-                image.Headers.GetValues("X-KoKo-Snapshot").Single() == Id(capture).ToString("D") && bytes.Length == 230_454 && bytes[54] == 255, "Snapshot response");
+                image.Headers.GetValues("X-Companion-Snapshot").Single() == Id(capture).ToString("D") && bytes.Length == 230_454 && bytes[54] == 255, "Snapshot response");
         }
         Check(await Code("camera/snapshot", Guid.NewGuid().ToString("D"), HttpMethod.Get) == HttpStatusCode.Conflict &&
             await Code("camera/snapshot", null, HttpMethod.Get) == HttpStatusCode.BadRequest, "Snapshot needs the exact session");
@@ -377,7 +377,7 @@ internal sealed class CapabilityProbe(Uri wire, Uri local, HttpClient http, Func
     private async Task<HttpResponseMessage> Request(string action, string? session, HttpMethod method)
     {
         using var request = new HttpRequestMessage(method, new Uri(local, "/device/operator/" + action));
-        if (session is not null) request.Headers.Add("X-KoKo-Session", session);
+        if (session is not null) request.Headers.Add("X-Companion-Session", session);
         return await http.SendAsync(request, token);
     }
 

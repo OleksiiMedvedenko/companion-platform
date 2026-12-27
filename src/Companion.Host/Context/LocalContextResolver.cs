@@ -30,9 +30,9 @@ public sealed class LocalContextResolver(ILogger<LocalContextResolver> logger) :
     {
         "не", "ні", "nie", "not", "never", "don't", "don’t", "no",
         "сумно", "смішно", "smutno", "wesoło", "sad", "happy",
-        "koko", "ollama", "com3"
+        "companion", "ollama", "com3"
     };
-    private readonly string? _data = Environment.GetEnvironmentVariable("KOKO_CONTEXT_DATA");
+    private readonly string? _data = Environment.GetEnvironmentVariable("COMPANION_CONTEXT_DATA");
     private readonly string _worker = Path.Combine(AppContext.BaseDirectory, "contextual-text", "worker.py");
     private readonly SemaphoreSlim _slot = new(1, 1);
     private readonly CancellationTokenSource _lifetime = new();

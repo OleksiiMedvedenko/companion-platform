@@ -61,4 +61,4 @@ Idle receipts retain the outcome of the last probe after any transient animation
 
 ## Robot tests (task 2.7)
 
-Run `scripts/Start-KoKoSimulator.ps1` from the repository root and open http://127.0.0.1:5173/#tests. The Tests view checks connection, head touch, one photo and Stop. Each press allows one capability and turns it off at the end. The logic is in `features/tests/robotTests.ts` and has no browser dependency; `server/capabilities.mjs` holds the strict bridge rules. Photos stay in memory and are revoked on expiry, Stop, disconnect or leaving the view. Simulator results say nothing about the hardware.
+Run `scripts/Start-CompanionSimulator.ps1` from the repository root and open http://127.0.0.1:5173/#tests. The Tests view checks connection, head touch, one photo and Stop. Each press allows one capability and turns it off at the end. The logic is in `features/tests/robotTests.ts` and has no browser dependency; `server/capabilities.mjs` holds the strict bridge rules. Photos stay in memory and are revoked on expiry, Stop, disconnect or leaving the view. Simulator results say nothing about the hardware.

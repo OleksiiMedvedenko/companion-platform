@@ -36,7 +36,7 @@ export function requestOperator(token, action, session) {
             headers: {
                 Authorization: `Bearer ${token}`,
                 Accept: "application/json",
-                ...(session ? { "X-KoKo-Session": session, "Content-Length": "0" } : {}),
+                ...(session ? { "X-Companion-Session": session, "Content-Length": "0" } : {}),
             },
         }, (response) => {
             const chunks = [];
@@ -74,7 +74,7 @@ function replyPhoto(res, photo) {
     if (res.destroyed || res.writableEnded) return;
     res.writeHead(200, {
         "Content-Type": "image/bmp", "Content-Length": photo.bytes.length, "Cache-Control": "no-store",
-        "X-Content-Type-Options": "nosniff", "X-KoKo-Snapshot": photo.id,
+        "X-Content-Type-Options": "nosniff", "X-Companion-Snapshot": photo.id,
     });
     res.end(photo.bytes);
 }
@@ -149,7 +149,7 @@ export function createPhysicalMiddleware(token, call = requestOperator, view = r
         const h = req.headers;
         if (req.socket.remoteAddress !== "127.0.0.1" || req.socket.localAddress !== "127.0.0.1" ||
             h.host !== "127.0.0.1:5173" || h["sec-fetch-site"] !== "same-origin" ||
-            h["x-koko-studio"] !== "1" || (h.origin !== undefined && h.origin !== origin) ||
+            h["x-companion-studio"] !== "1" || (h.origin !== undefined && h.origin !== origin) ||
             (!reading && h.origin !== origin)) {
             reply(res, 403, { error: "forbidden" }); return;
         }
@@ -157,7 +157,7 @@ export function createPhysicalMiddleware(token, call = requestOperator, view = r
             h["transfer-encoding"] !== undefined || (h["content-length"] !== undefined && h["content-length"] !== "0")) {
             reply(res, 400, { error: "invalid_request" }); return;
         }
-        const session = h["x-koko-session"];
+        const session = h["x-companion-session"];
         if (!reads.has(action) && (typeof session !== "string" || !uuid.test(session) || session === "00000000-0000-0000-0000-000000000000")) {
             reply(res, 400, { error: "invalid_session" }); return;
         }
@@ -188,9 +188,9 @@ export function createPhysicalMiddleware(token, call = requestOperator, view = r
 
 export function physicalDevicePlugin() {
     return {
-        name: "koko-physical-operator",
+        name: "companion-physical-operator",
         configureServer(server) {
-            const token = loadOperator(process.env.KOKO_STUDIO_OPERATOR_CONFIG);
+            const token = loadOperator(process.env.COMPANION_STUDIO_OPERATOR_CONFIG);
             server.middlewares.use(createPhysicalMiddleware(token));
         },
     };

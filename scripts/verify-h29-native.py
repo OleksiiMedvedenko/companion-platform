@@ -21,7 +21,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cxx",default="g++")
     args=parser.parse_args()
-    with tempfile.TemporaryDirectory(prefix="koko-h29-native-") as temp:
+    with tempfile.TemporaryDirectory(prefix="companion-h29-native-") as temp:
         stage=Path(temp)
         provision=runpy.run_path(str(ROOT/"scripts/provision-h2-trial.py"))["packet"]
         fixture=stage/"synthetic-packet.bin"

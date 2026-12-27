@@ -24,7 +24,7 @@ rejects protected or implausible changes. It never replaces `request.Text`.
 For a selected reading, Ollama receives JSON user data with
 `correctedReading`, `originalUserText` and `suggestionStatus`. For ambiguous
 Ukrainian readings it can receive the original plus bounded `possibleReadings`
-when `KOKO_CONTEXT_AMBIGUOUS=1`. This experimental option is **off by
+when `COMPANION_CONTEXT_AMBIGUOUS=1`. This experimental option is **off by
 default**: a live comparison showed extra clarification for a clear build
 question. Selected UK/PL/EN edits and unchanged input still work. The model
 cannot authorize actions, and the existing device gate remains downstream
@@ -33,7 +33,7 @@ of dialogue output.
 ## Safety and fallback
 
 The Host rejects edits involving negation, common emotional contrasts,
-KoKo/Ollama/COM3, code/path markers, uppercase acronyms, nonletter edits,
+Companion/Ollama/COM3, code/path markers, uppercase acronyms, nonletter edits,
 overlaps and more than two edits. This list is a conservative boundary, not a
 complete semantic parser. Worker failure, timeout, cancellation, absent data
 or invalid proposals leave the submitted text unchanged. The existing

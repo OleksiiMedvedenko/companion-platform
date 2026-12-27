@@ -120,7 +120,7 @@ export function PushToTalk({ t, enabled, onText }: Props) {
             session.context = context;
             await context.audioWorklet.addModule("/pcm-capture.js");
             if (active.current !== session) { release(session); return; }
-            const node = new AudioWorkletNode(context, "koko-pcm-capture");
+            const node = new AudioWorkletNode(context, "companion-pcm-capture");
             session.node = node;
             node.port.onmessage = (event: MessageEvent<{ chunk?: Float32Array; done?: boolean }>) => {
                 if (active.current !== session) return;

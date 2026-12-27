@@ -1,4 +1,5 @@
 # Runs the robot simulator with Companion Studio. No hardware, Wi-Fi or real settings.
+# The installed voices are used, so replies can be heard on this PC.
 $ErrorActionPreference = 'Stop'
 $project = Split-Path -Parent $PSScriptRoot
 $simulator = Join-Path $project 'tests\DeviceSimulator'
@@ -21,7 +22,18 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 # The simulator prints the address and the keys itself.
+. (Join-Path $PSScriptRoot 'Companion-PiperConfig.ps1')
+$original = @{}
+Get-ChildItem Env: | Where-Object { $_.Name -like 'COMPANION_*' } | ForEach-Object { $original[$_.Name] = $_.Value }
 Push-Location $project
-try { & dotnet (Join-Path $simulator 'bin\Release\net10.0\DeviceSimulator.dll') }
-finally { Pop-Location }
+try {
+    try { Set-CompanionVoiceEnvironment -Data (Join-Path (Split-Path -Parent $project) 'KoKo-Temp') }
+    catch { Write-Host "Voices are off: $($_.Exception.Message)" }
+    & dotnet (Join-Path $simulator 'bin\Release\net10.0\DeviceSimulator.dll') --voices
+}
+finally {
+    Pop-Location
+    Get-ChildItem Env: | Where-Object { $_.Name -like 'COMPANION_*' } | ForEach-Object { [Environment]::SetEnvironmentVariable($_.Name, $null, 'Process') }
+    foreach ($key in $original.Keys) { [Environment]::SetEnvironmentVariable($key, $original[$key], 'Process') }
+}
 exit $LASTEXITCODE

@@ -42,7 +42,7 @@ internal sealed class OperatorClient : IDisposable
     private async Task<HttpResponseMessage> Send(HttpMethod method, string path, Guid session, CancellationToken token)
     {
         using var request = new HttpRequestMessage(method, path);
-        request.Headers.Add("X-KoKo-Session", session.ToString("D"));
+        request.Headers.Add("X-Companion-Session", session.ToString("D"));
         return await _http.SendAsync(request, token);
     }
 

@@ -14,7 +14,7 @@ Status: first boot demonstrated; H0/H1 acceptance OPEN. No further write or acti
 
 ## Identity and chronological evidence
 
-Owner's ESP32-S3 K151, 16 MiB flash, USB-Serial/JTAG COM3; Secure Boot/encryption disabled in initial read-only inspection. Factory 1.6.2 in OTA0 (0x20000); KoKo Guard in OTA1 (0x510000), capacity 5177344 B. Factory table retained. Guard toolchain Arduino CLI 1.3.1, ESP32 core 4.0.0, ESP-IDF v6.1.1-dirty, M5GFX 0.3.1, QSPI `PSRAM=enabled`, DIO 80 MHz; M5Unified 0.3.1 installed but not used for startup. Build script `firmware/tools/Build-KoKoH1-Review.ps1`. Owner Windows compilation: 478347 program bytes, 25548 static RAM, actual app 478496 bytes. App SHA-256 from the original stage script: `a34fa8f1b77ea2cec00cbea55e0dc84c02a52900c1ff43578a8e690cbc799399`; internal validation hash `592fa1db9d298ef5dbd18452d90f811261db3ebea8f887efa782386e13fc73f9` is a different field. Latest Guard artifact ZIP and disassembly ZIP not available for a new independent binary review.
+Owner's ESP32-S3 K151, 16 MiB flash, USB-Serial/JTAG COM3; Secure Boot/encryption disabled in initial read-only inspection. Factory 1.6.2 in OTA0 (0x20000); Companion Guard in OTA1 (0x510000), capacity 5177344 B. Factory table retained. Guard toolchain Arduino CLI 1.3.1, ESP32 core 4.0.0, ESP-IDF v6.1.1-dirty, M5GFX 0.3.1, QSPI `PSRAM=enabled`, DIO 80 MHz; M5Unified 0.3.1 installed but not used for startup. Build script `firmware/tools/Build-KoKoH1-Review.ps1`. Owner Windows compilation: 478347 program bytes, 25548 static RAM, actual app 478496 bytes. App SHA-256 from the original stage script: `a34fa8f1b77ea2cec00cbea55e0dc84c02a52900c1ff43578a8e690cbc799399`; internal validation hash `592fa1db9d298ef5dbd18452d90f811261db3ebea8f887efa782386e13fc73f9` is a different field. Latest Guard artifact ZIP and disassembly ZIP not available for a new independent binary review.
 
 | Event | Evidence / result |
 |---|---|
@@ -30,7 +30,7 @@ Source: owner terminal logs reproduced in supplied previous-chat transcript and 
 
 ## Open gates and decisions
 
-- Review complete post-boot snapshot against exact staged image (NVS/calibration, bootloader, table, factory app, KoKo app, assets and reserved regions; distinguish OTA and coredump changes). Factory also booted, so differences alone do not attribute cause.
+- Review complete post-boot snapshot against exact staged image (NVS/calibration, bootloader, table, factory app, Companion app, assets and reserved regions; distinguish OTA and coredump changes). Factory also booted, so differences alone do not attribute cause.
 - Guard wrappers are not hardware protection; raw flash/core dump paths remain. Fixed board initialization does not prove motor rail isolation; confirm reset/power behavior.
 - Current H1 implements only LCD touch and Neutral/Happy. No head driver, Affection hearts or Wi-Fi. Preserve React visual source; separate head zones from LCD. No second behavior engine.
 - Design narrow, explicit OTA acceptance only after reviewed health checks and owner authorization. Current blanket partition guards and deferred confirmation are intentional. Do not blindly mark valid, re-run initial Stage or Select scripts, or bypass rollback. Old Stage requires erased OTA1; old Select requires original erased second metadata sector.

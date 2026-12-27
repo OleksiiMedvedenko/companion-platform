@@ -84,8 +84,6 @@ export function DialogPanel({ t, text, dialog, look, active, allowed }: Props) {
                         dialog={dialog}
                         t={t}
                         allowed={allowed}
-                        locale={settings.mode === "ukrainian" ? "uk-UA" : settings.mode === "polish" ? "pl-PL" :
-                            settings.mode === "english" ? "en-US" : settings.tutorLocale ?? dialog.lastReliableLocale ?? "uk-UA"}
                     />
                     <PushToTalk t={t} enabled={allowed && !dialog.pending && dialog.status !== "speaking"}
                         onText={(text) => setDraft((current) => [current.trim(), text].filter(Boolean).join(" ").slice(0, 600))} />

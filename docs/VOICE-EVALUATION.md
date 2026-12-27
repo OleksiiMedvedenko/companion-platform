@@ -24,6 +24,13 @@ compatible voices. Check each MODEL_CARD and license before use. The matching
 JSON is supplied with the model and must keep the `.onnx.json` suffix.
 Other TTS engines require a separate adapter.
 
+## Name of the robot
+
+In conversation and in the voice samples the robot is called Companion. A private name goes into
+`src/Companion.Host/appsettings.Local.json`, which Git ignores: `{ "Companion": { "Name": "Robi",
+"SpokenUkrainian": "Робі" } }`. The name is one word. `SpokenUkrainian` is optional and only for the
+Ukrainian voice, which reads Latin letters badly. Restart the Host after a change.
+
 ## Three local voices — 2026-12-19
 
 Studio now uses Piper for all three locales, including the Expression Lab.
@@ -55,7 +62,7 @@ and model files live under the project-adjacent `KoKo-Temp` on D:. The model car
 lists Apache 2.0 for its dataset; Piper is GPL-3.0-or-later. Review notices and
 redistribution separately. No audio or model files are committed.
 
-From the project root, add `-PiperVoice` to the usual `Start-KoKo.ps1` command.
+From the project root, add `-PiperVoice` to the usual `Start-Companion.ps1` command.
 Open Live simulation, choose Piper · Oleksa · uk-UA or match by language, and
 use Try voice. Enable reading new replies explicitly. Stop cancels playback.
 The speed factor is 1.18. Pause shortening from the earlier audition is pending.

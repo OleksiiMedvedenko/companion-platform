@@ -71,7 +71,7 @@ export function requestSnapshot(token, session) {
     return new Promise((resolve, reject) => {
         const upstream = request({
             hostname: "127.0.0.1", port: 5080, path: "/device/operator/camera/snapshot", method: "GET", agent: false,
-            headers: { Authorization: `Bearer ${token}`, Accept: "image/bmp", "X-KoKo-Session": session },
+            headers: { Authorization: `Bearer ${token}`, Accept: "image/bmp", "X-Companion-Session": session },
         }, (response) => {
             const { statusCode: status, headers } = response;
             if (status !== 200) { response.resume(); resolve({ status }); return; }
@@ -86,7 +86,7 @@ export function requestSnapshot(token, session) {
                 else chunks.push(chunk);
             });
             response.on("error", reject);
-            response.on("end", () => resolve({ status, type: headers["content-type"], id: headers["x-koko-snapshot"], bytes: Buffer.concat(chunks) }));
+            response.on("end", () => resolve({ status, type: headers["content-type"], id: headers["x-companion-snapshot"], bytes: Buffer.concat(chunks) }));
         });
         const deadline = setTimeout(() => upstream.destroy(new Error("Snapshot deadline")), 3000);
         upstream.on("error", reject);

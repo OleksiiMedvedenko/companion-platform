@@ -7,7 +7,7 @@ the submitted text. It passes a Host-validated, uncalibrated selected reading
 or bounded Ukrainian alternatives alongside the original. Long rare typos
 have a bounded prefix search and one optional rescore after a clear edit.
 All ambiguous alternatives are withheld by default pending independent
-evaluation; `KOKO_CONTEXT_AMBIGUOUS=1` enables UK-only local comparison.
+evaluation; `COMPANION_CONTEXT_AMBIGUOUS=1` enables UK-only local comparison.
 The existing opt-out remains; no device authorization changed. See
 `../ai/multilingual-t9-results.md` for measured limitations.
 

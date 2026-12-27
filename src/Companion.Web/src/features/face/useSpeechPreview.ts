@@ -59,7 +59,7 @@ export function useSpeechPreview() {
             active.current = session;
             setStatus("loading");
             await context.resume();
-            const response = await synthesizePiper(voiceSamples[locale], locale, session.controller.signal);
+            const response = await synthesizePiper(voiceSamples[locale]("Companion"), locale, session.controller.signal);
             const buffer = await context.decodeAudioData(await response.arrayBuffer());
             if (active.current !== session) return;
             const source = context.createBufferSource();

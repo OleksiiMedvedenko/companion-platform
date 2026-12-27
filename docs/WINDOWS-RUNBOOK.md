@@ -4,13 +4,13 @@
 From the repository root in the usual same-user PowerShell session run
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Start-KoKoAll.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Start-CompanionAll.ps1
 ```
 
 This starts a private Ollama server on 127.0.0.1:11435 with cloud disabled
 and models on D:, then Host and Studio. The default is qwen3.5:9b. Use
 `-Model gemma3:12b` or `-Model aya-expanse:8b` to select another installed model.
-The ordinary Ollama service on 11434 is left alone. An occupied KoKo port
+The ordinary Ollama service on 11434 is left alone. An occupied Companion port
 causes startup to stop without terminating the existing listener.
 
 Ollama launches enable contextual spelling when installed. Look for
@@ -31,7 +31,7 @@ Existing private gateway and operator profiles are still required.
 From the repository root in same-user elevated PowerShell, with USB attached after cold boot:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Start-KoKo.ps1 -AiProvider fake -Connect -Firmware H213 -Port COM3
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Start-Companion.ps1 -AiProvider fake -Connect -Firmware H213 -Port COM3
 ```
 
 Hold/release LCD as prompted for private volatile Wi-Fi pairing. Existing protected pairing profile is reused; do not re-enter or log credentials. Open http://127.0.0.1:5173 → Companion. Arm display explicitly, choose expression, wait for finish; use Stop when done. Once paired, ordinary communication is Wi-Fi/WSS; USB is needed for provision/diagnostic access or power only if not otherwise powered. Disconnecting a cable that supplies power is a reboot; provision again on cold boot. Restart Host/Studio without -Connect when the device is already provisioned; Ctrl+C stops the combined children (independent cleanup verification still open). Do not use prior H29/H212 install/acceptance scripts or Arduino Upload. Do not reset a pending trial. See H213-EFFECTS for historical evidence, not daily flash commands.
@@ -258,7 +258,7 @@ This helper starts missing Ollama, Development Host and Studio in separate windo
 
 Open http://127.0.0.1:5173/ in Live. Confirm the provider, choose the reply language, select an exact local voice and try the sample. Enable new replies. Send a short greeting. Check local Stop and Mute during playback. Resume and unmute should not replay anything. Clear resets opt-in. Repeat with another installed language. If no voice matches, keep the text and report the visible voice names. No network TTS fallback.
 
-For a separate optional observation connect KoKo on COM3, close other serial monitors and use:
+For a separate optional observation connect Companion on COM3, close other serial monitors and use:
 
 ```powershell
 py -3.12 -B .\scripts\check-h1-live.py

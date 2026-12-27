@@ -10,7 +10,7 @@ const limit = (signal: AbortSignal | undefined, milliseconds: number) =>
 export async function readCapabilities(signal?: AbortSignal): Promise<CapabilityStatus> {
     const response = await fetch(base + "capabilities", {
         signal: limit(signal, 3000), cache: "no-store", redirect: "error",
-        headers: { Accept: "application/json", "X-KoKo-Studio": "1" },
+        headers: { Accept: "application/json", "X-Companion-Studio": "1" },
     });
     if (!response.ok) throw new PhysicalUnavailable(response.status === 503 || response.status === 404);
     const body: unknown = await response.json();
@@ -22,7 +22,7 @@ export async function requestCapability(action: CapabilityRequest, session: stri
     if (!isSessionId(session) || !isCapabilityRequest(action)) throw new Error("Invalid capability request or session");
     const response = await fetch(base + action, {
         method: "POST", signal: AbortSignal.timeout(3000), cache: "no-store", redirect: "error",
-        headers: { Accept: "application/json", "X-KoKo-Studio": "1", "X-KoKo-Session": session },
+        headers: { Accept: "application/json", "X-Companion-Studio": "1", "X-Companion-Session": session },
     });
     if (response.status !== 202 && response.status !== 409) throw new PhysicalUnavailable(false);
     const body: unknown = await response.json();
@@ -42,7 +42,7 @@ export function stopOnLeave(session: string): void {
     if (!isSessionId(session)) return;
     void fetch(base + "stop", {
         method: "POST", keepalive: true, cache: "no-store", redirect: "error",
-        headers: { "X-KoKo-Studio": "1", "X-KoKo-Session": session },
+        headers: { "X-Companion-Studio": "1", "X-Companion-Session": session },
     }).catch(() => undefined);
 }
 
@@ -50,10 +50,10 @@ export async function readPhoto(session: string, id: string, signal: AbortSignal
     if (!isSessionId(session) || !isSessionId(id)) throw new Error("Invalid photo request");
     const response = await fetch(base + "camera/snapshot", {
         signal: limit(signal, 4000), cache: "no-store", redirect: "error",
-        headers: { Accept: "image/bmp", "X-KoKo-Studio": "1", "X-KoKo-Session": session },
+        headers: { Accept: "image/bmp", "X-Companion-Studio": "1", "X-Companion-Session": session },
     });
     if (!response.ok || response.headers.get("Content-Type") !== "image/bmp" ||
-        response.headers.get("X-KoKo-Snapshot") !== id) throw new Error("Photo unavailable");
+        response.headers.get("X-Companion-Snapshot") !== id) throw new Error("Photo unavailable");
     const photo = await response.blob();
     if (photo.size !== photoBytes) throw new Error("Invalid photo");
     return photo;

@@ -11,7 +11,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cxx", default="g++")
     args = parser.parse_args()
-    with tempfile.TemporaryDirectory(prefix="koko-h212-native-") as temp:
+    with tempfile.TemporaryDirectory(prefix="companion-h212-native-") as temp:
         for enabled in (0, 1):
             output = Path(temp) / f"expression-{enabled}"
             subprocess.run([args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",

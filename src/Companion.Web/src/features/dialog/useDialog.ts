@@ -4,12 +4,13 @@ import { sendDialog } from "../../services/dialogApi";
 import type { DialogSettings } from "../../contracts/dialog";
 import type { Locale } from "../../localization/messages";
 import { DialogSession, initialDialog } from "./dialogSession";
-import { getPiperVoices, PiperVoice, silent } from "./piperVoice";
+import { getSpeaker, PiperVoice, silent } from "./piperVoice";
 import type { PiperVoiceInfo, VoiceChoice, VoiceStatus } from "./piperVoice";
 import { VoiceMotion } from "../face/voiceMotion";
 
 export function useDialog(generation: number | null) {
     const [snapshot, setSnapshot] = useState(initialDialog);
+    const [name, setName] = useState("Companion");
     const [voices, setVoices] = useState<PiperVoiceInfo[]>([]);
     const [choice, setChoice] = useState(silent);
     const [status, setStatus] = useState<VoiceStatus>("idle");
@@ -35,8 +36,10 @@ export function useDialog(generation: number | null) {
     useEffect(() => {
         const voiceMotion = mouth.current;
         const discovery = new AbortController();
-        void getPiperVoices(discovery.signal).then((available) => {
-            if (!discovery.signal.aborted) setVoices(available);
+        void getSpeaker(discovery.signal).then((speaker) => {
+            if (discovery.signal.aborted) return;
+            setName(speaker.name);
+            setVoices(speaker.voices);
         });
         player.current = new PiperVoice(setStatus, {
             start: (text) => voiceMotion.start(text, performance.now()),
@@ -92,7 +95,7 @@ export function useDialog(generation: number | null) {
 
     return {
         ...snapshot,
-        voices, choice, status, stop, readSpeech,
+        name, voices, choice, status, stop, readSpeech,
         expression: status === "speaking" ? emotion : preview,
         choose: (value: VoiceChoice) => {
             stop();
@@ -101,7 +104,7 @@ export function useDialog(generation: number | null) {
         audition: (locale: Locale, text: string) => {
             if (generation === null || document.hidden || snapshot.pending) return;
             stop();
-            play(text, locale);
+            if (voices.some((voice) => voice.locale === locale)) player.current?.play(text, locale);
         },
         send: (text: string, settings: DialogSettings) => {
             stop();

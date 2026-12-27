@@ -43,7 +43,7 @@ def load(name):
 
 
 def label(name):
-    return str(uuid.uuid5(uuid.NAMESPACE_URL, f"koko-fixture:{name}"))
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, f"companion-fixture:{name}"))
 
 
 class Closed(Exception):

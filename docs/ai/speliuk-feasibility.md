@@ -14,9 +14,9 @@ separate verification before redistribution.
 The repository README was available, but this session could not retrieve
 individual source files or a pinned commit through the available network
 tools. No exact source revision, Windows/Python 3.12 dependency inventory,
-warm latency, memory, offline behavior or canonical KoKo output was verified.
+warm latency, memory, offline behavior or canonical Companion output was verified.
 In particular, its README example does not prove that it corrects
-`розкаєени муні щось цікаве`. The current KoKo worker already has local
+`розкаєени муні щось цікаве`. The current Companion worker already has local
 dictionaries and contextual scoring. Adopting Speliuk now would add a second
 runtime path without measured gain. Revisit only with exact source revision,
 asset hashes/licenses and a D: isolated benchmark against the frozen holdout.

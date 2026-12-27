@@ -53,12 +53,12 @@ public sealed class LocalContextResolverTests
     }
 
     [Theory]
-    [InlineData("не вимикай KoKo", "не", "ми")]
-    [InlineData("nie wyłączaj KoKo", "nie", "niee")]
-    [InlineData("do not restart KoKo", "not", "now")]
+    [InlineData("не вимикай Companion", "не", "ми")]
+    [InlineData("nie wyłączaj Companion", "nie", "niee")]
+    [InlineData("do not restart Companion", "not", "now")]
     [InlineData("мені сумно", "сумно", "сумна")]
     [InlineData("I am sad", "sad", "bad")]
-    [InlineData("KoKo sprawdź чи ollama działa", "ollama", "ollam")]
+    [InlineData("Companion sprawdź чи ollama działa", "ollama", "ollam")]
     [InlineData("Що означає QZPM у моєму логу?", "логу", "рогу")]
     public void ProtectsCriticalMeaningAndTerms(string text, string source, string candidate)
     {

@@ -43,7 +43,7 @@ The camera pins do not overlap the other pins listed in `firmware/h3-review/K151
 
 ### Vendor servo values
 
-These are vendor values, **not KoKo limits**. Angles are in 0.1 degree. One raw step is 0.3125 degree.
+These are vendor values, **not Companion limits**. Angles are in 0.1 degree. One raw step is 0.3125 degree.
 
 | Axis | ID | Default zero | Raw range | FW angles | BSP angles |
 | --- | --- | --- | --- | --- | --- |
@@ -52,7 +52,7 @@ These are vendor values, **not KoKo limits**. Angles are in 0.1 degree. One raw 
 
 - The two vendor sources disagree on pitch. Only FW enables stall protection, and only on pitch.
 - Per-unit zero lives in vendor NVS (`servo/zero_pos_1`, `zero_pos_2`). If it is missing or invalid, vendor code writes the default there.
-- Yaw "PWM mode" writes zeros to the servo's own angle-limit registers (`SCSCL::PWMMode`). KoKo should not use it: it removes the limits stored in the servo.
+- Yaw "PWM mode" writes zeros to the servo's own angle-limit registers (`SCSCL::PWMMode`). Companion should not use it: it removes the limits stored in the servo.
 
 ## 2. What powers or starts something
 
@@ -73,7 +73,7 @@ These are vendor values, **not KoKo limits**. Angles are in 0.1 degree. One raw 
 
 ### M5Unified `M5.begin()` (S)
 
-It sets BOOST_EN, enables the AXP2101 LDOs including the backlight, and sets charger voltage and TS mode. By default (`output_power = true`) it also requests BUS_OUT. No PY32 write was found in these paths, but the whole library was not audited. KoKo H3 should not call it.
+It sets BOOST_EN, enables the AXP2101 LDOs including the backlight, and sets charger voltage and TS mode. By default (`output_power = true`) it also requests BUS_OUT. No PY32 write was found in these paths, but the whole library was not audited. Companion H3 should not call it.
 
 ### M5GFX fixed StackChan path (S)
 
@@ -111,8 +111,8 @@ It configures the DVP pins and writes sensor registers over the shared bus. Fram
 
 | Situation | Expected state | Label |
 | --- | --- | --- |
-| True power loss, then KoKo boots | PY32 defaults; pin 0 default not documented in the sources read | unknown |
-| Vendor firmware ran, then warm reset or reflash into KoKo | Rail may still be **on** | I |
+| True power loss, then Companion boots | PY32 defaults; pin 0 default not documented in the sources read | unknown |
+| Vendor firmware ran, then warm reset or reflash into Companion | Rail may still be **on** | I |
 | Power button off, then on | Depends on whether the base battery keeps the PY32 alive | unknown |
 | New OTA1 trial fails and rolls back | **OTA0 factory 1.6.2 boots and turns the rail on** | I, see section 8 |
 
@@ -156,7 +156,7 @@ Stage 3 therefore needs either a reviewed setup step with exactly these writes, 
 
 | Risk | Mitigation | Checked in |
 | --- | --- | --- |
-| Rail already on when KoKo boots | Section 3 reads, stop rule | Before stage 3 features |
+| Rail already on when Companion boots | Section 3 reads, stop rule | Before stage 3 features |
 | Library init turns the rail on | No vendor HAL, BSP or M5Unified begin; check symbols in the linked image | Stage 2 |
 | Failed trial rolls back to factory, which powers the servos | Clear area and power cut-off at every trial; decide on a fallback image | Before the first stage 2 flash |
 | Crash writes a core dump and blocks the existing restore tool | Resolve section 8 gap 3 | Before the first stage 2 flash |
@@ -198,7 +198,7 @@ The owner must confirm on the unit:
 | Input current | USB meter on the port in use | Covers USB operation. **Not available** |
 | Servo load, current, voltage, temperature, position | Servo registers 56-70 | Needs the rail on, so stage 4 only |
 | Case and servo temperature | External thermometer | |
-| Reset reason, heap, I2C errors, loop delay | KoKo telemetry | |
+| Reset reason, heap, I2C errors, loop delay | Companion telemetry | |
 
 Still to agree, deliberately left without numbers:
 
@@ -218,9 +218,9 @@ Vendor values, including the 8.19 A INA226 scale and the servo ranges, are not s
 | Region | Range |
 | --- | --- |
 | NVS | 0x9000-0xD000 |
-| OTA metadata | 0xD000-0xF000; KoKo tools write only 0xE000-0xF000 |
+| OTA metadata | 0xD000-0xF000; Companion tools write only 0xE000-0xF000 |
 | OTA0, factory 1.6.2 | 0x20000-0x510000 |
-| OTA1, KoKo | 0x510000-0xA00000; H2.13 uses 0x510000-0x62F000 |
+| OTA1, Companion | 0x510000-0xA00000; H2.13 uses 0x510000-0x62F000 |
 | Assets | 0xA00000-0xE00000 |
 | Core dump | 0xE00000-0xE10000 |
 
@@ -238,7 +238,7 @@ Vendor values, including the 8.19 A INA226 scale and the servo ranges, are not s
 
 - **H2.13 can be rebuilt exactly.** H2.12 full image + H2.13 app + VALID metadata, combined in memory, gives the expected VALID hash. No rebuild from source is needed.
 - The receipt on `D:` records that the full VALID readback matched at acceptance.
-- `factory_backup.bin` is **not** the state before KoKo. It holds 1.5.1 with a different bootloader, NVS and assets. The matching baseline is `pre-koko-…`: its bootloader, partition table, NVS, OTA0 and assets equal the H2.12 image.
+- `factory_backup.bin` is **not** the state before Companion. It holds 1.5.1 with a different bootloader, NVS and assets. The matching baseline is `pre-koko-…`: its bootloader, partition table, NVS, OTA0 and assets equal the H2.12 image.
 - Full images contain private device data. Keep them out of Git and chat.
 
 ### Existing tools

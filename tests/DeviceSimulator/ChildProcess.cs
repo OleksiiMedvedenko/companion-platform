@@ -6,12 +6,12 @@ internal sealed class ChildProcess : IDisposable
     private readonly Process _process;
     private readonly Queue<string> _tail = new();
 
-    private ChildProcess(string file, string[] arguments, string folder, IReadOnlyDictionary<string, string> environment)
+    private ChildProcess(string file, string[] arguments, string folder, IReadOnlyDictionary<string, string> environment, bool voices = false)
     {
         var start = new ProcessStartInfo(file, arguments)
         { WorkingDirectory = folder, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true };
-        // Never inherit the owner's real gateway, voice or provider configuration.
-        foreach (var name in start.Environment.Keys.Where(name => name.StartsWith("KOKO_", StringComparison.OrdinalIgnoreCase) ||
+        // Never inherit the owner's real gateway or provider configuration. Voices only on request.
+        foreach (var name in start.Environment.Keys.Where(name => name.StartsWith("COMPANION_", StringComparison.OrdinalIgnoreCase) && !(voices && IsVoice(name)) ||
             name.StartsWith("Ai__", StringComparison.OrdinalIgnoreCase) || name.StartsWith("ASPNETCORE_", StringComparison.OrdinalIgnoreCase) ||
             name.StartsWith("Kestrel__", StringComparison.OrdinalIgnoreCase)).ToArray())
             start.Environment.Remove(name);
@@ -24,15 +24,18 @@ internal sealed class ChildProcess : IDisposable
         _process.BeginErrorReadLine();
     }
 
-    internal static ChildProcess Host(RunFolder run) => new("dotnet", [Path.Combine(AppContext.BaseDirectory, "Companion.Host.dll")],
+    private static bool IsVoice(string name) => name.StartsWith("COMPANION_PIPER_", StringComparison.OrdinalIgnoreCase) ||
+        name.Equals("COMPANION_HOLOS_DATA", StringComparison.OrdinalIgnoreCase);
+
+    internal static ChildProcess Host(RunFolder run, bool voices) => new("dotnet", [Path.Combine(AppContext.BaseDirectory, "Companion.Host.dll")],
         AppContext.BaseDirectory, new Dictionary<string, string>
         {
-            ["KOKO_DEVICE_GATEWAY_CONFIG"] = run.GatewayConfig, ["ASPNETCORE_ENVIRONMENT"] = "Development",
+            ["COMPANION_DEVICE_GATEWAY_CONFIG"] = run.GatewayConfig, ["ASPNETCORE_ENVIRONMENT"] = "Development",
             ["DOTNET_ENVIRONMENT"] = "Development", ["Ai__Provider"] = "fake"
-        });
+        }, voices);
 
     internal static ChildProcess Studio(RunFolder run, string web) => new("node", [Path.Combine("node_modules", "vite", "bin", "vite.js")], web,
-        new Dictionary<string, string> { ["KOKO_STUDIO_OPERATOR_CONFIG"] = run.OperatorConfig });
+        new Dictionary<string, string> { ["COMPANION_STUDIO_OPERATOR_CONFIG"] = run.OperatorConfig });
 
     internal bool HasExited => _process.HasExited;
     internal string Tail { get { lock (_tail) { return string.Join(Environment.NewLine, _tail); } } }

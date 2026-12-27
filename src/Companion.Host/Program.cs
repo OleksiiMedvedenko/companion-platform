@@ -13,7 +13,8 @@ using Companion.Host.Workers;
 using Companion.Host.Voice;
 
 var builder = WebApplication.CreateBuilder(args);
-using var gatewaySettings = GatewaySettings.Load(Environment.GetEnvironmentVariable("KOKO_DEVICE_GATEWAY_CONFIG"));
+builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true);
+using var gatewaySettings = GatewaySettings.Load(Environment.GetEnvironmentVariable("COMPANION_DEVICE_GATEWAY_CONFIG"));
 if (gatewaySettings is not null)
     builder.Configuration["AllowedHosts"] = "localhost;127.0.0.1;koko-gateway.local";
 
@@ -50,6 +51,7 @@ if (builder.Environment.IsDevelopment())
         throw new InvalidOperationException("Personality traits must be 0-100 and the default locale must be supported.");
     }
     builder.Services.AddSingleton(personality);
+    builder.Services.AddSingleton(CompanionName.From(builder.Configuration));
     builder.Services.AddSingleton<LanguageRouter>();
     var aiProvider = builder.Configuration["Ai:Provider"] ?? "fake";
     switch (aiProvider)
@@ -59,7 +61,7 @@ if (builder.Environment.IsDevelopment())
             builder.Services.AddSingleton(DialogDeadline.Default);
             break;
         case "ollama":
-            if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("KOKO_CONTEXT_DATA")))
+            if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("COMPANION_CONTEXT_DATA")))
             {
                 builder.Services.AddSingleton<LocalContextResolver>();
                 builder.Services.AddSingleton<IInputNormalizer>(services => services.GetRequiredService<LocalContextResolver>());
@@ -111,10 +113,10 @@ if (app.Environment.IsDevelopment())
     app.MapSimulationEndpoints();
     app.MapDialogEndpoints();
     app.MapTranscriptionEndpoints();
-    app.MapGet("/api/voice", (LocalSpeechVoice voice, HttpContext context) =>
+    app.MapGet("/api/voice", (LocalSpeechVoice voice, CompanionName name, HttpContext context) =>
     {
         context.Response.Headers.CacheControl = "no-store";
-        return Results.Ok(new { voices = voice.Voices });
+        return Results.Ok(new { name = name.Name, voices = voice.Voices });
     });
     app.MapPost("/api/voice/uk-UA/prepare", async (LocalHolosVoice voice, SimulationService simulation,
         CancellationToken cancellationToken) =>
@@ -124,14 +126,14 @@ if (app.Environment.IsDevelopment())
             ? Results.NoContent() : Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
     });
     app.MapPost("/api/voice/{locale}", async (string locale, VoiceRequest request, LocalSpeechVoice voice,
-        SimulationService simulation, HttpContext context, CancellationToken cancellationToken) =>
+        CompanionName name, SimulationService simulation, HttpContext context, CancellationToken cancellationToken) =>
     {
         context.Response.Headers.CacheControl = "no-store";
         var permission = simulation.GetDialogPermission();
         if (!permission.Allowed || !voice.Locales.Contains(locale, StringComparer.Ordinal) ||
             string.IsNullOrWhiteSpace(request.Text) || request.Text.Length > 600)
             return Results.BadRequest();
-        var wav = await voice.SynthesizeAsync(locale, request.Text, cancellationToken);
+        var wav = await voice.SynthesizeAsync(locale, name.Speakable(locale, request.Text), cancellationToken);
         return wav is null || simulation.GetDialogPermission() != permission
             ? Results.StatusCode(StatusCodes.Status503ServiceUnavailable)
             : Results.Bytes(wav, "audio/wav");

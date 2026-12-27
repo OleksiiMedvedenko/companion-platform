@@ -13,7 +13,7 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTRACT = ROOT / "contracts/device/v2-capabilities"
-PREFIX = "koko-simulator-"
+PREFIX = "companion-simulator-"
 # The same private operator file and request path that Studio uses.
 BRIDGE = """
 import { pathToFileURL } from "node:url";

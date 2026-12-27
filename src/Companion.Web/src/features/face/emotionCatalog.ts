@@ -3,7 +3,7 @@ import type { DrowsyMode } from "./drowsyModel.ts";
 import type { Expression } from "./faceModel.ts";
 
 export type Emotion = Expression | DrowsyMode;
-// self: KoKo shows it by itself. button: only when somebody presses it.
+// self: Companion shows it by itself. button: only when somebody presses it.
 export const emotions: Record<"self" | "button", readonly Emotion[]> = {
     self: ["neutral", "happy", "affection", "curious", "drowsy", "peek", "sleepy"],
     button: ["sad", "angry", "surprised", "shy", "wink", "skeptical", "thinking"],

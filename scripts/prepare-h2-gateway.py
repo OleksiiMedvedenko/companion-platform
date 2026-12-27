@@ -34,7 +34,7 @@ def identity_files(folder,address):
     address=private_address(address)
     now=datetime.now(timezone.utc)
     ca_key=ec.generate_private_key(ec.SECP256R1())
-    ca_name=x509.Name([x509.NameAttribute(NameOID.COMMON_NAME,"KoKo private CA")])
+    ca_name=x509.Name([x509.NameAttribute(NameOID.COMMON_NAME,"Companion private CA")])
     def builder(subject,issuer,key,days):
         return (x509.CertificateBuilder().subject_name(subject).issuer_name(issuer)
                 .public_key(key.public_key()).serial_number(x509.random_serial_number())
@@ -52,7 +52,7 @@ def identity_files(folder,address):
           .sign(ca_key,hashes.SHA256()))
     # CA key intentionally not persisted. Regenerate a new pairing at expiry.
     pfx_password=secrets.token_urlsafe(32)
-    pfx=pkcs12.serialize_key_and_certificates(b"KoKo gateway",leaf_key,leaf,[ca],
+    pfx=pkcs12.serialize_key_and_certificates(b"Companion gateway",leaf_key,leaf,[ca],
             serialization.BestAvailableEncryption(pfx_password.encode("ascii")))
     device_id=str(uuid.uuid4())
     device,operator=secrets.token_hex(32),secrets.token_hex(32)

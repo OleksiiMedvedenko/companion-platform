@@ -9,7 +9,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$launcher = Join-Path $PSScriptRoot 'Start-KoKo.ps1'
+$launcher = Join-Path $PSScriptRoot 'Start-Companion.ps1'
 $options = @{ AiProvider = 'ollama'; LocalModel = $Model }
 if ($ContextualText -and $NoContextualText) { throw 'Conflicting context options.' }
 if ($ContextualText) { $options.ContextualText = $true }

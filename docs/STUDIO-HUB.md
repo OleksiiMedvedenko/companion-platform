@@ -1,8 +1,7 @@
 # Companion Studio as the hub of the robot
 
 Tasks S.1 to S.4 of the [main plan](HARDWARE-FOUNDATION-PLAN.md#documents-and-studio). The owner approved the
-layout on 2026-12-27 and it was built the same day. Visible texts say "Companion Studio" or "Companion"; KoKo and
-CoCo are internal names.
+layout on 2026-12-27 and it was built the same day. Visible texts say "Companion Studio" or "Companion".
 
 ## Pages
 
@@ -37,15 +36,15 @@ Inventory of 2026-12-27, kept as the reason for the layout.
 | View | Holds |
 |---|---|
 | Live | Simulated pet with its own face, touch zone 1-3, login and idle events, Mute, Stop, Resume, face style and color, mood, boredom, event IDs; below it the conversation: languages, humor, context, PC voice, push-to-talk, transcript, character values (read only) |
-| Physical KoKo | Taps, reactions, memory, last ACK, Activate, Greet, Stop, conversation emotions on or off, 12 emotions |
+| Physical Companion | Taps, reactions, memory, last ACK, Activate, Greet, Stop, conversation emotions on or off, 12 emotions |
 | Tests | Robot or simulator, STOP, five checks with a photo, lively mode, summary |
 | Expression lab | A third face, 14 emotions, touch, face style and color, animation, speech sample |
 
 ## Why it confuses
 
-- Two different Stops. The one in Live stops the simulated pet and its output; the ones in Physical KoKo and Tests stop the robot.
-- Two faces that look like KoKo but are not the face of the robot. Style and color change only the PC picture.
-- Activation is in Physical KoKo, permissions and lively mode in Tests, conversation in Live, the switch for its emotions in Physical KoKo.
-- Emotions: 2 in a conversation, 12 in Physical KoKo, 14 in the lab, with no mark which ones KoKo uses.
+- Two different Stops. The one in Live stops the simulated pet and its output; the ones in Physical Companion and Tests stop the robot.
+- Two faces that look like Companion but are not the face of the robot. Style and color change only the PC picture.
+- Activation is in Physical Companion, permissions and lively mode in Tests, conversation in Live, the switch for its emotions in Physical Companion.
+- Emotions: 2 in a conversation, 12 in Physical Companion, 14 in the lab, with no mark which ones Companion uses.
 - Voice settings are in the conversation, a voice sample also in the lab.
 - Technical values (IDs, TTL, revision, heap) stand next to everyday controls. Hints still name firmware H2.9 to H2.13.

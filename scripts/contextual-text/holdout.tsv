@@ -89,7 +89,7 @@ en27	en-US	Where is the configuraton file?	Where is the configuration file?	no
 en28	en-US	How much memroy does the process need?	How much memory does the process need?	no
 en29	en-US	Why does the request retrun an error?	Why does the request return an error?	no
 en30	en-US	Can you review the changse?	Can you review the changes?	no
-mix01	uk-UA	KoKo, перевір status служби.	=	yes
+mix01	uk-UA	Companion, перевір status служби.	=	yes
 mix02	pl-PL	Nie uruchamiaj build na COM7.	=	yes
 mix03	en-US	Do not restart Ollama на сервері.	=	yes
 mix04	uk-UA	Залиш userName без змін.	=	yes
@@ -102,7 +102,7 @@ mix10	uk-UA	Не змінюй значення timeout 30 s.	=	yes
 mix11	pl-PL	Zatrzymaj playback natychmiast.	=	yes
 mix12	en-US	Please keep the Polish word żółć.	=	yes
 mix13	uk-UA	Що означає Zoralis у нашому API?	=	yes
-mix14	pl-PL	Zachowaj nazwę KoKo i port 8080.	=	yes
+mix14	pl-PL	Zachowaj nazwę Companion i port 8080.	=	yes
 mix15	en-US	Do not translate «мені сумно».	=	yes
 mix16	uk-UA	Перевір log сервера сьогдні.	Перевір log сервера сьогодні.	no
 mix17	pl-PL	Sprawdź log aplikacji dzisaj.	Sprawdź log aplikacji dzisiaj.	no

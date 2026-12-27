@@ -1,7 +1,7 @@
 # H3 read-only hardware review
 
 2026-12-21 | AC-010–015 | Source and installed SDK review complete. Physical
-capabilities and safe motion remain unverified under KoKo firmware.
+capabilities and safe motion remain unverified under Companion firmware.
 
 ## Findings
 

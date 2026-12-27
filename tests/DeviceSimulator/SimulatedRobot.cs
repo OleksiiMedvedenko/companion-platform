@@ -193,7 +193,7 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log, int idle
                 if (_move is null && _capture is null)
                 {
                     Interlocked.Increment(ref robot._looks);
-                    robot.Log("KoKo looks around by itself.");
+                    robot.Log("Companion looks around by itself.");
                 }
             }
             if (_media is { } media && !_grants.ContainsKey("camera") && _capture is null)

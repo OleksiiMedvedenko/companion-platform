@@ -27,8 +27,8 @@ test("dialogue expressions require an armed, unmuted supported session", () => {
     assert.equal(maySubmit(null, null, "dialog-on"), false);
 });
 const physicalWire = { status: gatewayStatus, lcdReactionsApplied, expressionsSupported, expressionReady, lastExpression };
-const browser = { Host: "127.0.0.1:5173", "Sec-Fetch-Site": "same-origin", "X-KoKo-Studio": "1" };
-const mutation = { ...browser, Origin: "http://127.0.0.1:5173", "X-KoKo-Session": first, "Content-Length": "0" };
+const browser = { Host: "127.0.0.1:5173", "Sec-Fetch-Site": "same-origin", "X-Companion-Studio": "1" };
+const mutation = { ...browser, Origin: "http://127.0.0.1:5173", "X-Companion-Session": first, "Content-Length": "0" };
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 function deferred() { let resolve; const promise = new Promise((done) => { resolve = done; }); return { promise, resolve }; }
 
@@ -85,7 +85,7 @@ test("expression controls require negotiated support, arm and a free display slo
 
 test("private operator configuration is opt-in and invalid secrets are not printed", () => {
     assert.equal(loadOperator(undefined), null);
-    const folder = mkdtempSync(join(tmpdir(), "koko-bridge-"));
+    const folder = mkdtempSync(join(tmpdir(), "companion-bridge-"));
     try {
         const path = join(folder, "operator.json");
         writeFileSync(path, JSON.stringify({ operatorToken: token }));
@@ -107,8 +107,8 @@ test("real local middleware denies cross-origin, wrong Host, invalid methods, bo
         ["arm", "POST", { ...mutation, Origin: "http://127.0.0.1:4173" }, 403],
         ["arm", "OPTIONS", mutation, 400],
         ["arm", "GET", mutation, 400],
-        ["arm", "POST", { ...mutation, "X-KoKo-Session": "invalid" }, 400],
-        ["arm", "POST", { ...mutation, "X-KoKo-Session": undefined }, 400],
+        ["arm", "POST", { ...mutation, "X-Companion-Session": "invalid" }, 400],
+        ["arm", "POST", { ...mutation, "X-Companion-Session": undefined }, 400],
         ["arm?x=1", "POST", mutation, 404], ["arbitrary", "POST", mutation, 404],
     ];
     for (const [path, method, input, expected] of cases) {
@@ -161,7 +161,7 @@ test("bridge only forwards explicit allowlisted expressions with observed sessio
         assert.equal((await send(root + invalid, "POST", mutation)).code, 404);
     }
     const withoutSession = { ...mutation };
-    delete withoutSession["X-KoKo-Session"];
+    delete withoutSession["X-Companion-Session"];
     assert.equal((await send(root + "expression/happy", "POST", withoutSession)).code, 400);
     assert.deepEqual(calls, expressions.map((pose) => [`expression/${pose}`, first]));
     const result = await send(root + "status", "GET", browser);
@@ -231,7 +231,7 @@ test("browser API uses same-origin routes, exact session and never embeds a bear
     assert.equal(await sendDeviceAction("greet", first, signal), true);
     assert.equal(called[0][0], "/api/physical-device/status");
     assert.equal(called[1][0], "/api/physical-device/greet");
-    assert.equal(called[1][1].headers["X-KoKo-Session"], first);
+    assert.equal(called[1][1].headers["X-Companion-Session"], first);
     assert.equal(called[1][1].headers.Authorization, undefined);
     assert.equal(called[1][1].redirect, "error");
     await assert.rejects(sendDeviceAction("arm", "invalid", signal));

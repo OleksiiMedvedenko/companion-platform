@@ -64,3 +64,6 @@ KoKo-H*.zip
 H2*-trial-evidence.zip
 H2*-link-evidence.zip
 *.etl
+
+# Private name of the robot and other local Host settings.
+appsettings.Local.json

@@ -25,7 +25,7 @@ plans. New ideas go here first. Done means seen on the robot or used on the PC; 
 | Moves | Joystick in Studio with the camera picture | Open |
 | Moves | Turns to a face | Open, AC-044 |
 | Speech | Push to talk and local voices on the PC | Done |
-| Speech | KoKo hears and speaks by itself, mouth follows the voice | Open, stage 5 |
+| Speech | Companion hears and speaks by itself, mouth follows the voice | Open, stage 5 |
 | Speech | Wakes up to its name, can be interrupted | Open, after 1.0 |
 | Speech | Better voices | Open |
 | Speech | Change the language by voice | Open, manual choice is done |

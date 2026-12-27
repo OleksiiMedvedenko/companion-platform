@@ -10,7 +10,7 @@ using System.Text.Json;
 // loopback certificate and random tokens. The folder is removed at exit.
 internal sealed class RunFolder : IDisposable
 {
-    private const string Prefix = "koko-simulator-";
+    private const string Prefix = "companion-simulator-";
     private readonly X509Certificate2 _root;
     internal string Path { get; }
     internal string GatewayConfig => System.IO.Path.Combine(Path, "gateway.json");
@@ -26,7 +26,7 @@ internal sealed class RunFolder : IDisposable
         (OperatorPort, DevicePort) = (operatorPort, devicePort);
         RemoveAbandoned(temp);
         using var rootKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        var rootRequest = new CertificateRequest("CN=KoKo simulator CA", rootKey, HashAlgorithmName.SHA256);
+        var rootRequest = new CertificateRequest("CN=Companion simulator CA", rootKey, HashAlgorithmName.SHA256);
         rootRequest.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
         rootRequest.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.KeyCertSign | X509KeyUsageFlags.CrlSign, true));
         var now = DateTimeOffset.UtcNow;
@@ -34,7 +34,7 @@ internal sealed class RunFolder : IDisposable
         // The CA key is dropped here. Only its public part is needed for pinning.
         _root = X509CertificateLoader.LoadCertificate(root.RawData);
         using var leafKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        var leafRequest = new CertificateRequest("CN=KoKo simulator loopback", leafKey, HashAlgorithmName.SHA256);
+        var leafRequest = new CertificateRequest("CN=Companion simulator loopback", leafKey, HashAlgorithmName.SHA256);
         var names = new SubjectAlternativeNameBuilder();
         names.AddIpAddress(IPAddress.Loopback);
         leafRequest.CertificateExtensions.Add(names.Build());

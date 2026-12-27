@@ -7,7 +7,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
-import koko_trial_guide as G
+import companion_trial_guide as G
 
 
 def report(state, net, review, armed=0, tap=0, ota="PENDING", uptime=60000, luma=90, servo=None, moves=0, lively=0, rest=None, leans=0):

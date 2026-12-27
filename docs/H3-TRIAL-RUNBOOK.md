@@ -22,7 +22,7 @@ stays in OTA1.
    and stay dark. If USB keeps the robot running, stop here: there is no emergency stop.
 2. Power on. Wait for the H2.13 face. Leave USB connected from now on.
 3. In an elevated PowerShell (the pairing folder is private) start
-   `Start-KoKo.ps1 -AiProvider fake` and wait for `READY`. If the Host rejects its private
+   `Start-Companion.ps1 -AiProvider fake` and wait for `READY`. If the Host rejects its private
    configuration, check the certificate date first: it lasts 7 days.
 4. `Prepare-H3-ReadOnly.py --variant no-camera --snapshot --port COM3`. It must report the
    exact H2.13 image. The robot stays in the ROM loader with a dark screen.
@@ -40,7 +40,7 @@ trial and go to section 4.
 
 ## 2. Try it (within 10 minutes from start)
 
-1. In a second elevated PowerShell: `connect-koko.py --revision H3 --port COM3`. Hold the LCD for
+1. In a second elevated PowerShell: `connect-companion.py --revision H3 --port COM3`. Hold the LCD for
    2 seconds and release when asked. Wait for the connected state in Studio.
 2. Start a session. Show each expression once. Look for wrong shapes, colors or tearing.
 3. Tap the LCD twice, 2 seconds apart. The face must react.
@@ -138,13 +138,13 @@ variant `camera`, app SHA256 `5da61fff…c821`. New since the camera trial:
 - USB reports never block the robot.
 - The robot remembers for the whole start that tap and Studio Stop were done. A reconnect
   before the hold no longer matters.
-- `connect-koko.py --guide` pairs the robot, then shows one step at a time and what already
+- `connect-companion.py --guide` pairs the robot, then shows one step at a time and what already
   counted. It keeps reading USB, writes `KoKo-Temp/H3-guide.log` and ends at `DONE`.
 
 Steps:
 
 1. Host `READY` first. Then `--install --variant camera` (section 1).
-2. Owner, elevated: `connect-koko.py --revision H3 --port COM3 --guide`.
+2. Owner, elevated: `connect-companion.py --revision H3 --port COM3 --guide`.
 3. Follow the guide: one photo on the "Tests" page with the red dot, activate display, stroke the
    head and tap the LCD once, Studio Stop, hold for 2 seconds.
 4. At `DONE`: `--accept --variant camera`. If it was not right: `--restore`.

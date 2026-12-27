@@ -22,7 +22,7 @@ def main():
     assert props["command"]["properties"]["ttlMs"]["const"]==5000
     print("PASS H213 exact negotiated contract", revision)
     if args.contract_only:return
-    with tempfile.TemporaryDirectory(prefix="koko-h213-native-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="companion-h213-native-") as tmp:
         for name in ("long_expression_test","studio_effects_test"):
             output=Path(tmp)/name
             subprocess.run(["g++","-std=c++17","-Wall","-Wextra","-Werror","-pedantic","-fsanitize=undefined","-fno-sanitize-recover=all",str(ROOT/"firmware/tests"/(name+".cpp")),"-o",str(output)],check=True)

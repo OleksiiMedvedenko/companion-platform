@@ -1,4 +1,4 @@
-# KoKo intelligence priorities
+# Companion intelligence priorities
 
 ## Historical decision
 
@@ -8,7 +8,7 @@ This earlier brain-first sequence is retained for later evaluation. See [hardwar
 
 Make dialogue quality the primary workstream. Park camera development at the
 current H3 checkpoint. Keep the existing H2.13 physical baseline intact. The
-owner wants to understand KoKo's capabilities and weaknesses before expanding
+owner wants to understand Companion's capabilities and weaknesses before expanding
 hardware integration. Cloud providers and subscription economics remain open.
 
 ## Priority 1 — Measure the current brain

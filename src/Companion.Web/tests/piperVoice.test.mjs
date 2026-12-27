@@ -1,23 +1,25 @@
 import { test, mock } from "node:test";
 import assert from "node:assert/strict";
-import { getPiperVoices, isVoiceLocale, PiperVoice, speechChunks, synthesizePiper } from "../src/features/dialog/piperVoice.ts";
+import { getSpeaker, isVoiceLocale, PiperVoice, speechChunks, synthesizePiper } from "../src/features/dialog/piperVoice.ts";
 
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 
 test("discovery accepts only supported distinct voices", async () => {
     const fetch = mock.method(globalThis, "fetch", async () =>
-        Response.json({ voices: [
+        Response.json({ name: "Robi", voices: [
             { locale: "uk-UA", name: "Custom" }, { locale: "pl-PL", name: "Darkman" },
             { locale: "pl-PL", name: "Duplicate" }, { locale: "ru-RU", name: "Other" },
             { locale: "en-US", name: "" },
         ] }));
     try {
-        assert.deepEqual(await getPiperVoices(new AbortController().signal), [
+        assert.deepEqual(await getSpeaker(new AbortController().signal), { name: "Robi", voices: [
             { locale: "uk-UA", name: "Custom" }, { locale: "pl-PL", name: "Darkman" },
-        ]);
+        ] });
+        fetch.mock.mockImplementation(async () => Response.json({ name: "two words", voices: [] }));
+        assert.equal((await getSpeaker(new AbortController().signal)).name, "Companion");
         assert.equal(isVoiceLocale("ru-RU"), false);
         fetch.mock.mockImplementation(async () => Response.json({ voices: "uk-UA" }));
-        assert.deepEqual(await getPiperVoices(new AbortController().signal), []);
+        assert.deepEqual(await getSpeaker(new AbortController().signal), { name: "Companion", voices: [] });
     } finally { fetch.mock.restore(); }
 });
 

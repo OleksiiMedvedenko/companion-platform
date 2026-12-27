@@ -93,7 +93,7 @@ Head motion belongs to H3 motion, after read-only hardware review and separate m
 Voice quality backlog (AC-020/021/024, v0.3): add natural Ukrainian speech and replace the robotic PC voices with higher-quality Ukrainian, Polish and English options. Audition locally with native-language samples, assess pronunciation, latency, license and offline availability, and retain interruption and language matching. Evaluate audio timing and mouth cues with the selected voices. Physical audio and lip sync remain separately gated for H4. Keep this work alongside H3 head motion preparation.
 
 For AC-031/032, include repeated petting as a contextual example. Depending on
-mood and recent reactions, KoKo may respond with a light sarcastic remark,
+mood and recent reactions, Companion may respond with a light sarcastic remark,
 show a facial reaction or stay quiet. Evaluate anti-repeat behavior and
 stop/mute handling before enabling speech through the audio gate.
 

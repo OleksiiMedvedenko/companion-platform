@@ -46,7 +46,7 @@ def main():
         audio = model.generate(ipa(marked), voice=voices[0], speed=1.1)
         sf.write(output / "voice-1-marked.wav", audio, model.sample_rate)
     page = ('<!doctype html><html lang="uk"><meta charset="utf-8">'
-            '<title>KoKo — HolosTTS</title><style>body{font:16px system-ui;max-width:760px;'
+            '<title>Companion — HolosTTS</title><style>body{font:16px system-ui;max-width:760px;'
             'margin:2rem auto;padding:1rem;background:#17212b;color:#edf5ff}'
             'section{display:flex;align-items:center;justify-content:space-between;gap:1rem;'
             'padding:.6rem;border-bottom:1px solid #435260}audio{max-width:65%}</style>'

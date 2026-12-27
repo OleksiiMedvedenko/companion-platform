@@ -16,17 +16,17 @@ def main():
     with socket.socket() as check:
         check.bind(("127.0.0.1", 5080))
     env = os.environ.copy()
-    env.pop("KOKO_DEVICE_GATEWAY_CONFIG", None)
+    env.pop("COMPANION_DEVICE_GATEWAY_CONFIG", None)
     env.update(ASPNETCORE_ENVIRONMENT="Development", DOTNET_ENVIRONMENT="Development",
-               KOKO_HOLOS_DATA=str(data), KOKO_PIPER_PYTHON=str(data / "piper-voice-runtime/Scripts/python.exe"),
+               COMPANION_HOLOS_DATA=str(data), COMPANION_PIPER_PYTHON=str(data / "piper-voice-runtime/Scripts/python.exe"),
                TEMP=str(data / "test-tmp"), TMP=str(data / "test-tmp"), Ai__Provider="fake")
     folder = data / "piper-voices"
     config = json.loads((folder / "voices.local.json").read_text(encoding="utf-8-sig"))
     for locale, key in (("uk-UA", "UK"), ("pl-PL", "PL"), ("en-US", "EN")):
-        env[f"KOKO_PIPER_MODEL_{key}"] = str(folder / config[locale]["model"])
-        env[f"KOKO_PIPER_NAME_{key}"] = config[locale]["name"]
-        env[f"KOKO_PIPER_SPEED_{key}"] = str(config[locale].get("speed", 1))
-        env[f"KOKO_PIPER_SPEAKER_{key}"] = "-1"
+        env[f"COMPANION_PIPER_MODEL_{key}"] = str(folder / config[locale]["model"])
+        env[f"COMPANION_PIPER_NAME_{key}"] = config[locale]["name"]
+        env[f"COMPANION_PIPER_SPEED_{key}"] = str(config[locale].get("speed", 1))
+        env[f"COMPANION_PIPER_SPEAKER_{key}"] = "-1"
     host = project / "src/Companion.Host"
     process = subprocess.Popen([str(host / "bin/Release/net10.0/Companion.Host.exe")], cwd=host,
                                env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

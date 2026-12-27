@@ -1,4 +1,4 @@
-# KoKo — start here
+# Companion — start here
 
 ## Current decision
 
@@ -35,7 +35,7 @@ sequence and remain useful for the later dialogue work.
 The owner wants small steps and low token use. The new Studio layout is built,
 see [STUDIO-HUB](STUDIO-HUB.md). First a short look with the real robot, then in the
 [main plan](HARDWARE-FOUNDATION-PLAN.md#documents-and-studio): S.8 synchronization, S.9 the hub in charge, S.10 trials
-without PowerShell. Visible texts say Companion, not KoKo.
+without PowerShell. Visible texts say Companion.
 
 Paused by the owner on 2026-12-27: named moves (4.6f) and everything in [IDEAS](IDEAS.md). Start no new
 build for the robot until the owner says so. For 4.6f: the contract has nod, turn and center but no shake,
@@ -48,7 +48,7 @@ branch `feat/h3-h4-foundation`. The [brain priorities](ai/brain-priorities.md) r
 ## Daily operation and constraints
 
 Use [WINDOWS-RUNBOOK](WINDOWS-RUNBOOK.md) for normal startup. From the repository
-root, the combined local launcher is `scripts/Start-KoKoAll.ps1`. Add
+root, the combined local launcher is `scripts/Start-CompanionAll.ps1`. Add
 `-Connect` only when provisioning is needed. No routine flash or automatic arm.
 Check the runbook for options and existing profile requirements.
 

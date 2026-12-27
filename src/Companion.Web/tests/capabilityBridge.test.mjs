@@ -8,8 +8,8 @@ const token = "a".repeat(64);
 const session = "11111111-2222-4333-8444-555555555555";
 const id = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
 const root = "/api/physical-device/";
-const browser = { Host: "127.0.0.1:5173", "Sec-Fetch-Site": "same-origin", "X-KoKo-Studio": "1" };
-const bound = { ...browser, "X-KoKo-Session": session };
+const browser = { Host: "127.0.0.1:5173", "Sec-Fetch-Site": "same-origin", "X-Companion-Studio": "1" };
+const bound = { ...browser, "X-Companion-Session": session };
 const mutation = { ...bound, Origin: "http://127.0.0.1:5173", "Content-Length": "0" };
 const wire = () => ({
     simulated: true, connected: true, sessionId: session, supported: true, armed: true, stop: "none",
@@ -81,7 +81,7 @@ test("only the exact capability operations are forwarded, with the observed sess
     }
     const refused = [
         ["camera/capture", "GET", mutation, 400], ["camera/capture", "POST", { ...mutation, Origin: "http://evil.example" }, 403],
-        ["camera/capture", "POST", bound, 403], ["camera/capture", "POST", { ...mutation, "X-KoKo-Session": "x" }, 400],
+        ["camera/capture", "POST", bound, 403], ["camera/capture", "POST", { ...mutation, "X-Companion-Session": "x" }, 400],
         ["camera/snapshot", "POST", mutation, 400], ["camera/snapshot", "GET", browser, 400],
         ["camera/snapshot", "GET", { ...bound, "Sec-Fetch-Site": "cross-site" }, 403], ["camera/snapshot", "GET", { ...bound, Host: "evil.example" }, 403],
         ["capabilities", "POST", mutation, 400], ["capabilities", "GET", { Host: browser.Host }, 403],
@@ -110,7 +110,7 @@ test("photo route passes one exact image and nothing else", async (t) => {
     });
     const good = await send("camera/snapshot", "GET", bound);
     assert.equal(good.code, 200); assert.equal(good.headers["content-type"], "image/bmp"); assert.equal(good.headers["cache-control"], "no-store");
-    assert.equal(good.headers["x-content-type-options"], "nosniff"); assert.equal(good.headers["x-koko-snapshot"], id);
+    assert.equal(good.headers["x-content-type-options"], "nosniff"); assert.equal(good.headers["x-companion-snapshot"], id);
     assert.deepEqual(good.bytes, photo().bytes);
     const png = photo(); png.bytes.write("PN");
     for (const [bad, code] of [[{ ...photo(), type: "text/html" }, 502], [{ ...photo(), id: "x" }, 502], [{ ...photo(), bytes: photo().bytes.subarray(1) }, 502],

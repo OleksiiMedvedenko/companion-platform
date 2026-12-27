@@ -1,6 +1,6 @@
 # H2.12 physical expression audition
 
-Owner requested explicit manual testing of all 12 Studio expressions on the physical KoKo. This is separate from semantic greeting (30 s cooldown) and LCD touch behavior (2 s shared cooldown).
+Owner requested explicit manual testing of all 12 Studio expressions on the physical Companion. This is separate from semantic greeting (30 s cooldown) and LCD touch behavior (2 s shared cooldown).
 
 ## H2.12a — candidate firmware and contract only
 
@@ -23,7 +23,7 @@ These commands do not open USB or write flash. Candidate compile retains local `
 H2.12a Windows target build, exact app/ELF and wrappers reviewed (see [verification](VERIFICATION.md)). H2.12b changes only Host/Studio, tests and docs. No new firmware compilation or upload. Existing H29 device negotiates the legacy hash and will still greet/react/Stop; all twelve audition buttons remain disabled. Only an authenticated H212 session with the exact extension hash enables physical audition.
 
 - Use the existing combined launcher, without USB provisioning when the robot is already powered and provisioned.
-- Physical KoKo → Arm display → choose a pose. Real session-bound command; HTTP acceptance is not a render ACK. The last expression status is correlated to that exact command ID, correlation ID and generation. No semantic state or mood mutation.
+- Physical Companion → Arm display → choose a pose. Real session-bound command; HTTP acceptance is not a render ACK. The last expression status is correlated to that exact command ID, correlation ID and generation. No semantic state or mood mutation.
 - No greeting cooldown applies to explicit audition. Existing two-second display window/freshness, arm/Stop and single-slot admission remain. Wait until the next expression is enabled; no queued replay. Stop cancels outstanding audition and blocks new output until explicit arm; late ACK cannot revive a canceled expression.
 - Old firmware retains previous greeting, LCD behavior and Stop. Expression lab stays local-only; simulation UI does not issue arbitrary device commands.
 

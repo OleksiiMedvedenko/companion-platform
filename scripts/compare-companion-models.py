@@ -24,7 +24,7 @@ for model in ["qwen3.5:9b", "gemma3:12b", "aya-expanse:8b"]:
                 "locale":{"type":"string","enum":["uk-UA"]},
                 "emotion":{"type":"string","enum":["neutral","happy"]}},
                 "required":["text","locale","emotion"],"additionalProperties":False},
-                "messages":[{"role":"system","content":"You are KoKo, a thoughtful companion. Reply in natural Ukrainian. Answer using the conversation. Understand likely speech errors silently. If unclear ask a short question. Check the premise. Never invent definitions. Explain the actual previous joke or admit it made no sense. Be witty when appropriate. Return JSON with text, locale and emotion."}] + history + [{"role":"user","content":question}],
+                "messages":[{"role":"system","content":"You are Companion, a thoughtful companion. Reply in natural Ukrainian. Answer using the conversation. Understand likely speech errors silently. If unclear ask a short question. Check the premise. Never invent definitions. Explain the actual previous joke or admit it made no sense. Be witty when appropriate. Return JSON with text, locale and emotion."}] + history + [{"role":"user","content":question}],
                 "options":{"num_ctx":4096,"num_predict":256,"temperature":0.35},"keep_alive":"5m"}
         start=time.monotonic()
         try:

@@ -20,7 +20,7 @@ export type HubMessages = {
 };
 
 const en: HubMessages = {
-    nav: "Pages", pages: { koko: "Companion", chat: "Conversation", emotions: "Emotions", moves: "Moves and camera", checks: "Checks", character: "Character and look", settings: "Settings" },
+    nav: "Pages", pages: { home: "Companion", chat: "Conversation", emotions: "Emotions", moves: "Moves and camera", checks: "Checks", character: "Character and look", settings: "Settings" },
     pc: "PC", resume: "Resume output", resumeHint: "Everything is stopped. Press “Resume output” before you start again.",
     now: "What Companion is doing", faceTitle: "Face from the PC", needsBuild: "needs a new robot build",
     faceNote: "This is what the PC shows. The robot does not report the faces it chooses by itself yet.",
@@ -47,7 +47,7 @@ const en: HubMessages = {
     simulation: "Practice without the robot", simulationHint: "Simulated events for the pet state on the PC.", technical: "Technical data", technicalHint: "For finding faults.",
 };
 const pl: HubMessages = {
-    nav: "Strony", pages: { koko: "Companion", chat: "Rozmowa", emotions: "Emocje", moves: "Ruchy i kamera", checks: "Testy", character: "Charakter i wygląd", settings: "Ustawienia" },
+    nav: "Strony", pages: { home: "Companion", chat: "Rozmowa", emotions: "Emocje", moves: "Ruchy i kamera", checks: "Testy", character: "Charakter i wygląd", settings: "Ustawienia" },
     pc: "PC", resume: "Wznów reakcje", resumeHint: "Wszystko jest zatrzymane. Naciśnij „Wznów reakcje”, zanim zaczniesz ponownie.",
     now: "Co robi Companion", faceTitle: "Twarz z komputera", needsBuild: "wymaga nowej wersji robota",
     faceNote: "Tak pokazuje to komputer. Robot nie zgłasza jeszcze min, które wybiera sam.",
@@ -74,7 +74,7 @@ const pl: HubMessages = {
     simulation: "Ćwiczenia bez robota", simulationHint: "Symulowane zdarzenia dla stanu zwierzaka na komputerze.", technical: "Dane techniczne", technicalHint: "Do szukania usterek.",
 };
 const uk: HubMessages = {
-    nav: "Сторінки", pages: { koko: "Companion", chat: "Розмова", emotions: "Емоції", moves: "Рухи й камера", checks: "Перевірки", character: "Характер і вигляд", settings: "Налаштування" },
+    nav: "Сторінки", pages: { home: "Companion", chat: "Розмова", emotions: "Емоції", moves: "Рухи й камера", checks: "Перевірки", character: "Характер і вигляд", settings: "Налаштування" },
     pc: "ПК", resume: "Продовжити", resumeHint: "Усе зупинено. Натисни «Продовжити», перш ніж починати знову.",
     now: "Що робить Companion", faceTitle: "Обличчя з ПК", needsBuild: "потрібна нова збірка",
     faceNote: "Так його показує комп’ютер. Робот ще не повідомляє, яке обличчя вибрав сам.",

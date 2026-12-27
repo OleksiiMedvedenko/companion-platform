@@ -6,7 +6,7 @@ namespace Companion.Host.Voice;
 
 public sealed class LocalHolosVoice : IDisposable
 {
-    private readonly string? _data = Environment.GetEnvironmentVariable("KOKO_HOLOS_DATA");
+    private readonly string? _data = Environment.GetEnvironmentVariable("COMPANION_HOLOS_DATA");
     private readonly string _worker = Path.Combine(AppContext.BaseDirectory, "synthesize-holos.py");
     private readonly SemaphoreSlim _startup = new(1, 1);
     private readonly SemaphoreSlim _slot = new(1, 1);

@@ -11,7 +11,7 @@ py -3.12 -B firmware/tools/Deploy-H212-Expressions.py --install --port COM3
 Type INSTALL H212 TRIAL only if approved. Recheck all live 16 MiB, verify app range and NEW metadata, full readback before boot. No retry. Keep powered; once PENDING boots, ten-minute device review limit applies. Immediately start Host/Studio with explicit H212 cold-boot pairing:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Start-KoKo.ps1 -AiProvider fake -Connect -Firmware H212 -Port COM3
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Start-Companion.ps1 -AiProvider fake -Connect -Firmware H212 -Port COM3
 ```
 
 Wait for telemetry prompt then hold LCD two seconds and fully release. Existing private DPAPI profile; never type or share secrets. In another PowerShell from repo:

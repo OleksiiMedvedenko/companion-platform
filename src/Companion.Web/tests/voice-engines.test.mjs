@@ -1,6 +1,6 @@
 import test, { mock } from "node:test";
 import assert from "node:assert/strict";
-import { getPiperVoices } from "../src/features/dialog/piperVoice.ts";
+import { getSpeaker } from "../src/features/dialog/piperVoice.ts";
 
 test("voice discovery preserves supported engines and rejects unknown engines", async () => {
     const fetch = mock.method(globalThis, "fetch", async () => Response.json({ voices: [
@@ -9,7 +9,7 @@ test("voice discovery preserves supported engines and rejects unknown engines", 
         { locale: "pl-PL", name: "Unknown", engine: "Remote" },
     ] }));
     try {
-        assert.deepEqual(await getPiperVoices(new AbortController().signal), [
+        assert.deepEqual((await getSpeaker(new AbortController().signal)).voices, [
             { locale: "uk-UA", name: "Speaker_84", engine: "HolosTTS" },
             { locale: "en-US", name: "Kusal", engine: "Piper" },
         ]);

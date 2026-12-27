@@ -27,15 +27,15 @@ cases = [
     ("greeting", "Привіт, як справи?", "Ukrainian"),
     ("uk-typo", "що цікавого муні розкажеш", "Ukrainian"),
     ("uk-phrase", "розкаєени муні щось цікаве", "Ukrainian"),
-    ("uk-negation", "не вимикай KoKo", "Ukrainian"),
+    ("uk-negation", "не вимикай Companion", "Ukrainian"),
     ("uk-unknown", "Що таке хрумбобляк?", "Ukrainian"),
     ("pl-typo", "opowec mi coś ciekawego", "Polish"),
-    ("pl-negation", "nie wyłączaj KoKo", "Polish"),
+    ("pl-negation", "nie wyłączaj Companion", "Polish"),
     ("en-typo", "tel me somthing interesting", "English"),
     ("uk-build-typo", "Сьогодні знову зламав збірку, де дивитися помлку?", "Ukrainian"),
     ("uk-technical", "Що означає QZPM у моєму логу?", "Ukrainian"),
     ("uk-sad", "Мені сумно", "Ukrainian"),
-    ("mixed", "KoKo sprawdź чи Ollama działa", "Ukrainian"),
+    ("mixed", "Companion sprawdź чи Ollama działa", "Ukrainian"),
 ]
 
 
@@ -74,7 +74,7 @@ for port in (5080, 11435):
 
 common = dict(os.environ, TEMP=str(data / "test-tmp"), TMP=str(data / "test-tmp"),
               PYTHONDONTWRITEBYTECODE="1", OLLAMA_NO_CLOUD="1",
-              KOKO_CONTEXT_AMBIGUOUS="0")
+              COMPANION_CONTEXT_AMBIGUOUS="0")
 hidden = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 with (data / "normalization-ollama.log").open("w", encoding="utf-8") as ollama_log:
     ollama_env = dict(common, OLLAMA_HOST="127.0.0.1:11435",
@@ -91,11 +91,11 @@ with (data / "normalization-ollama.log").open("w", encoding="utf-8") as ollama_l
                            DOTNET_ENVIRONMENT="Development", Ai__Provider="ollama",
                            Ai__Ollama__BaseUrl="http://127.0.0.1:11435",
                            Ai__Ollama__Model="qwen3.5:9b")
-                env.pop("KOKO_DEVICE_GATEWAY_CONFIG", None)
+                env.pop("COMPANION_DEVICE_GATEWAY_CONFIG", None)
                 if enabled:
-                    env["KOKO_CONTEXT_DATA"] = str(data)
+                    env["COMPANION_CONTEXT_DATA"] = str(data)
                 else:
-                    env.pop("KOKO_CONTEXT_DATA", None)
+                    env.pop("COMPANION_CONTEXT_DATA", None)
                 with (data / f"normalization-host-{'on' if enabled else 'off'}.log").open(
                         "w", encoding="utf-8") as host_log:
                     process = subprocess.Popen(["dotnet", str(host)], cwd=project, env=env,

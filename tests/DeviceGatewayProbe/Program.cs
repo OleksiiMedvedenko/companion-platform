@@ -25,13 +25,13 @@ var capabilityMode = args is ["--capabilities"];
 using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(capabilityMode ? 120 : 45));
 var token = deadline.Token;
 using var rootKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-var rootRequest = new CertificateRequest("CN=KoKo ephemeral test CA", rootKey, HashAlgorithmName.SHA256);
+var rootRequest = new CertificateRequest("CN=Companion ephemeral test CA", rootKey, HashAlgorithmName.SHA256);
 rootRequest.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
 rootRequest.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.KeyCertSign | X509KeyUsageFlags.CrlSign, true));
 var utc = DateTimeOffset.UtcNow;
 using var root = rootRequest.CreateSelfSigned(utc.AddMinutes(-5), utc.AddHours(1));
 using var leafKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-var leafRequest = new CertificateRequest("CN=KoKo ephemeral loopback", leafKey, HashAlgorithmName.SHA256);
+var leafRequest = new CertificateRequest("CN=Companion ephemeral loopback", leafKey, HashAlgorithmName.SHA256);
 var san = new SubjectAlternativeNameBuilder(); san.AddIpAddress(IPAddress.Loopback); san.AddDnsName("koko-gateway.local");
 leafRequest.CertificateExtensions.Add(san.Build());
 leafRequest.CertificateExtensions.Add(new X509BasicConstraintsExtension(false, false, 0, true));
@@ -388,7 +388,7 @@ try
     async Task<HttpStatusCode> Post(string action, string? session = null)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, local + "/device/operator/" + action);
-        if (session is not null) request.Headers.Add("X-KoKo-Session", session);
+        if (session is not null) request.Headers.Add("X-Companion-Session", session);
         using var response = await http.SendAsync(request, token);
         return response.StatusCode;
     }

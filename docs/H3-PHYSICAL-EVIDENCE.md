@@ -274,7 +274,7 @@ Variant `camera`, app SHA256 `6635cd77…0364`, owner approval for the write, lo
 
 - Six looks finished: yaw -37.1° to 50.9°, pitch 6.5° to 36.5°. No fault, lag up to 4.6°, load up to 150 of 1000,
   at least 4.9 V, 19 °C at most.
-- With the trial times KoKo rested after 2 minutes and slept 30 s later: the head went down to 5.0°. The owner saw the
+- With the trial times Companion rested after 2 minutes and slept 30 s later: the head went down to 5.0°. The owner saw the
   sleepy face. A stroke woke it, the head rose to 14.0° and the looks went on.
 - Look 9 ended by a touch during the move. A photo was taken, no refusal. It was dark (last brightness 28), see 3.2e.
 - Accepted by the owner: permanent in OTA0 (`ota=VALID`), H2.13 in OTA1 is the fallback. It moved without the PC after
@@ -288,7 +288,7 @@ Variant `camera`, app SHA256 `e18f1de0…41b9`, owner approval for the write. **
 
 - Six looks finished: yaw -29.3° to 50.3°, pitch 5.3° to 48.1°. No fault, lag up to 4.0°, load up to 150 of 1000, 19 °C.
 - Drowsy after 2 minutes: the head sank to 10.6°, rose to 13.7°, sank to 7.1°. Asleep after 3 minutes at 5.3°.
-- A stroke woke KoKo and the head lifted under the hand from 5.0° to 10.6°, then went home. Owner: "super".
+- A stroke woke Companion and the head lifted under the hand from 5.0° to 10.6°, then went home. Owner: "super".
 - A finger during a move stopped it. One photo, review READY.
 - `stack_loop` fell to 416 bytes at the start of the image. An expression from the PC while drowsy draws from deeper
   in the stack and could overflow it. This was not seen, but it is the reason not to accept.
@@ -301,8 +301,8 @@ Variant `camera`, app SHA256 `e0c3248c…03d6`, owner approval for the write.
 
 - 13 moves finished, two ended by a touch. No fault, lag up to 4.1°, load up to 165 of 1000, at least 4.9 V, 19 °C.
 - Drowsy after 2 minutes with nods at 8.1° and 14.3°, asleep after 3 minutes at 5.9°.
-- The head lifted under the hand twice: from 5.6° to 11.2° when a stroke woke KoKo, from 13.7° to 19.6° while awake.
+- The head lifted under the hand twice: from 5.6° to 11.2° when a stroke woke Companion, from 13.7° to 19.6° while awake.
 - One photo, no refusal. `stack_loop` at least 2272 bytes, as in `6635cd77`.
 - Accepted by the owner: permanent in OTA0 (`ota=VALID`), H2.13 in OTA1 is the fallback.
-- Not seen yet: the normal 30 minutes until sleep, and an expression from the PC while KoKo is drowsy.
+- Not seen yet: the normal 30 minutes until sleep, and an expression from the PC while Companion is drowsy.
   Log: `KoKo-Temp/keep-47g/H3-guide.log`.

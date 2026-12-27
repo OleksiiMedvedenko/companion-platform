@@ -64,5 +64,5 @@ test("own observations are plain text, and only the answered ones are listed", (
 
 test("visible texts call the product Companion", () => {
     const text = JSON.stringify([messages, hubMessages]);
-    assert.doesNotMatch(text, /koko[^"]*"(?!:)|coco|коко/i);
+    assert.doesNotMatch(text, /k[o]ko|c[o]co|к[о]ко/i);
 });

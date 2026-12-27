@@ -5,30 +5,30 @@ namespace Companion.Host.Voice;
 
 public sealed class LocalPiperVoice
 {
-    private readonly string? _python = Environment.GetEnvironmentVariable("KOKO_PIPER_PYTHON");
+    private readonly string? _python = Environment.GetEnvironmentVariable("COMPANION_PIPER_PYTHON");
     private readonly Dictionary<string, string?> _models = new(StringComparer.Ordinal)
     {
-        ["uk-UA"] = Environment.GetEnvironmentVariable("KOKO_PIPER_MODEL_UK"),
-        ["pl-PL"] = Environment.GetEnvironmentVariable("KOKO_PIPER_MODEL_PL"),
-        ["en-US"] = Environment.GetEnvironmentVariable("KOKO_PIPER_MODEL_EN")
+        ["uk-UA"] = Environment.GetEnvironmentVariable("COMPANION_PIPER_MODEL_UK"),
+        ["pl-PL"] = Environment.GetEnvironmentVariable("COMPANION_PIPER_MODEL_PL"),
+        ["en-US"] = Environment.GetEnvironmentVariable("COMPANION_PIPER_MODEL_EN")
     };
     private readonly Dictionary<string, string> _names = new(StringComparer.Ordinal)
     {
-        ["uk-UA"] = Environment.GetEnvironmentVariable("KOKO_PIPER_NAME_UK") ?? "Piper",
-        ["pl-PL"] = Environment.GetEnvironmentVariable("KOKO_PIPER_NAME_PL") ?? "Piper",
-        ["en-US"] = Environment.GetEnvironmentVariable("KOKO_PIPER_NAME_EN") ?? "Piper"
+        ["uk-UA"] = Environment.GetEnvironmentVariable("COMPANION_PIPER_NAME_UK") ?? "Piper",
+        ["pl-PL"] = Environment.GetEnvironmentVariable("COMPANION_PIPER_NAME_PL") ?? "Piper",
+        ["en-US"] = Environment.GetEnvironmentVariable("COMPANION_PIPER_NAME_EN") ?? "Piper"
     };
     private readonly Dictionary<string, string> _speeds = new(StringComparer.Ordinal)
     {
-        ["uk-UA"] = Environment.GetEnvironmentVariable("KOKO_PIPER_SPEED_UK") ?? "1.18",
-        ["pl-PL"] = Environment.GetEnvironmentVariable("KOKO_PIPER_SPEED_PL") ?? "1",
-        ["en-US"] = Environment.GetEnvironmentVariable("KOKO_PIPER_SPEED_EN") ?? "1"
+        ["uk-UA"] = Environment.GetEnvironmentVariable("COMPANION_PIPER_SPEED_UK") ?? "1.18",
+        ["pl-PL"] = Environment.GetEnvironmentVariable("COMPANION_PIPER_SPEED_PL") ?? "1",
+        ["en-US"] = Environment.GetEnvironmentVariable("COMPANION_PIPER_SPEED_EN") ?? "1"
     };
     private readonly Dictionary<string, string> _speakers = new(StringComparer.Ordinal)
     {
-        ["uk-UA"] = Environment.GetEnvironmentVariable("KOKO_PIPER_SPEAKER_UK") ?? "-1",
-        ["pl-PL"] = Environment.GetEnvironmentVariable("KOKO_PIPER_SPEAKER_PL") ?? "-1",
-        ["en-US"] = Environment.GetEnvironmentVariable("KOKO_PIPER_SPEAKER_EN") ?? "-1"
+        ["uk-UA"] = Environment.GetEnvironmentVariable("COMPANION_PIPER_SPEAKER_UK") ?? "-1",
+        ["pl-PL"] = Environment.GetEnvironmentVariable("COMPANION_PIPER_SPEAKER_PL") ?? "-1",
+        ["en-US"] = Environment.GetEnvironmentVariable("COMPANION_PIPER_SPEAKER_EN") ?? "-1"
     };
     private readonly string _worker;
     private readonly SemaphoreSlim _slot = new(1, 1);

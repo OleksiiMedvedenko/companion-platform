@@ -2,7 +2,7 @@
 
 This archive preserves earlier instructions and evidence. Use [NEXT-CHAT](NEXT-CHAT.md) for current priorities.
 
-# KoKo — start here (H2.13 checkpoint)
+# Companion — start here (H2.13 checkpoint)
 
 ## Proposed next priority
 
@@ -92,9 +92,9 @@ See [ROADMAP](ROADMAP.md). No motor output was enabled in this increment.
 
 From repository root, same-user elevated PowerShell if needed:
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Start-KoKo.ps1 -AiProvider fake -Connect -Firmware H213 -Port COM3
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Start-Companion.ps1 -AiProvider fake -Connect -Firmware H213 -Port COM3
 ```
-Physical LCD hold/release as prompted, open http://127.0.0.1:5173 → Physical KoKo. When provisioned already, omit -Connect for Host restart; no auto arm. USB data only needed for provisioning/diagnostics; independent power is needed to disconnect USB. Ctrl+C stops launcher. No reinstall, no esptool and no historical trial tool in everyday operation.
+Physical LCD hold/release as prompted, open http://127.0.0.1:5173 → Physical Companion. When provisioned already, omit -Connect for Host restart; no auto arm. USB data only needed for provisioning/diagnostics; independent power is needed to disconnect USB. Ctrl+C stops launcher. No reinstall, no esptool and no historical trial tool in everyday operation.
 
 ## Recovery, exact images and security
 
@@ -121,7 +121,7 @@ accuracy and the cause of the earlier intermittent failure remain unverified.
 
 ## Combined startup and language switching
 
-Run scripts/Start-KoKoAll.ps1 for local Ollama, Host and Studio. Add -Connect
+Run scripts/Start-CompanionAll.ps1 for local Ollama, Host and Studio. Add -Connect
 after a robot cold boot when provisioning is needed. See WINDOWS-RUNBOOK.md.
 Full startup needs owner-side verification because the test environment could
 not access the protected gateway profile. Future voice-command language
@@ -129,7 +129,7 @@ switching is recorded in ROADMAP.md and remains unimplemented.
 
 ## Auto language retest
 
-Restart KoKo to load the updated Whisper worker, select Automatic in Local
+Restart Companion to load the updated Whisper worker, select Automatic in Local
 microphone, and repeat Ukrainian, Polish and English phrases. Check accuracy
 and latency. Manual language selection remains available.
 

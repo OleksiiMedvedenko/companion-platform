@@ -14,10 +14,10 @@ STEPS = {
     "photo": "In Studio open 'Moves and camera' and take ONE photo. Check the red dot on the robot.",
     "arm": "STEP 1 of 10: in Studio open 'Companion' and press 'Arm display'.",
     "tap": "STEP 2 of 10: tap the robot's screen ONCE, briefly.",
-    "watch": "STEP 3 of 10: hands off the head and watch. KoKo looks around by itself every 6 to 20 seconds. This takes about 90 seconds.",
-    "sleep": "STEP 4 of 10: still hands off. KoKo gets drowsy: the eyes close slowly, the head nods a little. Then it falls asleep. This takes about 90 seconds.",
-    "wake": "STEP 5 of 10: KoKo sleeps. Stroke the top of the head gently for about 4 seconds: hearts, and the head lifts a little into the hand. Then take the hand away.",
-    "pet": "STEP 6 of 10: KoKo is awake. Wait until the head rests, then stroke it gently for about 4 seconds: hearts, and the head lifts into the hand. Then take the hand away.",
+    "watch": "STEP 3 of 10: hands off the head and watch. Companion looks around by itself every 6 to 20 seconds. This takes about 90 seconds.",
+    "sleep": "STEP 4 of 10: still hands off. Companion gets drowsy: the eyes close slowly, the head nods a little. Then it falls asleep. This takes about 90 seconds.",
+    "wake": "STEP 5 of 10: Companion sleeps. Stroke the top of the head gently for about 4 seconds: hearts, and the head lifts a little into the hand. Then take the hand away.",
+    "pet": "STEP 6 of 10: Companion is awake. Wait until the head rests, then stroke it gently for about 4 seconds: hearts, and the head lifts into the hand. Then take the hand away.",
     "stroke": "STEP 7 of 10: wait until the head MOVES, then put a finger on the top of the head WITHOUT stroking. It must stop at once. Try again until this step changes.",
     "snap": "STEP 8 of 10: take ONE photo in Studio 'Moves and camera'.",
     "lively": "Looking around is off. In Studio open 'Moves and camera' and turn on 'Lively mode'.",
@@ -80,7 +80,7 @@ class Guide:
         if self.woke is None:
             if self.rest == "2":
                 return "wake"
-            # A disturbed KoKo does not fall asleep, and the time is limited.
+            # A disturbed Companion does not fall asleep, and the time is limited.
             if self.rest is not None and not self.slept and self.left > 240:
                 return "sleep"
             self.woke = self.moves

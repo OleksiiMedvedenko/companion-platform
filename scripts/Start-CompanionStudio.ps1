@@ -1,8 +1,8 @@
 $ErrorActionPreference = 'Stop'
 $project = Split-Path -Parent $PSScriptRoot
 $web = Join-Path $project 'src\Companion.Web'
-. (Join-Path $PSScriptRoot 'KoKo-LaunchConfig.ps1')
-$env:KOKO_STUDIO_OPERATOR_CONFIG = Get-KoKoStudioConfig -Web $web
+. (Join-Path $PSScriptRoot 'Companion-LaunchConfig.ps1')
+$env:COMPANION_STUDIO_OPERATOR_CONFIG = Get-CompanionStudioConfig -Web $web
 Push-Location $web
 try {
     Write-Host 'Starting Companion Studio on http://127.0.0.1:5173. Ctrl+C stops Studio.'
@@ -11,5 +11,5 @@ try {
 }
 finally {
     Pop-Location
-    Remove-Item Env:KOKO_STUDIO_OPERATOR_CONFIG -ErrorAction SilentlyContinue
+    Remove-Item Env:COMPANION_STUDIO_OPERATOR_CONFIG -ErrorAction SilentlyContinue
 }

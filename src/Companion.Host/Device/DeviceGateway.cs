@@ -200,7 +200,7 @@ public sealed class DeviceGateway(GatewaySettings settings, SimulationService si
         // Browser bridge actions are bound to the exact observed session. Legacy
         // authenticated CLI requests may omit the header; a supplied one is strict.
         Guid? expectedSession = null;
-        if (context.Request.Headers.TryGetValue("X-KoKo-Session", out var sessionHeader))
+        if (context.Request.Headers.TryGetValue("X-Companion-Session", out var sessionHeader))
         {
             if (sessionHeader.Count != 1 || !Guid.TryParseExact(sessionHeader[0], "D", out var session) || session == Guid.Empty)
             { context.Response.StatusCode = 400; return; }

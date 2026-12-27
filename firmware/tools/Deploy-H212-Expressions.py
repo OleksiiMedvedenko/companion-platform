@@ -141,7 +141,7 @@ class Operator(H.Operator):
         try:
             headers = {"Authorization":"Bearer "+self.token}
             if session:
-                headers["X-KoKo-Session"] = session
+                headers["X-Companion-Session"] = session
             conn.request("GET" if action=="physical-status" else "POST",
                          "/device/operator/"+action, headers=headers)
             response = conn.getresponse(); data = response.read(4097)

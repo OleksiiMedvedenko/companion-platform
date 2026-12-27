@@ -7,6 +7,9 @@
 - Split the checks into everyday, new and rare ones; the photo is no longer an everyday check.
 - Add the page Character and look; the face style and color apply everywhere and are remembered.
 - Call the product Companion in all visible texts.
+- Rename scripts, settings, headers and documents to Companion. Firmware names and the gateway name stay until the next build.
+- Read a private name of the robot from the ignored `appsettings.Local.json`.
+- Show the voice of each language on the Conversation page and use the installed voices in the simulator.
 
 ## 2026-12-26 | Hardware foundation stage 2, PC only
 
@@ -231,7 +234,7 @@
 ## 2026-12-19 | H2.12b physical expression operator candidate
 
 - Add exact legacy/extension revision negotiation, authenticated session-bound presentation-only operator poses, correlated expression ACK state and Stop cancellation, without changing semantic behavior.
-- Add localized twelve-pose Physical KoKo controls with capability and display-slot admission. Retain the unchanged legacy CLI status and H29 operation.
+- Add localized twelve-pose Physical Companion controls with capability and display-slot admission. Retain the unchanged legacy CLI status and H29 operation.
 - H2.12a target build and app/ELF evidence reviewed; 70 Node tests and contract check pass. Windows .NET/loopback, lint/typecheck/build, H29 smoke and separate H212 recovery/deployment approval remain open. No firmware source changes or USB/flash operations.
 
 ## 2026-12-19 | H2.12a expression audition candidate
@@ -247,7 +250,7 @@
 
 ## 2026-12-19 | H2.10 physical Studio operator
 
-- Add opt-in Physical KoKo view to the existing React Studio with connection, LCD count, memory telemetry, latest display ACK and explicit Arm/Greet/Stop.
+- Add opt-in Physical Companion view to the existing React Studio with connection, LCD count, memory telemetry, latest display ACK and explicit Arm/Greet/Stop.
 - Reuse authenticated local operator route via strict Vite development middleware; keep credentials server-side, session-bind commands, prohibit preview and cross-origin control. No firmware or dependency changes.
 - Owner Windows Node 66/66, .NET loopback probe, lint/typecheck/build and actual physical Studio connection/ACK/eight taps/Stop state PASS. Next: authenticated LCD behavior routing.
 

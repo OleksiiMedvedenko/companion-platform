@@ -33,7 +33,7 @@ try {
         if ($model -notin @($tags.models.name)) { throw "Model missing: $model" }
     }
     Write-Host "Running 21 local checks. Report: $report"
-    & py -3.12 -B (Join-Path $PSScriptRoot 'compare-koko-models.py') $report
+    & py -3.12 -B (Join-Path $PSScriptRoot 'compare-companion-models.py') $report
     if ($LASTEXITCODE -ne 0) { throw 'Comparison failed.' }
     Write-Host "Report saved: $report"
 } finally {

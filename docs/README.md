@@ -20,7 +20,7 @@ One canonical documentation tree. For a new chat start with [NEXT-CHAT](NEXT-CHA
 | [AI-ARCHITECTURE](AI-ARCHITECTURE.md), [A1-LOCAL-AI](A1-LOCAL-AI.md) | AI architecture and implemented A1 evidence |
 | [H2-PHYSICAL-EVIDENCE](H2-PHYSICAL-EVIDENCE.md) | Actual H28 transport, output/input, Stop/reconnect and exact H1 restoration |
 | [H2-STABLE](H2-STABLE.md) | H29 accepted firmware, physical evidence, daily provisioning and operating limits |
-| [H2-STUDIO](H2-STUDIO.md) | Physical KoKo operator view, opt-in local controls and physical smoke |
+| [H2-STUDIO](H2-STUDIO.md) | Physical Companion operator view, opt-in local controls and physical smoke |
 | [H2-EXPRESSIONS](H2-EXPRESSIONS.md) | Historical versioned physical expression audition |
 | [H213-EFFECTS](H213-EFFECTS.md) | Accepted visual expression firmware, evidence and limits |
 | [NEXT-CHAT](NEXT-CHAT.md) | Compact handoff and working instructions |

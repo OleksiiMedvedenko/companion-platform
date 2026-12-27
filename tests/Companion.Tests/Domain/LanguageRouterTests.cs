@@ -12,11 +12,11 @@ public sealed class LanguageRouterTests
     [InlineData("Cześć, jak się masz?", "pl-PL")]
     [InlineData("Hello, how are you?", "en-US")]
     [InlineData("Dzien dobry", "pl-PL")]
-    [InlineData("KoKo, tell me something funny", "en-US")]
-    [InlineData("KoKo tell me something funny", "en-US")]
+    [InlineData("Companion, tell me something funny", "en-US")]
+    [InlineData("Companion tell me something funny", "en-US")]
     [InlineData("Explain why the build failed", "en-US")]
-    [InlineData("KoKo, powiedz mi coś zabawnego", "pl-PL")]
-    [InlineData("KoKo, розкажи щось веселе", "uk-UA")]
+    [InlineData("Companion, powiedz mi coś zabawnego", "pl-PL")]
+    [InlineData("Companion, розкажи щось веселе", "uk-UA")]
     public void DetectsDistinctLanguageMarkers(string text, string expected)
     {
         var result = _router.Select(text, LanguageMode.Auto, null, "en-US");
@@ -77,7 +77,7 @@ public sealed class LanguageRouterTests
     [Fact]
     public void CommonRequestsOverridePreviousLanguageInAutoMode()
     {
-        var result = _router.Select("KoKo, tell me something funny", LanguageMode.Auto, null, "uk-UA");
+        var result = _router.Select("Companion, tell me something funny", LanguageMode.Auto, null, "uk-UA");
         Assert.Equal(new LanguageSelection("en-US", LanguageSource.Detected, "en-US"), result);
     }
 

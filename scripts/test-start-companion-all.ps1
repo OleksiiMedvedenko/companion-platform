@@ -5,10 +5,10 @@ $scratch = [IO.Path]::GetFullPath($ScratchDirectory)
 if (!(Test-Path -LiteralPath $scratch -PathType Container)) { throw 'Scratch directory must exist.' }
 $dir = Join-Path $scratch ([Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $dir | Out-Null
-$entry = Join-Path $dir 'Start-KoKoAll.ps1'
-$stub = Join-Path $dir 'Start-KoKo.ps1'
+$entry = Join-Path $dir 'Start-CompanionAll.ps1'
+$stub = Join-Path $dir 'Start-Companion.ps1'
 try {
-    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Start-KoKoAll.ps1') -Destination $entry
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Start-CompanionAll.ps1') -Destination $entry
     $stubSource = @"
 param(`$AiProvider, `$LocalModel, [switch]`$NoContextualText, [switch]`$ContextualText, [switch]`$Connect, `$Firmware, `$Port)
 [PSCustomObject]@{ Disabled = [bool]`$NoContextualText; Required = [bool]`$ContextualText; Provider = `$AiProvider; Model = `$LocalModel; Connect = [bool]`$Connect; Firmware = `$Firmware; Port = `$Port }
@@ -28,16 +28,16 @@ param(`$AiProvider, `$LocalModel, [switch]`$NoContextualText, [switch]`$Contextu
     $rejected = $false
     try { & $entry -Model 'unknown' | Out-Null } catch { $rejected = $true }
     if (!$rejected) { throw 'Unknown model was accepted.' }
-    . (Join-Path $PSScriptRoot 'KoKo-LaunchConfig.ps1')
-    $priorData = $env:KOKO_CONTEXT_DATA
+    . (Join-Path $PSScriptRoot 'Companion-LaunchConfig.ps1')
+    $priorData = $env:COMPANION_CONTEXT_DATA
     try {
-        Set-KoKoContextEnvironment -Data $dir -AiProvider ollama
-        if ($env:KOKO_CONTEXT_DATA) { throw 'Missing runtime was enabled.' }
-        Set-KoKoContextEnvironment -Data $scratch -AiProvider fake
-        if ($env:KOKO_CONTEXT_DATA) { throw 'Fake provider started context processing.' }
-        Set-KoKoContextEnvironment -Data $scratch -AiProvider ollama -Disabled
-        if ($env:KOKO_CONTEXT_DATA) { throw 'Disabled context was enabled.' }
-    } finally { $env:KOKO_CONTEXT_DATA = $priorData }
+        Set-CompanionContextEnvironment -Data $dir -AiProvider ollama
+        if ($env:COMPANION_CONTEXT_DATA) { throw 'Missing runtime was enabled.' }
+        Set-CompanionContextEnvironment -Data $scratch -AiProvider fake
+        if ($env:COMPANION_CONTEXT_DATA) { throw 'Fake provider started context processing.' }
+        Set-CompanionContextEnvironment -Data $scratch -AiProvider ollama -Disabled
+        if ($env:COMPANION_CONTEXT_DATA) { throw 'Disabled context was enabled.' }
+    } finally { $env:COMPANION_CONTEXT_DATA = $priorData }
     Write-Output 'PASS combined launcher options'
 }
 finally {

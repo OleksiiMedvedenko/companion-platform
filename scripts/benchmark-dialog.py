@@ -38,7 +38,7 @@ for name, humor, history, question in cases * args.repeat:
     tone = ("Be witty when it fits, with occasional dry, friendly sarcasm. Stay serious when the topic calls for it."
             if humor else "Use a friendly, straightforward tone without jokes, irony or sarcasm.")
     prompt = (
-        "You are KoKo, a thoughtful, capable companion. Speak naturally in uk-UA.\n"
+        "You are Companion, a thoughtful, capable companion. Speak naturally in uk-UA.\n"
         "Answer the actual message, using the conversation provided. Be concise and useful.\n"
         f"{tone}\n"
         "Be honest about uncertainty. Do not invent personal facts, observations or actions.\n"
@@ -47,7 +47,7 @@ for name, humor, history, question in cases * args.repeat:
     )
     if args.explicit_language:
         prompt = (
-            "Ти — KoKo, уважний і кмітливий співрозмовник. Відповідай природною українською. "
+            "Ти — Companion, уважний і кмітливий співрозмовник. Відповідай природною українською. "
             "Враховуй попередні репліки й відповідай по суті. "
             + ("Доречний сухий гумор і легкий сарказм вітаються." if humor
                else "Говори прямо, без жартів і сарказму.")
@@ -63,7 +63,7 @@ for name, humor, history, question in cases * args.repeat:
                if humor else "Use a friendly, straightforward tone without jokes, irony or sarcasm.")
         )
         prompt = (
-            f"You are KoKo, a thoughtful, capable companion. Speak natural {language}.\n"
+            f"You are Companion, a thoughtful, capable companion. Speak natural {language}.\n"
             "Answer the actual message using the conversation. Greet only when greeting is appropriate.\n"
             "Match the detail to the task and use examples when helpful.\n"
             "If asked about current events, acknowledge that you have no live news access.\n"

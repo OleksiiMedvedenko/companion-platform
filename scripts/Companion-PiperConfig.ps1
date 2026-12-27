@@ -1,4 +1,4 @@
-function Get-KoKoPiperVoices {
+function Get-CompanionPiperVoices {
     param([string]$DataDirectory, [string]$ConfigPath, [switch]$RequireAll)
 
     $defaults = @(
@@ -74,5 +74,39 @@ function Get-KoKoPiperVoices {
         }
         @{ Key=$voice.Key; Locale=$voice.Locale; Name=$name; ModelPath=$modelPath
             Speed=$speed.ToString([Globalization.CultureInfo]::InvariantCulture); Speaker=$speaker }
+    }
+}
+
+# Selects the installed voices for the Host started next. A missing voice is not an error unless required.
+function Set-CompanionVoiceEnvironment {
+    param([string]$Data, [string]$ConfigPath, [switch]$Required)
+
+    Get-ChildItem Env: | Where-Object { $_.Name -like 'COMPANION_PIPER_*' } | ForEach-Object {
+        [Environment]::SetEnvironmentVariable($_.Name, $null, 'Process')
+    }
+    $env:COMPANION_HOLOS_DATA = $null
+    $python = Join-Path $Data 'piper-voice-runtime\Scripts\python.exe'
+    if (!$ConfigPath) {
+        $local = Join-Path $Data 'piper-voices\voices.local.json'
+        if (Test-Path -LiteralPath $local -PathType Leaf) { $ConfigPath = $local }
+    }
+    if ($Required -or $ConfigPath -or (Test-Path -LiteralPath $python -PathType Leaf)) {
+        if ([IO.Path]::GetPathRoot($Data) -ne 'D:\') { throw 'Piper data must be on D:.' }
+        if (!(Test-Path -LiteralPath $python -PathType Leaf)) { throw 'Local Piper runtime is missing.' }
+        foreach ($voice in Get-CompanionPiperVoices -DataDirectory $Data -ConfigPath $ConfigPath -RequireAll:$Required) {
+            [Environment]::SetEnvironmentVariable(('COMPANION_PIPER_MODEL_' + $voice.Key), $voice.ModelPath, 'Process')
+            [Environment]::SetEnvironmentVariable(('COMPANION_PIPER_NAME_' + $voice.Key), $voice.Name, 'Process')
+            [Environment]::SetEnvironmentVariable(('COMPANION_PIPER_SPEED_' + $voice.Key), $voice.Speed, 'Process')
+            [Environment]::SetEnvironmentVariable(('COMPANION_PIPER_SPEAKER_' + $voice.Key), [string]$voice.Speaker, 'Process')
+            Write-Host "Voice $($voice.Locale): $($voice.Name) (Piper)."
+        }
+        $env:COMPANION_PIPER_PYTHON = $python
+    }
+    $bundle = 'hf-cache\hub\models--patriotyk--HolosTTS\snapshots\5d40fbaa99e55ebd3359a161bc86728ffdbd5c5f\onnx\holos_onnx.json'
+    if ((Test-Path -LiteralPath (Join-Path $Data 'holos-runtime312\Scripts\python.exe') -PathType Leaf) -and
+        (Test-Path -LiteralPath (Join-Path $Data $bundle) -PathType Leaf) -and
+        (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'synthesize-holos.py') -PathType Leaf)) {
+        $env:COMPANION_HOLOS_DATA = $Data
+        Write-Host 'Voice uk-UA: Speaker_84 (HolosTTS) is used first.'
     }
 }

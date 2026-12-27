@@ -36,7 +36,7 @@ internal static class CapabilityOperator
 
         // Only the overview works without a session, because it is where a page learns the session.
         Guid? expected = null;
-        if (request.Headers.TryGetValue("X-KoKo-Session", out var header))
+        if (request.Headers.TryGetValue("X-Companion-Session", out var header))
         {
             if (header.Count != 1 || !Guid.TryParseExact(header[0], "D", out var id) || id == Guid.Empty)
             { response.StatusCode = 400; return; }
@@ -59,7 +59,7 @@ internal static class CapabilityOperator
             if (found is null) { await Refuse(response, "sessionChanged", context.RequestAborted); return; }
             if (found.Length == 0) { response.StatusCode = 404; return; }
             var bmp = SnapshotImage.ToBmp(found[0].Pixels);
-            response.Headers["X-KoKo-Snapshot"] = found[0].Id.ToString("D");
+            response.Headers["X-Companion-Snapshot"] = found[0].Id.ToString("D");
             response.ContentType = "image/bmp";
             response.ContentLength = bmp.Length;
             await response.Body.WriteAsync(bmp, context.RequestAborted);

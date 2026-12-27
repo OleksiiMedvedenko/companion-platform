@@ -9,7 +9,7 @@ import sys
 
 def guide(port):
     import serial
-    from koko_trial_guide import follow
+    from companion_trial_guide import follow
     scratch=Path(__file__).resolve().parents[2]/"KoKo-Temp"
     dev=serial.Serial(port=None,baudrate=115200,timeout=0.3)
     dev.dtr=dev.rts=False  # opening must not reset the robot
@@ -44,4 +44,4 @@ def main():
 if __name__=="__main__":
     try: main()
     except (OSError,ValueError,subprocess.CalledProcessError) as error:
-        raise SystemExit(f"STOP: KoKo provisioner did not complete ({type(error).__name__})") from None
+        raise SystemExit(f"STOP: Companion provisioner did not complete ({type(error).__name__})") from None

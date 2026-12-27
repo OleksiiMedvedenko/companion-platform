@@ -52,11 +52,11 @@ class Handler(BaseHTTPRequestHandler):
 server = HTTPServer(("127.0.0.1", 11436), Handler)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 env = dict(os.environ, ASPNETCORE_ENVIRONMENT="Development", DOTNET_ENVIRONMENT="Development",
-           KOKO_CONTEXT_DATA=str(data), Ai__Provider="ollama",
+           COMPANION_CONTEXT_DATA=str(data), Ai__Provider="ollama",
            Ai__Ollama__BaseUrl="http://127.0.0.1:11436", Ai__Ollama__Model="qwen3.5:9b",
            TEMP=str(data / "test-tmp"), TMP=str(data / "test-tmp"))
 for key in list(env):
-    if key.startswith("KOKO_") and key != "KOKO_CONTEXT_DATA":
+    if key.startswith("COMPANION_") and key != "COMPANION_CONTEXT_DATA":
         del env[key]
 log_path = data / f"context-host-integration-{uuid.uuid4().hex}.log"
 try:

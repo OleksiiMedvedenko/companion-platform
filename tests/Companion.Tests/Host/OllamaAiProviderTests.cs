@@ -57,14 +57,14 @@ public sealed class OllamaAiProviderTests
     [Fact]
     public async Task RejectsNormalizerSuggestionThatDoesNotMatchItsEdits()
     {
-        const string original = "не вимикай KoKo";
+        const string original = "не вимикай Companion";
         using var handler = new Handler(async (message, ct) =>
         {
             using var json = JsonDocument.Parse(await message.Content!.ReadAsStringAsync(ct));
             Assert.Equal(original, json.RootElement.GetProperty("messages")[1].GetProperty("content").GetString());
             return Response(Envelope("""{"text":"Залишаю ввімкненим.","locale":"uk-UA","emotion":"neutral"}"""));
         });
-        var invalid = new ContextResolution(original, "вимикай KoKo", Edits: [new("не", "")]);
+        var invalid = new ContextResolution(original, "вимикай Companion", Edits: [new("не", "")]);
         await new OllamaAiProvider(new Factory(handler), new(), new StubNormalizer(invalid))
             .GenerateAsync(Request("uk-UA") with { Text = original }, TestContext.Current.CancellationToken);
     }
@@ -202,7 +202,7 @@ public sealed class OllamaAiProviderTests
             using var json = JsonDocument.Parse(await message.Content!.ReadAsStringAsync(ct));
             var prompt = json.RootElement.GetProperty("messages")[0].GetProperty("content").GetString();
             if (calls == 2) Assert.Contains("Do not transliterate", prompt);
-            var text = calls == 1 ? "Prisutni, KoKo na poslu." : "Привіт! Я на зв’язку.";
+            var text = calls == 1 ? "Prisutni, Companion na poslu." : "Привіт! Я на зв’язку.";
             return Response(Envelope(JsonSerializer.Serialize(new { text, locale = "uk-UA", emotion = "neutral" })));
         });
         var result = await new OllamaAiProvider(new Factory(handler), new())
@@ -215,7 +215,7 @@ public sealed class OllamaAiProviderTests
     public async Task RepeatedWrongWritingSystemIsRejected()
     {
         using var handler = new Handler((_, _) => Task.FromResult(Response(
-            Envelope("""{"text":"Prisutni, KoKo na poslu.","locale":"uk-UA","emotion":"neutral"}"""))));
+            Envelope("""{"text":"Prisutni, Companion na poslu.","locale":"uk-UA","emotion":"neutral"}"""))));
         await Assert.ThrowsAsync<AiProviderException>(() => new OllamaAiProvider(new Factory(handler), new())
             .GenerateAsync(Request("uk-UA"), TestContext.Current.CancellationToken));
         Assert.Equal(2, handler.Calls);

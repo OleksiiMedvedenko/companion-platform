@@ -47,15 +47,15 @@ JsonObject? lexicalHints = null;
 JsonObject? normalizedCases = null;
 if (args[3] == "lexical")
 {
-    var path = Environment.GetEnvironmentVariable("KOKO_EVAL_HINTS")
-        ?? throw new InvalidOperationException("Set KOKO_EVAL_HINTS to the generated hints file.");
+    var path = Environment.GetEnvironmentVariable("COMPANION_EVAL_HINTS")
+        ?? throw new InvalidOperationException("Set COMPANION_EVAL_HINTS to the generated hints file.");
     lexicalHints = JsonNode.Parse(await File.ReadAllTextAsync(path))?.AsObject()
         ?? throw new InvalidDataException("Invalid hints file.");
 }
 if (args[3] == "normalized")
 {
-    var path = Environment.GetEnvironmentVariable("KOKO_EVAL_NORMALIZED")
-        ?? throw new InvalidOperationException("Set KOKO_EVAL_NORMALIZED to the generated file.");
+    var path = Environment.GetEnvironmentVariable("COMPANION_EVAL_NORMALIZED")
+        ?? throw new InvalidOperationException("Set COMPANION_EVAL_NORMALIZED to the generated file.");
     normalizedCases = JsonNode.Parse(await File.ReadAllTextAsync(path))?.AsObject()
         ?? throw new InvalidDataException("Invalid normalized file.");
 }

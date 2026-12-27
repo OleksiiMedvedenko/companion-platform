@@ -101,7 +101,7 @@ internal sealed class SelfCheck(RunFolder run, SimulatedRobot robot, OperatorCli
         await Reaches("motion", "off");
         await Reaches("idleMotion", "on"); // came with the arm
         await Refused("motion/nod", session, "off");
-        await Until(() => Task.FromResult(robot.Looks >= 2), "KoKo looks around by itself");
+        await Until(() => Task.FromResult(robot.Looks >= 2), "Companion looks around by itself");
         await Accepted("capability/idleMotion/disable", session);
         await Reaches("idleMotion", "off");
         var looks = robot.Looks;

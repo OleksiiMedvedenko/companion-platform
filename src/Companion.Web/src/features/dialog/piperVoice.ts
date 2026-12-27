@@ -4,22 +4,25 @@ export type VoiceStatus = "idle" | "speaking" | "unavailable" | "failed";
 export type VoiceChoice = { enabled: boolean; uri: string };
 export const silent: VoiceChoice = { enabled: false, uri: "" };
 export type PiperVoiceInfo = { locale: Locale; name: string; engine?: "Piper" | "HolosTTS" };
-export const voiceSamples: Record<Locale, string> = {
-    "uk-UA": "Привіт! Я КоКо. Я не сплю, я просто дуже повільно моргаю.",
-    "pl-PL": "Cześć! Tu KoKo. Nie śpię, tylko bardzo wolno mrugam.",
-    "en-US": "Hi! I’m KoKo. I’m awake. That was just a very slow blink.",
+export const voiceSamples: Record<Locale, (name: string) => string> = {
+    "uk-UA": (name) => `Привіт! Я ${name}. Я не сплю, я просто дуже повільно моргаю.`,
+    "pl-PL": (name) => `Cześć! Tu ${name}. Nie śpię, tylko bardzo wolno mrugam.`,
+    "en-US": (name) => `Hi! I’m ${name}. I’m awake. That was just a very slow blink.`,
 };
 export const isVoiceLocale = (value: unknown): value is Locale =>
     value === "uk-UA" || value === "pl-PL" || value === "en-US";
 
 type Events = { start: (text: string) => void; end: () => void };
 
-export async function getPiperVoices(signal: AbortSignal): Promise<PiperVoiceInfo[]> {
+const none = { name: "Companion", voices: [] };
+
+// The Host knows the name; it may be a private one that is not in this repository.
+export async function getSpeaker(signal: AbortSignal): Promise<{ name: string; voices: PiperVoiceInfo[] }> {
     try {
         const response = await fetch("/api/voice", { cache: "no-store", signal });
         const body: unknown = await response.json();
         if (!response.ok || typeof body !== "object" || body === null || !("voices" in body) ||
-            !Array.isArray(body.voices)) return [];
+            !Array.isArray(body.voices)) return none;
         const voices: PiperVoiceInfo[] = [];
         for (const voice of body.voices) {
             if (typeof voice !== "object" || voice === null || !isVoiceLocale(voice.locale) ||
@@ -29,9 +32,10 @@ export async function getPiperVoices(signal: AbortSignal): Promise<PiperVoiceInf
             voices.push(voice.engine ? { locale: voice.locale, name: voice.name, engine: voice.engine } :
                 { locale: voice.locale, name: voice.name });
         }
-        return voices;
+        const name = "name" in body && typeof body.name === "string" && /^[\p{L}\p{N}]{1,24}$/u.test(body.name) ? body.name : none.name;
+        return { name, voices };
     } catch {
-        return [];
+        return none;
     }
 }
 

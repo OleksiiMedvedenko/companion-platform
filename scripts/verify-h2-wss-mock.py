@@ -48,7 +48,7 @@ def decode(raw):
 def certificate_contexts(folder):
     now = datetime.now(timezone.utc)
     ca_key = ec.generate_private_key(ec.SECP256R1())
-    ca_name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "KoKo ephemeral test CA")])
+    ca_name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Companion ephemeral test CA")])
     def builder(subject, issuer, key):
         return (x509.CertificateBuilder().subject_name(subject).issuer_name(issuer)
                 .public_key(key.public_key()).serial_number(x509.random_serial_number())
@@ -57,7 +57,7 @@ def certificate_contexts(folder):
           .add_extension(x509.KeyUsage(False, False, False, False, False, True, True, False, False), True)
           .sign(ca_key, hashes.SHA256()))
     leaf_key = ec.generate_private_key(ec.SECP256R1())
-    leaf = (builder(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "KoKo ephemeral loopback")]), ca_name, leaf_key)
+    leaf = (builder(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Companion ephemeral loopback")]), ca_name, leaf_key)
             .add_extension(x509.BasicConstraints(ca=False, path_length=None), True)
             .add_extension(x509.SubjectAlternativeName([x509.IPAddress(ipaddress.IPv4Address("127.0.0.1"))]), False)
             .add_extension(x509.ExtendedKeyUsage([ExtendedKeyUsageOID.SERVER_AUTH]), False)
@@ -310,9 +310,9 @@ async def run(path, json_device=False, pump=False):
             pass
 
     # No OS trust store changes. Temp directory and private keys disappear on exit.
-    with tempfile.TemporaryDirectory(prefix="koko-wss-", dir=HERE.parent.parent) as tmp:
+    with tempfile.TemporaryDirectory(prefix="companion-wss-", dir=HERE.parent.parent) as tmp:
         server_tls, client_tls = certificate_contexts(Path(tmp))
-        logger = logging.getLogger("koko-wss-mock")
+        logger = logging.getLogger("companion-wss-mock")
         logger.setLevel(logging.CRITICAL)
         async with serve(server, "127.0.0.1", 0, ssl=server_tls, process_request=preupgrade,
                          origins=[None], compression=None, max_size=4096, max_queue=16, ping_interval=None,

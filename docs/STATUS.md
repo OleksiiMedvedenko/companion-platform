@@ -5,7 +5,7 @@
 **On the robot: H3 camera build `e0c3248c` in OTA0, VALID.** H2.13 in OTA1 is the fallback.
 Factory firmware is only in the backups. Evidence for each trial: [H3-PHYSICAL-EVIDENCE](H3-PHYSICAL-EVIDENCE.md).
 
-What KoKo does, with or without the PC:
+What Companion does, with or without the PC:
 
 - looks around by itself in all four directions, at varying speed; a touch stops a move;
 - after 15 minutes without company it fights sleep, after 30 it sleeps; a stroke wakes it;
@@ -138,7 +138,7 @@ The existing `-NoContextualText` option bypasses it. A second contextual
 pass repaired the synthetic `розкаєени муні щось цікаве` to
 `розкажи мені щось цікаве`; all uncertain alternatives remain disabled in
 live dialogue after a paired build-question regression. The experimental
-`KOKO_CONTEXT_AMBIGUOUS=1` switch can test Ukrainian alternatives. No new
+`COMPANION_CONTEXT_AMBIGUOUS=1` switch can test Ukrainian alternatives. No new
 model or hardware code was added.
 
 241 .NET and 82 Studio tests passed, with lint, typecheck, build, 16 worker
@@ -236,7 +236,7 @@ Ukrainian samples and loopback HTTP passed. Owner microphone review remains open
 
 ## Combined local launcher
 
-Start-KoKoAll delegates to the existing launcher with a local Ollama model
+Start-CompanionAll delegates to the existing launcher with a local Ollama model
 on port 11435. Wrapper option tests and an isolated Ollama/model discovery
 check passed. Full startup verification was blocked in the test environment
 by access denied to the protected gateway profile. Owner-side startup remains
@@ -376,7 +376,7 @@ The evaluation did not establish general conversational quality.
 Tested Mistral Small 3.2 24B, MamayLM v2 12B Q4, Gemma 4 12B,
 Lapa 0.1.2 Q4 and Qwen 3.5 27B and Qwen 3 30B MoE. Each used the same
 ten short conversation scenarios. The latter five ran twice. These were direct
-local Ollama JSON-schema requests with a prompt resembling KoKo, without the
+local Ollama JSON-schema requests with a prompt resembling Companion, without the
 Host correction layer. Reports and timings are in D: KoKo-Temp.
 
 Mistral invented a definition for an unknown word and failed to explain a joke.

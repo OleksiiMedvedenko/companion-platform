@@ -8,11 +8,12 @@ const string Help = """
       dotnet run --project tests/DeviceSimulator -c Release            Host, simulated robot and Studio
       dotnet run --project tests/DeviceSimulator -c Release -- --no-studio
       dotnet run --project tests/DeviceSimulator -c Release -- --check  automatic end-to-end check
+      --voices          keep the voice settings of the calling script
       --camera-locked   start with key R already pressed
       --default-ports   with --check: use 5080 and 5081 instead of free ports
     """;
 
-if (args.Except(["--no-studio", "--check", "--default-ports", "--camera-locked"]).Any()) { Console.WriteLine(Help); return 2; }
+if (args.Except(["--no-studio", "--check", "--default-ports", "--camera-locked", "--voices"]).Any()) { Console.WriteLine(Help); return 2; }
 var check = args.Contains("--check");
 var defaults = !check || args.Contains("--default-ports");
 var studio = !check && !args.Contains("--no-studio");
@@ -44,7 +45,7 @@ finally { finished.Set(); }
 async Task<int> Run()
 {
     using var run = new RunFolder(temp, ports[0], ports[1]);
-    using var host = ChildProcess.Host(run);
+    using var host = ChildProcess.Host(run, !check && args.Contains("--voices"));
     using var operators = new OperatorClient(run);
     try
     {
@@ -85,7 +86,7 @@ async Task Interact(SimulatedRobot robot, ChildProcess host, ChildProcess? page,
     Console.WriteLine();
     Console.WriteLine("SIMULATED ROBOT. The real robot is not involved.");
     Console.WriteLine(page is null ? "Studio was not started." : "Open http://127.0.0.1:5173 in the browser. Keep this window open, the keys work here.");
-    if (page is null) Console.WriteLine($"Studio configuration for this run: KOKO_STUDIO_OPERATOR_CONFIG={run.OperatorConfig}");
+    if (page is null) Console.WriteLine($"Studio configuration for this run: COMPANION_STUDIO_OPERATOR_CONFIG={run.OperatorConfig}");
     Console.WriteLine("""
         Keys:  1 2 3  touch the head, zone 1, 2 or 3
                S      next photo is slow          F  next photo fails

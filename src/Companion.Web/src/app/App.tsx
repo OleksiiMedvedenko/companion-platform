@@ -29,7 +29,7 @@ const opened = parseHash(window.location.hash);
 
 export function App() {
     const [locale, setLocale] = useState<Locale>(opened?.locale ?? preferredLocale(navigator.languages));
-    const [page, setPage] = useState<Page>(opened?.page ?? "koko");
+    const [page, setPage] = useState<Page>(opened?.page ?? "home");
     const [look, setLook] = useState(loadLook);
     const [own, setOwn] = useState<OwnResults>({});
     const session = useHostState(true);
@@ -92,7 +92,7 @@ export function App() {
                 <RobotBar t={hub} locale={locale} tests={tests.snapshot} device={device} host={host} stop={stop} />
                 <main>
                     <h1>{hub.pages[page]}</h1>
-                    {page === "koko" && <HomePage t={hub} locale={locale} look={look} tests={tests.snapshot} device={device} host={host} open={open} />}
+                    {page === "home" && <HomePage t={hub} locale={locale} look={look} tests={tests.snapshot} device={device} host={host} open={open} />}
                     {page === "chat" && <DialogPanel t={dialogMessages[locale]} text={t} dialog={dialog} look={look} active={generation !== null}
                         allowed={generation !== null && !host.pending} />}
                     {page === "emotions" && <EmotionsPage t={hub} locale={locale} look={look} device={device} open={open} />}
