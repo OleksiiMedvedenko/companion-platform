@@ -1,36 +1,10 @@
 .robot-tests {
-    --mode: #8796a9;
-    --mode-surface: #202b39;
     display: grid;
     gap: 14px;
-}
-.robot-tests[data-mode="simulator"] {
-    --mode: #ffc46b;
-    --mode-surface: repeating-linear-gradient(135deg, #3a2f1c 0 14px, #2f281c 14px 28px);
-}
-.robot-tests[data-mode="real"] {
-    --mode: #5fe39b;
-    --mode-surface: #14402b;
 }
 .robot-tests h3 {
     margin: 0;
     font-size: 18px;
-}
-.test-bar {
-    position: sticky;
-    top: 8px;
-    z-index: 2;
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 8px 14px;
-    padding: 12px;
-    border: 2px solid var(--mode);
-    border-radius: 14px;
-    background: var(--mode-surface);
-    box-shadow: 0 8px 20px #080c1299;
-}
-.robot-tests[data-mode="simulator"] .test-bar {
-    border-style: dashed;
 }
 .test-mode {
     display: flex;
@@ -268,9 +242,6 @@
     }
 }
 @media (max-width: 480px) {
-    .test-bar {
-        padding: 8px;
-    }
     .test-mode {
         gap: 8px;
     }

@@ -1,5 +1,7 @@
 # H2.10–H2.11 — Physical KoKo in Companion Studio
 
+Since 2026-12-27 the controls of this view are on the pages Companion, Emotions and Settings, see [STUDIO-HUB](STUDIO-HUB.md).
+
 H2.9 remains installed VALID. Windows regression and actual Studio operator smoke passed on 2026-12-19. Do not run deployment/acceptance scripts. The new view is a local operator interface to the existing authenticated display gateway, not a simulator or a device firmware upgrade. See [ADR-0019](adr/0019-physical-studio-operator.md).
 
 ## H2.12b: expression audition candidate

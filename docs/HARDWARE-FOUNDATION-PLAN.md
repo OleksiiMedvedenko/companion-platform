@@ -153,10 +153,10 @@ Emotions as the code has them on 2026-12-27:
 | Emotion | Used by KoKo itself | Where in Studio |
 |---|---|---|
 | neutral, happy | Yes: rest, touch, greeting, conversation | All pages |
-| affection, curious | Yes: petting, looking around on the screen | Conversation page as a reaction, Physical KoKo, lab |
-| sleepy | Yes: sleep | Physical KoKo, lab |
-| fighting sleep, one eye open | Yes, only the robot itself; the PC cannot send them | Lab only |
-| sad, angry, surprised, shy, wink, skeptical, thinking | No, only by a button | Physical KoKo, lab |
+| affection, curious | Yes: petting, looking around on the screen | Emotions |
+| sleepy | Yes: sleep | Emotions |
+| fighting sleep, one eye open | Yes, only the robot itself; the PC cannot send them | Emotions, only on the PC |
+| sad, angry, surprised, shy, wink, skeptical, thinking | No, only by a button | Emotions |
 
 The conversation can choose only neutral and happy. The robot does not tell the PC which face it shows by itself.
 
@@ -165,21 +165,24 @@ The conversation can choose only neutral and happy. The robot does not tell the 
 | D.1 | Done 2026-12-27: current state in STATUS, NEXT-CHAT and this plan |
 | D.2 | Old checkpoints of STATUS and ROADMAP move to `history/`, so that both show only what is true now |
 | D.3 | One short document for each topic; the README index lists all of them |
-| S.1 | Proposed 2026-12-27, waits for the owner: [STUDIO-HUB](STUDIO-HUB.md). List every control of the four views (conversation, Physical KoKo, tests, Expression lab) with duplicates and gaps, and propose one layout as a picture. The owner approves it before any code |
-| S.2 | Shared parts for buttons, cards, states, messages and spacing, and named colors in one place. A theme choice becomes possible later |
-| S.3 | Move the views into the approved layout, one view per task, without losing a function |
-| S.3b | One list of emotions for all pages, each marked: used by KoKo and when, only by a button, or planned. A test keeps the list equal to the Host and the firmware |
-| S.4 | Robot state always visible in the same place: connection, active, Stop, face, awake or asleep, permissions |
+| S.1 | Done 2026-12-27, approved by the owner: [STUDIO-HUB](STUDIO-HUB.md) |
+| S.2 | Started 2026-12-27, the pages share cards, states and spacing. Open: shared parts for buttons, cards, states, messages and spacing, and named colors in one place. A theme choice becomes possible later |
+| S.3 | Done 2026-12-27. Move the views into the approved layout, one view per task, without losing a function |
+| S.3b | Done 2026-12-27. One list of emotions for all pages, each marked: used by KoKo and when, only by a button, or planned. A test keeps the list equal to the Host and the firmware |
+| S.4 | Done 2026-12-27 for all that the robot reports; face and sleep wait for S.4b. Robot state always visible in the same place: connection, active, Stop, face, awake or asleep, permissions |
 | S.4b | Monitor: the face, sleep and moves KoKo chose by itself, live and as a short history. The robot does not report them to the PC yet, so this needs a contract change and a new build with its own approval |
-| S.5 | More tests in the app: movement, petting, drowsiness and sleep, with plain results. Trials without PowerShell where the safety rules allow it; writes and approvals stay with the owner |
+| S.5 | Started 2026-12-27: everyday, new and rare checks are apart. More tests in the app: movement, petting, drowsiness and sleep, with plain results. Trials without PowerShell where the safety rules allow it; writes and approvals stay with the owner |
 | S.6 | More by itself: reconnect, clear advice after an error, less to click before KoKo is ready |
 | S.7 | Later: color choice. The [joystick with the camera](H3-MOTION-PLAN.md#tasks) gets its place in S.1 |
+| S.8 | Owner, 2026-12-27. When Studio and the Host start, they and the robot synchronize, perhaps by one button: versions, state, permissions, face and sleep. Studio shows each step and controls the robot only after it is complete |
+| S.9 | Owner, 2026-12-27. After S.8 the hub is in charge. The robot keeps living by itself (sleep, hearts, looking around), but a command of the hub goes first, and afterwards the robot returns to its own life. Needs S.4b and a new build with its own approval |
+| S.10 | Owner, 2026-12-27. Trials and checks start in the hub, without PowerShell: the steps, live evidence and the result on the page. Extends S.5. Writing a build stays a separate step with the owner's approval |
 
 **State on 2026-12-27, evening.** Stages 1–3 are done, except the dark photos (3.2e). Of stage 4 the
 moves by itself, rest and sleep and the lift for petting are on the robot as `e0c3248c`, accepted in 4.7g.
 Open in stage 4: named moves (4.6f, paused by the owner), joystick (4.8). Not started: stage 5 (microphone
 and speaker), 6 and 7. Order: Studio (S), then stage 5, then the owner ideas in [IDEAS](IDEAS.md), because many
-need the voice. Next: D.2 and S.1.
+need the voice. Next: S.8, then S.4b together with S.9.
 Keep token use low: few subagents, one at a time where possible, small scopes.
 
 The owner answered the four physical questions on 2026-12-26; see the

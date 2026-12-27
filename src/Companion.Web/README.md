@@ -1,6 +1,6 @@
 # Companion Studio
 
-I-005.6 — Live simulation, independent expression lab and text conversation.
+The control panel of the robot. Pages and rules: [STUDIO-HUB](../../docs/STUDIO-HUB.md). The simulated events of the former Live view are in Settings, the former expression lab is the page Emotions, the former Tests view is Checks.
 
 ## Development
 
@@ -28,6 +28,7 @@ Live Simulation reads `/api/state` and posts `/api/sim/events` through the local
 ## Structure
 
 - `app`: composition and locale selection.
+- `features/hub`: menu, state bar with Stop, and the pages.
 - `features/face`: compatible cubic pose model, deterministic frame animation, Canvas renderer (Soft / Dot matrix), lifecycle hook and preview controls.
 - `features/host`: live session, reaction eligibility/mapping, polling and event controls.
 - `contracts` / `services`: runtime-validated state/event contracts and HTTP client.

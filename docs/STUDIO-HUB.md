@@ -1,7 +1,36 @@
-# Studio as the hub of KoKo
+# Companion Studio as the hub of the robot
 
-Task S.1 of the [main plan](HARDWARE-FOUNDATION-PLAN.md#documents-and-studio). Inventory of 2026-12-27 and a
-layout proposal. **Not approved yet; no Studio code before the owner approves it.**
+Tasks S.1 to S.4 of the [main plan](HARDWARE-FOUNDATION-PLAN.md#documents-and-studio). The owner approved the
+layout on 2026-12-27 and it was built the same day. Visible texts say "Companion Studio" or "Companion"; KoKo and
+CoCo are internal names.
+
+## Pages
+
+The bar at the top is on every page: real robot or simulator, connection, active, muted, the PC, Mute and **STOP**.
+
+| Page | Holds |
+|---|---|
+| Companion | Face from the PC, sleep steps, activate, greet, emotions while talking, what is allowed now, mood |
+| Conversation | Transcript, text, push-to-talk, languages, humor, PC voice, talking face |
+| Emotions | One list: 7 the robot uses by itself and when, 7 only by a button, 2 planned. Shown only on the PC or also on the robot; voice sample |
+| Moves and camera | Lively mode, one photo; later named moves and the joystick |
+| Checks | Every day: connection, touch, Stop. New: what the owner sees with their own eyes. Closed: photo and head moves. Summary |
+| Character and look | Ten traits (read only), face style Soft or Dot matrix, color, motion; a place for the light of the robot |
+| Settings | Page language; closed: simulated events, technical data |
+
+## Rules
+
+- STOP stops the robot, a running check, the conversation, the voice of the PC and the output of the Host. After it
+  nothing starts until somebody presses Resume.
+- Nothing starts by itself when a page opens. A check goes on when the page changes; Escape or STOP ends it.
+- What the robot does not report is not shown as fact. Its face, sleep and own moves need S.4b.
+- Style and color change the face in Studio and are kept in the browser. The display of the robot keeps its own.
+- Emotions live in `features/face/emotionCatalog.ts`. A test compares the list with the Host and the firmware.
+- `#checks/uk-UA` opens a page in a language; the older `#tests` still works.
+
+# Before the change
+
+Inventory of 2026-12-27, kept as the reason for the layout.
 
 ## What is where now
 
@@ -20,24 +49,3 @@ layout proposal. **Not approved yet; no Studio code before the owner approves it
 - Emotions: 2 in a conversation, 12 in Physical KoKo, 14 in the lab, with no mark which ones KoKo uses.
 - Voice settings are in the conversation, a voice sample also in the lab.
 - Technical values (IDs, TTL, revision, heap) stand next to everyday controls. Hints still name firmware H2.9 to H2.13.
-
-## Proposal
-
-One menu and one bar at the top of every page: real robot or simulator, connection, active, face, awake or asleep, Mute, **STOP**.
-
-| Page | Takes over |
-|---|---|
-| KoKo | Face, sleep, quick actions, permissions, recent events |
-| Conversation | Transcript, text, push-to-talk |
-| Emotions | One list: used by KoKo and when, only by a button, planned. Shown on the robot or only on the PC |
-| Moves and camera | Lively mode, photo; later named moves and the joystick |
-| Checks | The five checks, run all, summary |
-| Settings | Voice, languages, humor, character, face style and color, page language; closed by default: simulated events, IDs, memory |
-
-To settle before S.3:
-
-- What STOP does in the bar: the proposal is that it stops the robot and all output of the PC at once.
-- The face, sleep and history of the robot need a report from the robot, see S.4b. Until then the page says "unknown" and never guesses.
-- Whether the simulated pet stays a separate mode, only in Settings.
-
-Drawings: the pages KoKo and Emotions, made from the face shapes in `faceModel.ts`. Sources in `KoKo-Temp/studio-hub/`.

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { armRobot, readCapabilities, readPhoto, requestCapability, stopOnLeave, stopRobot } from "../../services/capabilityApi";
-import { browserClock, initialTests, RobotTests } from "./robotTests";
+import { browserClock, dailyIds, initialTests, RobotTests } from "./robotTests";
 import type { TestId } from "./robotTests";
 
 const transport = { read: readCapabilities, arm: armRobot, stop: stopRobot, leave: stopOnLeave, request: requestCapability, photo: readPhoto };
@@ -28,7 +28,7 @@ export function useRobotTests() {
     return {
         snapshot,
         run: (id: TestId) => void current.current?.run(id),
-        runAll: () => void current.current?.runAll(),
+        runDaily: () => void current.current?.runAll(dailyIds),
         stop: () => void current.current?.stop(),
     };
 }

@@ -4,15 +4,21 @@ import { isLocale, isMode, validText } from "../../contracts/dialog";
 import type { DialogSettings } from "../../contracts/dialog";
 import type { DialogMessages } from "../../localization/dialogMessages";
 import type { useDialog } from "./useDialog";
-import { PersonalityPanel } from "./PersonalityPanel";
+import { RobotFace } from "../face/RobotFace";
+import type { Look } from "../hub/look";
+import type { messages } from "../../localization/messages";
 import { VoicePanel } from "./VoicePanel";
 import { PushToTalk } from "./PushToTalk";
 import "./dialog.css";
 
 const initialSettings: DialogSettings = { mode: "auto", tutorLocale: null, allowHumor: true, useContext: true };
-type Props = { t: DialogMessages; dialog: ReturnType<typeof useDialog>; allowed: boolean; online: boolean };
+type Props = {
+    t: DialogMessages; text: (typeof messages)["en-US"]; dialog: ReturnType<typeof useDialog>; look: Look;
+    active: boolean; allowed: boolean;
+};
 
-export function DialogPanel({ t, dialog, allowed, online }: Props) {
+export function DialogPanel({ t, text, dialog, look, active, allowed }: Props) {
+    const expression = (active ? dialog.expression : null) ?? "neutral";
     const [settings, setSettings] = useState(initialSettings);
     const [draft, setDraft] = useState("");
     const transcript = useRef<HTMLDivElement>(null);
@@ -33,7 +39,6 @@ export function DialogPanel({ t, dialog, allowed, online }: Props) {
         <section className="panel dialogue-panel" aria-labelledby="dialog-title">
             <div className="section-heading">
                 <div>
-                    <p className="eyebrow">02 / {t.title}</p>
                     <h2 id="dialog-title">{t.title}</h2>
                     <p className="muted">{t.hint}</p>
                 </div>
@@ -108,7 +113,13 @@ export function DialogPanel({ t, dialog, allowed, online }: Props) {
                     <p role="status" className="dialog-notice">{notice}</p>
                     <p className="muted small">{t.local}</p>
                 </div>
-                <PersonalityPanel key={online ? "online" : "offline"} t={t} online={online} />
+                <div className="dialog-face">
+                    <div className="face-frame">
+                        <RobotFace expression={expression} color={look.color} style={look.style} motion={look.motion && active}
+                            readSpeech={active ? dialog.readSpeech : undefined} label={`${text.face}: ${text[expression]}`} />
+                    </div>
+                    <p className="hub-face-name"><strong>{text[expression]}</strong></p>
+                </div>
             </div>
         </section>
     );

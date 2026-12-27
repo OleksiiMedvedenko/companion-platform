@@ -46,3 +46,5 @@
 .dialog-voice legend { padding: 0 6px; font-weight: 600; }
 .dialog-voice select { min-width: 0; max-width: 100%; flex: 1 1 180px; }
 .dialog-voice small { display: block; margin-top: 8px; color: #b7c9dc; }
+.dialog-face { min-width: 0; align-self: start; }
+.dialog-face .hub-face-name { margin-top: 10px; }

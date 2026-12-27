@@ -32,9 +32,10 @@ sequence and remain useful for the later dialogue work.
 
 ## Next task
 
-The owner wants small steps and low token use. Next in the main plan, on the PC only:
-[documents and Studio](HARDWARE-FOUNDATION-PLAN.md#documents-and-studio), first D.2 and S.1. The owner approves
-the Studio layout before any code.
+The owner wants small steps and low token use. The new Studio layout is built,
+see [STUDIO-HUB](STUDIO-HUB.md). First a short look with the real robot, then in the
+[main plan](HARDWARE-FOUNDATION-PLAN.md#documents-and-studio): S.8 synchronization, S.9 the hub in charge, S.10 trials
+without PowerShell. Visible texts say Companion, not KoKo.
 
 Paused by the owner on 2026-12-27: named moves (4.6f) and everything in [IDEAS](IDEAS.md). Start no new
 build for the robot until the owner says so. For 4.6f: the contract has nod, turn and center but no shake,

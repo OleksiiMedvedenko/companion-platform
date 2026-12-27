@@ -3,6 +3,8 @@ import { PhysicalUnavailable } from "../../services/physicalDeviceApi.ts";
 
 export const testIds = ["connection", "touch", "photo", "head", "stop"] as const;
 // "alive" is a switch, not a test: it stays on afterwards and is not part of "Check everything".
+// Enough for an ordinary day. The photo and the head moves by command are checked only when needed.
+export const dailyIds = ["connection", "touch", "stop"] as const;
 export type TestId = (typeof testIds)[number] | "alive";
 export type StepId = "find" | "steady" | "wake" | "clean" | "repair" | "touchOn" | "touch" |
     "cameraOn" | "cameraReady" | "capture" | "off" | "look" | "stop" | "verify" |
@@ -190,11 +192,11 @@ export class RobotTests {
         await this.perform([id], false);
     }
 
-    async runAll(): Promise<void> {
+    async runAll(ids: readonly (typeof testIds)[number][] = testIds): Promise<void> {
         const { status, link } = this.snapshot;
         if (!this.active || this.work || this.snapshot.stop === "sending" || link !== "ready" || !status?.connected || !status.simulated) return;
         this.update({ cards: emptyCards() });
-        await this.perform([...testIds], true);
+        await this.perform([...ids], true);
     }
 
     // Never waits for a running test: cancels it, drops the photo and sends at once.

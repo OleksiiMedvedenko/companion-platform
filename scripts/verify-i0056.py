@@ -15,6 +15,7 @@ VITE = WEB / "node_modules/vite/bin/vite.js"
 ARTIFACTS = ROOT / "artifacts/i0056"
 HOST_URL = "http://127.0.0.1:5080"
 STUDIO_URL = "http://127.0.0.1:4173"
+PAGES = ("Companion", "Conversation", "Emotions", "Moves and camera", "Checks", "Character and look", "Settings")
 HTTP = build_opener(ProxyHandler({}))
 
 
@@ -90,9 +91,27 @@ def start_host(name, log_name):
 
 def verify_studio_build(page, expect):
     expect(
-        page.get_by_role("button", name="Physical KoKo", exact=True),
-        "Studio preview is missing the current Physical KoKo view. Run npm run build in src/Companion.Web.",
+        page.get_by_role("button", name="Character and look", exact=True),
+        "Studio preview is missing the current pages. Run npm run build in src/Companion.Web.",
     ).to_be_visible(timeout=10000)
+
+
+def open_page(page, name):
+    page.get_by_role("navigation", name="Pages").get_by_role("button", name=name, exact=True).click()
+
+
+def open_simulation(page):
+    open_page(page, "Settings")
+    page.get_by_text("Practice without the robot", exact=True).click()
+
+
+def fits(page, expect, width, label):
+    page.set_viewport_size({"width": width, "height": 780})
+    for name in PAGES:
+        open_page(page, name)
+        expect(page.get_by_role("heading", name=name, exact=True, level=1)).to_be_visible()
+        require(page.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"{label}: {name} fits {width} px")
+    page.set_viewport_size({"width": 1280, "height": 900})
 
 
 def verify_idle_suppression(page, expect):
@@ -136,18 +155,29 @@ def browser_checks(playwright):
         with start_host("Development", "development") as host:
             page.goto(STUDIO_URL, wait_until="domcontentloaded")
             verify_studio_build(page, expect)
-            page.get_by_role("button", name="Physical KoKo", exact=True).click()
             expect(page.get_by_text("Physical controls disabled", exact=True)).to_be_visible(timeout=10000)
-            for action in ("Arm display", "Greet", "Stop robot output"):
+            for action in ("Arm display", "Greet", "Enable dialogue expressions"):
                 expect(page.get_by_role("button", name=action, exact=True)).to_be_disabled()
-            page.get_by_role("button", name="Live simulation", exact=True).click()
+            open_page(page, "Emotions")
+            expect(page.locator(".emotion")).to_have_count(14)
+            page.get_by_role("button", name="Also on the robot", exact=True).click()
+            expect(page.locator(".emotion:enabled")).to_have_count(0)
+            page.get_by_role("button", name="Only on the PC", exact=True).click()
+            open_page(page, "Checks")
+            expect(page.get_by_role("button", name="Check connection", exact=True)).to_be_visible()
+            expect(page.locator("#test-photo")).to_be_hidden()
+            page.get_by_text("Only when needed", exact=True).click()
+            expect(page.locator("#test-photo")).to_be_visible()
+            open_page(page, "Companion")
             print("PASS: Built preview cannot activate physical operator controls")
             expect(page.get_by_text("Connected", exact=True)).to_be_visible(timeout=15000)
             expect(page.get_by_role("meter", name="Mood")).to_have_attribute("value", "50")
+            open_page(page, "Character and look")
             expect(page.locator("#profile-title")).to_have_text("Personality profile")
             expect(page.locator(".trait-list meter")).to_have_count(10)
             print("PASS: Built Studio connects to Development and reads actual personality")
 
+            open_simulation(page)
             touch = page.get_by_role("button", name="Pet the companion", exact=True)
             touch.click()
             expect(page.get_by_role("meter", name="Mood")).to_have_attribute("value", "58")
@@ -156,6 +186,7 @@ def browser_checks(playwright):
             verify_idle_suppression(page, expect)
             print("PASS: Touch, command expiry and immediate idle suppression in real browser")
 
+            open_page(page, "Conversation")
             draft = page.get_by_role("textbox", name="Write a message…")
             send = page.get_by_role("button", name="Send", exact=True)
             for text, locale in [("Привіт, як справи?", "uk-UA"),
@@ -178,30 +209,45 @@ def browser_checks(playwright):
             expect(page.get_by_role("button", name="Unmute", exact=True)).to_be_visible()
             draft.fill("Hello")
             expect(send).to_be_disabled()
-            page.get_by_role("button", name="Stop output", exact=True).click()
+            page.get_by_role("button", name="STOP", exact=True).click()
             expect(page.get_by_role("button", name="Resume output", exact=True)).to_be_enabled()
-            expect(touch).to_be_disabled()
+            expect(page.locator(".dialog-face")).to_be_visible()
             page.get_by_role("button", name="Unmute", exact=True).click()
             expect(page.get_by_role("button", name="Mute", exact=True)).to_be_visible()
             expect(send).to_be_disabled()
             page.get_by_role("button", name="Resume output", exact=True).click()
             expect(send).to_be_enabled()
+            page.get_by_role("button", name="STOP", exact=True).click()
+            open_simulation(page)
+            expect(touch).to_be_disabled()
+            page.get_by_role("button", name="Resume output", exact=True).click()
+            expect(touch).to_be_enabled()
             print("PASS: Mute, Stop, Unmute and Resume retain host policy")
 
-            page.set_viewport_size({"width": 320, "height": 780})
-            language = page.get_by_label("Interface language")
-            # Keep the locator stable when its accessible name changes.
-            language.select_option("pl-PL")
+            fits(page, expect, 320, "English")
+            open_page(page, "Settings")
+            page.get_by_label("Interface language").select_option("pl-PL")
             expect(page.locator("html")).to_have_attribute("lang", "pl-PL")
-            require(page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "Polish live layout fits 320 px")
-            page.locator(".locale select").select_option("uk-UA")
-            expect(page.locator("html")).to_have_attribute("lang", "uk-UA")
-            require(page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "Ukrainian live layout fits 320 px")
+            for lang in ("pl-PL", "uk-UA"):
+                page.locator(".locale select").select_option(lang)
+                expect(page.locator("html")).to_have_attribute("lang", lang)
+                page.set_viewport_size({"width": 320, "height": 780})
+                for index in range(len(PAGES)):
+                    page.locator(".hub-nav button").nth(index).click()
+                    require(page.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"{lang}: page {index + 1} fits 320 px")
+                page.set_viewport_size({"width": 1280, "height": 900})
             page.locator(".locale select").select_option("en-US")
             expect(page.locator("html")).to_have_attribute("lang", "en-US")
-            require(page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "English live layout fits 320 px")
-            page.set_viewport_size({"width": 1280, "height": 900})
-            page.get_by_role("button", name="Expression lab", exact=True).focus()
+            open_page(page, "Character and look")
+            page.get_by_role("button", name="Soft", exact=True).click()
+            page.get_by_role("button", name="Face color: #8AA4FF", exact=True).click()
+            page.reload(wait_until="domcontentloaded")
+            expect(page.get_by_role("button", name="Soft", exact=True)).to_have_attribute("aria-pressed", "true")
+            expect(page.get_by_role("button", name="Face color: #8AA4FF", exact=True)).to_have_attribute("aria-pressed", "true")
+            page.get_by_role("button", name="Reset look", exact=True).click()
+            expect(page.get_by_role("button", name="Dot matrix", exact=True)).to_have_attribute("aria-pressed", "true")
+            print("PASS: Every page fits 320 px in three languages; face style and color are remembered")
+            page.get_by_role("button", name="Emotions", exact=True).focus()
             page.keyboard.press("Enter")
             expect(page.get_by_role("heading", name="Simulated face")).to_be_visible()
             page.get_by_role("button", name="Sad", exact=True).click()
@@ -235,9 +281,9 @@ def browser_checks(playwright):
             page.unroute("**/api/voice/*", serve_sample)
             print("PASS: Both checked-in synthetic audio fixtures play and stop via browser")
             page.set_viewport_size({"width": 320, "height": 780})
-            require(page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "Expression lab fits 320 px")
+            require(page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "Emotions fits 320 px")
             page.set_viewport_size({"width": 1280, "height": 900})
-            page.get_by_role("button", name="Live simulation", exact=True).click()
+            open_page(page, "Conversation")
             expect(page.get_by_text("Connected", exact=True)).to_be_visible()
             expect(page.locator(".dialog-reply")).to_have_count(0)
             expect(page.locator("canvas")).to_have_attribute("aria-label", "Simulated face: Calm")

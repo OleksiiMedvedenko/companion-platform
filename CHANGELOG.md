@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-27 | Companion Studio as the hub
+
+- Replace the four tabs with seven pages and one bar with the robot state and a single Stop.
+- Keep one list of emotions, marked by use, and test it against the Host and the firmware.
+- Split the checks into everyday, new and rare ones; the photo is no longer an everyday check.
+- Add the page Character and look; the face style and color apply everywhere and are remembered.
+- Call the product Companion in all visible texts.
+
 ## 2026-12-26 | Hardware foundation stage 2, PC only
 
 - Add firmware capability grants, Stop, camera, head touch and a candidate image. Not flashed.
