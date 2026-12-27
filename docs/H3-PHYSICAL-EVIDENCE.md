@@ -260,7 +260,9 @@ pitch 5–40°, 12–35°/s, also without the PC.
 - Nine of nine undisturbed looks finished: yaw -28.1° to 11.5°, pitch 10.0° to 33.4°. No fault, no lost
   reading, lag up to 3.9°, load up to 135 of 1000, at least 5.0 V, 18 °C at most.
 - Look 10 ended by a touch of the head during the move, look 12 by Stop in Studio.
-- Not shown: looks without the PC. Pairing came about 45 s after the start, and no move was counted before it.
+- Looks without the PC did not run in the trial: the image waited for a tap that the owner did not make.
+- Accepted by the owner: permanent in OTA0 (`ota=VALID`), H2.13 in OTA1 is the fallback. After the restart the owner
+  saw the head move by itself without the PC.
 - The first photo, asked for around look 11, was refused for lack of memory (`camera_refused=1`), the next one
   worked. Probable cause: the memory of the move was not back yet. The source now waits 0.2 s after a move
   and tries three times. Not built yet.
