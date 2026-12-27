@@ -126,7 +126,8 @@ each task separately. One operator works with the physical robot, with the owner
 | 3.2a4 | Done 2026-12-27, accepted. Install the 3.2a2 build: [steps](H3-TRIAL-RUNBOOK.md#update-h3-to-the-local-touch-build-task-32a4) | 3.2a2 |
 | 3.2a3 | Done 2026-12-27: front 3, middle 2, back 1. One labeled check of the front, middle and back zones, and one stroke across all three: it must count as one touch | 3.2a |
 | 3.2c | Owner request, 2026-12-27, plan only: hearts when the finger moves over the head across zones, not when it only rests there. Local, in firmware. To decide with the owner first: what a long touch without movement shows, since it gives hearts after 0.7 s today. The detector sees all three zones in every sample but reports only the strongest one, so it must also track that the zone changed. The Host must use the same rule or it repeats the old reaction | 3.2b |
-| 3.2b | Camera, approved separately. The camera variant needs a restore to H2.13 and a new install | 3.1 |
+| 3.2b2 | Install the camera build with non-blocking reports, remembered trial steps and a guided script, separate approval: [steps](H3-TRIAL-RUNBOOK.md#camera-build-with-a-reliable-end-task-32b2) | 3.2b |
+| 3.2b | Camera works 2026-12-27, build not accepted: [evidence](H3-PHYSICAL-EVIDENCE.md). Approved separately. The camera variant needs a restore to H2.13 and a new install | 3.1 |
 | 4.x | Owner request, 2026-12-27, plan only: during a long stroke with a blush the head lifts a little. After the motor stage has proven small, limited moves; same limits, Stop and fault rules as other emotion-linked moves. The hand is on the head then, so the move must be slow, small and stop on resistance | 3.2a2, stage 4 |
 | 4–6 | Physical stages above, each trial separately approved | 3.2b |
 | 7 | Dialogue quality and memory | 6 |
@@ -134,7 +135,7 @@ each task separately. One operator works with the physical robot, with the owner
 The stage 2 image contains no motor control.
 
 **State on 2026-12-27: small steps.** Tasks 1.1–2.9b are done.
-2.10a–2.10d are done; 2.11, 3.0 and 3.1 are done, H3 `no-camera` is on the robot; 3.2a passed, 3.2a2 is on the robot (3.2a4); 3.2a3 passed; next 3.2b. Findings and reasons are in the
+2.10a–2.10d are done; 2.11, 3.0 and 3.1 are done, 3.2a passed, 3.2a2 is on the robot (3.2a4); 3.2a3 passed; 3.2b: camera works, the robot is back on H2.13; next 3.2b2. Findings and reasons are in the
 [stage 2 review](H3-STAGE2-REVIEW.md). Keep token use low: few subagents, one at a
 time where possible, small scopes.
 

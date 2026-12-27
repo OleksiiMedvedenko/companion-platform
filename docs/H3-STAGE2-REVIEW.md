@@ -14,6 +14,11 @@ PASS. In the audit only the pinned name of `HeadControl::step` changed, because 
 parameter; the allowed callers are the same. The author reviewed this change, not a second
 reviewer. Not on the robot.
 
+**Update for 3.2b2 (2026-12-27):** app SHA256 with camera `5da61fff…c821`, without camera
+`07c4270b…0967`. Two identical builds each, audit PASS with unchanged rules. The trial gate
+still needs the display armed, a tap and a Studio Stop in one session, but the result is now
+remembered until the restart. Reviewed by the author only.
+
 Limits that stay: the camera memory reserve (16 KB) is provisional; a dark panel cannot
 be detected by software, so the operator must see the red dot during a capture (L2).
 

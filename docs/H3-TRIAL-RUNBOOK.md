@@ -130,33 +130,30 @@ Steps:
 
 Record `head_local` (1 = sensor works, 0 = failed), `lowest` and `stack_loop`.
 
-## Camera trial (task 3.2b)
+## Camera build with a reliable end (task 3.2b2)
 
-**Not approved yet.** Artifact: variant `camera`, app SHA256 `08ba6e15…4d0b`. It includes the
-local touch reaction. Rehearsed in memory on the saved image of the robot as it is now.
-The write needs the owner's approval of this artifact, and so do the photos.
+**Not approved yet.** Artifact: variant `camera`, app SHA256 `5da61fff…c821`. The robot runs
+H2.13. Rehearsed in memory on its saved image. New since the camera trial:
+
+- USB reports never block the robot.
+- The robot remembers for the whole start that tap and Studio Stop were done. A reconnect
+  before the hold no longer matters.
+- `connect-koko.py --guide` pairs the robot, then shows one step at a time and what already
+  counted. It keeps reading USB, writes `KoKo-Temp/H3-guide.log` and ends at `DONE`.
+
+Steps:
+
+1. Host `READY` first. Then `--install --variant camera` (section 1).
+2. Owner, elevated: `connect-koko.py --revision H3 --port COM3 --guide`.
+3. When it shows step 1: one photo on the "Tests" page, check the red dot. Then follow the
+   guide: activate display, one tap, Studio Stop, hold for 2 seconds.
+4. At `DONE`: `--accept --variant camera`. If it was not right: `--restore`.
+
+Rules for photos:
 
 - A red dot with a white ring must be visible during every photo. The software cannot
   detect a dark panel. No dot: Stop at once.
 - During camera start and end, the LCD hold does not react for about 0.3–0.4 seconds, or
   longer on a stuck bus. Keep holding, or press Stop in Studio.
-- A failed camera start stays locked until a restart, and a restart ends the trial: return
-  to H2.13. Do not repeat the test.
-- Photos stay in the memory of the PC for at most 60 seconds. Nothing is saved to disk. Point
-  the robot at something neutral, not at people or documents.
-
-Give the owner one step at a time. Start the 10 minutes only when the Host is ready.
-
-1. Host `READY`, robot on, USB connected. Then `--restore --variant camera` and
-   `--install --variant camera`, sections 4 and 1.
-2. Pair (`connect-koko.py`), wait for the connection in Studio.
-3. "Tests", "Take a photo". Watch for the red dot. Check the picture: right way up, not
-   mirrored, natural colors. Swapped red and blue is a byte order fault on the PC side.
-4. Two more photos. Note `lowest`, `largest`, `stack_cam`, `stack_media` after each: the
-   16 KB memory reserve is provisional.
-5. Touch the head: the local reaction must still work after a photo.
-6. Press Stop in Studio during a fourth photo. The red dot must go off and no picture may
-   appear.
-7. For the accept gate, in one session: arm the display, one short LCD tap, Stop, wait for
-   `review=HOLD_STOP`, hold the LCD for 2 seconds.
-8. `--accept --variant camera` if everything was right, else `--restore`.
+- A failed camera start stays locked until a restart, and a restart ends the trial.
+- Photos stay in the memory of the PC for at most 60 seconds. Nothing is saved to disk.

@@ -1,0 +1,65 @@
+"""The owner's step-by-step guide, fed with report lines in the firmware's own format."""
+import io
+from pathlib import Path
+import re
+import sys
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
+import koko_trial_guide as G
+
+
+def report(state, net, review, armed=0, tap=0, ota="PENDING", uptime=60000):
+    return [f"H3 state={state} ota={ota} net={net} error=0 guard_denies=0 review={review} uptime_ms={uptime} heap=1 psram=1",
+            f"H3 caps head=0 camera=0 head_local=1 review_armed={armed} review_tap={tap}"]
+
+
+class Port:
+    def __init__(self, reports):
+        self.lines = [line for r in reports for line in r]
+        self.now = 0.0
+    def readline(self, _):
+        self.now += 0.1
+        return (self.lines.pop(0) + "\r\n").encode() if self.lines else b""
+
+
+def run(reports, repeat=2):
+    port, said, log = Port([r for r in reports for _ in range(repeat)]), [], io.StringIO()
+    result = G.follow(port, log, said.append, lambda: port.now)
+    return result, said, log.getvalue()
+
+
+class GuideTest(unittest.TestCase):
+    def names(self, said):
+        return [next(k for k, v in G.STEPS.items() if s.startswith(v)) for s in said if not s.startswith("TIME")]
+
+    def test_happy_path_with_a_reconnect_before_the_hold(self):
+        result, said, log = run([report(2, "CONNECTING", "WAIT"), report(2, "CONNECTED", "WAIT"), report(2, "CONNECTED", "WAIT", 1),
+                                 report(2, "CONNECTED", "WAIT", 1, 1), report(2, "CONNECTED", "HOLD_STOP", 0, 1),
+                                 report(2, "RETRY", "HOLD_STOP"), report(2, "CONNECTED", "HOLD_STOP"),
+                                 report(3, "STOPPED", "WAIT"), report(3, "STOPPED", "READY")])
+        self.assertEqual(result, "done")
+        self.assertEqual(self.names(said), ["connect", "arm", "tap", "stop", "hold", "done"])
+        self.assertIn("review=READY", log)
+
+    def test_lost_tap_is_asked_for_again(self):
+        _, said, _ = run([report(2, "CONNECTED", "WAIT", 1, 1), report(2, "RETRY", "WAIT"), report(2, "CONNECTED", "WAIT")])
+        self.assertEqual(self.names(said), ["stop", "connect", "arm"])
+
+    def test_early_hold_and_accepted_robot_end_the_guide(self):
+        self.assertEqual(run([report(3, "STOPPED", "WAIT")], repeat=10)[0], "early")
+        self.assertEqual(run([report(0, "IDLE", "WAIT", ota="VALID")])[0], "accepted")
+        self.assertEqual(run([])[0], "timeout")
+
+    def test_formats_match_the_firmware(self):
+        main = (ROOT / "firmware/h3-stable/StableMain.cpp").read_text(encoding="utf-8")
+        self.assertIn('" state=%u ota=%s net=%s error=%d guard_denies=%u review=%s uptime_ms=%llu heap=', main)
+        self.assertIn("review_armed=%u review_tap=%u\\n", main)
+        self.assertLess(main.index("setTxTimeoutMs(0)"), main.index("Serial.begin("))
+        self.assertEqual(G.TRIAL_MS, int(re.search(r"pendingLimitMs=(\d+)", (ROOT / "firmware/h2-stable/StableLifecycle.hpp")
+                                                   .read_text(encoding="utf-8"))[1]))
+
+
+if __name__ == "__main__":
+    unittest.main()

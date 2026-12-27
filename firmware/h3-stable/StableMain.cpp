@@ -127,7 +127,7 @@ void report(std::uint64_t at, bool pressed) {
     Serial.printf(KOKO_FIRMWARE_LABEL " state=%u ota=%s net=%s error=%d guard_denies=%u review=%s uptime_ms=%llu heap=%lu psram=%lu\n",
         static_cast<unsigned>(lifecycle.state()), lifecycle.pending() ? "PENDING" : "VALID",
         koko_network_phase(), koko_network_error(), koko_radio_denies(), review ? "READY" :
-        lifecycle.pending() && lifecycle.state() == State::running && pump->reviewReady() ? "HOLD_STOP" : "WAIT",
+        lifecycle.pending() && lifecycle.state() == State::running && pump->reviewPassed() ? "HOLD_STOP" : "WAIT",
         static_cast<unsigned long long>(at), static_cast<unsigned long>(ESP.getFreeHeap()),
         static_cast<unsigned long>(ESP.getFreePsram()));
     const auto& d = diagnostics;
@@ -143,14 +143,14 @@ void report(std::uint64_t at, bool pressed) {
     wss("media", h3::mediaDiagnostics);
     constexpr auto internal = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
     const auto& faults = pump->client().core().faults();
-    Serial.printf(KOKO_FIRMWARE_LABEL " caps head=%u camera=%u indicator=%u fault_head=%u fault_camera=%u internal=%u largest=%u lowest=%u media_refused=%u camera_refused=%u stack_loop=%u stack_cam=%u stack_media=%u head_local=%u\n",
+    Serial.printf(KOKO_FIRMWARE_LABEL " caps head=%u camera=%u indicator=%u fault_head=%u fault_camera=%u internal=%u largest=%u lowest=%u media_refused=%u camera_refused=%u stack_loop=%u stack_cam=%u stack_media=%u head_local=%u review_armed=%u review_tap=%u\n",
         pump->client().core().granted(Capability::headTouch) ? 1u : 0u, pump->client().core().granted(Capability::camera) ? 1u : 0u,
         pump->indicator() ? 1u : 0u, static_cast<unsigned>(faults[slot(Capability::headTouch)]),
         static_cast<unsigned>(faults[slot(Capability::camera)]), static_cast<unsigned>(heap_caps_get_free_size(internal)),
         static_cast<unsigned>(heap_caps_get_largest_free_block(internal)),
         static_cast<unsigned>(heap_caps_get_minimum_free_size(internal)), h3::mediaHeapRefusals.load(), h3::cameraHeapRefusals.load(),
         static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)), h3::cameraStackFree(), h3::mediaStackFree(),
-        head.failed() ? 0u : 1u);
+        head.failed() ? 0u : 1u, pump->armed() ? 1u : 0u, pump->tapSeen() ? 1u : 0u);
     printRail();
 }
 }
@@ -171,6 +171,10 @@ extern "C" bool koko_review_start(const Provision* p) {
     return true;
 }
 void setup() {
+    // Reports must never hold up touch, Stop or the session. A PC that keeps USB
+    // connected but stops reading would otherwise block each write for seconds.
+    Serial.setTxBufferSize(3072); // one full report
+    Serial.setTxTimeoutMs(0);
     Serial.begin(115200);
     Serial.println(KOKO_FIRMWARE_LABEL " STAGE 2 CANDIDATE - NOT APPROVED");
     ota = h3::inspectSlots();
@@ -210,7 +214,7 @@ void loop() {
     const auto action = koko_radio_denies() != 0 ? lifecycle.fail() : lifecycle.sample(stamp, raw, lcd.stablePressed());
     if (action == Action::localStop || action == Action::faultStop) {
         const bool eligible = action == Action::localStop && lifecycle.pending() && started &&
-            stamp >= lastPump && stamp - lastPump < 250 && pump->reviewReady() && koko_radio_denies() == 0;
+            stamp >= lastPump && stamp - lastPump < 250 && pump->reviewPassed() && koko_radio_denies() == 0;
         stopped(eligible);
     } else if (action == Action::openWindow) openWindow();
     if (lifecycle.state() == State::window && packet.expired(stamp)) stopped(false);

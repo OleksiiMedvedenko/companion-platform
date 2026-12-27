@@ -18,6 +18,10 @@ public:
         auto& display = client_.display();
         return live() && !needsClear_ && display.leased() && !display.armed() && display.applied() && touchQueued_;
     }
+    // Remembered for this boot, so a reconnect after the PC Stop does not undo it.
+    bool reviewPassed() const { return reviewPassed_; }
+    bool armed() { return live() && client_.display().armed(); }
+    bool tapSeen() const { return live() && touchQueued_; }
     // Stopped by the PC in this session. The wire sends one flag for "not armed
     // yet" and "stopped", so only a lost arm counts as Stop.
     bool quiet() { return live() && armedSeen_ && !client_.display().armed(); }
@@ -81,6 +85,7 @@ public:
             if (next == CapabilityClient::Next::frame && item.kind == Outgoing::Kind::lcdTouch && display.leased() && display.armed())
                 touchQueued_ = true;
         }
+        if (reviewReady()) reviewPassed_ = true;
         return pipe_.epoch() == current_ || fail(clock(), submit);
     }
 
@@ -116,6 +121,6 @@ private:
     device::WireOutput out_{};
     std::uint32_t current_ = 0;
     std::uint64_t heartbeatAt_ = 0;
-    bool sentHeartbeat_ = false, needsClear_ = false, touchQueued_ = false, armedSeen_ = false;
+    bool sentHeartbeat_ = false, needsClear_ = false, touchQueued_ = false, armedSeen_ = false, reviewPassed_ = false;
 };
 }

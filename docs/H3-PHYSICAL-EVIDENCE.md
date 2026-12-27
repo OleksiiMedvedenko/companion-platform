@@ -86,3 +86,29 @@ Studio and reported by the owner.
 The whole stroke was one touch of 1.8 s, so moving between zones did not end it. A stroke
 reports only its strongest zone, not a direction. Studio stops after the first event, and
 the owner did not count the face changes.
+
+## Trial 3.2b, camera, 2026-12-27 — camera works, not accepted
+
+Variant `camera`, app SHA256 `08ba6e15…4d0b`, owner approval for the write and the photos.
+
+| Check | Result | Source |
+|---|---|---|
+| Three photos | Received, camera off again; red dot seen | Owner, screenshots |
+| Picture | Right way up, not mirrored, natural colors, slightly soft | Owner, screenshots |
+| Head stroke after the photos | Smile, then hearts | Owner |
+| Studio Stop as the red dot appeared | Dot off, no photo | Owner |
+| Faults, refused starts | 0 | Serial |
+| Internal heap | 118,304 idle after each photo, 36,940 lowest | Serial |
+| Lowest free stack | loop 2,332, camera 6,648, media 8,596 | Serial |
+
+Two runs ended without acceptance, neither because of the camera:
+
+1. The robot got an incomplete pairing packet and stopped after its 2 s limit. The script now
+   sends it right after a report. That worked in the next run.
+2. The PC session restarted between 12:55:32 and 12:55:50, after the Studio Stop. That cleared
+   `HOLD_STOP`, so the hold could not count. Nobody read the USB port in exactly that gap.
+   The USB driver can then block each write for up to 2 s, longer than the 6 s session lease
+   over one report. Likely, not proven: a 20 s gap in trial 3.2a4 did no harm.
+
+Afterwards the robot was returned to H2.13 (`KoKoBackup/h3-trial-2qrvrolp`). Logs:
+`KoKo-Temp/H3-trial-32b.log`, `H3-trial-32b2.log`.

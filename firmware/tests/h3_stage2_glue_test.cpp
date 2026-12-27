@@ -41,6 +41,7 @@ struct Robot {
     std::uint32_t epoch = 0;
     bool lit = false, linkUp = true;
     std::string log;
+    const Uuid* tap = nullptr;
 
     bool show(Expression) { return true; }
     void pass() {
@@ -50,7 +51,7 @@ struct Robot {
         if (life.sample(time, raw, face.stablePressed()) == Lifecycle::Action::localStop)
             pump.halt(time, [this](Expression e) { return show(e); });
         pump.step([this] { return time; }, [this](Expression e) { return show(e); }, [this](bool on) { lit = on; return true; },
-                  device, boot, 1000, 1000);
+                  device, boot, 1000, 1000, tap);
         assert(lit == pump.indicator());
         DevicePipe::Outgoing message{};
         while (pipe.outgoing(message)) {
@@ -86,6 +87,23 @@ bool FakeCamera::init() { ++inits; SharedBusGate::Lease other(robot.gate); asser
 bool FakeCamera::deinit() { ++deinits; SharedBusGate::Lease other(robot.gate); assert(!other); if (duringDeinit) duringDeinit(); return true; }
 
 int main() {
+    { // The trial steps count once and survive a reconnect, but never without the tap.
+        const auto reconnect = [](Robot& r, unsigned session) {
+            r.pipe.close(r.epoch); r.passes(4);
+            r.epoch = r.pipe.opened(); r.passes(4);
+            r.ask(r.host.welcome(uuid(session)));
+        };
+        Robot r;
+        assert(r.pump.armed() && !r.pump.tapSeen());
+        r.ask(r.host.reaction(50)); r.ask(r.host.stop());
+        assert(!r.pump.armed() && !r.pump.reviewPassed()); // no tap
+        reconnect(r, 9001); assert(!r.pump.reviewPassed());
+        r.ask(r.host.control(true)); r.ask(r.host.reaction(51));
+        const Uuid tap = uuid(4242); r.tap = &tap; r.pass(); r.tap = nullptr; r.passes(4);
+        assert(r.pump.tapSeen() && !r.pump.reviewPassed()); // no Stop
+        r.ask(r.host.stop()); assert(r.pump.reviewPassed());
+        reconnect(r, 9002); assert(!r.pump.reviewReady() && r.pump.reviewPassed());
+    }
     { // Local touch reactions: silent after a remote Stop, back once the PC is gone.
         Robot r;
         r.ask(r.host.stop()); assert(r.pump.quiet());
