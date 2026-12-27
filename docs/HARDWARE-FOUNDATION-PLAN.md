@@ -120,7 +120,7 @@ each task separately. One operator works with the physical robot, with the owner
 | 2.10d | One-page [trial runbook](H3-TRIAL-RUNBOOK.md), including L5 and the visible red dot. Done | 2.10c |
 | 2.11 | Short review of 2.8–2.10; exact artifact proposed to the owner. Done by the author, not independent; install, reset, return, accept and factory restore rehearsed on the real images in memory | 2.8–2.10 |
 | 3.0 | Owner: answers below, tested power cut, rollback decision, artifact approval | 2.11 |
-| 3.1 | First supervised trial: display only, camera and head sensor unused, record memory and stacks | 3.0 |
+| 3.1 | First supervised trial: display only, camera and head sensor unused, record memory and stacks. Ran clean 2026-12-27: [evidence](H3-PHYSICAL-EVIDENCE.md) | 3.0 |
 | 3.2 | Head touch, then camera, each approved separately | 3.1 |
 | 4–6 | Physical stages above, each trial separately approved | 3.2 |
 | 7 | Dialogue quality and memory | 6 |

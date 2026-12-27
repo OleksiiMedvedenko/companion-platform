@@ -1,7 +1,8 @@
 # First H3 trial: display only (task 3.1)
 
-**Not approved.** The tools are locked in code. Each run needs the owner's approval of the
-exact artifact. Claude runs the commands; the owner watches the robot and types consent.
+Ran on 2026-12-27, see the [evidence](H3-PHYSICAL-EVIDENCE.md). The tools are locked in
+code. Each run needs the owner's approval of the exact artifact, in the chat or typed.
+Claude runs the write commands; the owner watches the robot and runs the pairing.
 
 Artifact: variant `no-camera`, app SHA256 `4e415c3f…742c`. Camera and microphone are not
 used. The image has no motor control. It **replaces the factory firmware** in OTA0; H2.13
@@ -20,7 +21,10 @@ stays in OTA1.
 1. On H2.13 with USB connected: long press on the power button. The screen must go dark
    and stay dark. If USB keeps the robot running, stop here: there is no emergency stop.
 2. Power on. Wait for the H2.13 face. Leave USB connected from now on.
-3. `Prepare-H3-ReadOnly.py --variant no-camera --snapshot --port COM3`. It must report the
+3. In an elevated PowerShell (the pairing folder is private) start
+   `Start-KoKo.ps1 -AiProvider fake` and wait for `READY`. If the Host rejects its private
+   configuration, check the certificate date first: it lasts 7 days.
+4. `Prepare-H3-ReadOnly.py --variant no-camera --snapshot --port COM3`. It must report the
    exact H2.13 image. The robot stays in the ROM loader with a dark screen.
 
 ## 1. Install
@@ -36,7 +40,7 @@ trial and go to section 4.
 
 ## 2. Try it (within 10 minutes from start)
 
-1. `Start-KoKo.ps1 -AiProvider fake -Connect -Firmware H3 -Port COM3`. Hold the LCD for
+1. In a second elevated PowerShell: `connect-koko.py --revision H3 --port COM3`. Hold the LCD for
    2 seconds and release when asked. Wait for the connected state in Studio.
 2. Start a session. Show each expression once. Look for wrong shapes, colors or tearing.
 3. Tap the LCD twice, 2 seconds apart. The face must react.
