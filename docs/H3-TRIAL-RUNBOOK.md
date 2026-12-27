@@ -132,8 +132,8 @@ Record `head_local` (1 = sensor works, 0 = failed), `lowest` and `stack_loop`.
 
 ## Camera build with a reliable end (task 3.2b2)
 
-**Not approved yet.** Artifact: variant `camera`, app SHA256 `5da61fff…c821`. The robot runs
-H2.13. Rehearsed in memory on its saved image. New since the camera trial:
+Ran on 2026-12-27 and accepted, see the [evidence](H3-PHYSICAL-EVIDENCE.md). Artifact:
+variant `camera`, app SHA256 `5da61fff…c821`. New since the camera trial:
 
 - USB reports never block the robot.
 - The robot remembers for the whole start that tap and Studio Stop were done. A reconnect
@@ -145,7 +145,7 @@ Steps:
 
 1. Host `READY` first. Then `--install --variant camera` (section 1).
 2. Owner, elevated: `connect-koko.py --revision H3 --port COM3 --guide`.
-3. When it shows step 1: one photo on the "Tests" page, check the red dot. Then follow the
+3. When it shows step 1: **first** one photo on the "Tests" page, check the red dot. Then follow the
    guide: activate display, one tap, Studio Stop, hold for 2 seconds.
 4. At `DONE`: `--accept --variant camera`. If it was not right: `--restore`.
 

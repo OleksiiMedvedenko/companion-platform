@@ -112,3 +112,21 @@ Two runs ended without acceptance, neither because of the camera:
 
 Afterwards the robot was returned to H2.13 (`KoKoBackup/h3-trial-2qrvrolp`). Logs:
 `KoKo-Temp/H3-trial-32b.log`, `H3-trial-32b2.log`.
+
+## Trial 3.2b2, camera build kept, 2026-12-27 — accepted
+
+Variant `camera`, app SHA256 `5da61fff…c821`, permanent in OTA0 (`ota=VALID`), H2.13 as the
+fallback in OTA1. All 16 MiB matched after both writes. The write tool is locked again.
+
+| Check | Result | Source |
+|---|---|---|
+| Guided script | Pairing, tap, Studio Stop and hold passed on the first try, 1 session | Serial, owner |
+| Photo during the trial | Not taken. The owner agreed to keep the build and take it afterwards | Owner |
+| Photo after acceptance | Red dot, photo received, camera off | Owner, screenshot |
+| Brightness | Darker than the three photos of 3.2b | Owner, screenshot |
+
+The camera code did not change between the builds. The room was framed differently, with
+bright tree lights in a dim room. Likely, not proven: the camera throws away only 2 frames
+after each start (`provisionalStaleFrames`), too few for auto exposure to settle.
+
+Evidence: `KoKoBackup/h3-trial-myoi_kez`, `-znu9h3qq`; `KoKo-Temp/H3-guide.log`.

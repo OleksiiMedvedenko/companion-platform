@@ -36,10 +36,10 @@ sequence and remain useful for the later dialogue work.
 ## Next task
 
 The owner resumed stage 2 on 2026-12-26 and wants small steps and low token use.
-2.8–3.2a4 are done. **The robot runs H2.13 from OTA1.** H3 with the immediate touch reaction
-was accepted, and the camera worked in a trial, see the [evidence](H3-PHYSICAL-EVIDENCE.md).
-OTA0 holds an unselected H3 camera build. Touch zones: front 3, middle 2, back 1.
-Next is 3.2b2, each write with its own approval. The write tools stay locked in code. Tasks are in the [task table](HARDWARE-FOUNDATION-PLAN.md#tasks), using the [stage 2 review](H3-STAGE2-REVIEW.md). Work is on the local branch
+2.8–3.2b2 are done. **The robot runs the H3 camera build
+from OTA0, VALID; H2.13 is the fallback in OTA1**, see the [evidence](H3-PHYSICAL-EVIDENCE.md).
+Touch reaction and camera work. Touch zones: front 3, middle 2, back 1.
+Next are 3.2b3 (dark photos) and 3.2c, each write with its own approval. The write tools stay locked in code. Tasks are in the [task table](HARDWARE-FOUNDATION-PLAN.md#tasks), using the [stage 2 review](H3-STAGE2-REVIEW.md). Work is on the local branch
 `feat/h3-h4-foundation`, pushed up to `4e9a3a2`.
 Request separate approval for an exact flash artifact and each physical trial.
 The [brain priorities](ai/brain-priorities.md) resume in stage 7.
