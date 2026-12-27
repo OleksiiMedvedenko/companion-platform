@@ -12,6 +12,8 @@ plans. New ideas go here first. Done means seen on the robot or used on the PC; 
 | Life | Rests, falls asleep, a stroke wakes it | Done |
 | Life | Drowsy before sleep: fights to stay awake, one eye peeks, the head nods now and then | Done |
 | Life | Head lifts a little while stroked | Done |
+| Life | While it fights sleep (minutes 15 to 30): small moves each time it wakes up for a few seconds, the head nod alone is not enough | Open, new build |
+| Life | Faster answer to petting: with the hearts the head moves in less than 1 second and clearly pushes back into the hand | Open, new build |
 | Life | Petted too often: gets annoyed, or answers with a sarcastic, funny remark; the mood decides | Open. The annoyed face needs no speech, the remark needs stage 5 |
 | Life | Reacts to being shaken and to light | Open |
 | Life | Color lights that fit the mood | Open |
