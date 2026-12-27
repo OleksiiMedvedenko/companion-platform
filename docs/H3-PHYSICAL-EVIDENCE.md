@@ -211,3 +211,20 @@ Variant `camera`, app SHA256 `6edcfa14…3c0d`, owner approval for the write and
 - A move counts as finished within 2° of the target, so move 1 ended 1.5° before the middle.
 - Ended by Stop, review READY. Not accepted. Owner: the motion was in small jerks, not smooth, and Stop ended it at once.
   Log: `KoKo-Temp/H3-guide-47b2.log`.
+
+## Trial 4.7b2, 2026-12-27 — three speeds compared
+
+Variant `camera`, app SHA256 `b586af3b…0847`, owner approval for the write and yaw moves up to 35°/s.
+
+| Move | Yaw | Largest lag, limit | Yaw load, of 1000 |
+|---|---|---|---|
+| Start, 20°/s | 3.4° to 9.0° | 4.4°, 6° | 180 |
+| Speed 1, 10°/s | 9.0° to -8.7° | 2.7°, 5° | 135 |
+| Speed 2, 20°/s | -9.0° to 8.7° | 3.5°, 6° | 135 |
+| Speed 3, 35°/s | 8.4° to -8.7° | 4.7°, 7.5° | 150 |
+
+- All four finished. No fault, no lost reading, 5.0–5.1 V, 18 °C at most. Pitch stayed at 8.1°.
+- The targets were 10°. Each move ended 1.0–1.3° short, also after the extra 0.5 s, so this is
+  probably the dead band of the servo.
+- Ended by Stop, review READY. Not accepted. The owner's choice of speed is still open.
+  Log: `KoKo-Temp/H3-guide-47b3.log`.

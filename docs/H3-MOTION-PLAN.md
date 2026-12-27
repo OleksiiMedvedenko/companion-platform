@@ -116,7 +116,7 @@ the steps come one by one, about 16 per second. The fourth image compares faster
 - A move ends within 0.5° of the target, or within 2° when it does not get closer in 0.5 s.
 - The lag limit grows with the speed, see the table. In 4.7b the lag was up to 2.3°.
 - Camera build `b586af3bf8eda1c63b448e952b7fd5f2ca22b9ab579497194286f9052bd90847`: two equal builds,
-  audit passed, install and return rehearsed. Not on the robot, not approved.
+  audit passed, install and return rehearsed. Used for 4.7b2, not accepted.
 
 ## Tasks
 
@@ -145,7 +145,7 @@ The third image (4.6b) replaces the reading with one slow move:
 | 4.6b | Done 2026-12-27. One slow yaw move for a tap, with the 4.7a findings, build, rehearse | PC |
 | 4.7b | Done 2026-12-27 on the second try: one yaw move finished, one ended by Stop, no fault. The first try ended before torque, because waking servos answer zeros. One axis, one small move, Stop during a move | Robot, own approval |
 | 4.6c | Done 2026-12-27, see above. Three speeds to compare, closer arrival, build, rehearse | PC |
-| 4.7b2 | The owner compares the speeds and picks one | Robot, own approval |
+| 4.7b2 | Moves done 2026-12-27 without a fault, see [evidence](H3-PHYSICAL-EVIDENCE.md). The owner picks a speed | Robot, own approval |
 | 4.6d | Named moves and idle looks of the contract in the firmware, at the chosen speed | PC |
 | 4.7c | Both axes, then idle looks for a few minutes | Robot, own approval |
 | 4.8 | Later, owner idea 2026-12-27: a joystick in Studio to steer the head, with the camera picture next to it | After 4.7c |
