@@ -45,9 +45,12 @@ power button, tested by the owner, stays the physical stop.
 
 | Question | Working choice, owner may change it |
 |---|---|
-| O-1: after Stop, fault or lost PC, hold or release? | End the move, then release torque and switch motor power off. No force on a finger. The head may sink, see 4.1b |
+| O-1: after Stop, fault or lost PC, hold or release? | End the move, then release torque and switch motor power off. No force on a finger. The head did not sink without power (4.1b) |
 | When may KoKo move by itself? | Only after the owner enables it in Studio, again after every start. Whether it may later start without the PC is decided after the trials |
-| Between idle moves | Release torque if the head stays up by itself, otherwise hold. Decided by 4.1b |
+| Between idle moves | Release torque: the head stays up by itself (4.1b) |
+
+The resting pitch may be below the provisional 5° limit, and then the planner refuses to move.
+Task 4.7a reads the real position; the limits are set after that.
 
 The contract limits a motion grant to 60 seconds and has no idle mode. Task 4.4 changes it, which
 gives a new contract revision.
@@ -57,9 +60,9 @@ gives a new contract revision.
 | Task | Scope | Where |
 |---|---|---|
 | 4.1 | Facts, design and tasks. Done | PC |
-| 4.1b | Owner looks at the switched-off robot: does the head stay up or hang down? | Owner, no writes |
+| 4.1b | Done 2026-12-27. Switched off, the head stays where it is: about 1–2° to the side and up to 10° up, by eye | Owner, no writes |
 | 4.2 | Move planner and idle looks with tests. Done | PC |
-| 4.3 | Servo messages and motor power switch over fakes, with a short list of allowed writes | PC |
+| 4.3 | Done 2026-12-27. `ServoWire.hpp`: only torque, goal position and one feedback read, checked against the vendor code. `MotorPower.hpp`: changes only PY32 pin 0, checks every write, switches off again after any error | PC |
 | 4.4 | Contract: idle mode and named moves; Host, simulator and a "Head" test in Studio | PC |
 | 4.5 | Watchdog, stall, heat, voltage and Stop rules, tested with faults | PC |
 | 4.6 | Join it in the firmware, new audit rules, build, rehearse | PC |
