@@ -19,6 +19,11 @@ reviewer. Not on the robot.
 still needs the display armed, a tap and a Studio Stop in one session, but the result is now
 remembered until the restart. Reviewed by the author only.
 
+**Update for 3.2b3 and 3.2c (2026-12-27):** app SHA256 with camera `b1b0d62f…fb5c`, without
+camera `266bab3a…d901`. Two identical builds each, audit PASS with unchanged rules. The camera
+settles for 1.5 s before a photo, hearts need a stroke, and the serial `photo` line shows only
+frame count, mean brightness and time. Reviewed by the author only. Not approved for a device.
+
 Limits that stay: the camera memory reserve (16 KB) is provisional; a dark panel cannot
 be detected by software, so the operator must see the red dot during a capture (L2).
 
