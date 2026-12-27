@@ -8,17 +8,15 @@
 #include <freertos/task.h>
 #include <new>
 
-// First moves of the head, trial only: yaw alone, up to 10 degrees to each
-// side, at three speeds to compare. The one file that sends moves to the servos.
+// Runs one protected head move in its own task. The one file that sends moves to
+// the servos.
 namespace koko::h3 {
 namespace {
 constexpr auto port = UART_NUM_1;
 constexpr std::uint32_t staleMs = 250;
-// Pitch is only held where it is,
-// so its range is wide: a head set straight by hand reads about 0.
-constexpr HeadLimits trialLimits{150, -20, 300, 200};
-// At 5 degrees per second single servo steps of 0.3 degrees were visible (4.7b).
-constexpr struct { int yaw, speed; } trialMoves[]{{100, 200}, {-100, 100}, {100, 200}, {-100, 350}};
+// Where a move may start, for example after a hand turned the head. The targets
+// stay inside the smaller range of the planner. The owner chose the speed in 4.7b2.
+constexpr HeadLimits startLimits{450, -20, 450, 350};
 std::uint32_t milliseconds() { return static_cast<std::uint32_t>(esp_timer_get_time() / 1000); }
 
 class BoardHead final : public HeadIo {
@@ -102,7 +100,7 @@ private:
     bool open_ = false;
 };
 struct Head {
-    explicit Head(SharedBusGate& gate) : io(gate), drive(io, watchdog, trialLimits) {}
+    explicit Head(SharedBusGate& gate) : io(gate), drive(io, watchdog, startLimits) {}
     BoardHead io;
     HeadWatchdog watchdog;
     HeadDrive drive;
@@ -112,7 +110,7 @@ Head* head = nullptr;
 // From the heap and only during a move: the camera needs the internal memory.
 constexpr unsigned stackBytes = 4096;
 unsigned moves = 0;
-std::atomic<unsigned> finished{0}; // the next move comes only after a finished one
+std::atomic<HeadFault> raised{HeadFault::none};
 // moving: the task owns head and report, except for the watchdog.
 std::atomic<bool> moving{false}, permitted{false};
 std::atomic<std::uint32_t> permittedAt{0};
@@ -121,29 +119,31 @@ HeadReport report;
 void run(void*) {
     auto& drive = head->drive;
     auto wake = xTaskGetTickCount();
-    bool stopped = false;
+    bool stopped = false, told = false;
     while (drive.busy()) {
         const auto at = permittedAt.load(), now = milliseconds();
         const bool allowed = permitted && static_cast<std::int32_t>(now - at) <= static_cast<std::int32_t>(staleMs);
         stopped = stopped || !allowed;
         drive.step(now, allowed);
+        // At once: a move whose power does not go off never ends.
+        if (!told && drive.fault() != HeadFault::none) { told = true; raised = drive.fault(); }
         vTaskDelayUntil(&wake, pdMS_TO_TICKS(20));
     }
+    auto totals = report.totals;
+    totals.add(drive);
     report = {drive.fault() != HeadFault::none ? head_fault_name(drive.fault()) : drive.completed() ? "done" : stopped ? "stopped" : "dropped",
               drive.from(), drive.pose(), {drive.reading(Servo::yaw), drive.reading(Servo::pitch)}, drive.wokeMs(), drive.lag(),
-              head->io.seen(), head->io.trace(), static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr) * sizeof(StackType_t))};
-    if (drive.completed()) ++finished;
+              head->io.seen(), head->io.trace(), static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr) * sizeof(StackType_t)), totals};
     moving = false;
     vTaskDelete(nullptr);
 }
 }
-bool startHeadMove(SharedBusGate& gate) {
+bool startHeadMove(SharedBusGate& gate, HeadPose target) {
     if (moving) return false;
     if (!head) head = new (storage) Head(gate);
     const auto now = milliseconds();
-    const auto& next = trialMoves[finished % 4];
-    // A new tap is the explicit recover after a fault. Every start checks everything again.
-    if (head->drive.busy() || (head->drive.fault() != HeadFault::none && !head->drive.recover()) || !head->drive.begin(now, {next.yaw, 0}, true, next.speed)) return false;
+    // After a fault the caller asks again only when the owner recovered it.
+    if (head->drive.busy() || (head->drive.fault() != HeadFault::none && !head->drive.recover()) || !head->drive.begin(now, target)) return false;
     permittedAt = now;
     permitted = moving = true;
     if (xTaskCreate(run, "koko-head", stackBytes / sizeof(StackType_t), nullptr, 2, nullptr) != pdPASS) {
@@ -164,6 +164,7 @@ void serveHeadMove(bool allowed) {
 }
 bool headMoving() { return moving; }
 unsigned headMoves() { return moves; }
-unsigned headMovesFinished() { return finished; }
+HeadPose headPose() { return moving ? HeadPose{} : report.to; }
+HeadFault takeHeadFault() { return raised.exchange(HeadFault::none); }
 const HeadReport* headReport() { return moving ? nullptr : &report; }
 }

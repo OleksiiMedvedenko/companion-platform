@@ -6,23 +6,22 @@ import time
 
 STATE = re.compile(r"H3 state=(\d+) ota=(\w+) net=(\w+) .*review=(\w+) uptime_ms=(\d+) ")
 CAPS = re.compile(r"H3 caps .*review_armed=(\d) review_tap=(\d)")
-SERVO = re.compile(r"H3 servo result=(\w+) moves=(\d+) finished=(\d+)")
+SERVO = re.compile(r"H3 servo result=(\w+) moves=(\d+) lively=(\d)")
 PHOTO = re.compile(r"H3 photo frames=\d+ luma_first=\d+ luma_last=([1-9]\d*) ")
 TRIAL_MS = 600000
 STEPS = {
     "connect": "Wait. The robot is connecting to the PC.",
     "photo": "In Studio open 'Tests' and take ONE photo. Check the red dot on the robot.",
-    "arm": "STEP 1 of 5: in Studio open 'Physical KoKo' and press 'Activate display'.",
-    "tap": "STEP 2 of 5: hands off the head, then tap the robot's screen ONCE, briefly. The head turns to one side.",
-    "tap2": "STEP 3 of 5: tap ONCE. Watch speed 1, the slowest.",
-    "tap3": "STEP 3 of 5: tap ONCE. Watch speed 2, medium.",
-    "tap4": "STEP 3 of 5: tap ONCE. Watch speed 3, the fastest. Remember which one you like most.",
-    "servo": "Do not touch the head. It is moving.",
-    "retry": "The protection ended the move. Tap the robot's screen ONCE more, hands off the head.",
-    "stop": "STEP 4 of 5: press STOP in Studio.",
-    "hold": "STEP 5 of 5: hold the robot's screen for 2 seconds, then release. No hurry.",
+    "arm": "STEP 1 of 6: in Studio open 'Physical KoKo' and press 'Activate display'.",
+    "tap": "STEP 2 of 6: tap the robot's screen ONCE, briefly.",
+    "watch": "STEP 3 of 6: hands off the head and watch. KoKo looks around by itself every 6 to 20 seconds. This takes about 2 minutes.",
+    "stroke": "STEP 4 of 6: when the head moves, touch the top of the head. It must stop. Then take ONE photo in Studio 'Tests'.",
+    "lively": "Looking around is off. In Studio open 'Tests' and turn on 'Lively mode'.",
+    "fault": "The protection locked the motors. Press STOP in Studio.",
+    "stop": "STEP 5 of 6: press STOP in Studio.",
+    "hold": "STEP 6 of 6: hold the robot's screen for 2 seconds, then release. No hurry.",
     "done": "DONE. Do not touch the robot, the cable or the power. Tell Claude: done.",
-    "early": "STOPPED TOO EARLY: the screen was held before step 5. Touch nothing and tell Claude.",
+    "early": "STOPPED TOO EARLY: the screen was held before the last step. Touch nothing and tell Claude.",
     "accepted": "This robot is not in a trial. Nothing to do.",
 }
 FINAL = ("done", "early", "accepted")
@@ -32,7 +31,7 @@ class Guide:
     def __init__(self):
         self.state = self.left = None
         self.photo = False
-        self.servo, self.moves, self.finished = None, 0, 0
+        self.servo, self.moves, self.lively = None, 0, False
 
     def feed(self, line):
         """Returns the current step at the end of a report, else None."""
@@ -42,7 +41,7 @@ class Guide:
         self.photo = self.photo or bool(PHOTO.match(line))
         servo = SERVO.match(line)
         if servo:
-            self.servo, self.moves, self.finished = servo[1], int(servo[2]), int(servo[3])
+            self.servo, self.moves, self.lively = servo[1], int(servo[2]), servo[3] == "1"
         caps = CAPS.match(line)
         if not caps or not self.state:
             return None
@@ -57,19 +56,19 @@ class Guide:
             return "hold"
         if state[3] != "CONNECTED":
             return "connect"
-        if not self.photo and self.servo is None:  # an image without head moves
+        if not self.photo and self.servo is None:  # an image that never moves the head
             return "photo"
-        if self.servo == "running":
-            return "servo"
         if not armed:
             return "stop" if tapped else "arm"
         if self.servo is None:
             return "stop" if tapped else "tap"
-        if self.finished >= 4 or self.moves - self.finished >= 3:
-            return "stop"
-        if self.servo not in ("idle", "done"):
-            return "retry"
-        return ("tap", "tap2", "tap3", "tap4")[self.finished]
+        if not tapped:
+            return "tap"
+        if self.servo not in ("idle", "running", "done", "stopped", "dropped", "range", "memory") and not self.lively:
+            return "fault"
+        if self.moves < 8:
+            return "watch" if self.lively else "lively"
+        return "stop" if self.photo else "stroke"
 
 
 def follow(dev, log, say=print, clock=time.monotonic, limit=660):

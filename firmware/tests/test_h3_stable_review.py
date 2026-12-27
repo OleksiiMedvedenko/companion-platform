@@ -130,15 +130,21 @@ class StableAuditTests(unittest.TestCase):
         self.assertEqual(failures([".byte\t0x60", "or\ta1, a1, a1", "retw.n"], 3), [])
         self.assertEqual(len(failures([".byte\t0x60", "or\ta1, a1, a1", "retw.n"])), 1)
 
-    def test_only_literal_loads_after_the_function_end_are_ignored(self):
+    def test_only_literal_loads_and_call0_after_the_function_end_are_ignored(self):
         self.assertEqual(build.symbol_ends("42001000 0000001f T f\n42001000 00000003 W g\n42002000 T asm\n"), {0x42001000: 0x4200101f})
-        for op, size, count in (("l32r", 3, 0), ("l32r", 0x100, 1), ("call8", 3, 1)):
+        for op, size, count in (("l32r", 3, 0), ("l32r", 0x100, 1), ("call0", 3, 0), ("call0", 0x100, 1), ("call8", 3, 1)):
             with self.subTest(op=op, size=size):
                 self.image = Image()
                 self.image.call("stray", "i2c_del_master_bus", op)
                 start = self.image.symbols["stray"]
+                if op == "call0":  # the same bytes in the image
+                    index = next(i for i, line in enumerate(self.image.bodies["stray"]) if line.startswith("call0"))
+                    pc = start + 3 * index
+                    word = ((self.image.symbols["i2c_del_master_bus"] - (pc & ~3) - 4) // 4 & 0x3ffff) << 6 | 5
+                    self.image.code[pc - BASE:pc - BASE + 3] = word.to_bytes(3, "little")
                 failures = self.image.audit(ends={start: start + size})[1]
                 self.assertEqual(sum("i2c_del_master_bus has an unreviewed caller: stray" in item for item in failures), count)
+                self.assertFalse([item for item in failures if "unattributed" in item])
 
     def test_second_pointer_to_the_head_write_fails(self):
         struct.pack_into("<I", self.image.data, 24, self.image.symbols[build.HEAD_WRITE])
@@ -163,7 +169,7 @@ class StableAuditTests(unittest.TestCase):
 
     def test_forbidden_and_missing_symbols_fail(self):
         for name in ("_ZN8SCServo8WritePosEhtt", "_ZN2m59M5Unified5beginEv", "i2s_new_channel", "i2s_channel_write", "led_strip_new_rmt_device",
-                     "bsp_i2c_init", "_ZN8SMS_STS10WritePosExEhshh", "_ZN4koko2h38IdleHead4stepEmb", "esp_ota_set_boot_partition"):
+                     "bsp_i2c_init", "_ZN8SMS_STS10WritePosExEhshh", "esp_ota_set_boot_partition"):
             with self.subTest(name=name):
                 self.image = Image()
                 self.add(name)

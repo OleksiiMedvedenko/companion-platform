@@ -1,8 +1,9 @@
-// H3 STAGE 2 CANDIDATE - NOT APPROVED. H2.13 behavior plus head touch, camera and a first head move.
+// H3 STAGE 2 CANDIDATE - NOT APPROVED. H2.13 behavior plus head touch, camera and idle head moves.
 #include <Arduino.h>
 #include <M5GFX.h>
 #undef bit // Arduino macro, clashes with koko::device::bit
 #include <esp_heap_caps.h>
+#include <esp_random.h>
 #include <esp_timer.h>
 #include <cstring>
 #include <optional>
@@ -48,6 +49,7 @@ h3::LcdSample lcdSample;
 h3::HeadBus headBus;
 h3::HeadControl head(busGate, headBus);
 h3::LocalReaction reaction;
+h3::IdleHead idleHead;
 h3::CameraSlot cameraSlot;
 h3::MediaLink mediaLink;
 h3::BootRail rail;
@@ -142,10 +144,14 @@ void report(std::uint64_t at, bool pressed) {
     wss("wss", d);
     wss("media", h3::mediaDiagnostics);
     const auto* move = h3::headReport();
-    Serial.printf(KOKO_FIRMWARE_LABEL " servo result=%s moves=%u finished=%u\n", move ? move->result : "running", h3::headMoves(), h3::headMovesFinished());
+    Serial.printf(KOKO_FIRMWARE_LABEL " servo result=%s moves=%u lively=%u\n", move ? move->result : "running", h3::headMoves(),
+        pump->idleMotionGranted() ? 1u : 0u);
     if (move && h3::headMoves()) {
         const auto& p = move->power;
         const auto& l = move->line;
+        const auto& t = move->totals;
+        Serial.printf(KOKO_FIRMWARE_LABEL " servo total done=%u faults=%u lag=%d load_yaw=%d load_pitch=%d dv_low=%d c=%d\n",
+            t.done, t.faults, t.lag, t.loadYaw, t.loadPitch, t.decivoltsLow, t.celsius);
         Serial.printf(KOKO_FIRMWARE_LABEL " servo move yaw=%d..%d pitch=%d..%d woke_ms=%u lag=%d stack=%u\n", move->from.yaw, move->to.yaw,
             move->from.pitch, move->to.pitch, static_cast<unsigned>(move->wokeMs), move->lag, move->stackFree);
         Serial.printf(KOKO_FIRMWARE_LABEL " servo power failed_reg=%02x got=%02x errors=%u tries=%u line=%u sent=%u answered=%u\n",
@@ -252,13 +258,18 @@ void loop() {
     const bool running = lifecycle.state() == State::running;
     Uuid tap{};
     if (running && action == Action::networkTap && eventSeq != UINT32_MAX) tap = nextEvent();
-    // Trial only: the tap on an active display starts one move. An accepted
-    // image never switches motor power on.
-    const bool moveAllowed = lifecycle.state() == State::running && lifecycle.pending() && pump->armed() &&
-        !pump->lockedOut() && koko_radio_denies() == 0;
-    if (tap != Uuid{} && moveAllowed && !pump->indicator()) h3::startHeadMove(busGate);
-    h3::serveHeadMove(moveAllowed);
+    // KoKo looks around by itself only while the owner allows it in Studio.
+    // Any touch or photo ends a move, and the wait for the next one starts again.
+    const bool still = raw || lcd.stablePressed() || head.touching() || pump->indicator();
+    const bool lively = running && pump->armed() && pump->idleMotionGranted() && !pump->lockedOut() && koko_radio_denies() == 0 && !still;
+    h3::HeadPose look;
+    if (idleHead.step(static_cast<std::uint32_t>(stamp), lively, h3::headMoving(), h3::headPose(),
+                      [] { return esp_random() / 4294967296.0; }, look)) h3::startHeadMove(busGate, look);
+    h3::serveHeadMove(lively);
     pump->holdCamera(h3::headMoving());
+    // A head turned too far by hand is no defect: the next look tries again.
+    if (const auto fault = h3::takeHeadFault(); fault != h3::HeadFault::none && fault != h3::HeadFault::range &&
+        !pump->reportFault(Capability::idleMotion, h3::fault_reason(fault), now())) pump->halt(now(), submit);
     h3::HeadTap headTap;
     h3::HeadTouchEvent touch;
     // A stopped robot reads no head sensor. An unsafe rail reading keeps it off too.

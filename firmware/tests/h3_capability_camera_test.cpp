@@ -522,7 +522,7 @@ inline int queue() {
         b.log.clear();
         b.control(20, 1);
         std::string expected = "rejected:unsupported control";
-        for (unsigned n = 0; n < 5; ++n) expected += n < 2 ? " rejected:notFaulted applied" : " rejected:unsupported rejected:unsupported";
+        for (unsigned n = 0; n < 5; ++n) expected += n < 2 || static_cast<Capability>(n) == Capability::idleMotion ? " rejected:notFaulted applied" : " rejected:unsupported rejected:unsupported";
         const auto order = b.take();
         assert(order == expected + " end:failed:hardware fault:camera=hardware headTouch");
     }

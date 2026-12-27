@@ -17,7 +17,22 @@ bool startMediaTask(const radio::Provision& provision, MediaLink& link);
 void stopMediaTask();
 bool mediaTaskQuiesced();    // also true when it never started
 unsigned mediaStackFree();
-// One yaw move with motor power only during the move. Call serveHeadMove
+// Since the start, for a trial without someone reading every report.
+struct HeadTotals {
+    unsigned done = 0, faults = 0;
+    int lag = 0, loadYaw = 0, loadPitch = 0, decivoltsLow = 0, celsius = 0;
+    void add(const HeadDrive& drive) {
+        const auto& yaw = drive.reading(Servo::yaw), & pitch = drive.reading(Servo::pitch);
+        done += drive.completed() ? 1 : 0;
+        faults += drive.fault() != HeadFault::none ? 1 : 0;
+        const auto top = [](int& most, int value) { if (value > most) most = value; };
+        top(lag, drive.lag()); top(loadYaw, yaw.load); top(loadPitch, pitch.load);
+        top(celsius, yaw.celsius); top(celsius, pitch.celsius);
+        for (const auto* one : {&yaw, &pitch})
+            if (one->good && (!decivoltsLow || one->decivoltsLow < decivoltsLow)) decivoltsLow = one->decivoltsLow;
+    }
+};
+// One move with motor power only during the move. Call serveHeadMove
 // on every loop pass: it carries Stop and is the watchdog.
 struct ServoLine { bool opened = false; unsigned sent = 0, answered = 0, bytes = 0; std::array<std::uint8_t, 12> last{}; };
 struct HeadReport {
@@ -29,12 +44,14 @@ struct HeadReport {
     ServoLine line{};
     PowerTrace power{};
     unsigned stackFree = 0;
+    HeadTotals totals{};
 };
-bool startHeadMove(SharedBusGate& gate);
+bool startHeadMove(SharedBusGate& gate, HeadPose target);
 void serveHeadMove(bool allowed);
 bool headMoving();               // no photo while true
 unsigned headMoves();            // started in this boot
-unsigned headMovesFinished();
+HeadPose headPose();             // after the last move
+HeadFault takeHeadFault();       // each fault once
 const HeadReport* headReport();  // the last move, null while moving
 // Numbers only. Separate from the control connection.
 extern radio::Diagnostics mediaDiagnostics;

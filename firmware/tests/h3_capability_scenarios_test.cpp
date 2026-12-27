@@ -54,7 +54,7 @@ struct Replay {
 
     bool connect(std::uint64_t now) {
         host = {};
-        if (!rig->client.start(true, device, boot, now, rig->out) || rig->out.text().find("\"headTouch\",\"camera\"]") == std::string_view::npos) return false;
+        if (!rig->client.start(true, device, boot, now, rig->out) || rig->out.text().find("\"headTouch\",\"camera\",\"idleMotion\"]") == std::string_view::npos) return false;
         return rig->receive(host.welcome(uuid(60000 + ++sessions)), now);
     }
     bool heartbeat(std::uint64_t now) {

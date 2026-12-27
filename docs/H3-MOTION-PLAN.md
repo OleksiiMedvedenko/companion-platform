@@ -46,7 +46,7 @@ power button, tested by the owner, stays the physical stop.
 | Question | Working choice, owner may change it |
 |---|---|
 | O-1: after Stop, fault or lost PC, hold or release? | End the move, then release torque and switch motor power off. No force on a finger. The head did not sink without power (4.1b) |
-| When may KoKo move by itself? | Only after the owner enables it in Studio, again after every start. Whether it may later start without the PC is decided after the trials |
+| When may KoKo move by itself? | Always, like blinking (owner, 2026-12-27). First step: with every activation in Studio, until Stop. After a good trial of a few minutes also without the PC, right after power on |
 | Between idle moves | Release torque: the head stays up by itself (4.1b) |
 
 The resting pitch may be below the provisional 5° limit, and then the planner refuses to move.
@@ -118,6 +118,35 @@ the steps come one by one, about 16 per second. The fourth image compares faster
 - Camera build `b586af3bf8eda1c63b448e952b7fd5f2ca22b9ab579497194286f9052bd90847`: two equal builds,
   audit passed, install and return rehearsed. Used for 4.7b2, not accepted.
 
+## Looking around, 4.6d
+
+- KoKo looks left, right, up and down by itself: yaw up to 15° to each side, pitch 5–25° up, random
+  angle, random pause of 6–20 s, up to 35°/s. Often both axes at once.
+- The owner's activation in Studio allows it; the Host renews it until Stop. The switch on the Tests
+  page turns it off until the next activation. Mute and a lost PC also end it.
+- A touch of the head or the screen and a photo end a move at once. The photo waits for the motors to
+  switch off and then starts.
+- A move may start from up to 45° to the side and 2° down to 45° up, for a head turned by hand.
+  Further away it stays still and tries again at the next look.
+- Any other protection fault locks the moves until the owner recovers them in Studio.
+- There are no moves for a tap any more, and no difference between a trial and an accepted image.
+- Camera build `dacdf801b618514d184c308b74f81774bad9e01dd3551a92b850dd7ddee3fd74`: two equal builds,
+  audit passed, install and return rehearsed. For 4.7c, not approved yet.
+
+## Ideas for later
+
+All from the owner, 2026-12-27. Plan only, each needs its own task, limits and approval.
+
+| Idea | Points to settle |
+|---|---|
+| Moves while being stroked | The hand is on the head: slow, small, stop on resistance. See 4.x in the [task table](HARDWARE-FOUNDATION-PLAN.md#tasks) |
+| Moves while talking | Small moves with the speech, none while listening, because the motors are noisy |
+| Nod for yes, a left and right shake for no | The dialogue has to say yes or no as a separate field. The shake is a new named move |
+| "Look left, right, up, down" by voice or text, almost to the maximum | The real end stops of this unit, found in small steps. The contract has only small moves now |
+| Spoken degrees, such as "20 degrees to the left" | A new command with an angle. The robot keeps its own limits and says when the angle is too large |
+| Head lowers when sad | Below the present 5° limit, so it needs checked lower limits. Rises again slowly |
+| A sad face without a tear | The sad face exists in Studio and on the robot, but always with a tear. Needs a variant without it, tear only for strong sadness |
+
 ## Tasks
 
 The third image (4.6b) replaces the reading with one slow move:
@@ -145,9 +174,11 @@ The third image (4.6b) replaces the reading with one slow move:
 | 4.6b | Done 2026-12-27. One slow yaw move for a tap, with the 4.7a findings, build, rehearse | PC |
 | 4.7b | Done 2026-12-27 on the second try: one yaw move finished, one ended by Stop, no fault. The first try ended before torque, because waking servos answer zeros. One axis, one small move, Stop during a move | Robot, own approval |
 | 4.6c | Done 2026-12-27, see above. Three speeds to compare, closer arrival, build, rehearse | PC |
-| 4.7b2 | Moves done 2026-12-27 without a fault, see [evidence](H3-PHYSICAL-EVIDENCE.md). The owner picks a speed | Robot, own approval |
-| 4.6d | Named moves and idle looks of the contract in the firmware, at the chosen speed | PC |
-| 4.7c | Both axes, then idle looks for a few minutes | Robot, own approval |
+| 4.7b2 | Moves done 2026-12-27 without a fault, see [evidence](H3-PHYSICAL-EVIDENCE.md). The owner picked 35°/s | Robot, own approval |
+| 4.6d | Done 2026-12-27 on the PC. Idle looks on both axes at the chosen speed, on by themselves after activation | PC |
+| 4.7c | First up and down moves and idle looks for a few minutes, then touch, photo and Stop | Robot, own approval |
+| 4.6e | Looks without the PC after power on, with a way to stop them at the robot | PC, after 4.7c |
+| 4.6f | Named moves of the contract: left, right, nod, center | PC |
 | 4.8 | Later, owner idea 2026-12-27: a joystick in Studio to steer the head, with the camera picture next to it | After 4.7c |
 
 For 4.8 the contract needs a new command, because it has only named moves. Points to settle: the

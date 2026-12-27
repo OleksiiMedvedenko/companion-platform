@@ -14,18 +14,19 @@ using device::Uuid;
 inline constexpr std::uint64_t provisionalCaptureMs = 10000; // from applied to End
 inline constexpr std::uint64_t provisionalDrainMs = 10000;   // from cancel to camera stopped
 
-// Compiled in means advertised. Motion, speaker and microphone are not here:
+// Compiled in means advertised. Named moves, speaker and microphone are not here:
 // every request for them is refused as unsupported.
 // 0 leaves the camera driver out of the image and out of hello.
 #ifndef KOKO_H3_CAMERA
 #define KOKO_H3_CAMERA 1
 #endif
-inline constexpr device::CapabilitySet compiledCapabilities = KOKO_H3_CAMERA ?
-    device::bit(Capability::headTouch) | device::bit(Capability::camera) : device::bit(Capability::headTouch);
+inline constexpr device::CapabilitySet compiledCapabilities = device::bit(Capability::headTouch) | device::bit(Capability::idleMotion) |
+    (KOKO_H3_CAMERA ? device::bit(Capability::camera) : 0);
+constexpr bool endsOnMute(Capability capability) { return capability != Capability::headTouch && capability != Capability::camera; }
 
 struct RequestFacts {
     bool advertised = true, recover = false, command = false;
-    bool faulted = false, armed = true, generation = true, anchor = true, late = false;
+    bool faulted = false, armed = true, generation = true, anchor = true, late = false, muted = false;
     bool granted = true, media = true, busy = false, draining = false;
 };
 struct Verdict {
@@ -33,8 +34,7 @@ struct Verdict {
     Refusal refusal;
     constexpr bool operator==(const Verdict& o) const { return result == o.result && refusal == o.refusal; }
 };
-// First match wins. muted and notCalibrated concern only capabilities that this
-// image refuses as unsupported.
+// First match wins. notCalibrated is not used: every move checks the position first.
 constexpr Verdict decide(const RequestFacts& f) {
     const auto no = [](Refusal reason) constexpr { return Verdict{AckResult::rejected, reason}; };
     if (!f.advertised) return no(Refusal::unsupported);
@@ -43,6 +43,7 @@ constexpr Verdict decide(const RequestFacts& f) {
     if (!f.generation) return no(Refusal::staleGeneration);
     if (!f.anchor) return no(Refusal::staleAnchor);
     if (f.late) return {AckResult::expired, Refusal::none};
+    if (f.muted && !f.recover) return no(Refusal::muted);
     if (f.command && !f.granted) return no(Refusal::disabled);
     if (f.command && !f.media) return no(Refusal::mediaUnavailable);
     if (f.busy && !f.recover) return no(Refusal::busy);
@@ -68,7 +69,7 @@ class CapabilityCore {
 public:
     static constexpr std::uint64_t touchGapMs = 2000;
     static constexpr std::uint32_t touchLimit = 256;
-    struct Session { bool leased, armed; std::uint64_t generation; std::uint32_t anchor; std::uint64_t anchorSent; };
+    struct Session { bool leased, armed; std::uint64_t generation; std::uint32_t anchor; std::uint64_t anchorSent; bool muted; };
 
     void sessionOpened() { open_ = true; reported_ = false; touches_ = 0; generation_ = 0; outbox_.clear(); }
     // Session loss ends everything locally, without messages. Only the camera
@@ -87,13 +88,14 @@ public:
         return !faulted() || outbox_.pushFault();
     }
 
-    bool control(bool armed, std::uint64_t generation, std::uint64_t now) {
+    bool control(bool armed, bool muted, std::uint64_t generation, std::uint64_t now) {
         const bool changed = generation != generation_;
         generation_ = generation;
-        if (armed && !changed) return true;
-        for (const auto capability : compiled)
-            if (!drop(capability, armed ? EndReason::generation : EndReason::stop,
-                      armed ? Refusal::staleGeneration : Refusal::disarmed, now)) return false;
+        for (const auto capability : compiled) {
+            if (armed && !changed && !(muted && endsOnMute(capability))) continue;
+            if (!drop(capability, !armed ? EndReason::stop : changed ? EndReason::generation : EndReason::muted,
+                      !armed ? Refusal::disarmed : changed ? Refusal::staleGeneration : Refusal::muted, now)) return false;
+        }
         return true;
     }
 
@@ -128,6 +130,7 @@ public:
         f.generation = r.generation == s.generation;
         f.anchor = s.leased && r.anchor == s.anchor;
         f.late = now >= startDeadline(s.anchorSent, r.remaining) || (r.type == Type::grant && now >= expires);
+        f.muted = s.muted && endsOnMute(r.capability);
         f.granted = held.active && held.id == r.reference;
         f.media = media_;
         f.busy = camera && (op_.state != State::none || (f.command && captureBlocked));
@@ -243,7 +246,7 @@ public:
     CapabilityOutbox& outbox() { return outbox_; }
 
 private:
-    static constexpr std::array<Capability, 2> compiled{Capability::headTouch, Capability::camera};
+    static constexpr std::array<Capability, 3> compiled{Capability::headTouch, Capability::camera, Capability::idleMotion};
     enum class State : std::uint8_t { none, pending, applied };
     struct Grant { bool active = false; Uuid id{}; std::uint64_t expires = 0; };
     // deadline: latest start while pending, latest End once applied.

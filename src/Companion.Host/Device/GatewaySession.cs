@@ -86,6 +86,7 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
                 return false;
             _armGeneration = state.OutputGeneration;
             _armRequested = true;
+            capabilities?.WantLookAround();
             _stop = GatewayStop.None;
             return true;
         }
@@ -333,6 +334,7 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
                 {
                     _hasHeartbeat = true; _heartbeatAt = stamp; _anchor = hb.Seq;
                     _heap = hb.FreeHeap; _psram = hb.FreePsram;
+                    capabilities?.LookAround(Link());
                 }
                 break;
             case DeviceTouch touch:

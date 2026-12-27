@@ -115,7 +115,7 @@ inline int outbound() {
     const auto d = field(hello, "deviceId"), b = field(hello, "bootId");
     assert(capabilityHelloFrame(out, d, b, 0x3f) && same("hello") && capabilityHelloFrame(out, d, b, 0) && same("helloInert"));
     assert(capabilityHelloFrame(out, d, b, compiledCapabilities));
-    assert(out.text().find("[\"lcd\",\"lcdTouch\",\"headTouch\",\"camera\"]") != std::string_view::npos);
+    assert(out.text().find("[\"lcd\",\"lcdTouch\",\"headTouch\",\"camera\",\"idleMotion\"]") != std::string_view::npos);
     assert(!capabilityHelloFrame(out, d, b, 0x40) && !capabilityHelloFrame(out, Uuid{}, b, 0) && !out.size);
 
     assert(capabilityAckFrame(out, s, 4, c, k, Capability::camera, 0, AckResult::applied, Refusal::none) && same("ackApplied"));

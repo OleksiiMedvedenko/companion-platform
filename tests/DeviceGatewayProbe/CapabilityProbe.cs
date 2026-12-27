@@ -124,7 +124,10 @@ internal sealed class CapabilityProbe(Uri wire, Uri local, HttpClient http, Func
                 Check((await anonymous.GetAsync(new Uri(local, "/device/operator/" + path), token)).StatusCode == HttpStatusCode.Unauthorized, "Credential required");
 
         await Arm(device);
-        await device.Silent(300, "Arm enables nothing");
+        var look = await device.Receive();
+        Check(Type(look) == "gateway.grant" && look.GetProperty("command").GetProperty("capability").GetString() == "idleMotion", "Arm lets the robot look around");
+        await device.Ack(look, "idleMotion");
+        await device.Silent(1_500, "Arm enables nothing else");
         foreach (var name in new[] { "speaker", "microphone" })
             Check(await Post(device, $"capability/{name}/enable") == "notImplemented", name + " refused");
         await device.Send("device.touch", new() { ["eventId"] = Guid.NewGuid(), ["surface"] = "lcd", ["gesture"] = "tap", ["uptimeMs"] = device.Uptime });

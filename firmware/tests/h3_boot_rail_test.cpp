@@ -77,11 +77,11 @@ int main() {
     auto result = robot.run();
     assert(result == "hello");
     result = robot.ask(robot.host.welcome(uuid(9000)));
-    assert(result == "fault:headTouch=hardware,camera=hardware");
+    assert(result == "fault:headTouch=hardware,camera=hardware,idleMotion=hardware");
     result = robot.ask(robot.host.control(true));
     assert(result == "control");
     unsigned id = 10;
-    for (const auto capability : {Capability::headTouch, Capability::camera}) {
+    for (const auto capability : {Capability::headTouch, Capability::camera, Capability::idleMotion}) {
         result = robot.ask(robot.host.grant(capability, ++id)); assert(result == "rejected:faulted");
         result = robot.ask(robot.host.recover(capability, ++id)); assert(result == "rejected:busy");
         result = robot.ask(robot.host.grant(capability, ++id)); assert(result == "rejected:faulted");

@@ -49,8 +49,8 @@ public:
         if (kind == device::CapabilityDecoder::Result::request) {
             const auto admitted = window.request(request.session, request.seq, request.id, request.correlation, now);
             if (admitted == device::OfferResult::closed) return fail(now, submit);
-            const CapabilityCore::Session session{window.leased(), window.armed(), window.generation(), window.anchor(), window.anchorSent()};
-            const bool blocked = held_ || !frame_ || dirty_ || !camera_.idle() || !media_.transferIdle();
+            const CapabilityCore::Session session{window.leased(), window.armed(), window.generation(), window.anchor(), window.anchorSent(), window.muted()};
+            const bool blocked = !frame_ || dirty_ || !camera_.idle() || !media_.transferIdle();
             if (!core_.request(request, admitted == device::OfferResult::duplicate, session, blocked, now)) return fail(now, submit);
             enforce();
             return true;
@@ -58,7 +58,7 @@ public:
         const auto revision = window.controlRevision();
         if (!client_.receive(text, now, submit, out)) return fail(now, submit);
         // Everything ends here, before the caller can queue the ACK in out.
-        if (window.controlRevision() != revision && !core_.control(window.armed(), window.generation(), now)) return fail(now, submit);
+        if (window.controlRevision() != revision && !core_.control(window.armed(), window.muted(), window.generation(), now)) return fail(now, submit);
         if (window.leased() && !core_.echoed()) return fail(now, submit);
         enforce();
         return true;
@@ -90,6 +90,7 @@ public:
     }
 
     // While motor power is on: a photo would keep the bus that switches it off.
+    // An accepted capture waits, and indicator() tells the owner loop to end the move.
     void holdCamera(bool held) { held_ = held; }
 
     bool lcdTouch(const Uuid& event, std::uint64_t now) { return core_.lcdTouch(event, now); }
@@ -189,7 +190,7 @@ private:
                 shown_ = true;
             }
         }
-        if (shown_ && core_.captureWaiting() && camera_.begin()) {
+        if (shown_ && !held_ && core_.captureWaiting() && camera_.begin()) {
             launched_ = dirty_ = true;
             seen_ = 0;
             core_.cameraLaunched();

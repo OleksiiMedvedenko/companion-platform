@@ -40,25 +40,51 @@ internal sealed class CapabilitySession(DeviceHello hello, Guid sessionId, TimeP
     private MediaConnection? _media;
     private long? _mediaIdleAt;
     private Snapshot? _snapshot;
-    private bool _closed, _stopping, _stopRequired;
+    private bool _closed, _stopping, _stopRequired, _lookAround;
+    private int _lookAroundTries;
     private long _headTouches;
     private int? _lastZone, _lastHeldMs;
 
     private Slot Camera => _slots[(int)DeviceCapability.Camera];
 
-    // Reached only from the authenticated operator API. Nothing else creates a grant.
+    // Reached only from the authenticated operator API. The only other grant is LookAround.
     internal CapabilityReply Request(CapabilityAction action, DeviceCapability capability, CapabilityLink link, HeadMove move = HeadMove.Center)
     {
         lock (_gate)
         {
             var slot = _slots[(int)capability];
+            // Off stays off until the owner arms again or turns it on.
+            if (capability == DeviceCapability.IdleMotion && action == CapabilityAction.Disable) _lookAround = false;
             if (Refusal(action, slot, link) is { } reason) return new(false, reason, null);
+            if (capability == DeviceCapability.IdleMotion && action == CapabilityAction.Enable) WantLookAround();
             if (action == CapabilityAction.Disable) return new(true, null, Disable(slot));
             if (action == CapabilityAction.Capture) _snapshot = null;
-            var request = new PendingRequest(Guid.NewGuid(), Guid.NewGuid(), action, clock.GetUtcNow(), clock.GetTimestamp(), link.Generation) { Move = move };
-            slot.Pending = request;
-            slot.Last = new(request.Id, Name(action), "pending", null);
-            return new(true, null, request.Id);
+            return new(true, null, Queue(slot, action, link, move));
+        }
+    }
+
+    private Guid Queue(Slot slot, CapabilityAction action, CapabilityLink link, HeadMove move = HeadMove.Center)
+    {
+        var request = new PendingRequest(Guid.NewGuid(), Guid.NewGuid(), action, clock.GetUtcNow(), clock.GetTimestamp(), link.Generation) { Move = move };
+        slot.Pending = request;
+        slot.Last = new(request.Id, Name(action), "pending", null);
+        return request.Id;
+    }
+
+    // Looking around belongs to an armed robot like blinking, so the owner's arm
+    // allows it too. Renewed until Stop, a fault or the owner's switch ends it.
+    internal void WantLookAround() { lock (_gate) { _lookAround = true; _lookAroundTries = 0; } }
+
+    // Called with every heartbeat.
+    internal void LookAround(CapabilityLink link)
+    {
+        lock (_gate)
+        {
+            var slot = _slots[(int)DeviceCapability.IdleMotion];
+            if (slot.Grant is not null) _lookAroundTries = 0;
+            if (!_lookAround || _lookAroundTries >= 3 || Refusal(CapabilityAction.Enable, slot, link) is not null) return;
+            _lookAroundTries++;
+            Queue(slot, CapabilityAction.Enable, link);
         }
     }
 
@@ -300,6 +326,7 @@ internal sealed class CapabilitySession(DeviceHello hello, Guid sessionId, TimeP
         lock (_gate)
         {
             _snapshot = null;
+            _lookAround = false;
             foreach (var slot in _slots)
             {
                 if (slot.Grant is { } grant)

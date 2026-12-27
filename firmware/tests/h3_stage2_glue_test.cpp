@@ -111,12 +111,36 @@ int main() {
         r.passes(200); assert(r.pump.quiet());
         r.pipe.close(r.epoch); r.passes(4); assert(!r.pump.quiet());
     }
-    { // No photo while motor power is on, and again afterwards.
+    { // No photo while motor power is on: it asks the move to end and starts right after it.
         Robot r;
         r.pump.holdCamera(true);
-        const auto held = r.ask(r.host.capture(2, 1)); assert(held == "rejected:busy" && !r.lit);
+        const auto held = r.ask(r.host.capture(2, 1)); assert(held.empty() && r.lit && r.pump.indicator() && r.slot.idle());
         r.pump.holdCamera(false);
-        const auto next = r.ask(r.host.capture(3, 1)); assert(next.empty() && r.lit);
+        r.pass(); assert(!r.slot.idle());
+    }
+    { // Motor power that stays on: the photo expires without the camera.
+        Robot r;
+        r.pump.holdCamera(true);
+        r.ask(r.host.capture(2, 1));
+        r.passes(450); assert(r.log == "expired" && !r.lit && r.slot.idle());
+    }
+    { // The permission to look around ends on Mute, Stop, a lost PC, a lost network and a fault.
+        const auto given = [](Robot& r, unsigned id) { const auto log = r.ask(r.host.grant(Capability::idleMotion, id)); assert(log == "applied" && r.pump.idleMotionGranted()); };
+        Robot r;
+        assert(!r.pump.idleMotionGranted());
+        given(r, 2); r.ask(r.host.control(true, true)); assert(!r.pump.idleMotionGranted());
+        auto log = r.ask(r.host.grant(Capability::idleMotion, 3)); assert(log == "rejected:muted");
+        r.ask(r.host.control(true)); assert(!r.pump.idleMotionGranted()); // does not come back by itself
+        given(r, 4); r.ask(r.host.stop()); assert(!r.pump.idleMotionGranted());
+        r.ask(r.host.control(true)); given(r, 5);
+        r.pipe.close(r.epoch); r.passes(2); assert(!r.pump.idleMotionGranted());
+        r.epoch = r.pipe.opened(); r.passes(4); r.ask(r.host.welcome(uuid(9003))); r.ask(r.host.control(true)); given(r, 6);
+        r.log.clear();
+        const bool ok = r.pump.reportFault(Capability::idleMotion, fault_reason(HeadFault::stall), r.time); r.passes(4);
+        assert(ok && r.log == "fault:idleMotion=hardware" && !r.pump.idleMotionGranted());
+        log = r.ask(r.host.grant(Capability::idleMotion, 7)); assert(log == "rejected:faulted");
+        log = r.ask(r.host.recover(Capability::idleMotion, 8)); assert(log == "applied");
+        given(r, 9);
     }
     { // Remote Stop during init: ACK in the next pass, indicator until the camera is off.
         Robot r;

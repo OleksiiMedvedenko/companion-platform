@@ -226,5 +226,5 @@ Variant `camera`, app SHA256 `b586af3b…0847`, owner approval for the write and
 - All four finished. No fault, no lost reading, 5.0–5.1 V, 18 °C at most. Pitch stayed at 8.1°.
 - The targets were 10°. Each move ended 1.0–1.3° short, also after the extra 0.5 s, so this is
   probably the dead band of the servo.
-- Ended by Stop, review READY. Not accepted. The owner's choice of speed is still open.
+- Ended by Stop, review READY. Not accepted. Owner: speed 3, with micro jerks at most; maybe faster later.
   Log: `KoKo-Temp/H3-guide-47b3.log`.

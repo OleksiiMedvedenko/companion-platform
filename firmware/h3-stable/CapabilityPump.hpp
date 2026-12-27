@@ -1,8 +1,17 @@
 #pragma once
 #include "../device/DevicePipe.hpp"
 #include "CapabilityClient.hpp"
+#include "../h3-review/HeadDrive.hpp"
 
 namespace koko::h3 {
+constexpr FaultReason fault_reason(HeadFault fault) {
+    switch (fault) {
+    case HeadFault::none: return FaultReason::none;
+    case HeadFault::load: case HeadFault::heat: case HeadFault::voltage: return FaultReason::powerLimit;
+    case HeadFault::late: return FaultReason::timeout;
+    default: return FaultReason::hardware;
+    }
+}
 struct HeadTap { Uuid event{}; std::uint32_t zone = 0, heldMs = 0; };
 
 // H3 counterpart of device::DevicePump with the same pipe and epoch rules.
@@ -29,6 +38,7 @@ public:
     bool indicator() const { return client_.core().indicator(); }
     void holdCamera(bool held) { client_.holdCamera(held); }
     bool headTouchGranted() const { return client_.core().granted(Capability::headTouch); }
+    bool idleMotionGranted() const { return client_.core().granted(Capability::idleMotion); }
     const CapabilityClient& client() const { return client_; }
 
     // Call on every loop pass, also without a network and after a local stop.

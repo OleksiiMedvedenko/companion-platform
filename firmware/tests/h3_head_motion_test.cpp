@@ -1,5 +1,6 @@
 // Head move planning on the PC: limits, speed, Stop and irregular idle looks.
 #include "../h3-review/HeadMotion.hpp"
+#include <algorithm>
 #include <cassert>
 #include <cstdio>
 #include <cstdlib>
@@ -42,6 +43,7 @@ int main() {
         std::uint32_t now = 0, ended = 0;
         std::set<std::uint32_t> waits;
         unsigned moves = 0, centered = 0;
+        auto low = center, high = center;
         for (; now < 3600000; now += 20) {
             HeadPose target;
             const bool was = move.moving();
@@ -52,10 +54,13 @@ int main() {
             assert(limits.contains(target) && now - ended >= IdleHead::waitMin); // longer when a look changes nothing
             waits.insert(now - ended);
             centered += target == center;
+            low = {std::min(low.yaw, target.yaw), std::min(low.pitch, target.pitch)};
+            high = {std::max(high.yaw, target.yaw), std::max(high.pitch, target.pitch)};
             assert(move.start(now, pose, target));
             ++moves;
         }
         assert(moves > 180 && moves < 600 && waits.size() > moves / 2 && centered > moves / 10);
+        assert(low.yaw < -120 && high.yaw > 120 && low.pitch < 70 && high.pitch > 230); // looks all four ways
     }
     { // While it must keep still nothing starts, and afterwards it waits again.
         IdleHead idle; HeadPose target;

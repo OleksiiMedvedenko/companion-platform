@@ -59,7 +59,7 @@ const uk: Messages = {
         touch: { title: "Дотик до голови", about: "Вмикає датчик голови й чекає на твій дотик до 30 секунд.", button: "Перевірити дотик", passed: "Дотик помічено." },
         photo: { title: "Фото", about: "Вмикає камеру, робить одне фото й вимикає камеру.", button: "Зробити фото", passed: "Фото отримано, камеру вимкнено." },
         head: { title: "Рухи голови", about: "Повертає голову трохи ліворуч і праворуч, киває та повертає її прямо.", button: "Перевірити рухи", passed: "Усі чотири рухи виконано, рухи вимкнено." },
-        alive: { title: "«Живий» режим", about: "KoKo сам час від часу трохи рухає головою, як людина, що роздивляється. Діє до години. «Стоп» вимикає.", button: "Увімкнути «живий» режим", passed: "Увімкнено." },
+        alive: { title: "«Живий» режим", about: "KoKo сам час від часу трохи рухає головою, як людина, що роздивляється. Вмикається сам, коли активуєш робота. «Стоп» вимикає.", button: "Увімкнути «живий» режим", passed: "Увімкнено." },
         stop: { title: "Кнопка «Стоп»", about: "Вмикає датчик голови, зупиняє робота й чекає його підтвердження.", button: "Перевірити «Стоп»", passed: "Робот підтвердив зупинку. Червона крапка може світитися ще кілька секунд." },
     },
     steps: {
@@ -131,7 +131,7 @@ const pl: Messages = {
         touch: { title: "Dotyk głowy", about: "Włącza czujnik głowy i czeka na twój dotyk do 30 sekund.", button: "Sprawdź dotyk", passed: "Dotyk zauważony." },
         photo: { title: "Zdjęcie", about: "Włącza kamerę, robi jedno zdjęcie i wyłącza kamerę.", button: "Zrób zdjęcie", passed: "Zdjęcie odebrane, kamera wyłączona." },
         head: { title: "Ruchy głowy", about: "Obraca głowę trochę w lewo i w prawo, kiwa i ustawia ją prosto.", button: "Sprawdź ruchy", passed: "Wszystkie cztery ruchy wykonane, ruchy wyłączone." },
-        alive: { title: "Tryb „żywy”", about: "KoKo sam od czasu do czasu lekko porusza głową, jakby się rozglądał. Działa do godziny. „Stop” wyłącza.", button: "Włącz tryb „żywy”", passed: "Włączono." },
+        alive: { title: "Tryb „żywy”", about: "KoKo sam od czasu do czasu lekko porusza głową, jakby się rozglądał. Włącza się sam po aktywacji robota. „Stop” wyłącza.", button: "Włącz tryb „żywy”", passed: "Włączono." },
         stop: { title: "Przycisk „Stop”", about: "Włącza czujnik głowy, zatrzymuje robota i czeka na jego potwierdzenie.", button: "Sprawdź „Stop”", passed: "Robot potwierdził zatrzymanie. Czerwona kropka może świecić jeszcze kilka sekund." },
     },
     steps: {
@@ -203,7 +203,7 @@ const en: Messages = {
         touch: { title: "Head touch", about: "Turns the head sensor on and waits up to 30 seconds for your touch.", button: "Check touch", passed: "Touch noticed." },
         photo: { title: "Photo", about: "Turns the camera on, takes one photo and turns the camera off.", button: "Take a photo", passed: "Photo received, camera off." },
         head: { title: "Head movement", about: "Turns the head a little left and right, nods and brings it back to the front.", button: "Check movement", passed: "All four moves done, movement off." },
-        alive: { title: "Lively mode", about: "KoKo moves its head a little by itself now and then, as if looking around. Lasts up to an hour. Stop turns it off.", button: "Turn lively mode on", passed: "Turned on." },
+        alive: { title: "Lively mode", about: "KoKo moves its head a little by itself now and then, as if looking around. Turns on by itself when you activate the robot. Stop turns it off.", button: "Turn lively mode on", passed: "Turned on." },
         stop: { title: "Stop button", about: "Turns the head sensor on, stops the robot and waits for it to confirm.", button: "Check Stop", passed: "The robot confirmed the stop. The red dot may stay lit for a few more seconds." },
     },
     steps: {

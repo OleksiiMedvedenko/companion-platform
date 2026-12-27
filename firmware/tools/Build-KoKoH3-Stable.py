@@ -40,7 +40,7 @@ DEVICE_ATTACH = H3 + "14InternalDevice6attachE"
 DEVICE_WRITE = H3 + "14InternalDevice5writeEhh"
 HEAD_WRITE = H3 + "7HeadBus14write_registerEhh"
 MOTOR_WRITE = H3 + "8MotorBus14write_registerEhh"
-SERVO_START = H3 + "13startHeadMoveERNS0_13SharedBusGateE"
+SERVO_START = H3 + "13startHeadMoveERNS0_13SharedBusGateENS0_8HeadPoseE"
 BOARD_HEAD = rf"{H3}12_GLOBAL__N_1"
 SERVO_UART = ("uart_driver_install", "uart_driver_delete", "_uart_set_pin6", "uart_write_bytes", "uart_read_bytes")
 HEAD_SETUP = H3 + "9HeadTouch5setupEm"
@@ -52,9 +52,9 @@ CAMERA = ("esp_camera_init", "esp_camera_deinit", "esp_camera_fb_get", "esp_came
 SECURITY = ("mbedtls_ssl_conf_authmode", "mbedtls_ssl_conf_verify", "mbedtls_ssl_set_hostname", "mbedtls_ssl_get_verify_result",
             "mbedtls_ssl_conf_ca_chain", "koko_tls_date_review")
 
-# Nothing of these families may be linked: idle head moves, vendor servo library, HAL/BSP, M5Unified, audio, RGB.
+# Nothing of these families may be linked: vendor servo library, HAL/BSP, M5Unified, audio, RGB.
 FORBIDDEN = re.compile(
-    r"IdleHead|SCServo|SMS_STS|SCSCL|FTServo|ServoEasing|scs_?servo|dynamixel|"
+    r"SCServo|SMS_STS|SCSCL|FTServo|ServoEasing|scs_?servo|dynamixel|"
     r"M5Unified|M5StackChan|StackChanBSP|^bsp_|\dHal(?:Servo|Audio|Rgb|Motion)|"
     r"^i2s_(?:new_channel|channel_|driver_|write|read)|es7210|aw88298|"
     r"led_strip|neopixel|ws2812|^mcpwm_|"
@@ -236,9 +236,10 @@ def audit_calls(text: str, symbols: dict[str, int], sections, mapping: str, came
     for name in sorted(targets, key=lambda item: (item in WRAPPED, item)):
         target = targets[name]
         # Constants after a function's end can look like a load of any nearby literal or like a call.
+        # call0 cannot call these windowed functions, so there it is a constant. Other calls still count.
         found = [(owner, pc, op) for owner, pc, op in code.callers(target)
-                 if op != "l32r" or not past(owner, pc)]
-        decoded = {pc for _, pc, _ in found}
+                 if op not in ("l32r", "call0") or not past(owner, pc)]
+        decoded = {pc for _, pc, _ in code.callers(target)}
         # Code is decoded from the function's start, so it is reliable up to the first
         # undecodable byte. Bytes inside an instruction before that are not a call.
         extra = sorted(pc for pc in raw_calls.get(target, set()) - decoded

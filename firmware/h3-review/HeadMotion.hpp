@@ -79,8 +79,8 @@ public:
         const auto spread = [&](int size) { return static_cast<int>((random() * 2 - 1) * size); };
         const auto center = limits_.center();
         const double kind = random();
-        if (kind < .55) target = {current.yaw + spread(50), current.pitch + spread(30)};          // a small shift
-        else if (kind < .75) target = {spread(limits_.yaw), center.pitch + spread(50)};           // a look aside
+        if (kind < .4) target = {current.yaw + spread(50), current.pitch + spread(30)};          // a small shift
+        else if (kind < .8) target = {spread(limits_.yaw), center.pitch + spread(limits_.pitchHigh - center.pitch)}; // a look anywhere
         else target = center;
         target = limits_.clamp(target);
         return !(target == current);

@@ -184,6 +184,63 @@ public sealed class CapabilitySessionTests
         Assert.Equal("off", State(DeviceCapability.IdleMotion).State);
     }
 
+    private object Look()
+    {
+        _session.LookAround(Link());
+        var frame = Assert.IsType<CapabilityFrame>(Next());
+        Assert.Equal(DeviceCapability.IdleMotion, Assert.IsType<GrantCommand>(frame.Command).Capability);
+        return frame;
+    }
+
+    [Fact]
+    public void ArmingLetsTheRobotLookAroundAndRenewsIt()
+    {
+        _session.LookAround(Link());
+        Assert.Null(Next());
+        _session.WantLookAround();
+        _session.LookAround(Link(armed: false));
+        _session.LookAround(Link() with { Muted = true });
+        Assert.Null(Next());
+        Ack(Look(), capability: DeviceCapability.IdleMotion);
+        _session.LookAround(Link());
+        Assert.Null(Next());
+        Wait(3_600_000);
+        _session.CheckDeadlines();
+        Ack(Look(), capability: DeviceCapability.IdleMotion);
+        _session.Mute();
+        Ack(Look(), capability: DeviceCapability.IdleMotion);
+        Assert.Equal("on", State(DeviceCapability.IdleMotion).State);
+    }
+
+    [Fact]
+    public void LookingAroundStaysOffAfterStopOrTheOwnersSwitch()
+    {
+        _session.WantLookAround();
+        Ack(Look(), capability: DeviceCapability.IdleMotion);
+        Assert.True(Ask(CapabilityAction.Disable, DeviceCapability.IdleMotion).Accepted);
+        Ack(Next()!, capability: DeviceCapability.IdleMotion);
+        _session.LookAround(Link());
+        Assert.Null(Next());
+        Enable(DeviceCapability.IdleMotion);
+        _session.Cancel();
+        _session.StopAcknowledged();
+        _session.LookAround(Link());
+        Assert.Null(Next());
+    }
+
+    [Fact]
+    public void LookingAroundIsNotAskedForWithoutEnd()
+    {
+        _session.WantLookAround();
+        for (var i = 0; i < 3; i++) Ack(Look(), "rejected", "busy", DeviceCapability.IdleMotion);
+        _session.LookAround(Link());
+        Assert.Null(Next());
+        _session.WantLookAround();
+        _session.SetFaults(new(9, _id, new Dictionary<DeviceCapability, string> { [DeviceCapability.IdleMotion] = "hardware" }, 1));
+        _session.LookAround(Link());
+        Assert.Null(Next());
+    }
+
     [Fact]
     public void LooksStayAllowedForAnHour()
     {

@@ -21,7 +21,7 @@ constexpr const char* head_fault_name(HeadFault fault) {
     return names[static_cast<unsigned>(fault)];
 }
 
-// PROVISIONAL until task 4.7b shows what the servos report while moving.
+// PROVISIONAL. In 4.7b2 yaw needed a load of 180 and lagged up to 4.7 degrees at 35 per second.
 struct HeadGuardLimits {
     int celsiusStart = 50, celsiusStop = 55;
     int decivoltsLow = 45, decivoltsHigh = 90;

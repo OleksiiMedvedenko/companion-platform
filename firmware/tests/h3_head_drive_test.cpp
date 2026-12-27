@@ -37,7 +37,7 @@ struct Head final : HeadIo {
     }
     bool goal(Servo servo, int raw, std::uint16_t) noexcept override {
         auto& a = axis[at(servo)];
-        assert(servo_raw(servo, servo == Servo::yaw ? -150 : 50) <= raw && raw <= servo_raw(servo, servo == Servo::yaw ? 150 : 250));
+        assert(servo_raw(servo, servo == Servo::yaw ? -450 : -20) <= raw && raw <= servo_raw(servo, 450));
         if (deaf(a)) return false;
         a.goal = raw;
         return true;
@@ -231,6 +231,33 @@ int main() {
             assert(yaw == 0 || (now - begun > 4000 && now - begun < 5700));
             assert(drive.wokeMs() >= 1100 && drive.wokeMs() < 1180 && drive.lag() < 20 && drive.reading(Servo::yaw).good > 10 && drive.reading(Servo::yaw).decivoltsLow == 60);
         }
+    }
+    { // Looks by itself with the values of the image: the head comes back from any side, all looks end well.
+        Head head; HeadWatchdog dog; HeadDrive drive{head, dog, {450, -20, 450, 350}};
+        IdleHead idle;
+        head.axis[0].raw = 460 + 130; head.axis[1].raw = 620; // turned 40 degrees and set straight by hand
+        std::uint32_t now = 0, seed = 7, looks = 0, stops = 0;
+        const auto random = [&] { seed = seed * 1664525 + 1013904223; return seed / 4294967296.0; };
+        while (looks < 300) {
+            head.now = now += 20; head.pass();
+            const bool allowed = random() > .001; // a touch now and then
+            HeadPose look;
+            if (idle.step(now, allowed, drive.busy(), drive.pose(), random, look)) {
+                assert(HeadLimits{}.contains(look));
+                const bool ok = drive.begin(now, look); assert(ok); ++looks;
+            }
+            const bool was = drive.busy();
+            drive.step(now, allowed); dog.serve(now, head);
+            stops += was && !allowed;
+            assert(drive.fault() == HeadFault::none && (allowed || !head.powered));
+        }
+        assert(stops > 5 && std::abs(drive.pose().yaw) <= 170);
+        // Turned further away than a look may start from: no torque, and it works again later.
+        while (drive.busy()) { head.now = now += 20; head.pass(); drive.step(now, true); }
+        head.axis[0].raw = 460 + 200;
+        bool ok = drive.begin(now, {0, 150}); assert(ok);
+        while (drive.busy()) { head.now = now += 20; head.pass(); drive.step(now, true); assert(!head.force()); }
+        assert(drive.fault() == HeadFault::range && drive.recover());
     }
     { // Zeros that do not end are a fault without any torque.
         Bench b; b.head.axis[0].decivolts = 0;

@@ -2,7 +2,7 @@
 
 --check fails when the header no longer matches the contract. Scenario results
 come from the contract model run with the stage 2 capability set, so a scenario
-that uses motion or audio expects `unsupported` here.
+that uses named moves or audio expects `unsupported` here.
 """
 from copy import deepcopy
 import importlib
@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 model = importlib.import_module("verify-h3-contract")
 HEADER = Path(__file__).with_name("h3_capability_fixtures.hpp")
-COMPILED = ["headTouch", "camera"]
+COMPILED = ["headTouch", "camera", "idleMotion"]
 REQUESTS = ["grant", "recover", "nod", "turn", "center", "capture", "play", "listen", "revoke", "release"]
 OPS = ["heartbeat", "tick", "touch", "lcdTouch", "mediaOpen", "mediaLost", "mediaDone", "cameraReady", "cameraStopped",
        "fault", "disconnect", "connect", "reboot", "arm", "stop", "mute", *REQUESTS]
@@ -37,7 +37,7 @@ def mutation(before, after):
 
 
 def replay(scenario, frames):
-    """Run the contract model without motion and audio. Yields one row per step."""
+    """Run the contract model without named moves and audio. Yields one row per step."""
     device = model.Device(COMPILED)
     labels, generation, revision, spare = {}, 0, 0, 1000
 

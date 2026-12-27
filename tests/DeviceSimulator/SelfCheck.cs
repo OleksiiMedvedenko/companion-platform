@@ -97,10 +97,9 @@ internal sealed class SelfCheck(RunFolder run, SimulatedRobot robot, OperatorCli
             await Accepted("motion/" + move, session);
             await Moved("completed", null);
         }
-        Check(robot.Looks == 0, "KoKo looks around only when that is enabled");
         await Accepted("capability/motion/disable", session);
         await Reaches("motion", "off");
-        await Enable("idleMotion", session);
+        await Reaches("idleMotion", "on"); // came with the arm
         await Refused("motion/nod", session, "off");
         await Until(() => Task.FromResult(robot.Looks >= 2), "KoKo looks around by itself");
         await Accepted("capability/idleMotion/disable", session);
@@ -119,7 +118,8 @@ internal sealed class SelfCheck(RunFolder run, SimulatedRobot robot, OperatorCli
         await Task.Delay(500, token);
         Check(robot.Looks == looks, "Stop also ends the looks");
         await Arm(session);
-        Check(await State("motion") == "off" && await State("idleMotion") == "off", "Arm does not bring motion back");
+        await Reaches("idleMotion", "on");
+        Check(await State("motion") == "off", "Arm brings back the looks, not named moves");
         Console.WriteLine("PASS head moves, looks by itself, Stop during a move");
     }
 
