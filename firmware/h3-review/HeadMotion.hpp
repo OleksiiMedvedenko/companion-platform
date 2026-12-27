@@ -26,14 +26,15 @@ class HeadMove {
 public:
     constexpr explicit HeadMove(HeadLimits limits = {}) : limits_(limits) {}
     // Refuses to start from an unexpected position instead of jumping into range.
-    constexpr bool start(std::uint32_t now, HeadPose from, HeadPose to) {
+    // speed 0 is the speed of the limits.
+    constexpr bool start(std::uint32_t now, HeadPose from, HeadPose to, int speed = 0) {
         if (moving_ || !limits_.contains(from)) return false;
         from_ = from; to_ = limits_.clamp(to); begin_ = now;
         const auto size = [](int value) { return value < 0 ? -value : value; };
         const int yaw = size(to_.yaw - from.yaw), pitch = size(to_.pitch - from.pitch);
         const int distance = yaw > pitch ? yaw : pitch;
         // The curve peaks at 1.875 times the average speed.
-        const auto needed = static_cast<std::uint32_t>(distance * 1875 / limits_.speed + 1);
+        const auto needed = static_cast<std::uint32_t>(distance * 1875 / (speed > 0 ? speed : limits_.speed) + 1);
         duration_ = needed < 400 ? 400 : needed;
         moving_ = distance > 0;
         return moving_;

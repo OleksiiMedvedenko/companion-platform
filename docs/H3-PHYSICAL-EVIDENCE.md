@@ -209,5 +209,5 @@ Variant `camera`, app SHA256 `6edcfa14…3c0d`, owner approval for the write and
 
 - Awake with a voltage 1,039 ms after power on, including the 200 ms wait. No lost reading, no servo error, no fault.
 - A move counts as finished within 2° of the target, so move 1 ended 1.5° before the middle.
-- Ended by Stop, review READY. Not accepted. The owner's impression of the motion is still open.
+- Ended by Stop, review READY. Not accepted. Owner: the motion was in small jerks, not smooth, and Stop ended it at once.
   Log: `KoKo-Temp/H3-guide-47b2.log`.

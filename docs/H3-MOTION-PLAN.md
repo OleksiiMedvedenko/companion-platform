@@ -70,7 +70,7 @@ until 4.7a shows what the servos report at rest.
 | Load of 65 % | Off after three readings in a row, about 60 ms |
 | Load of 40 % | Off after 15 readings in a row, about 300 ms, so that starting from rest may take a short push |
 | Voltage outside 4.5–9 V, no answer | Off after three readings in a row, about 60 ms |
-| Head more than 4° behind the plan, or not at the target 0.5 s after the planned end | Off, stall |
+| Head behind the plan by more than 4° plus 0.1 s of travel at the speed of the move, or not within 2° of the target 0.5 s after the planned end | Off, stall |
 | Position outside the limits | No start. During a move: off beyond 3° outside |
 | Servos silent for 1.5 s after power on | Off, silent |
 | Motion task late by over 100 ms | Off, the move is not continued |
@@ -107,11 +107,16 @@ the build audit checks that.
 - The input register does not show motor power. Only the servos' answers do. At power off, silent
   servos are the better check.
 
-## Changes for 4.6c
+## Smooth moves, 4.6c
 
-- Finish closer to the target than 2°: the first move stopped 1.5° short.
-- At 5°/s the lag was up to 2.3° and the limit is 4°. Check it before a higher speed.
-- Yaw load stayed at 105 of 1000 and the voltage fell by at most 0.1 V.
+At 5°/s the owner saw small jerks in 4.7b. Likely cause: one servo step is 0.3125°, so at that speed
+the steps come one by one, about 16 per second. The fourth image compares faster moves:
+
+- Taps in a trial, yaw alone: 10° to one side, then 20° across the middle at 10, 20 and 35°/s.
+- A move ends within 0.5° of the target, or within 2° when it does not get closer in 0.5 s.
+- The lag limit grows with the speed, see the table. In 4.7b the lag was up to 2.3°.
+- Camera build `b586af3bf8eda1c63b448e952b7fd5f2ca22b9ab579497194286f9052bd90847`: two equal builds,
+  audit passed, install and return rehearsed. Not on the robot, not approved.
 
 ## Tasks
 
@@ -139,7 +144,9 @@ The third image (4.6b) replaces the reading with one slow move:
 | 4.7a | Done 2026-12-27 on the second try, see [evidence](H3-PHYSICAL-EVIDENCE.md). First trial: motor power on, torque off, only read positions and temperature | Robot, own approval |
 | 4.6b | Done 2026-12-27. One slow yaw move for a tap, with the 4.7a findings, build, rehearse | PC |
 | 4.7b | Done 2026-12-27 on the second try: one yaw move finished, one ended by Stop, no fault. The first try ended before torque, because waking servos answer zeros. One axis, one small move, Stop during a move | Robot, own approval |
-| 4.6c | Named moves and idle looks of the contract in the firmware, limits from 4.7b | PC |
+| 4.6c | Done 2026-12-27, see above. Three speeds to compare, closer arrival, build, rehearse | PC |
+| 4.7b2 | The owner compares the speeds and picks one | Robot, own approval |
+| 4.6d | Named moves and idle looks of the contract in the firmware, at the chosen speed | PC |
 | 4.7c | Both axes, then idle looks for a few minutes | Robot, own approval |
 | 4.8 | Later, owner idea 2026-12-27: a joystick in Studio to steer the head, with the camera picture next to it | After 4.7c |
 

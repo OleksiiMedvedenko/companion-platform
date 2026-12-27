@@ -27,6 +27,7 @@ struct HeadGuardLimits {
     int decivoltsLow = 45, decivoltsHigh = 90;
     int load = 400, loadPeak = 650; // of 1000; the vendor treats 650 without motion as blocked
     int lag = 40, margin = 30;      // tenths of a degree
+    int lagMs = 100;                // more lag for this much travel at the speed of the move
     int strikes = 3;                // readings in a row, about 60 ms
     int loadStrikes = 15;           // about 300 ms above load: starting from rest may take a short push
 };
@@ -39,7 +40,7 @@ public:
     constexpr void reset() { silent_ = voltage_ = load_ = peak_ = lag_ = 0; }
     constexpr HeadFault missing() { return strike(silent_, true) ? HeadFault::silent : HeadFault::none; }
     // wanted and measured are in tenths of a degree.
-    constexpr HeadFault check(const ServoFeedback& f, int wanted, int measured) {
+    constexpr HeadFault check(const ServoFeedback& f, int wanted, int measured, int speed) {
         silent_ = 0;
         const auto size = [](int value) { return value < 0 ? -value : value; };
         if (f.error) return HeadFault::servo;
@@ -47,7 +48,7 @@ public:
         if (strike(voltage_, f.decivolts < limits_.decivoltsLow || f.decivolts > limits_.decivoltsHigh)) return HeadFault::voltage;
         if (strike(peak_, size(f.load) >= limits_.loadPeak)) return HeadFault::load;
         if (strike(load_, size(f.load) >= limits_.load, limits_.loadStrikes)) return HeadFault::load;
-        if (strike(lag_, size(wanted - measured) > limits_.lag)) return HeadFault::stall;
+        if (strike(lag_, size(wanted - measured) > limits_.lag + speed * limits_.lagMs / 1000)) return HeadFault::stall;
         return HeadFault::none;
     }
     // Before a move there is no second chance: one bad value is enough.
@@ -70,7 +71,7 @@ class HeadDrive {
 public:
     static constexpr std::uint32_t wakeMs = 1500, wakingMs = 200, lateMs = 100, busyMs = 500, arriveMs = 500, offMs = 500;
     static constexpr std::uint16_t goalMs = 40;
-    static constexpr int arrived = 20; // tenths of a degree
+    static constexpr int exact = 5, arrived = 20; // tenths of a degree: ends at once, good enough after arriveMs
 
     HeadDrive(HeadIo& io, HeadWatchdog& watchdog, HeadLimits limits = {}, HeadGuardLimits guard = {}) noexcept
         : io_(io), watchdog_(watchdog), limits_(limits), margin_(guard.margin), move_(limits), guards_{ServoGuard(guard), ServoGuard(guard)} {}
@@ -79,11 +80,12 @@ public:
 
     // One target at a time. Refused while busy or after a fault.
     // holdPitch keeps the present pitch, so that only yaw moves.
-    bool begin(std::uint32_t now, HeadPose target, bool holdPitch = false) noexcept {
+    bool begin(std::uint32_t now, HeadPose target, bool holdPitch = false, int speed = 0) noexcept {
         if (state_ != State::off || fault_ != HeadFault::none || watchdog_.tripped()) return false;
         target_ = limits_.clamp(target);
         completed_ = false;
         holdPitch_ = holdPitch;
+        speed_ = speed > 0 ? speed : limits_.speed;
         seen_[0] = seen_[1] = {};
         wokeMs_ = 0;
         lag_ = 0;
@@ -181,7 +183,7 @@ private:
             const auto twice = [](auto send) { return send() || send(); };
             if (!twice([&] { return io_.goal(servos[i], seen[i].raw, goalMs); }) || !twice([&] { return io_.hold(servos[i]); })) { fail(HeadFault::silent, now); return; }
         }
-        if (move_.start(now, measured_, target_)) enter(State::moving, now);
+        if (move_.start(now, measured_, target_, speed_)) enter(State::moving, now);
         else { completed_ = true; release(now); } // already there
     }
 
@@ -189,6 +191,8 @@ private:
         const auto wanted = move_.at(now);
         int seen[2]{measured_.yaw, measured_.pitch};
         bool there = !move_.moving();
+        const bool waited = now - since_ >= move_.duration() + arriveMs;
+        const int close = waited ? arrived : exact;
         for (int i = 0; i < 2; ++i) {
             ServoFeedback f;
             auto bad = HeadFault::none;
@@ -199,16 +203,16 @@ private:
                 seen_[i].add(f);
                 const int behind = part(wanted, i) - seen[i];
                 if (behind > lag_ || -behind > lag_) lag_ = behind < 0 ? -behind : behind;
-                bad = guards_[i].check(f, part(wanted, i), seen[i]);
+                bad = guards_[i].check(f, part(wanted, i), seen[i], speed_);
                 const int off = part(target_, i) - seen[i];
-                there = there && off <= arrived && off >= -arrived;
+                there = there && off <= close && off >= -close;
             }
             if (bad != HeadFault::none) { fail(bad, now); return; }
         }
         measured_ = {seen[0], seen[1]};
         if (outside(measured_)) { fail(HeadFault::range, now); return; }
         if (there) { completed_ = true; release(now); return; }
-        if (now - since_ >= move_.duration() + arriveMs) { fail(HeadFault::stall, now); return; }
+        if (waited) { fail(HeadFault::stall, now); return; }
         for (int i = 0; i < 2; ++i)
             if (!io_.goal(servos[i], servo_raw(servos[i], part(wanted, i)), goalMs))
                 if (const auto bad = guards_[i].missing(); bad != HeadFault::none) { fail(bad, now); return; }
@@ -244,7 +248,7 @@ private:
     HeadPose target_{}, measured_{}, from_{};
     ServoReading seen_[2]{};
     std::uint32_t since_ = 0, last_ = 0, wokeMs_ = 0, awakeAt_ = 0;
-    int lag_ = 0;
+    int lag_ = 0, speed_ = 0;
     State state_ = State::off;
     HeadFault fault_ = HeadFault::none;
     bool completed_ = false, holdPitch_ = false, awake_ = false;

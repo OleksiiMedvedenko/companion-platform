@@ -142,7 +142,7 @@ void report(std::uint64_t at, bool pressed) {
     wss("wss", d);
     wss("media", h3::mediaDiagnostics);
     const auto* move = h3::headReport();
-    Serial.printf(KOKO_FIRMWARE_LABEL " servo result=%s moves=%u\n", move ? move->result : "running", h3::headMoves());
+    Serial.printf(KOKO_FIRMWARE_LABEL " servo result=%s moves=%u finished=%u\n", move ? move->result : "running", h3::headMoves(), h3::headMovesFinished());
     if (move && h3::headMoves()) {
         const auto& p = move->power;
         const auto& l = move->line;

@@ -8,16 +8,17 @@
 #include <freertos/task.h>
 #include <new>
 
-// First moves of the head, trial only: yaw alone, slowly, to the middle and
-// about 10 degrees aside in turn. The one file that sends moves to the servos.
+// First moves of the head, trial only: yaw alone, up to 10 degrees to each
+// side, at three speeds to compare. The one file that sends moves to the servos.
 namespace koko::h3 {
 namespace {
 constexpr auto port = UART_NUM_1;
 constexpr std::uint32_t staleMs = 250;
-// 5 degrees per second leave time to press Stop. Pitch is only held where it is,
+// Pitch is only held where it is,
 // so its range is wide: a head set straight by hand reads about 0.
-constexpr HeadLimits trialLimits{150, -20, 300, 50};
-constexpr int trialYaw[]{0, 100};
+constexpr HeadLimits trialLimits{150, -20, 300, 200};
+// At 5 degrees per second single servo steps of 0.3 degrees were visible (4.7b).
+constexpr struct { int yaw, speed; } trialMoves[]{{100, 200}, {-100, 100}, {100, 200}, {-100, 350}};
 std::uint32_t milliseconds() { return static_cast<std::uint32_t>(esp_timer_get_time() / 1000); }
 
 class BoardHead final : public HeadIo {
@@ -110,7 +111,8 @@ alignas(Head) unsigned char storage[sizeof(Head)];
 Head* head = nullptr;
 // From the heap and only during a move: the camera needs the internal memory.
 constexpr unsigned stackBytes = 4096;
-unsigned moves = 0, target = 0; // the target changes only after a finished move
+unsigned moves = 0;
+std::atomic<unsigned> finished{0}; // the next move comes only after a finished one
 // moving: the task owns head and report, except for the watchdog.
 std::atomic<bool> moving{false}, permitted{false};
 std::atomic<std::uint32_t> permittedAt{0};
@@ -130,7 +132,7 @@ void run(void*) {
     report = {drive.fault() != HeadFault::none ? head_fault_name(drive.fault()) : drive.completed() ? "done" : stopped ? "stopped" : "dropped",
               drive.from(), drive.pose(), {drive.reading(Servo::yaw), drive.reading(Servo::pitch)}, drive.wokeMs(), drive.lag(),
               head->io.seen(), head->io.trace(), static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr) * sizeof(StackType_t))};
-    if (drive.completed()) ++target;
+    if (drive.completed()) ++finished;
     moving = false;
     vTaskDelete(nullptr);
 }
@@ -139,8 +141,9 @@ bool startHeadMove(SharedBusGate& gate) {
     if (moving) return false;
     if (!head) head = new (storage) Head(gate);
     const auto now = milliseconds();
+    const auto& next = trialMoves[finished % 4];
     // A new tap is the explicit recover after a fault. Every start checks everything again.
-    if (head->drive.busy() || (head->drive.fault() != HeadFault::none && !head->drive.recover()) || !head->drive.begin(now, {trialYaw[target % 2], 0}, true)) return false;
+    if (head->drive.busy() || (head->drive.fault() != HeadFault::none && !head->drive.recover()) || !head->drive.begin(now, {next.yaw, 0}, true, next.speed)) return false;
     permittedAt = now;
     permitted = moving = true;
     if (xTaskCreate(run, "koko-head", stackBytes / sizeof(StackType_t), nullptr, 2, nullptr) != pdPASS) {
@@ -161,5 +164,6 @@ void serveHeadMove(bool allowed) {
 }
 bool headMoving() { return moving; }
 unsigned headMoves() { return moves; }
+unsigned headMovesFinished() { return finished; }
 const HeadReport* headReport() { return moving ? nullptr : &report; }
 }

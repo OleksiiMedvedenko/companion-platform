@@ -7,7 +7,7 @@
 using namespace koko::h3;
 
 struct Head final : HeadIo {
-    struct Axis { double raw; int goal = -1; bool torque = false, blocked = false, silent = false; int load = 50, celsius = 30, decivolts = 60, error = 0; };
+    struct Axis { double raw; int goal = -1; bool torque = false, blocked = false, silent = false; double stick = 0; int load = 50, celsius = 30, decivolts = 60, error = 0; };
     Axis axis[2]{{460 + 3.2}, {620 + 48}}; // about 1 and 15 degrees
     bool powered = false, open = false, stuck = false, broken = false;
     int busy = 0, powerOns = 0, highest = 0;
@@ -49,7 +49,7 @@ struct Head final : HeadIo {
         out = {static_cast<int>(a.raw), a.load, 0, static_cast<std::uint8_t>(a.decivolts), static_cast<std::uint8_t>(a.celsius), static_cast<std::uint8_t>(a.error), false};
         return true;
     }
-    void pass() { for (auto& a : axis) if (powered && a.torque && !a.blocked && a.goal >= 0) a.raw += (a.goal - a.raw) * .7; }
+    void pass() { for (auto& a : axis) if (powered && a.torque && !a.blocked && a.goal >= 0 && std::abs(a.goal - a.raw) > a.stick) a.raw += (a.goal - a.raw) * .7; }
     bool force() const { return powered && (axis[0].torque || axis[1].torque); }
 };
 
@@ -194,6 +194,31 @@ int main() {
         for (int i = 0; i < 70; ++i) b.step();
         b.now += 100; b.step();
         assert(b.control.fault() == HeadFault::late && !b.head.powered);
+    }
+    { // The speeds of the trial: about the planned time, close to the target, blocked by a hand at once.
+        for (const auto& [speed, longest] : {std::pair{100, 6000u}, {200, 4000u}, {350, 3100u}}) {
+            Head head; HeadWatchdog dog; HeadDrive drive{head, dog, {150, 50, 250, 200}};
+            std::uint32_t now = 0;
+            const auto move = [&](int yaw, double block) {
+                const auto begun = now; const bool ok = drive.begin(now, {yaw, 0}, true, speed); assert(ok);
+                std::uint32_t since = 0;
+                while (drive.busy()) {
+                    head.now = now += 20;
+                    if (!since && std::abs(head.axis[0].raw - 460) < block && head.force()) { since = now; head.axis[0].blocked = true; }
+                    head.pass(); drive.step(now, true);
+                }
+                return now - (since ? since : begun);
+            };
+            assert(move(100, 0) < longest && drive.completed());
+            assert(move(-100, 0) < longest && drive.completed() && std::abs(drive.pose().yaw + 100) <= 6);
+            assert(move(100, 10) < 900 && drive.fault() == HeadFault::stall && !head.powered);
+        }
+    }
+    { // Friction that keeps the servo a little short is not a fault, but gets time to settle.
+        Bench b; b.head.axis[0].stick = 3;
+        assert(b.begin({-100, 150}));
+        b.run();
+        assert(b.control.completed() && std::abs(b.control.pose().yaw + 100) > 5);
     }
     { // Only yaw moves, slowly enough to press Stop, and the report has the extremes.
         Head head; HeadWatchdog dog; HeadDrive drive{head, dog, {150, 50, 250, 50}};

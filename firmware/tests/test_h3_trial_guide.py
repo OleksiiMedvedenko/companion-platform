@@ -10,9 +10,9 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import koko_trial_guide as G
 
 
-def report(state, net, review, armed=0, tap=0, ota="PENDING", uptime=60000, luma=90, servo=None, moves=0):
+def report(state, net, review, armed=0, tap=0, ota="PENDING", uptime=60000, luma=90, servo=None, moves=0, finished=0):
     return [f"H3 state={state} ota={ota} net={net} error=0 guard_denies=0 review={review} uptime_ms={uptime} heap=1 psram=1",
-            *([f"H3 servo result={servo} moves={moves}"] if servo else []),
+            *([f"H3 servo result={servo} moves={moves} finished={finished}"] if servo else []),
             f"H3 caps head=0 camera=0 head_local=1 review_armed={armed} review_tap={tap}",
             f"H3 photo frames=20 luma_first=30 luma_last={luma} settle_ms=1500"]
 
@@ -50,12 +50,13 @@ class GuideTest(unittest.TestCase):
                           report(2, "CONNECTED", "HOLD_STOP"), report(3, "STOPPED", "READY")])
         self.assertEqual(self.names(said), ["photo", "hold", "done"])
 
-    def test_head_moves_need_two_taps_and_a_stop(self):
-        on = lambda servo, moves, tap=1: report(2, "CONNECTED", "WAIT", 1, tap, servo=servo, moves=moves, luma=0)
-        start = [report(2, "TLS", "WAIT", servo="idle", luma=0), report(2, "CONNECTED", "WAIT", servo="idle", luma=0), on("idle", 0, 0)]
-        end = [report(2, "CONNECTED", "HOLD_STOP", 0, 1, servo="stopped", moves=2, luma=0), report(3, "STOPPED", "READY", servo="stopped", moves=2)]
-        _, said, _ = run([*start, on("running", 1), on("done", 1), on("running", 2), on("done", 2), on("running", 3), *end])
-        self.assertEqual(self.names(said), ["connect", "arm", "tap", "servo", "again", "servo", "again", "servo", "hold", "done"])
+    def test_head_moves_compare_three_speeds(self):
+        on = lambda servo, moves, finished=0, tap=1: report(2, "CONNECTED", "WAIT", 1, tap, servo=servo, moves=moves, finished=finished, luma=0)
+        start = [report(2, "TLS", "WAIT", servo="idle", luma=0), report(2, "CONNECTED", "WAIT", servo="idle", luma=0), on("idle", 0, 0, 0)]
+        end = [report(2, "CONNECTED", "HOLD_STOP", 0, 1, servo="done", moves=4, finished=4, luma=0), report(3, "STOPPED", "READY", servo="done", moves=4, finished=4)]
+        # A fast move may end between two reports.
+        _, said, _ = run([*start, on("running", 1), on("done", 1, 1), on("done", 2, 2), on("done", 3, 3), on("running", 4, 3), on("done", 4, 4), *end])
+        self.assertEqual(self.names(said), ["connect", "arm", "tap", "servo", "tap2", "tap3", "tap4", "servo", "stop", "hold", "done"])
         _, said, _ = run([*start, on("running", 1), on("stall", 1), on("running", 2), on("stall", 2), on("running", 3), on("stall", 3)])
         self.assertEqual(self.names(said), ["connect", "arm", "tap", "servo", "retry", "servo", "retry", "servo", "stop"])
 
@@ -72,7 +73,7 @@ class GuideTest(unittest.TestCase):
         main = (ROOT / "firmware/h3-stable/StableMain.cpp").read_text(encoding="utf-8")
         self.assertIn('" state=%u ota=%s net=%s error=%d guard_denies=%u review=%s uptime_ms=%llu heap=', main)
         self.assertIn("review_armed=%u review_tap=%u\\n", main)
-        self.assertIn('" servo result=%s moves=%u', main)
+        self.assertIn('" servo result=%s moves=%u finished=%u', main)
         self.assertLess(main.index(" servo result="), main.index("review_tap=%u"))
         self.assertIn('" photo frames=%u luma_first=%u luma_last=%u settle_ms=%u', main)
         self.assertLess(main.index("setTxTimeoutMs(0)"), main.index("Serial.begin("))
