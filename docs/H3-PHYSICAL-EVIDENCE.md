@@ -43,9 +43,8 @@ Log: `KoKo-Temp/H3-trial-32a.log`.
 | Rail during the test | Off in all 127 reports | Serial |
 | Memory, loop stack | 143,528 lowest; 2,316 bytes free at lowest | Serial |
 
-Open, still after 3.2a4: which zone is the front, middle and back. The owner's list has no positions, and in
-the order asked it would give 1, 3, 2, which is not a line. Do not use zones for behavior
-before one labeled check. The 0.7 s limit between a tap and petting fits these values.
+The zone order was open here; trial 3.2a3 below settled it. The 0.7 s limit between a tap
+and petting fits these values.
 
 ## Trial 3.2a4, local touch reaction, 2026-12-27 — accepted
 
@@ -71,3 +70,19 @@ a blush. The Host now answers with a smile (not yet seen on the robot).
 
 Evidence: `KoKoBackup/h3-trial-083v_ult`, `-vzv3jc15`, `-snuhafq4`, `-4s0b6ou9`,
 `-68g2grfs`; `KoKo-Temp/H3-trial-324a.log`, `H3-trial-324b.log`.
+
+## Trial 3.2a3, touch zones, 2026-12-27 — passed
+
+Installed H3 `no-camera` (`ea220bd4…9437`), no flash write. Zones and times as shown by
+Studio and reported by the owner.
+
+| Place | Zone | Held |
+|---|---|---|
+| Front, on the screen side | 3 | 0.5 s |
+| Middle | 2 | 2.2 s |
+| Back | 1 | 0.6 s |
+| One stroke from front to back | 2 | 1.8 s |
+
+The whole stroke was one touch of 1.8 s, so moving between zones did not end it. A stroke
+reports only its strongest zone, not a direction. Studio stops after the first event, and
+the owner did not count the face changes.
