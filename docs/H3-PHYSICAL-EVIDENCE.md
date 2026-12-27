@@ -251,3 +251,17 @@ yaw ±15°, pitch 5–25°, up to 35°/s. Allowed by the activation in Studio, n
   angles and slower short moves later. Accepted by the owner: permanent in OTA0 (`ota=VALID`), H2.13 in OTA1 is the fallback.
 - Not seen on the robot: a touch or a photo that ends a running move. Both are only tested on the PC.
   Log: `KoKo-Temp/H3-guide-47c.log`.
+
+## Trial 4.7d, 2026-12-27 — wider looks at varying speed
+
+Variant `camera`, app SHA256 `6622aafc…91e4`, owner approval for the write and looks with yaw ±35°,
+pitch 5–40°, 12–35°/s, also without the PC.
+
+- Nine of nine undisturbed looks finished: yaw -28.1° to 11.5°, pitch 10.0° to 33.4°. No fault, no lost
+  reading, lag up to 3.9°, load up to 135 of 1000, at least 5.0 V, 18 °C at most.
+- Look 10 ended by a touch of the head during the move, look 12 by Stop in Studio.
+- Not shown: looks without the PC. Pairing came about 45 s after the start, and no move was counted before it.
+- The first photo, asked for around look 11, was refused for lack of memory (`camera_refused=1`), the next one
+  worked. Probable cause: the memory of the move was not back yet. The source now waits 0.2 s after a move
+  and tries three times. Not built yet.
+  Log: `KoKo-Temp/H3-guide-47d.log`.

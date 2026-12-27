@@ -41,7 +41,6 @@ bool memoryReady() {
         heap_caps_free(task);
         heap_caps_free(dma);
     }
-    if (!ok) cameraHeapRefusals.fetch_add(1);
     return ok;
 }
 class BoardCamera {
@@ -77,7 +76,15 @@ void run(void* argument) {
     auto& camera = *static_cast<Camera*>(argument);
     const auto wait = [] { vTaskDelay(pdMS_TO_TICKS(3)); };
     const auto clock = [] { return static_cast<std::uint32_t>(xTaskGetTickCount() * portTICK_PERIOD_MS); };
-    for (;;) if (!camera.worker.run(wait, clock, memoryReady)) vTaskDelay(pdMS_TO_TICKS(10));
+    const auto ready = [] { // a head move or a new connection may just be giving memory back
+        for (int i = 0; i < 3; ++i) {
+            if (memoryReady()) return true;
+            vTaskDelay(pdMS_TO_TICKS(100));
+        }
+        cameraHeapRefusals.fetch_add(1);
+        return false;
+    };
+    for (;;) if (!camera.worker.run(wait, clock, ready)) vTaskDelay(pdMS_TO_TICKS(10));
 }
 }
 bool startCameraTask(CameraSlot& slot, SharedBusGate& gate, std::uint8_t* frame, std::size_t size) {

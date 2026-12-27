@@ -164,6 +164,7 @@ All from the owner, 2026-12-27. Plan only, each needs its own task, limits and a
 | Idea | Points to settle |
 |---|---|
 | Moves while being stroked | The hand is on the head: slow, small, stop on resistance. See 4.x in the [task table](HARDWARE-FOUNDATION-PLAN.md#tasks) |
+| Even wider looks than 4.6g | After a good 4.7d, together with the real end stops of this unit. The checked start range has to grow first |
 | Moves while talking | Small moves with the speech, none while listening, because the motors are noisy |
 | Nod for yes, a left and right shake for no | The dialogue has to say yes or no as a separate field. The shake is a new named move |
 | "Look left, right, up, down" by voice or text, almost to the maximum | The real end stops of this unit, found in small steps. The contract has only small moves now |

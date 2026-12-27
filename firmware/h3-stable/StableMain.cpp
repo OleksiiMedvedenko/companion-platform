@@ -60,7 +60,7 @@ std::optional<h3::CapabilityPump> pump;
 std::uint8_t* frameBuffer = nullptr;
 std::uint32_t eventSeq = 0;
 bool ready = false, started = false, reviewEligible = false, capturing = false;
-std::uint64_t naturalEnd = 0, lastRender = 0, lastReport = 0, lastPump = 0;
+std::uint64_t naturalEnd = 0, lastRender = 0, lastReport = 0, lastPump = 0, lastMoving = 0;
 koko::h1::Review ota = koko::h1::Review::blocked;
 
 std::uint64_t now() { return static_cast<std::uint64_t>(esp_timer_get_time()) / 1000; }
@@ -276,7 +276,9 @@ void loop() {
     if (idleHead.step(static_cast<std::uint32_t>(stamp), lively, h3::headMoving(), h3::headPose(), random, look))
         h3::startHeadMove(busGate, look, h3::idle_speed(h3::headPose(), look, random()));
     h3::serveHeadMove(lively);
-    pump->holdCamera(h3::headMoving());
+    // The memory of the move comes back a little after its end, and the camera needs it.
+    if (h3::headMoving()) lastMoving = stamp;
+    pump->holdCamera(lastMoving && stamp - lastMoving < 200);
     // A head turned too far by hand is no defect: the next look tries again.
     if (const auto fault = h3::takeHeadFault(); fault != h3::HeadFault::none && fault != h3::HeadFault::range &&
         !pump->reportFault(Capability::idleMotion, h3::fault_reason(fault), now())) pump->halt(now(), submit);
