@@ -1,0 +1,193 @@
+// The protected head move against a fake head with faults. Proves the rules, not the hardware.
+#include "../h3-review/HeadControl.hpp"
+#include <cassert>
+#include <cstdio>
+#include <cstdlib>
+#include <functional>
+using namespace koko::h3;
+
+struct Head final : HeadIo {
+    struct Axis { double raw; int goal = -1; bool torque = false, blocked = false, silent = false; int load = 50, celsius = 30, decivolts = 60, error = 0; };
+    Axis axis[2]{{460 + 3.2}, {620 + 48}}; // about 1 and 15 degrees
+    bool powered = false, stuck = false, broken = false;
+    int busy = 0, powerOns = 0, highest = 0;
+    std::uint32_t offAt = 0, now = 0;
+    static int at(Servo servo) { return servo == Servo::yaw ? 0 : 1; }
+    PowerResult power(bool on) noexcept override {
+        if (busy > 0) { --busy; return PowerResult::busy; }
+        if (on && broken) return PowerResult::failed;
+        if (!on && stuck) return PowerResult::failed;
+        if (on) ++powerOns;
+        else if (powered) offAt = now;
+        powered = on;
+        if (!on) for (auto& a : axis) { a.torque = false; a.goal = -1; }
+        return PowerResult::ok;
+    }
+    bool torque(Servo servo, bool on) noexcept override {
+        auto& a = axis[at(servo)];
+        if (!powered || a.silent) return false;
+        if (on && !a.torque) assert(a.goal >= 0 && a.goal - a.raw < 1.1 && a.raw - a.goal < 1.1); // never a jump
+        a.torque = on;
+        return true;
+    }
+    bool goal(Servo servo, int raw, std::uint16_t) noexcept override {
+        auto& a = axis[at(servo)];
+        assert(servo_raw(servo, servo == Servo::yaw ? -150 : 50) <= raw && raw <= servo_raw(servo, servo == Servo::yaw ? 150 : 250));
+        if (!powered || a.silent) return false;
+        a.goal = raw;
+        return true;
+    }
+    bool ask(Servo servo, ServoFeedback& out) noexcept override {
+        const auto& a = axis[at(servo)];
+        if (!powered || a.silent) return false;
+        out = {static_cast<int>(a.raw), a.load, 0, static_cast<std::uint8_t>(a.decivolts), static_cast<std::uint8_t>(a.celsius), static_cast<std::uint8_t>(a.error), false};
+        return true;
+    }
+    void pass() { for (auto& a : axis) if (powered && a.torque && !a.blocked && a.goal >= 0) a.raw += (a.goal - a.raw) * .7; }
+    bool force() const { return powered && (axis[0].torque || axis[1].torque); }
+};
+
+struct Bench {
+    Head head; HeadWatchdog dog; HeadControl control{head, dog};
+    std::uint32_t now = UINT32_MAX - 300; // the counter wraps during the move
+    void step(bool allowed = true) {
+        head.now = now += 20;
+        head.pass();
+        control.step(now, allowed);
+        dog.serve(now, head);
+    }
+    // Runs until idle and returns the time it took.
+    std::uint32_t run(const std::function<void(std::uint32_t)>& change = {}) {
+        const auto begin = now;
+        while (control.busy()) {
+            if (change) change(now - begin);
+            step();
+            assert(now - begin < 5000); // the contract bound of one move
+        }
+        assert(!head.powered);
+        return now - begin;
+    }
+    bool begin(HeadPose target) { return control.begin(now, target); }
+};
+
+// A fault during a move: power off within the given time, latched, no new move until recover.
+static void faulted(HeadFault expected, std::uint32_t within, const std::function<void(Head&)>& damage, const std::function<void(Head&)>& repair) {
+    Bench b;
+    std::uint32_t since = 0;
+    assert(b.begin({150, 200}));
+    b.run([&](std::uint32_t t) { if (t >= 600 && !since) { since = b.now; damage(b.head); } });
+    assert(b.control.fault() == expected && !b.control.completed() && b.head.offAt - since <= within);
+    assert(!b.begin({0, 150}) && !b.control.busy());
+    repair(b.head);
+    assert(b.control.recover() && b.begin({0, 150}));
+    b.run();
+    assert(b.control.completed());
+}
+
+int main() {
+    { // Moves one after another, power only during a move.
+        Bench b;
+        for (const HeadPose target : {HeadPose{150, 150}, {-150, 150}, {0, 250}, {9000, 9000}, {0, 150}}) {
+            assert(b.begin(target) && !b.begin(target));
+            b.run();
+            const auto want = HeadLimits{}.clamp(target), got = b.control.pose();
+            assert(b.control.completed() && std::abs(got.yaw - want.yaw) <= 20 && std::abs(got.pitch - want.pitch) <= 20);
+        }
+        assert(b.head.powerOns == 5);
+        for (int i = 0; i < 50; ++i) b.step();
+        assert(!b.head.powered && b.head.powerOns == 5);
+    }
+    // Stop, lost PC or a lost permission at any moment: no force after that same step, no fault, a new move works.
+    for (int at = 0; at < 120; ++at) {
+        Bench b;
+        assert(b.begin({150, 200}));
+        for (int i = 0; i < at; ++i) b.step();
+        const bool was = b.control.busy();
+        b.step(false);
+        assert(!b.head.powered && !b.control.busy() && b.control.fault() == HeadFault::none && (!was || !b.control.completed()));
+        for (int i = 0; i < 20; ++i) b.step();
+        assert(!b.head.powered && b.begin({-100, 100}));
+        b.run();
+        assert(b.control.completed());
+    }
+    const auto axis = [](int i, auto change) { return [=](Head& h) { change(h.axis[i]); }; };
+    for (int i = 0; i < 2; ++i) {
+        faulted(HeadFault::heat, 20, axis(i, [](auto& a) { a.celsius = 55; }), axis(i, [](auto& a) { a.celsius = 40; }));
+        faulted(HeadFault::servo, 20, axis(i, [](auto& a) { a.error = 0x20; }), axis(i, [](auto& a) { a.error = 0; }));
+        faulted(HeadFault::voltage, 60, axis(i, [](auto& a) { a.decivolts = 40; }), axis(i, [](auto& a) { a.decivolts = 60; }));
+        faulted(HeadFault::voltage, 60, axis(i, [](auto& a) { a.decivolts = 95; }), axis(i, [](auto& a) { a.decivolts = 60; }));
+        faulted(HeadFault::load, 60, axis(i, [](auto& a) { a.load = -450; }), axis(i, [](auto& a) { a.load = 50; }));
+        faulted(HeadFault::silent, 60, axis(i, [](auto& a) { a.silent = true; }), axis(i, [](auto& a) { a.silent = false; }));
+    }
+    // Blocked by a hand: stops after a few degrees of difference.
+    faulted(HeadFault::stall, 500, axis(0, [](auto& a) { a.blocked = true; }), axis(0, [](auto& a) { a.blocked = false; }));
+    // Pushed far outside the range by force.
+    faulted(HeadFault::range, 20, axis(0, [](auto& a) { a.raw = 560; a.blocked = true; }), axis(0, [](auto& a) { a.raw = 460; a.blocked = false; }));
+    { // Blocked just before the target, below the lag limit: a time limit ends it.
+        Bench b;
+        assert(b.begin({40, 150}));
+        b.head.axis[0].blocked = true;
+        const auto took = b.run();
+        assert(b.control.fault() == HeadFault::stall && took < 1500);
+    }
+    { // One bad reading is noise.
+        Bench b;
+        assert(b.begin({150, 200}));
+        b.run([&](std::uint32_t t) { b.head.axis[0].silent = t == 600; b.head.axis[1].load = t == 800 ? 900 : 50; });
+        assert(b.control.completed());
+    }
+    // Bad state before the move: motors never get torque.
+    const std::pair<HeadFault, std::function<void(Head&)>> before[] = {
+        {HeadFault::range, [](Head& h) { h.axis[1].raw = 625; }}, {HeadFault::range, [](Head& h) { h.axis[0].raw = 540; }},
+        {HeadFault::heat, [](Head& h) { h.axis[1].celsius = 50; }}, {HeadFault::voltage, [](Head& h) { h.axis[0].decivolts = 44; }},
+        {HeadFault::servo, [](Head& h) { h.axis[0].error = 1; }}, {HeadFault::silent, [](Head& h) { h.axis[1].silent = true; }},
+        {HeadFault::power, [](Head& h) { h.broken = true; }}};
+    for (const auto& [fault, damage] : before) {
+        Bench b; damage(b.head);
+        assert(b.begin({0, 150}));
+        while (b.control.busy()) { b.step(); assert(!b.head.force()); }
+        assert(b.control.fault() == fault && !b.head.powered);
+    }
+    { // A bus in use by the camera drops the move without a fault.
+        Bench b; b.head.busy = 1000;
+        assert(b.begin({0, 150}));
+        for (int i = 0; i < 26; ++i) b.step();
+        assert(!b.control.busy() && b.control.fault() == HeadFault::none && !b.control.completed() && b.head.powerOns == 0);
+    }
+    { // Power that does not go off: torque is off at once, retried for ever, reported, no recover meanwhile.
+        Bench b;
+        assert(b.begin({150, 200}));
+        for (int i = 0; i < 40; ++i) b.step();
+        assert(b.head.force());
+        b.head.stuck = true;
+        b.step(false);
+        assert(!b.head.force() && b.control.busy());
+        for (int i = 0; i < 100; ++i) b.step(false);
+        assert(b.control.fault() == HeadFault::powerStuck && b.control.busy() && !b.control.recover());
+        b.head.stuck = false; b.step();
+        assert(!b.head.powered && !b.control.busy() && b.control.fault() == HeadFault::powerStuck && b.control.recover());
+    }
+    { // The motion task hangs: the other task switches off alone, and a late return moves nothing.
+        Bench b;
+        assert(b.begin({150, 200}));
+        for (int i = 0; i < 40; ++i) b.step();
+        assert(b.head.force());
+        const auto hung = b.now;
+        while (b.head.powered) { b.head.now = b.now += 20; b.dog.serve(b.now, b.head); assert(b.now - hung <= 280); }
+        const auto ons = b.head.powerOns;
+        assert(b.dog.tripped() && !b.dog.clear());
+        b.step();
+        assert(b.control.fault() == HeadFault::late && !b.head.powered && !b.control.busy() && b.head.powerOns == ons && !b.begin({0, 150}));
+        assert(b.control.recover() && !b.dog.tripped() && b.begin({0, 150}));
+        b.run();
+        assert(b.control.completed());
+    }
+    { // A shorter pause than the watchdog limit also ends the move, without a jump.
+        Bench b;
+        assert(b.begin({150, 200}));
+        for (int i = 0; i < 40; ++i) b.step();
+        b.now += 100; b.step();
+        assert(b.control.fault() == HeadFault::late && !b.head.powered);
+    }
+    std::puts("head control");
+}

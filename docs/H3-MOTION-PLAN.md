@@ -57,6 +57,28 @@ permission without commands, up to one hour; the robot chooses the looks itself.
 both. The Host also keeps the first capability revision, `64a6246c`, because the robot runs it.
 The image from 4.6 needs the new revision, also in `Prepare-H3-ReadOnly.py`.
 
+## Protection (4.5)
+
+Motor power is on only during one move. Order: power on, 200 ms wait, torque off, read both servos,
+hold the present position, torque on, move, torque off, power off. All numbers are provisional
+until 4.7a shows what the servos report at rest.
+
+| Event | Reaction |
+|---|---|
+| Stop, Mute, lost PC, ended permission | Torque and power off in the same 20 ms step, no fault |
+| Servo at 55 °C or reporting an error | Off at once. No start from 50 °C |
+| Load of 40 %, voltage outside 4.5–9 V, no answer | Off after three readings in a row, about 60 ms |
+| Head more than 4° behind the plan, or not at the target 0.5 s after the planned end | Off, stall |
+| Position outside the limits | No start. During a move: off beyond 3° outside |
+| Motion task late by over 100 ms | Off, the move is not continued |
+| Motion task stuck for 250 ms | A second task switches power off by itself |
+| Power does not switch off | Retried without end, reported, recover refused |
+
+A fault stays until an explicit recover. Power off travels over the bus shared with the camera, so
+4.6 must not start a photo while motor power is on, nor a move during a photo. Torque off uses the
+separate servo line. A crash of the whole chip is not covered: after a restart KoKo must switch
+motor power off before anything else (4.6), and the power button stays the physical stop.
+
 ## Tasks
 
 | Task | Scope | Where |
@@ -66,7 +88,7 @@ The image from 4.6 needs the new revision, also in `Prepare-H3-ReadOnly.py`.
 | 4.2 | Move planner and idle looks with tests. Done | PC |
 | 4.3 | Done 2026-12-27. `ServoWire.hpp`: only torque, goal position and one feedback read, checked against the vendor code. `MotorPower.hpp`: changes only PY32 pin 0, checks every write, switches off again after any error | PC |
 | 4.4 | Done 2026-12-27. Contract, Host and simulator for named moves and idle looks. Studio Tests page: "Head movement" check and a "Lively mode" switch. The robot itself shows both as unsupported until 4.6 | PC |
-| 4.5 | Watchdog, stall, heat, voltage and Stop rules, tested with faults | PC |
+| 4.5 | Done 2026-12-27. `HeadControl.hpp`: watchdog, stall, heat, voltage and Stop rules, tested with faults on a fake head | PC |
 | 4.6 | Join it in the firmware, new audit rules, build, rehearse | PC |
 | 4.7a | First trial: motor power on, torque off, only read positions and temperature | Robot, own approval |
 | 4.7b | One axis, one small move, Stop during a move | Robot, own approval |
