@@ -6,6 +6,7 @@ The owner approved the [hardware foundation plan](HARDWARE-FOUNDATION-PLAN.md)
 on 2026-12-22. It replaces the brain-first order. Work follows its task table,
 starting with stage 1. Existing task IDs and release gates remain in force.
 Flashing and every peripheral trial need separate approval.
+Since 2026-12-27 the plan also has [documents and Studio](HARDWARE-FOUNDATION-PLAN.md#documents-and-studio): Studio becomes the control panel of the robot.
 
 ## Historical priority - brain evaluation (2026-12-21)
 

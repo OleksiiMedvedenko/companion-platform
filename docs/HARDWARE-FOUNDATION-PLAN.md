@@ -135,13 +135,33 @@ each task separately. One operator works with the physical robot, with the owner
 | 4.1–4.7 | Head motion in small tasks, including idle looks so that KoKo seems alive (owner request, 2026-12-27): [motion plan](H3-MOTION-PLAN.md) | 3.2d |
 | 4–6 | Physical stages above, each trial separately approved | 3.2b |
 | 7 | Dialogue quality and memory | 6 |
+| D.1–D.3 | Order in the documents, see [below](#documents-and-studio) | — |
+| S.1–S.7 | Studio as the one control panel of the robot, see [below](#documents-and-studio) | S.1 first |
 
-The stage 2 image contains no motor control.
+### Documents and Studio
 
-**State on 2026-12-27: small steps.** Tasks 1.1–2.9b are done.
-2.10a–2.10d are done; 2.11, 3.0 and 3.1 are done, 3.2a passed, 3.2a2 is on the robot (3.2a4); 3.2a3 passed; 3.2b: camera works, 3.2b2: the H3 camera build is on the robot; 3.2d: the build with stroke hearts is on the robot. Stage 3 is done except 3.2e; next is stage 4: 4.1–4.6d, 4.7a, 4.7b, 4.7b2, 4.7c, 4.6g, 4.6e, 4.7d and 4.6h done, 4.7e next, on the robot. Owner ideas are in the [motion plan](H3-MOTION-PLAN.md#ideas-for-later). Findings and reasons are in the
-[stage 2 review](H3-STAGE2-REVIEW.md). Keep token use low: few subagents, one at a
-time where possible, small scopes.
+Owner request, 2026-12-27, part of the main plan. Studio grew one feature at a time and similar things
+are in different places. It is to become the control panel of the robot, with one structure and one standard.
+PC only, no robot writes. The order inside S is a proposal, the owner decides after S.1.
+
+| Task | Result |
+|---|---|
+| D.1 | Done 2026-12-27: current state in STATUS, NEXT-CHAT and this plan |
+| D.2 | Old checkpoints of STATUS and ROADMAP move to `history/`, so that both show only what is true now |
+| D.3 | One short document for each topic; the README index lists all of them |
+| S.1 | List every control of the four views (conversation, Physical KoKo, tests, Expression lab) with duplicates and gaps, and propose one layout as a picture. The owner approves it before any code |
+| S.2 | Shared parts for buttons, cards, states, messages and spacing, and named colors in one place. A theme choice becomes possible later |
+| S.3 | Move the views into the approved layout, one view per task, without losing a function |
+| S.4 | Robot state always visible in the same place: connection, active, Stop, face, awake or asleep, permissions |
+| S.5 | More tests in the app: movement, petting, drowsiness and sleep, with plain results. Trials without PowerShell where the safety rules allow it; writes and approvals stay with the owner |
+| S.6 | More by itself: reconnect, clear advice after an error, less to click before KoKo is ready |
+| S.7 | Later: color choice. The [joystick with the camera](H3-MOTION-PLAN.md#tasks) gets its place in S.1 |
+
+**State on 2026-12-27, evening.** Stages 1–3 are done, except the dark photos (3.2e). Of stage 4 the
+moves by itself, rest and sleep and the lift for petting are on the robot as `e0c3248c`, accepted in 4.7g.
+Open in stage 4: named moves (4.6f, paused by the owner), joystick (4.8). Not started: stage 5 (microphone
+and speaker), 6 and 7. Owner ideas are in [IDEAS](IDEAS.md) and wait for now. Next: D.2 and S.1.
+Keep token use low: few subagents, one at a time where possible, small scopes.
 
 The owner answered the four physical questions on 2026-12-26; see the
 [trial sequence](H3-TRIAL-SEQUENCE.md). On 2026-12-27 the owner accepted H3 in OTA0 with H2.13

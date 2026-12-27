@@ -1,22 +1,23 @@
 # Engineering status
 
-## Hardware foundation stage 2, in progress (2026-12-26)
+## Now (2026-12-27)
 
-The robot runs the H3 camera build. Touch, hearts for a stroke and the camera work; photos in a dim room are dark (3.2e, later). Head motion is being built on the PC: named moves and a lively mode work in Studio with the simulator, no image has motor code yet, see the [motion plan](H3-MOTION-PLAN.md). Tasks are in the [plan](HARDWARE-FOUNDATION-PLAN.md#tasks).
+**On the robot: H3 camera build `e0c3248c` in OTA0, VALID.** H2.13 in OTA1 is the fallback.
+Factory firmware is only in the backups. Evidence for each trial: [H3-PHYSICAL-EVIDENCE](H3-PHYSICAL-EVIDENCE.md).
 
-- Done: firmware grants, Stop, camera and head touch core; integrated candidate image
-  with audit; Host contract support; simulated robot; Studio Tests page
-  (`scripts/Start-KoKoSimulator.ps1`); offline H3-to-H2.13 return tool, locked.
-- Lead-run evidence: 38 native C++ and 162 firmware Python tests, 289 .NET tests, 108
-  Studio tests, contract verifier (55 scenarios), simulator self-check, reproducible
-  target build. The simulator does not prove firmware or hardware behavior.
-- The [independent review](H3-STAGE2-REVIEW.md) found the image not ready for a flash.
-  Its firmware findings are fixed (2.8) and both variants are rebuilt and audited.
-  Owner approval comes before any flash.
+What KoKo does, with or without the PC:
 
-**On the robot since 2026-12-27: H3 `no-camera` in OTA0, VALID**, accepted by the owner after a
-clean display trial ([evidence](H3-PHYSICAL-EVIDENCE.md)). H2.13 stays in OTA1 as the fallback.
-Factory firmware is only in the backups. Head touch passed on the robot. No motor or camera trial has run.
+- looks around by itself in all four directions, at varying speed; a touch stops a move;
+- after 15 minutes without company it fights sleep, after 30 it sleeps; a stroke wakes it;
+- smiles at a touch, shows hearts for a stroke and lifts its head into the hand.
+
+With the PC: expressions, conversation with push-to-talk and PC voices, single photos, Stop.
+
+Open: photos in a dim room are dark (3.2e); the normal 30 minutes until sleep and an expression from
+the PC while drowsy are not seen on the robot yet; the long soak; microphone and speaker of the robot (stage 5).
+
+Checks on the PC: 44 native C++, 171 firmware Python, 298 .NET and 114 Studio tests. They do not prove
+hardware behavior. Next work: the [plan](HARDWARE-FOUNDATION-PLAN.md#documents-and-studio), order in the documents and Studio.
 
 ## Hardware foundation stage 1 (2026-12-22)
 

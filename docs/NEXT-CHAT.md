@@ -21,11 +21,8 @@ sequence and remain useful for the later dialogue work.
 
 ## Current evidence
 
-- H2.13 is the earlier accepted display baseline, now the fallback. Owner reports everyday
-  reconnect and A2 dialogue checks passed. Long soak remains open.
-- H3 pin checks, target compilation, partial link and native mocks passed.
-  Camera, shared-bus behavior, head touch and motion remain physically unverified.
-  The inert full link passes; see the plan findings.
+- The robot runs the H3 camera build `e0c3248c`, see [Status](STATUS.md). Display, touch, camera and
+  head motion are verified on the unit. H2.13 is the fallback. The long soak remains open.
 - PC push-to-talk and local voices exist. Speaker_84 was approved for Ukrainian;
   Kusal and MC Speech were provisionally accepted for English and Polish.
   Physical microphone, speaker and lip sync remain unverified.
@@ -35,14 +32,17 @@ sequence and remain useful for the later dialogue work.
 
 ## Next task
 
-The owner resumed stage 2 on 2026-12-26 and wants small steps and low token use.
-2.8–3.2b2 are done. **The robot runs the H3 camera build
-from OTA0, VALID; H2.13 is the fallback in OTA1**, see the [evidence](H3-PHYSICAL-EVIDENCE.md).
-Touch reaction and camera work. Touch zones: front 3, middle 2, back 1.
-Hearts for a stroke are on the robot; dark photos wait as 3.2e. 4.7a passed: a trial build read both servos, it was not kept. 4.7b passed: the head moved to a tap and Stop ended a move. 4.7b2 passed: 35°/s chosen. 4.6d (KoKo looks around in all four directions by itself after activation) passed 4.7c and is permanent on the robot as `dacdf801`. 4.6g and 4.6e (wider angles, varying speed, looks without the PC) are permanent on the robot as `6622aafc`, 4.7d passed. 4.6h (longer and wider moves, photo fix) and 4.6i (arrival and stall rule, rest and sleep) are permanent on the robot in one image, `6635cd77`, 4.7e passed. 4.6j (drowsy face, lift for petting) is permanent on the robot as `e0c3248c`, 4.7g passed. Next: pick from [IDEAS](IDEAS.md) and the [motion plan](H3-MOTION-PLAN.md), each write with its own approval. The write tools stay locked in code. Tasks are in the [task table](HARDWARE-FOUNDATION-PLAN.md#tasks), using the [stage 2 review](H3-STAGE2-REVIEW.md). Work is on the local branch
-`feat/h3-h4-foundation`, pushed on 2026-12-27 after task 4.7d.
-Request separate approval for an exact flash artifact and each physical trial.
-The [brain priorities](ai/brain-priorities.md) resume in stage 7.
+The owner wants small steps and low token use. Next in the main plan, on the PC only:
+[documents and Studio](HARDWARE-FOUNDATION-PLAN.md#documents-and-studio), first D.2 and S.1. The owner approves
+the Studio layout before any code.
+
+Paused by the owner on 2026-12-27: named moves (4.6f) and everything in [IDEAS](IDEAS.md). Start no new
+build for the robot until the owner says so. For 4.6f: the contract has nod, turn and center but no shake,
+and the firmware checks a motion command without keeping its action.
+
+Request separate approval for an exact flash artifact and each physical trial; the write tools stay
+locked in code. Check `stack_loop` in every trial, see the [motion plan](H3-MOTION-PLAN.md). Work is on the
+branch `feat/h3-h4-foundation`. The [brain priorities](ai/brain-priorities.md) resume in stage 7.
 
 ## Daily operation and constraints
 
