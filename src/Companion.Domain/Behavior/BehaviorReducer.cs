@@ -18,7 +18,7 @@ public sealed class BehaviorReducer
     {
         PetEventKind.HeadTouch => ApplyTouch(state, now, 8, 5, FaceAnimation.Blush),
         PetEventKind.HeadTap => ApplyTouch(state, now, 4, 3, FaceAnimation.Greeting),
-        PetEventKind.LcdTap => ApplyTouch(state, now, 3, 2, FaceAnimation.Blush),
+        PetEventKind.LcdTap => ApplyTouch(state, now, 3, 2, FaceAnimation.Greeting),
         PetEventKind.DesktopLogin => ApplyLogin(state, now),
         PetEventKind.Mute => SetMute(state, true),
         PetEventKind.Unmute => SetMute(state, false),

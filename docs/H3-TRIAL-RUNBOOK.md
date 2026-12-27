@@ -45,7 +45,9 @@ trial and go to section 4.
 2. Start a session. Show each expression once. Look for wrong shapes, colors or tearing.
 3. Tap the LCD twice, 2 seconds apart. The face must react.
 4. Press Stop in Studio. The face returns to neutral.
-5. Hold the LCD for 2 seconds and release. H3 stops the radio and stays stopped.
+5. Wait until the serial line shows `review=HOLD_STOP`. It needs steps 2–4 in one session:
+   display armed, one LCD tap, then Stop. Without it the trial cannot be accepted.
+6. Hold the LCD for 2 seconds and release. H3 stops the radio and stays stopped.
 
 Do not reset or power off now: that ends the trial and starts H2.13 with a dark screen.
 Record `heap`, `lowest`, `largest` and the `stack_` values from the serial lines.
@@ -99,9 +101,9 @@ Record: zones, durations, false touches, `fault_head`, `lowest`, `stack_loop`.
 
 ## Update H3 to the local touch build (task 3.2a4)
 
-**Not approved yet.** Artifact: `no-camera`, app SHA256 `ea220bd4…9437`. The robot runs
-`4e415c3f…742c`. Rehearsed only in memory on the saved image of the accepted robot; the
-tool refuses to install over a running H3, so the update goes through H2.13.
+Ran on 2026-12-27 and accepted, see the [evidence](H3-PHYSICAL-EVIDENCE.md). Artifact:
+`no-camera`, app SHA256 `ea220bd4…9437`. The tool refuses to install over a running H3, so
+every update goes through H2.13.
 
 What changes on the robot:
 

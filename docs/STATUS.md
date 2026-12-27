@@ -2,7 +2,7 @@
 
 ## Hardware foundation stage 2, in progress (2026-12-26)
 
-Next are tasks 3.2a3 and 3.2a4 in the [plan](HARDWARE-FOUNDATION-PLAN.md#tasks).
+Next are tasks 3.2a3 and 3.2b in the [plan](HARDWARE-FOUNDATION-PLAN.md#tasks).
 
 - Done: firmware grants, Stop, camera and head touch core; integrated candidate image
   with audit; Host contract support; simulated robot; Studio Tests page

@@ -162,12 +162,12 @@ try
 
         var tapId = Guid.NewGuid();
         await Send(ws, new { v=1, type="device.touch", sessionId=first, seq=10, eventId=tapId, surface="lcd", gesture="tap", uptimeMs=2301 });
-        var blush = await Receive(ws);
-        var tapCommand = blush.GetProperty("command");
-        Check(Type(blush) == "device.reaction" && blush.GetProperty("anchorSeq").GetInt32() == 8 &&
+        var smile = await Receive(ws);
+        var tapCommand = smile.GetProperty("command");
+        Check(Type(smile) == "device.reaction" && smile.GetProperty("anchorSeq").GetInt32() == 8 &&
             tapCommand.GetProperty("correlationId").GetGuid() == tapId &&
-            tapCommand.GetProperty("payload").GetProperty("animation").GetString() == "blush" &&
-            blush.GetProperty("remainingMs").GetInt32() is > 10 and <= 2000, "Fresh LCD reaction via Application");
+            tapCommand.GetProperty("payload").GetProperty("animation").GetString() == "greeting" &&
+            smile.GetProperty("remainingMs").GetInt32() is > 10 and <= 2000, "Fresh LCD reaction via Application");
         Check(behavior.GetState().Mood == greetedState.Mood + 3 && behavior.GetState().Boredom == greetedState.Boredom - 2,
             "LCD-specific behavior semantics");
         Check((await PhysicalStatus()).GetProperty("lcdReactionsApplied").GetInt64() == 0, "Receipt is not applied ACK");

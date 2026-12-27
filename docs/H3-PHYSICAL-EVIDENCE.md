@@ -43,6 +43,31 @@ Log: `KoKo-Temp/H3-trial-32a.log`.
 | Rail during the test | Off in all 127 reports | Serial |
 | Memory, loop stack | 143,528 lowest; 2,316 bytes free at lowest | Serial |
 
-Open: which zone is the front, middle and back. The owner's list has no positions, and in
+Open, still after 3.2a4: which zone is the front, middle and back. The owner's list has no positions, and in
 the order asked it would give 1, 3, 2, which is not a line. Do not use zones for behavior
 before one labeled check. The 0.7 s limit between a tap and petting fits these values.
+
+## Trial 3.2a4, local touch reaction, 2026-12-27 — accepted
+
+Variant `no-camera`, app SHA256 `ea220bd4…9437`, now permanent in OTA0 (`ota=VALID`) with
+H2.13 as the fallback in OTA1. The owner approved each run. This was also the first real
+return from H3 to H2.13: it worked twice. All 16 MiB matched after each of the five writes.
+
+| Check | Result | Source |
+|---|---|---|
+| Short touch, 2 s touch, stroke, LCD tap without the PC | "Tests went great, the reaction is there" | Owner |
+| The same with the PC, silent after Studio Stop | "Everything went well", no details given | Owner |
+| Local head sensor | `head_local=1`, `fault_head=0` in every report | Serial |
+| Servo rail | Off in every report | Serial |
+| Memory, loop stack | 143,324 lowest; 2,316 bytes free at lowest | Serial |
+| PC gone and back during the trial | 11 failed attempts, then connected without pairing | Serial |
+
+The first run could not be accepted: `review` stayed `WAIT`. Claude's steps had left out
+the LCD tap while armed. The gate needs, in one session: display armed, one LCD tap, Studio
+Stop, then `review=HOLD_STOP`, and only then the 2 second hold. The second run did that.
+
+An LCD tap with the PC gave a smile and then hearts, because the Host still answered with
+a blush. The Host now answers with a smile (not yet seen on the robot).
+
+Evidence: `KoKoBackup/h3-trial-083v_ult`, `-vzv3jc15`, `-snuhafq4`, `-4s0b6ou9`,
+`-68g2grfs`; `KoKo-Temp/H3-trial-324a.log`, `H3-trial-324b.log`.

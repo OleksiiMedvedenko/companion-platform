@@ -36,7 +36,7 @@ public sealed class BehaviorReducerTests
     public void LcdTapUsesDistinctScoresAndSharedTouchCooldown()
     {
         var first = _reducer.Apply(new(), PetEventKind.LcdTap, _now);
-        Assert.Equal(new Reaction(Emotion.Happy, FaceAnimation.Blush), first.Reaction);
+        Assert.Equal(new Reaction(Emotion.Happy, FaceAnimation.Greeting), first.Reaction);
         Assert.Equal(53, first.State.Mood);
         Assert.Equal(48, first.State.Boredom);
         Assert.Null(_reducer.Apply(first.State, PetEventKind.HeadTouch, _now.AddSeconds(1)).Reaction);
