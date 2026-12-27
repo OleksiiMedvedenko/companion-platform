@@ -3,7 +3,7 @@ using System.Net.Sockets;
 using System.Runtime.InteropServices;
 
 const string Help = """
-    KoKo robot simulator. No hardware, LAN, real credentials or OS trust store.
+    Companion robot simulator. No hardware, LAN, real credentials or OS trust store.
 
       dotnet run --project tests/DeviceSimulator -c Release            Host, simulated robot and Studio
       dotnet run --project tests/DeviceSimulator -c Release -- --no-studio
@@ -28,7 +28,7 @@ int[] ports = defaults ? [5080, 5081] : FreePorts();
 foreach (var port in studio ? [.. ports, 5173] : ports)
     if (!IsFree(port))
     {
-        Console.WriteLine($"Port {port} is in use, probably by a running KoKo. Close it first. Nothing was changed.");
+        Console.WriteLine($"Port {port} is in use, probably by a running Companion. Close it first. Nothing was changed.");
         return 3;
     }
 
@@ -83,8 +83,8 @@ async Task<int> Run()
 async Task Interact(SimulatedRobot robot, ChildProcess host, ChildProcess? page, RunFolder run)
 {
     Console.WriteLine();
-    Console.WriteLine("SIMULATED ROBOT. This is not the physical KoKo.");
-    Console.WriteLine(page is null ? "Studio was not started." : "Open http://127.0.0.1:5173 in the browser.");
+    Console.WriteLine("SIMULATED ROBOT. The real robot is not involved.");
+    Console.WriteLine(page is null ? "Studio was not started." : "Open http://127.0.0.1:5173 in the browser. Keep this window open, the keys work here.");
     if (page is null) Console.WriteLine($"Studio configuration for this run: KOKO_STUDIO_OPERATOR_CONFIG={run.OperatorConfig}");
     Console.WriteLine("""
         Keys:  1 2 3  touch the head, zone 1, 2 or 3
