@@ -1,0 +1,78 @@
+# First H3 trial: display only (task 3.1)
+
+**Not approved.** The tools are locked in code. Each run needs the owner's approval of the
+exact artifact. Claude runs the commands; the owner watches the robot and types consent.
+
+Artifact: variant `no-camera`, app SHA256 `4e415c3f…742c`. Camera and microphone are not
+used. The image has no motor control. It **replaces the factory firmware** in OTA0; H2.13
+stays in OTA1.
+
+## Safety
+
+- Clear the area around the head. Do not hold or turn the head at any time.
+- Stop = long press on the power button. Unplugging USB does not stop the robot.
+- Use the USB-C port in the base.
+- H3 and H2.13 do not power the servos. If the head moves, holds or buzzes, power off.
+- No meter is available, so nobody can prove that the servo rail is at 0 V.
+
+## 0. Before any write
+
+1. On H2.13 with USB connected: long press on the power button. The screen must go dark
+   and stay dark. If USB keeps the robot running, stop here: there is no emergency stop.
+2. Power on. Wait for the H2.13 face. Leave USB connected from now on.
+3. `Prepare-H3-ReadOnly.py --variant no-camera --snapshot --port COM3`. It must report the
+   exact H2.13 image. The robot stays in the ROM loader with a dark screen.
+
+## 1. Install
+
+`Run-H3-Trial.py --install --variant no-camera --port COM3`
+
+It reads all flash, shows the ranges, asks for a typed phrase, writes, verifies everything
+and starts H3 once. Do not touch the cable or power until it reports fresh telemetry.
+Expected: the face appears, `ota=PENDING`, `capabilities=ALLOWED` on the rail line.
+
+An orange square (top left) means that the rail check locked the capabilities. End the
+trial and go to section 4.
+
+## 2. Try it (within 10 minutes from start)
+
+1. `Start-KoKo.ps1 -AiProvider fake -Connect -Firmware H3 -Port COM3`. Hold the LCD for
+   2 seconds and release when asked. Wait for the connected state in Studio.
+2. Start a session. Show each expression once. Look for wrong shapes, colors or tearing.
+3. Tap the LCD twice, 2 seconds apart. The face must react.
+4. Press Stop in Studio. The face returns to neutral.
+5. Hold the LCD for 2 seconds and release. H3 stops the radio and stays stopped.
+
+Do not reset or power off now: that ends the trial and starts H2.13 with a dark screen.
+Record `heap`, `lowest`, `largest` and the `stack_` values from the serial lines.
+
+## 3. Keep H3
+
+Only if everything above was right:
+`Run-H3-Trial.py --accept --variant no-camera --port COM3`
+
+It needs the stopped trial with `review=READY`, then writes one 4 KB sector.
+Expected: H3 starts again with `ota=VALID`.
+
+## 4. Return to H2.13
+
+`Run-H3-Trial.py --restore --variant no-camera --port COM3`
+
+Expected: the H2.13 face and `ota=VALID`. Add `--factory` to put the factory firmware back
+in OTA0 as well. H2.13 still starts.
+
+## If something goes wrong
+
+| What you see | What it means | What to do |
+|---|---|---|
+| Dark screen after a reset or power loss | H2.13 runs but refuses the changed metadata. Servos are not touched | Section 4 |
+| Tool says STOP | Nothing is retried or reset | Leave USB and power on, report the text |
+| Head moves, holds or buzzes | Not expected from H3 or H2.13 | Long power press, report |
+| H3 face frozen | Trial failed | Long power press, power on, section 4 |
+
+## Later, camera trial (task 3.2)
+
+- A red dot with a white ring must be visible during every photo. The software cannot
+  detect a dark panel. No dot: Stop at once.
+- During camera start and end, the LCD hold does not react for about 0.3–0.4 seconds, or
+  longer on a stuck bus. Keep holding, or press Stop in Studio.

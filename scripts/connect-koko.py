@@ -11,7 +11,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port",default="COM3")
     parser.add_argument("--private",type=Path,default=Path.home()/"KoKoBackup/H27-private")
-    parser.add_argument("--revision",choices=("H29","H212","H213"),default="H29")
+    parser.add_argument("--revision",choices=("H29","H212","H213","H3"),default="H29")
     args=parser.parse_args()
     private=args.private.resolve()
     if not private.is_relative_to((Path.home()/"KoKoBackup").resolve()):

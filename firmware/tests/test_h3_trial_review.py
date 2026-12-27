@@ -117,6 +117,8 @@ class Tests(unittest.TestCase):
         label = re.search(r'KOKO_FIRMWARE_LABEL "(\w+)"', profile)[1]
         self.assertIn(f'"{label}"', re.search(r'"--revision",choices=\(([^)]*)\)',
                       (ROOT / "scripts/provision-h2-trial.py").read_text(encoding="utf-8"))[1])
+        self.assertRegex((ROOT / "scripts/connect-koko.py").read_text(encoding="utf-8"), rf'choices=\([^)]*"{label}"')
+        self.assertIn(f"'{label}')]", (ROOT / "scripts/Start-KoKo.ps1").read_text(encoding="utf-8-sig"))
         main = (ROOT / "firmware/h3-stable/StableMain.cpp").read_text(encoding="utf-8")
         for text in ('" state=%u ', '" READY FOR USB PROVISION"', '" PROVISION ACCEPTED; WIFI STARTING"', '" STOPPED;'):
             self.assertIn("KOKO_FIRMWARE_LABEL " + text, main)

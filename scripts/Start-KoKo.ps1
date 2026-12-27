@@ -8,7 +8,7 @@ param(
     [switch]$ContextualText,
     [switch]$NoContextualText,
     [switch]$Connect,
-    [ValidateSet('H29', 'H212', 'H213')]
+    [ValidateSet('H29', 'H212', 'H213', 'H3')]
     [string]$Firmware = 'H29',
     [ValidatePattern('^COM[1-9][0-9]*$')]
     [string]$Port = 'COM3'
