@@ -7,10 +7,18 @@ public sealed class BehaviorReducer
     public static readonly TimeSpan TouchCooldown = TimeSpan.FromSeconds(2);
     public static readonly TimeSpan GreetingCooldown = TimeSpan.FromSeconds(30);
 
+    // PROVISIONAL until the real head sensor is measured (task 3.2a).
+    public static readonly TimeSpan PettingDuration = TimeSpan.FromMilliseconds(700);
+
+    // A short head touch gets a smile, a longer one counts as petting.
+    public static PetEventKind ClassifyHeadTouch(TimeSpan held) =>
+        held < PettingDuration ? PetEventKind.HeadTap : PetEventKind.HeadTouch;
+
     public BehaviorTransition Apply(PetState state, PetEventKind kind, DateTimeOffset now, double? randomSample = null) => kind switch
     {
-        PetEventKind.HeadTouch => ApplyTouch(state, now, 8, 5),
-        PetEventKind.LcdTap => ApplyTouch(state, now, 3, 2),
+        PetEventKind.HeadTouch => ApplyTouch(state, now, 8, 5, FaceAnimation.Blush),
+        PetEventKind.HeadTap => ApplyTouch(state, now, 4, 3, FaceAnimation.Greeting),
+        PetEventKind.LcdTap => ApplyTouch(state, now, 3, 2, FaceAnimation.Blush),
         PetEventKind.DesktopLogin => ApplyLogin(state, now),
         PetEventKind.Mute => SetMute(state, true),
         PetEventKind.Unmute => SetMute(state, false),
@@ -37,7 +45,8 @@ public sealed class BehaviorReducer
                 Revision = checked(state.Revision + 1)
             }, null);
 
-    private static BehaviorTransition ApplyTouch(PetState state, DateTimeOffset now, int moodIncrease, int boredomDecrease)
+    private static BehaviorTransition ApplyTouch(PetState state, DateTimeOffset now, int moodIncrease, int boredomDecrease,
+        FaceAnimation animation)
     {
         if (IsCoolingDown(state.LastTouchAt, now, TouchCooldown))
         {
@@ -54,7 +63,7 @@ public sealed class BehaviorReducer
             Revision = checked(state.Revision + 1)
         };
 
-        return new(updated, new(Emotion.Happy, FaceAnimation.Blush));
+        return new(updated, new(Emotion.Happy, animation));
     }
 
     private static BehaviorTransition ApplyLogin(PetState state, DateTimeOffset now)

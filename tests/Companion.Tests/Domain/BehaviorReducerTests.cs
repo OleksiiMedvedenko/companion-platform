@@ -43,6 +43,20 @@ public sealed class BehaviorReducerTests
         Assert.NotNull(_reducer.Apply(first.State, PetEventKind.LcdTap, _now.AddSeconds(2)).Reaction);
     }
 
+    [Theory]
+    [InlineData(0, PetEventKind.HeadTap, FaceAnimation.Greeting, 54, 47)]
+    [InlineData(699, PetEventKind.HeadTap, FaceAnimation.Greeting, 54, 47)]
+    [InlineData(700, PetEventKind.HeadTouch, FaceAnimation.Blush, 58, 45)]
+    [InlineData(10000, PetEventKind.HeadTouch, FaceAnimation.Blush, 58, 45)]
+    public void ShortHeadTouchSmilesAndPettingBlushes(int heldMs, PetEventKind kind, FaceAnimation animation, int mood, int boredom)
+    {
+        Assert.Equal(kind, BehaviorReducer.ClassifyHeadTouch(TimeSpan.FromMilliseconds(heldMs)));
+        var result = _reducer.Apply(new(), kind, _now);
+        Assert.Equal(new Reaction(Emotion.Happy, animation), result.Reaction);
+        Assert.Equal((mood, boredom), (result.State.Mood, result.State.Boredom));
+        Assert.Null(_reducer.Apply(result.State, PetEventKind.LcdTap, _now.AddSeconds(1)).Reaction);
+    }
+
     [Fact]
     public void TouchCooldownSuppressesRepeatedEventsUntilBoundary()
     {

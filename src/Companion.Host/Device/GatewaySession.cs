@@ -338,7 +338,7 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
                 await ReactToTouch(touch.EventId, touch.UptimeMs, PetEventKind.LcdTap, null, token);
                 break;
             case DeviceHeadTouch touch when capabilities is not null:
-                await ReactToTouch(touch.EventId, touch.UptimeMs, PetEventKind.HeadTouch, touch, token);
+                await ReactToTouch(touch.EventId, touch.UptimeMs, BehaviorReducer.ClassifyHeadTouch(TimeSpan.FromMilliseconds(touch.HeldMs)), touch, token);
                 break;
             case DeviceCapabilityAck ack when capabilities is not null:
                 capabilities.Acknowledge(ack);
@@ -469,7 +469,7 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
             clock.GetElapsedTime(requested) < Window && !_displayStarted.HasValue;
         if (!allowed)
         {
-            if (input.Kind is PetEventKind.LcdTap or PetEventKind.HeadTouch)
+            if (input.Kind is PetEventKind.LcdTap or PetEventKind.HeadTouch or PetEventKind.HeadTap)
                 simulation.Process(input, token, expectedGeneration: generation, expired: true);
             return null;
         }

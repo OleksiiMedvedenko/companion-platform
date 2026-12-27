@@ -88,6 +88,8 @@ at power-off). Nothing is written to the motor or power chips.
    about one second and lift the finger. Do not push or turn the head.
 4. Repeat for the front, middle and back. Note the zone number for each place: the vendor
    sources disagree on the direction, so this decides the mapping.
+   A touch under 0.7 seconds should give a smile, a longer one a blush. This logic runs on
+   the PC; the limit is provisional. Use the recorded durations to correct it.
 5. Repeat once without touching. After 30 seconds the result must be "no touch".
 6. Press Stop in Studio.
 

@@ -137,7 +137,7 @@ internal sealed class CapabilityProbe(Uri wire, Uri local, HttpClient http, Func
         await device.Send("device.headTouch", new() { ["eventId"] = touch, ["grantId"] = grant, ["zone"] = 2, ["heldMs"] = 180, ["uptimeMs"] = device.Uptime + 1 });
         var reaction = await device.Receive();
         Check(reaction.GetProperty("command").GetProperty("correlationId").GetGuid() == touch &&
-            reaction.GetProperty("command").GetProperty("payload").GetProperty("animation").GetString() == "blush", "Head touch feeds the existing reaction policy");
+            reaction.GetProperty("command").GetProperty("payload").GetProperty("animation").GetString() == "greeting", "A short head touch gives a smile");
         await AckDisplay(device, reaction);
         await device.Send("device.headTouch", new() { ["eventId"] = touch, ["grantId"] = grant, ["zone"] = 3, ["heldMs"] = 1, ["uptimeMs"] = device.Uptime + 1 });
         await device.Send("device.headTouch", new() { ["eventId"] = Guid.NewGuid(), ["grantId"] = Guid.NewGuid(), ["zone"] = 3, ["heldMs"] = 1, ["uptimeMs"] = device.Uptime + 1 });
