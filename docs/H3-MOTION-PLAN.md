@@ -96,6 +96,14 @@ the build audit checks that.
   and return rehearsed on a copy of the last backup. Not on the robot, not approved.
 - The USB report has position, voltage, temperature, load and errors of each servo.
 
+## Changes for 4.6b, from the 4.7a readings
+
+- The servos answer only about 0.84 s after power on. Wait for the answer, not a fixed 200 ms.
+- The head rests at about 6.6° to the side and 8.1° up, inside the provisional limits.
+- 5.1 V at rest leaves only 0.6 V above the 4.5 V limit. Measure the drop during the first small move.
+- The input register does not show motor power. Only the servos' answers do. At power off, silent
+  servos are the better check.
+
 ## Tasks
 
 | Task | Scope | Where |
@@ -107,7 +115,7 @@ the build audit checks that.
 | 4.4 | Done 2026-12-27. Contract, Host and simulator for named moves and idle looks. Studio Tests page: "Head movement" check and a "Lively mode" switch. The robot itself shows both as unsupported until 4.6 | PC |
 | 4.5 | Done 2026-12-27. `HeadDrive.hpp`: watchdog, stall, heat, voltage and Stop rules, tested with faults on a fake head | PC |
 | 4.6a | Done 2026-12-27, see above. Firmware that only reads the servos, new audit rules, build, rehearse | PC |
-| 4.7a | First try 2026-12-27: motor power was not confirmed, no reading; repeat with a corrected build. First trial: motor power on, torque off, only read positions and temperature | Robot, own approval |
+| 4.7a | Done 2026-12-27 on the second try, see [evidence](H3-PHYSICAL-EVIDENCE.md). First trial: motor power on, torque off, only read positions and temperature | Robot, own approval |
 | 4.6b | Join the head moves, with limits taken from 4.7a, build, rehearse | PC |
 | 4.7b | One axis, one small move, Stop during a move | Robot, own approval |
 | 4.7c | Both axes, then idle looks for a few minutes | Robot, own approval |

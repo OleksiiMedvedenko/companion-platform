@@ -168,3 +168,20 @@ The step that failed was not recorded. The vendor uses the same registers but ne
 back. Likely, not proven: the chip needs a moment after a write. The next build repeats each step
 for about 10 ms, only notes the input register, and reports the failed register and the bytes from
 the servos. Not accepted; H2.13 starts after a restart. Log: `KoKo-Temp/H3-guide-47a1.log`.
+
+## Trial 4.7a, second try, 2026-12-27 — both servos read
+
+Variant `camera`, app SHA256 `c26eb9f2…cf8c`, owner approval for the write and one power-on.
+
+| Value | Yaw (ID 1) | Pitch (ID 2) |
+|---|---|---|
+| Position, raw | 481–482, about 6.6° | 646, about 8.1° |
+| Replies in three seconds | 150 of 150 | 150 of 150 |
+| First confirmed torque off after power on | 839 ms | 839 ms |
+| Voltage, temperature | 5.1 V, 17 °C | 5.1 V, 17 °C |
+| Load, current, errors | 0 | 0 |
+
+- Cause of the first failure, confirmed: the input register of PY32 pin 0 stays 0 while the pin is
+  an output and the servos have power. It says nothing about motor power.
+- After a restart the direction bit stays set, so the boot reading is `driven_low`, also off.
+- Servo task free stack 2,696. No capability faults. Log: `KoKo-Temp/H3-guide-47a2.log`.
