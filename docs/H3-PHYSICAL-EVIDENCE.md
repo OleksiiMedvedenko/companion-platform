@@ -294,3 +294,15 @@ Variant `camera`, app SHA256 `e18f1de0…41b9`, owner approval for the write. **
   in the stack and could overflow it. This was not seen, but it is the reason not to accept.
 - Petting while awake was not part of this trial. Log: `KoKo-Temp/keep-47f/H3-guide.log`.
 - With the image before it, `6635cd77`, the looks stopped by themselves after 15 minutes as planned, after 56 moves.
+
+## Trial 4.7g, 2026-12-27 — the corrected image
+
+Variant `camera`, app SHA256 `e0c3248c…03d6`, owner approval for the write.
+
+- 13 moves finished, two ended by a touch. No fault, lag up to 4.1°, load up to 165 of 1000, at least 4.9 V, 19 °C.
+- Drowsy after 2 minutes with nods at 8.1° and 14.3°, asleep after 3 minutes at 5.9°.
+- The head lifted under the hand twice: from 5.6° to 11.2° when a stroke woke KoKo, from 13.7° to 19.6° while awake.
+- One photo, no refusal. `stack_loop` at least 2272 bytes, as in `6635cd77`.
+- Accepted by the owner: permanent in OTA0 (`ota=VALID`), H2.13 in OTA1 is the fallback.
+- Not seen yet: the normal 30 minutes until sleep, and an expression from the PC while KoKo is drowsy.
+  Log: `KoKo-Temp/keep-47g/H3-guide.log`.

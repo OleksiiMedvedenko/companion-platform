@@ -210,7 +210,7 @@ Owner ideas of 2026-12-27, evening.
   The face function kept copies of whole faces. It now blends in place, and `render` is back from 4688 to 2832 bytes.
   Read `stack_loop` in every trial before accepting; below 1000 is a reason to refuse.
 - Camera build `e0c3248cf15325e4646f4d20e729fda4ceb8c4cd9ecc7e6ed5bef1314e0e03d6`: two equal builds, audit passed,
-  install and return rehearsed. The report counts the lifts (`leans`). For 4.7g, not approved yet.
+  install and return rehearsed. The report counts the lifts (`leans`). Accepted in 4.7g, on the robot.
 
 ## Ideas for later
 
@@ -264,7 +264,7 @@ The third image (4.6b) replaces the reading with one slow move:
 | 4.6i | 2026-12-27 on the PC. Arrival and stall rule, rest and sleep, together with 4.6h in one image | PC |
 | 4.6j | Done 2026-12-27 on the PC. Drowsy face with rare nods, a small lift for petting, both faces in the lab | PC |
 | 4.7f | Done 2026-12-27, moves passed, build not accepted because of its stack use, see [evidence](H3-PHYSICAL-EVIDENCE.md) | Robot, own approval |
-| 4.7g | The corrected image, also with petting while KoKo is awake | Robot, own approval |
+| 4.7g | Done 2026-12-27, build accepted, see [evidence](H3-PHYSICAL-EVIDENCE.md). The corrected image, also with petting while KoKo is awake | Robot, own approval |
 | 4.7e | Done 2026-12-27, build accepted, see [evidence](H3-PHYSICAL-EVIDENCE.md). The image of 4.6i: longer looks, sleep and waking up, a photo | Robot, own approval |
 | 4.6e | Done 2026-12-27 on the PC, together with 4.6g: looks without the PC after power on, screen hold to stop | PC |
 | 4.6f | Named moves of the contract: left, right, nod, center | PC |
