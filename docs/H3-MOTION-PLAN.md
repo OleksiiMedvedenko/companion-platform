@@ -131,7 +131,7 @@ the steps come one by one, about 16 per second. The fourth image compares faster
 - Any other protection fault locks the moves until the owner recovers them in Studio.
 - There are no moves for a tap any more, and no difference between a trial and an accepted image.
 - Camera build `dacdf801b618514d184c308b74f81774bad9e01dd3551a92b850dd7ddee3fd74`: two equal builds,
-  audit passed, install and return rehearsed. Used for 4.7c, not accepted yet.
+  audit passed, install and return rehearsed. Accepted after 4.7c, permanent on the robot.
 
 ## Ideas for later
 
@@ -176,7 +176,9 @@ The third image (4.6b) replaces the reading with one slow move:
 | 4.6c | Done 2026-12-27, see above. Three speeds to compare, closer arrival, build, rehearse | PC |
 | 4.7b2 | Moves done 2026-12-27 without a fault, see [evidence](H3-PHYSICAL-EVIDENCE.md). The owner picked 35°/s | Robot, own approval |
 | 4.6d | Done 2026-12-27 on the PC. Idle looks on both axes at the chosen speed, on by themselves after activation | PC |
-| 4.7c | Moves done 2026-12-27 without a fault, see [evidence](H3-PHYSICAL-EVIDENCE.md). A touch during a move is still to be seen. First up and down moves and idle looks for a few minutes, then touch, photo and Stop | Robot, own approval |
+| 4.7c | Done 2026-12-27, build accepted, no fault, see [evidence](H3-PHYSICAL-EVIDENCE.md). A touch during a move is still to be seen. First up and down moves and idle looks for a few minutes, then touch, photo and Stop | Robot, own approval |
+| 4.6g | Owner after 4.7c: "all great", but wider angles, the shorter the move the slower, and a slightly random speed for every move. The accepted build stays as it is until then. Proposal: yaw ±35°, pitch 5–40°, still inside the checked start range; about 12–20°/s for the shortest moves, rising to 25–35°/s for the longest, random within that. Below 10°/s the steps of the servo become visible | PC |
+| 4.7d | The wider looks, and a touch that ends a running move | Robot, own approval |
 | 4.6e | Looks without the PC after power on, with a way to stop them at the robot | PC, after 4.7c |
 | 4.6f | Named moves of the contract: left, right, nod, center | PC |
 | 4.8 | Later, owner idea 2026-12-27: a joystick in Studio to steer the head, with the camera picture next to it | After 4.7c |

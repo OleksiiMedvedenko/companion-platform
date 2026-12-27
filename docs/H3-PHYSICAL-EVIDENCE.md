@@ -247,6 +247,7 @@ yaw ±15°, pitch 5–25°, up to 35°/s. Allowed by the activation in Studio, n
 
 - Eight of eight finished in about 2 minutes. No fault, no lost reading, 5.0–5.1 V, 18 °C at most,
   load up to 150 of 1000 on both axes. The head holds its pitch without power between moves.
-- A photo was taken with the permission on, then ended by Stop, review READY. Not accepted.
+- A photo was taken with the permission on, then ended by Stop, review READY. Owner: "all great", wants wider
+  angles and slower short moves later. Accepted by the owner: permanent in OTA0 (`ota=VALID`), H2.13 in OTA1 is the fallback.
 - Not seen on the robot: a touch or a photo that ends a running move. Both are only tested on the PC.
   Log: `KoKo-Temp/H3-guide-47c.log`.
