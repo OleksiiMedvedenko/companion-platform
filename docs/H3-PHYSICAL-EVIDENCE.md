@@ -181,6 +181,7 @@ Variant `camera`, app SHA256 `c26eb9f2…cf8c`, owner approval for the write and
 | Voltage, temperature | 5.1 V, 17 °C | 5.1 V, 17 °C |
 | Load, current, errors | 0 | 0 |
 
+- The head did not move (owner).
 - Cause of the first failure, confirmed: the input register of PY32 pin 0 stays 0 while the pin is
   an output and the servos have power. It says nothing about motor power.
 - After a restart the direction bit stays set, so the boot reading is `driven_low`, also off.
