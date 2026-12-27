@@ -76,7 +76,8 @@ TaskHandle_t handle = nullptr;
 void run(void* argument) {
     auto& camera = *static_cast<Camera*>(argument);
     const auto wait = [] { vTaskDelay(pdMS_TO_TICKS(3)); };
-    for (;;) if (!camera.worker.run(wait, memoryReady)) vTaskDelay(pdMS_TO_TICKS(10));
+    const auto clock = [] { return static_cast<std::uint32_t>(xTaskGetTickCount() * portTICK_PERIOD_MS); };
+    for (;;) if (!camera.worker.run(wait, clock, memoryReady)) vTaskDelay(pdMS_TO_TICKS(10));
 }
 }
 bool startCameraTask(CameraSlot& slot, SharedBusGate& gate, std::uint8_t* frame, std::size_t size) {

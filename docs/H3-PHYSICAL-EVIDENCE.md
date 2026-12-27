@@ -127,6 +127,9 @@ fallback in OTA1. All 16 MiB matched after both writes. The write tool is locked
 
 The camera code did not change between the builds. The room was framed differently, with
 bright tree lights in a dim room. Likely, not proven: the camera throws away only 2 frames
-after each start (`provisionalStaleFrames`), too few for auto exposure to settle.
+after each start (`provisionalStaleFrames`), too few for auto exposure to settle. The
+owner compared both screenshots and confirms the difference. The earlier one shows a window
+with daylight, where the starting exposure is enough. Between the two builds no camera file
+differs, only `CapabilityPump.hpp` and `StableMain.cpp`. The next build measures it.
 
 Evidence: `KoKoBackup/h3-trial-myoi_kez`, `-znu9h3qq`; `KoKo-Temp/H3-guide.log`.

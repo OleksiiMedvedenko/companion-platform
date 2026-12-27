@@ -4,16 +4,15 @@
 
 namespace koko::h3 {
 // Immediate face reaction to a touch, without the PC: a smile when the touch
-// starts, a blush when a head touch lasts. Display only. The Host always wins.
+// starts, hearts when the finger strokes across the head. A resting finger keeps
+// the smile. Display only. The Host always wins.
 class LocalReaction {
 public:
-    static constexpr std::uint32_t pettingMs = 700; // same limit as the Host, provisional
     static constexpr std::uint64_t lingerMs = 1500;
     struct Input {
         bool allowed = false;  // not stopped here or by the Host, not pairing
         bool hostBusy = false; // the Host shows its own expression now
-        bool lcd = false, head = false;
-        std::uint32_t headMs = 0;
+        bool lcd = false, head = false, stroke = false;
     };
 
     // Call after the session step on every pass. show(pose) draws a new pose.
@@ -30,7 +29,7 @@ public:
         if (!in.lcd && !in.head) waitRelease_ = false;
         const bool touched = (in.lcd || in.head) && !waitRelease_;
         if (touched) {
-            const bool petting = in.head && in.headMs >= pettingMs;
+            const bool petting = in.head && in.stroke;
             const auto pose = petting || (active_ && pose_ == Expression::affection) ? Expression::affection : Expression::happy;
             until_ = now + lingerMs;
             if (!active_ || pose != pose_) { active_ = true; pose_ = pose; show(pose); }

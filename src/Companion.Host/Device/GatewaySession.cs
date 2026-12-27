@@ -477,6 +477,9 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
         var issueStamp = clock.GetTimestamp();
         var result = simulation.Process(input, token, expectedGeneration: generation);
         if (result.Command is not { } command) return null;
+        // The robot shows its own face for a head touch at once and can tell a
+        // stroke from a resting finger. The Host only updates the mood.
+        if (input.Kind is PetEventKind.HeadTouch or PetEventKind.HeadTap) return null;
         state = simulation.GetState();
         if (_sent is not { } current || state.OutputGeneration != current.Generation || state.IsMuted != current.Muted ||
             !current.Armed || state.IsStopped) return null;

@@ -44,7 +44,7 @@ public:
         return status == HeadTouchStatus::touched && reportable_ ? Result::touched : Result::none;
     }
     bool touching() const { return active_ && touching_; }
-    std::uint32_t touchedMs(std::uint32_t now) const { return touching() ? now - sensor_.touch_started() : 0; }
+    bool stroked() const { return touching() && sensor_.moved(); }
     bool failed() const { return failed_; }
 private:
     // Without a grant there is no one to tell: local reactions just end.

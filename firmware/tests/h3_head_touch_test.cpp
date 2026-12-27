@@ -1,6 +1,7 @@
 #include "../h3-review/HeadTouch.hpp"
 #include <cassert>
 #include <cstddef>
+#include <initializer_list>
 #include <iterator>
 #include <type_traits>
 #include <utility>
@@ -48,6 +49,34 @@ constexpr bool one_event_on_release_per_zone() {
     return true;
 }
 static_assert(one_event_on_release_per_zone());
+
+// Raw 0x01, 0x04 and 0x10 are zones 1, 2 and 3 at the weakest level.
+constexpr bool moved_after(std::initializer_list<std::uint8_t> samples) {
+    Feed feed;
+    feed.hold(0, 2);
+    for (const auto raw : samples) feed.hold(raw, 1);
+    return feed.detector.moved();
+}
+static_assert(moved_after({0x10, 0x10, 0x04, 0x04}));       // front to middle
+static_assert(moved_after({0x01, 0x05, 0x04, 0x10}));       // back to front, quickly
+static_assert(moved_after({0x05, 0x04, 0x01, 0x01}));       // begins between two zones
+static_assert(!moved_after({0x10, 0x10, 0x10, 0x10, 0x10}));
+static_assert(!moved_after({0x14, 0x18, 0x24, 0x14, 0x18})); // rests on two zones
+static_assert(!moved_after({0x10, 0x10, 0x04, 0x10, 0x04})); // one-sample flicker
+static_assert(!moved_after({0x15, 0x15, 0x15, 0x15}));       // whole hand
+
+constexpr bool move_ends_with_the_touch() {
+    Feed feed;
+    feed.hold(0, 2);
+    feed.hold(0x10, 2); feed.hold(0x04, 2);
+    if (!feed.detector.moved()) return false;
+    feed.hold(0, 2);
+    if (feed.events != 1 || feed.detector.moved()) return false;
+    feed.hold(0, 40);
+    feed.hold(0x04, 6);
+    return feed.detector.touching() && !feed.detector.moved();
+}
+static_assert(move_ends_with_the_touch());
 
 constexpr bool strongest_zone_wins() {
     Feed feed;

@@ -3,8 +3,13 @@
 #include "../h3-review/CameraSession.hpp"
 
 namespace koko::h3 {
-// PROVISIONAL. Frames thrown away after init. Set from stage 3 measurements.
-inline constexpr unsigned provisionalStaleFrames = 2;
+// PROVISIONAL. After init, frames are thrown away until auto exposure had time to
+// settle. The frame limit only guards against a clock that stands still.
+inline constexpr unsigned provisionalStaleFrames = 2, provisionalSettleFrames = 90;
+inline constexpr std::uint32_t provisionalSettleMs = 1500;
+
+// How the last photo settled, for the serial report. No picture content.
+struct CameraExposure { std::atomic<unsigned> frames{0}, first{0}, last{0}, settleMs{0}; };
 
 // Handoff between the control thread and the camera worker. One operation at a
 // time. Nothing here waits. The worker owns the frame buffer until `stopped`.
@@ -31,9 +36,11 @@ public:
         return taken_ = next;
     }
     bool cancelled(std::uint32_t operation) const { return cancelled_.load(std::memory_order_acquire) == operation; }
+    CameraExposure& exposure() { return exposure_; }
     void mark(std::uint32_t flags) { status_.fetch_or(flags, std::memory_order_release); }
 private:
     std::atomic<std::uint32_t> requested_{0}, cancelled_{0}, status_{0};
+    CameraExposure exposure_;
     std::uint32_t operation_ = 0; // control thread
     std::uint32_t taken_ = 0;     // worker
 };
@@ -41,6 +48,7 @@ private:
 // Runs the blocking SDK calls. Only its own task may call run(). wait() yields
 // for a few milliseconds and is used only while the shared bus is busy. ready()
 // says whether init can get its memory: a failed init would last until reboot.
+// clock() is a wrapping millisecond counter.
 template<class Session>
 class CameraWorker {
 public:
@@ -49,8 +57,8 @@ public:
     CameraWorker(const CameraWorker&) = delete;
     CameraWorker& operator=(const CameraWorker&) = delete;
 
-    template<class Wait, class Ready = bool (*)()>
-    bool run(Wait wait, Ready ready = [] { return true; }) {
+    template<class Wait, class Clock, class Ready = bool (*)()>
+    bool run(Wait wait, Clock clock, Ready ready = [] { return true; }) {
         const auto operation = slot_.take();
         if (!operation) return false;
         auto result = CameraResult::cancelled;
@@ -65,12 +73,21 @@ public:
         slot_.mark(CameraSlot::started);
 
         const auto stop = [&] { return slot_.cancelled(operation); };
-        for (unsigned i = 0; i < provisionalStaleFrames && result == CameraResult::ok && !stop(); ++i)
-            result = session_.discard();
+        auto& exposure = slot_.exposure();
+        const std::uint32_t since = clock();
+        unsigned frames = 0, luma = 0;
+        for (; frames < provisionalSettleFrames && result == CameraResult::ok && !stop() &&
+               (frames < provisionalStaleFrames || clock() - since < provisionalSettleMs); ++frames) {
+            result = session_.discard(&luma);
+            if (frames == 0) exposure.first = luma;
+        }
+        exposure.frames = frames;
+        exposure.settleMs = clock() - since;
         std::size_t written = 0;
         if (result == CameraResult::ok && !stop()) {
             result = session_.capture(buffer_, capacity_, written);
             if (result == CameraResult::ok && written != device::cameraFrameBytes) result = CameraResult::invalid_frame;
+            if (result == CameraResult::ok) exposure.last = mean_luma(buffer_, written);
         }
         // Report a failed frame before deinit, which may take a while.
         if (result == CameraResult::no_frame) slot_.mark(CameraSlot::noFrame);

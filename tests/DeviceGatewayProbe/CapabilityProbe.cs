@@ -133,12 +133,11 @@ internal sealed class CapabilityProbe(Uri wire, Uri local, HttpClient http, Func
 
         var grant = await Enable(device, "headTouch", 300_000);
         await Task.Delay(2_100, token); // shared touch cooldown and display slot
+        var mood = (await Json("/api/state")).GetProperty("mood").GetInt32();
         var touch = Guid.NewGuid();
         await device.Send("device.headTouch", new() { ["eventId"] = touch, ["grantId"] = grant, ["zone"] = 2, ["heldMs"] = 180, ["uptimeMs"] = device.Uptime + 1 });
-        var reaction = await device.Receive();
-        Check(reaction.GetProperty("command").GetProperty("correlationId").GetGuid() == touch &&
-            reaction.GetProperty("command").GetProperty("payload").GetProperty("animation").GetString() == "greeting", "A short head touch gives a smile");
-        await AckDisplay(device, reaction);
+        await device.Silent(300, "The robot keeps its own face for a head touch");
+        Check((await Json("/api/state")).GetProperty("mood").GetInt32() == mood + 4, "A head touch still lifts the mood");
         await device.Send("device.headTouch", new() { ["eventId"] = touch, ["grantId"] = grant, ["zone"] = 3, ["heldMs"] = 1, ["uptimeMs"] = device.Uptime + 1 });
         await device.Send("device.headTouch", new() { ["eventId"] = Guid.NewGuid(), ["grantId"] = Guid.NewGuid(), ["zone"] = 3, ["heldMs"] = 1, ["uptimeMs"] = device.Uptime + 1 });
         await device.Silent(300, "Head touch enables nothing");

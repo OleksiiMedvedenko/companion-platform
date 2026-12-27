@@ -23,7 +23,7 @@ struct FakeCamera {
     std::function<void()> duringInit{}, duringDeinit{};
     bool init();
     bool deinit();
-    CameraFrame acquire() { ++frames; return {this, pixels.data(), pixels.size(), 320, 240, true}; }
+    CameraFrame acquire();
     void release(void*) {}
 };
 struct Robot {
@@ -81,8 +81,9 @@ struct Robot {
         ask(host.control(true)); assert(!pump.quiet());
         const auto grant = ask(host.grant(Capability::camera, 1)); assert(grant == "applied");
     }
-    void capture() { log.clear(); const bool ok = pipe.receive(epoch, time, host.capture(2, 1)); assert(ok); passes(2); assert(lit); worker.run([this] { pass(); }); }
+    void capture() { log.clear(); const bool ok = pipe.receive(epoch, time, host.capture(2, 1)); assert(ok); passes(2); assert(lit); worker.run([this] { pass(); }, [this] { return static_cast<std::uint32_t>(time); }); }
 };
+CameraFrame FakeCamera::acquire() { ++frames; robot.time += 50; return {this, pixels.data(), pixels.size(), 320, 240, true}; }
 bool FakeCamera::init() { ++inits; SharedBusGate::Lease other(robot.gate); assert(!other); if (duringInit) duringInit(); return true; }
 bool FakeCamera::deinit() { ++deinits; SharedBusGate::Lease other(robot.gate); assert(!other); if (duringDeinit) duringDeinit(); return true; }
 

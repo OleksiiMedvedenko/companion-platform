@@ -14,8 +14,6 @@ struct Rig {
     Rig() { in.allowed = true; }
     void run(unsigned ms) {
         for (const auto end = now + ms; now < end; now += 5) {
-            if (in.head) in.headMs += 5;
-            else in.headMs = 0;
             reaction.step(now, in, [&](Pose pose) { shown.push_back(pose); });
         }
     }
@@ -31,10 +29,14 @@ int main() {
         r.run(200); assert((r.shown == Poses{Pose::happy, Pose::neutral}) && r.reaction.until() == 0);
     }
     { // Petting: one smile, one blush, one end, also with a second short stroke.
-        Rig r; r.in.head = true; r.run(690); assert(r.shown == Poses{Pose::happy});
-        r.run(20); assert((r.shown == Poses{Pose::happy, Pose::affection}));
-        r.run(5000); r.in.head = false; r.run(500); r.in.head = true; r.run(200); r.in.head = false; r.run(1600);
+        Rig r; r.in.head = true; r.run(200); assert(r.shown == Poses{Pose::happy});
+        r.in.stroke = true; r.run(5); assert((r.shown == Poses{Pose::happy, Pose::affection}));
+        r.run(5000); r.in.head = r.in.stroke = false; r.run(500); r.in.head = true; r.run(200); r.in.head = false; r.run(1600);
         assert((r.shown == Poses{Pose::happy, Pose::affection, Pose::neutral}));
+    }
+    { // A resting finger keeps the smile, however long.
+        Rig r; r.in.head = true; r.run(9000); assert(r.shown == Poses{Pose::happy});
+        r.in.head = false; r.run(1600); assert((r.shown == Poses{Pose::happy, Pose::neutral}));
     }
     { // The LCD only smiles: a long press means Stop or pairing.
         Rig r; r.in.lcd = true; r.run(1900); assert(r.shown == Poses{Pose::happy});
@@ -44,7 +46,7 @@ int main() {
         r.in.lcd = false; r.run(100); r.in.lcd = true; r.run(5); assert(r.shown.back() == Pose::happy);
     }
     { // Stop during petting ends it at once and stays silent.
-        Rig r; r.in.head = true; r.run(1000); r.in.allowed = false; r.run(5);
+        Rig r; r.in.head = r.in.stroke = true; r.run(1000); r.in.allowed = false; r.run(5);
         assert(r.shown.back() == Pose::neutral && r.reaction.until() == 0);
         const auto count = r.shown.size(); r.run(3000); assert(r.shown.size() == count);
     }

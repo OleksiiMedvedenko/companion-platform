@@ -86,7 +86,7 @@ void localHead() {
     while (!control.touching()) { assert(now - from <= 110); run(5, true, false); }
     // A stroke over all zones, with one empty sample between them, is one touch.
     for (const std::uint8_t raw : {1, 4, 0, 4, 16, 0, 16}) { bus.raw = raw; run(50, true, false); assert(control.touching()); }
-    assert(control.touchedMs(now) >= 350);
+    assert(control.stroked());
     bus.raw = 0; assert(run(300, true, false) == Result::none && !control.touching());
     // The grant arrives or ends during a touch: no report.
     run(2000, true, false);

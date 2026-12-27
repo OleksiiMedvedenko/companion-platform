@@ -92,7 +92,7 @@ struct Bench {
     void spin(unsigned passes = 60) {
         for (unsigned i = 0; i < passes; ++i) {
             time += 5; step(); drain(); media.step([this] { return time; });
-            if (workerRuns) worker.run([this] { control(1); }, [this] { return memoryOk; });
+            if (workerRuns) worker.run([this] { control(1); }, [this] { return static_cast<std::uint32_t>(time); }, [this] { return memoryOk; });
         }
     }
     void hit(Phase phase) {
@@ -144,8 +144,12 @@ struct Bench {
 
 inline bool FakeCamera::init() { assert(bench.lit); ++inits; bench.hit(Phase::init); return initOk; }
 inline bool FakeCamera::deinit() { ++deinits; bench.hit(Phase::deinit); return deinitOk; }
+// One frame takes 100 ms here, so this many are thrown away before the photo.
+constexpr unsigned settleFrames = provisionalSettleMs / 100;
+static_assert(settleFrames > provisionalStaleFrames && settleFrames < provisionalSettleFrames);
 inline CameraFrame FakeCamera::acquire() {
-    bench.hit(acquired % (provisionalStaleFrames + 1) < provisionalStaleFrames ? Phase::discard : Phase::acquire);
+    bench.control(17);
+    bench.hit(acquired % (settleFrames + 1) < settleFrames ? Phase::discard : Phase::acquire);
     if (!frameOk) return {};
     ++acquired;
     return {this, pixels.data(), sizeOk ? pixels.size() : 100, 320, 240, true};
@@ -175,7 +179,7 @@ inline void stopNow(Bench& b) {
 }
 inline int stops() {
     struct Case { Phase phase; unsigned skip; bool running; };
-    constexpr std::array<Case, 8> cases{{{Phase::init, 0, true}, {Phase::discard, 0, true}, {Phase::discard, provisionalStaleFrames - 1, true},
+    constexpr std::array<Case, 8> cases{{{Phase::init, 0, true}, {Phase::discard, 0, true}, {Phase::discard, settleFrames - 1, true},
         {Phase::acquire, 0, true}, {Phase::deinit, 0, true}, {Phase::chunk, 0, false}, {Phase::chunk, 20, false}, {Phase::partial, 0, false}}};
     for (const auto& c : cases) {
         Bench b;
@@ -195,7 +199,7 @@ inline int stops() {
         const auto rest = b.take();
         assert(b.socket.bytes == sent && !b.socket.live && rest.empty());
         // The worker takes no further frame after the one it was blocked in.
-        assert(b.camera.acquired == (c.phase == Phase::init ? 0 : c.phase == Phase::discard ? c.skip + 1 : provisionalStaleFrames + 1));
+        assert(b.camera.acquired == (c.phase == Phase::init ? 0 : c.phase == Phase::discard ? c.skip + 1 : settleFrames + 1));
         b.clean();
         b.arm();
         b.again();
@@ -416,7 +420,7 @@ inline int failures() {
             SharedBusGate::Lease touch(b.bus);
             assert(touch);
             unsigned waits = 0;
-            b.worker.run([&] { if (++waits == 5) stopNow(b); else b.control(1); });
+            b.worker.run([&] { if (++waits == 5) stopNow(b); else b.control(1); }, [&] { return static_cast<std::uint32_t>(b.time); });
             assert(waits == 5 && b.camera.inits == 0);
         }
         b.workerRuns = true;
@@ -434,7 +438,7 @@ inline int failures() {
 inline int mediaCases() {
     { // Grant expiry mid-transfer.
         Bench b; b.connect(); b.arm();
-        const auto granted = b.ask(b.host.grant(Capability::camera, 1, 1000));
+        const auto granted = b.ask(b.host.grant(Capability::camera, 1, 2500));
         assert(granted == "applied");
         b.spin(4);
         b.on(Phase::chunk, [](Bench& x) { x.control(10, 100); }, 3);

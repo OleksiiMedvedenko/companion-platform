@@ -151,6 +151,9 @@ void report(std::uint64_t at, bool pressed) {
         static_cast<unsigned>(heap_caps_get_minimum_free_size(internal)), h3::mediaHeapRefusals.load(), h3::cameraHeapRefusals.load(),
         static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)), h3::cameraStackFree(), h3::mediaStackFree(),
         head.failed() ? 0u : 1u, pump->armed() ? 1u : 0u, pump->tapSeen() ? 1u : 0u);
+    const auto& photo = cameraSlot.exposure();
+    Serial.printf(KOKO_FIRMWARE_LABEL " photo frames=%u luma_first=%u luma_last=%u settle_ms=%u\n",
+        photo.frames.load(), photo.first.load(), photo.last.load(), photo.settleMs.load());
     printRail();
 }
 }
@@ -264,7 +267,7 @@ void loop() {
     input.hostBusy = pump->displayRemaining(now()) > 0;
     input.lcd = lcd.stablePressed();
     input.head = head.touching();
-    input.headMs = head.touchedMs(millis());
+    input.stroke = head.stroked();
     reaction.step(now(), input, [](Expression pose) { show(pose); });
     if (reaction.until()) naturalEnd = reaction.until();
     const auto next = now();

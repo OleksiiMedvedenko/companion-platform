@@ -13,6 +13,14 @@ struct CameraFrame {
     bool rgb565 = false;
 };
 
+// Rough mean brightness 0-255 from the green bits of some pixels.
+inline unsigned mean_luma(const std::uint8_t* data, std::size_t length) {
+    std::uint32_t sum = 0, count = 0;
+    for (std::size_t i = 0; i + 1 < length; i += 2 * 101, ++count)
+        sum += static_cast<std::uint32_t>(((data[i] & 7) << 3 | data[i + 1] >> 5) << 2);
+    return count ? sum / count : 0;
+}
+
 enum class CameraResult { ok, busy, cancelled, invalid_state, invalid_buffer, init_failed, no_frame, invalid_frame, stop_failed };
 enum class CameraState { idle, active, faulted };
 
@@ -44,12 +52,13 @@ public:
     }
 
     // Take and return one stale frame without copying it. May block like capture().
-    CameraResult discard() {
+    CameraResult discard(unsigned* luma = nullptr) {
         SharedBusGate::Lease operation(operation_gate_);
         if (!operation) return CameraResult::busy;
         if (state_ != CameraState::active) return CameraResult::invalid_state;
         if (stop_pending()) return CameraResult::cancelled;
         const CameraFrame frame = adapter_.acquire();
+        if (luma && frame.data) *luma = mean_luma(frame.data, frame.length);
         if (frame.token) adapter_.release(frame.token);
         if (stop_pending()) return CameraResult::cancelled;
         return frame.token ? CameraResult::ok : CameraResult::no_frame;

@@ -13,13 +13,14 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log)
 {
     private readonly Guid _boot = Guid.NewGuid();
     private bool _cameraFault, _cameraLocked; // locked: only a restart of the simulator helps
-    private int _photos;
+    private int _photos, _reactions;
     private volatile Session? _session;
     private int _fault;
 
     // One shot: used up by the next photo or, for a lost reply, the next enable or photo.
     internal SimulatedFault Fault { get => (SimulatedFault)Volatile.Read(ref _fault); set => Volatile.Write(ref _fault, (int)value); }
     internal int Photos => _photos;
+    internal int Reactions => Volatile.Read(ref _reactions);
 
     internal void TouchHead(int zone) => _session?.Post(new HeadTouched(zone));
 
@@ -191,6 +192,7 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log)
                 case "gateway.grant" or "gateway.recover" or "device.capture": await Request(frame); break;
                 case "device.reaction" or "device.expression":
                     var command = frame.GetProperty("command");
+                    Interlocked.Increment(ref robot._reactions);
                     robot.Log("Robot shows a face reaction.");
                     await Send("device.ack", new() { ["commandId"] = command.GetProperty("id").GetGuid(), ["correlationId"] = command.GetProperty("correlationId").GetGuid(),
                         ["outputGeneration"] = command.GetProperty("outputGeneration").GetInt64(), ["result"] = _armed ? "applied" : "rejected" });

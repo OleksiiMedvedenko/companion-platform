@@ -12,6 +12,7 @@ inline constexpr std::array<std::uint8_t, 3> head_channel_zone{1, 2, 3};
 inline constexpr std::uint8_t head_touch_threshold = 1;
 inline constexpr std::uint8_t head_press_samples = 2;
 inline constexpr std::uint8_t head_release_samples = 2;
+inline constexpr std::uint8_t head_move_samples = 2;
 inline constexpr std::uint32_t head_max_sample_gap_ms = 500;
 
 // Fixed by WIRE.md.
@@ -60,6 +61,9 @@ public:
             if (streak_ == 0) {
                 started_ = now;
                 weights_ = {};
+                anchor_ = none;
+                away_ = 0;
+                moved_ = false;
             }
             accumulate(levels);
             if (++streak_ >= head_press_samples) {
@@ -90,7 +94,9 @@ public:
 
     // A touch that is still going on. Moving between zones does not end it.
     constexpr bool touching() const { return state_ == State::touching; }
-    constexpr std::uint32_t started() const { return started_; }
+    // The finger left the zone where this touch began. A finger resting on two
+    // zones does not count, because the first zone still feels it.
+    constexpr bool moved() const { return touching() && moved_; }
 
     constexpr std::uint32_t dropped() const { return dropped_; }
     constexpr std::uint32_t interrupted() const { return interrupted_; }
@@ -99,7 +105,20 @@ private:
     enum class State : std::uint8_t { blocked, idle, touching };
 
     constexpr void accumulate(const std::array<std::uint8_t, 3>& levels) {
-        for (std::size_t i = 0; i < levels.size(); ++i) weights_[i] += levels[i];
+        std::size_t strongest = 0;
+        bool tie = false;
+        for (std::size_t i = 0; i < levels.size(); ++i) {
+            weights_[i] += levels[i];
+            if (i == 0) continue;
+            if (levels[i] > levels[strongest]) { strongest = i; tie = false; }
+            else if (levels[i] == levels[strongest]) tie = true;
+        }
+        if (anchor_ == none) {
+            if (!tie) anchor_ = static_cast<std::uint8_t>(strongest);
+            return;
+        }
+        away_ = levels[anchor_] == 0 ? static_cast<std::uint8_t>(away_ + 1) : 0;
+        if (away_ >= head_move_samples) { moved_ = true; away_ = head_move_samples; }
     }
 
     constexpr bool emit(std::uint32_t now, std::uint32_t held, HeadTouchEvent& event) {
@@ -122,6 +141,9 @@ private:
     std::uint8_t streak_ = 0;
     bool sampled_ = false;
     bool limited_ = false;
+    static constexpr std::uint8_t none = 0xff;
+    std::uint8_t anchor_ = none, away_ = 0;
+    bool moved_ = false;
     std::array<std::uint32_t, 3> weights_{};
     std::uint32_t started_ = 0, released_ = 0, last_sample_ = 0, last_event_ = 0;
     std::uint32_t dropped_ = 0, interrupted_ = 0;

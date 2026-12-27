@@ -16,10 +16,13 @@ internal sealed class SelfCheck(RunFolder run, SimulatedRobot robot, OperatorCli
         Check(await State("headTouch") == "off" && await State("camera") == "off", "Arm enables nothing");
 
         await Enable("headTouch", session);
+        var reactions = robot.Reactions;
         robot.TouchHead(2);
         await Until(async () => (await Overview()).GetProperty("headTouch").GetProperty("count").GetInt64() == 1, "Head touch counted");
         Check((await Overview()).GetProperty("headTouch").GetProperty("lastZone").GetInt32() == 2, "Head touch zone");
         Check(await State("camera") == "off", "Touch enables nothing");
+        await Task.Delay(500, token);
+        Check(robot.Reactions == reactions, "The robot keeps its own face for a head touch");
         await Accepted("capability/headTouch/disable", session);
         await Reaches("headTouch", "off");
         Console.WriteLine("PASS connect, arm, head touch, disable");
