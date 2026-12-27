@@ -186,3 +186,10 @@ Variant `camera`, app SHA256 `c26eb9f2…cf8c`, owner approval for the write and
   an output and the servos have power. It says nothing about motor power.
 - After a restart the direction bit stays set, so the boot reading is `driven_low`, also off.
 - Servo task free stack 2,696. No capability faults. Log: `KoKo-Temp/H3-guide-47a2.log`.
+
+## Trial 4.7b, first try, 2026-12-27 — stopped before the move
+
+Variant `camera`, app SHA256 `d72397d3…2c7a`, owner approval for the write and slow yaw moves.
+One tap gave `servo result=voltage`: the first answer after waking up was valid but all zeros, also
+the voltage. Torque was never switched on, power went off, no move. In 4.7a the reading started one
+step later and saw no zeros. Not accepted. Log: `KoKo-Temp/H3-guide-47b1.log`.

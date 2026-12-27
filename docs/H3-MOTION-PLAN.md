@@ -67,7 +67,9 @@ until 4.7a shows what the servos report at rest.
 |---|---|
 | Stop, Mute, lost PC, ended permission | Torque and power off in the same 20 ms step, no fault |
 | Servo at 55 °C or reporting an error | Off at once. No start from 50 °C |
-| Load of 40 %, voltage outside 4.5–9 V, no answer | Off after three readings in a row, about 60 ms |
+| Load of 65 % | Off after three readings in a row, about 60 ms |
+| Load of 40 % | Off after 15 readings in a row, about 300 ms, so that starting from rest may take a short push |
+| Voltage outside 4.5–9 V, no answer | Off after three readings in a row, about 60 ms |
 | Head more than 4° behind the plan, or not at the target 0.5 s after the planned end | Off, stall |
 | Position outside the limits | No start. During a move: off beyond 3° outside |
 | Servos silent for 1.5 s after power on | Off, silent |
@@ -111,9 +113,12 @@ The third image (4.6b) replaces the reading with one slow move:
 
 - In a trial only, a tap on the active display moves yaw alone: first to the middle, then 10° aside,
   in turn. 5°/s at most, about 4 s for 10°. Pitch is held where it rests.
-- All rules of 4.5 apply. A fault blocks more moves until the next start.
+- All rules of 4.5 apply. After a fault the next tap is the explicit recover
+  and checks everything again. The first answers of waking servos are zeros, so the readings count
+  only 200 ms after the first answer with a voltage.
+- Pitch may start at -2° to 30°, because it is only held: a head set straight reads about 0°.
 - The USB report has the start and end position, the largest lag, load and the lowest voltage.
-- Camera build `d72397d36a3b36a4433a1b75ffd8ab5fcf5e6898cbabb468365fcd95e6fe2c7a`: two equal builds, audit
+- Camera build `6edcfa14c5158c59df68c7d68da23a4feccffdae12c3b3586660e275659a3c0d`: two equal builds, audit
   passed, install and return rehearsed. Not on the robot, not approved.
 
 | Task | Scope | Where |
@@ -127,7 +132,7 @@ The third image (4.6b) replaces the reading with one slow move:
 | 4.6a | Done 2026-12-27, see above. Firmware that only reads the servos, new audit rules, build, rehearse | PC |
 | 4.7a | Done 2026-12-27 on the second try, see [evidence](H3-PHYSICAL-EVIDENCE.md). First trial: motor power on, torque off, only read positions and temperature | Robot, own approval |
 | 4.6b | Done 2026-12-27. One slow yaw move for a tap, with the 4.7a findings, build, rehearse | PC |
-| 4.7b | One axis, one small move, Stop during a move | Robot, own approval |
+| 4.7b | First try 2026-12-27: no torque, no move. The waking servos answered with zeros and the voltage rule ended the start. Repeat with a corrected build. One axis, one small move, Stop during a move | Robot, own approval |
 | 4.6c | Named moves and idle looks of the contract in the firmware, limits from 4.7b | PC |
 | 4.7c | Both axes, then idle looks for a few minutes | Robot, own approval |
 | 4.8 | Later, owner idea 2026-12-27: a joystick in Studio to steer the head, with the camera picture next to it | After 4.7c |

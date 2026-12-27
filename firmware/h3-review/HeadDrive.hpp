@@ -21,13 +21,14 @@ constexpr const char* head_fault_name(HeadFault fault) {
     return names[static_cast<unsigned>(fault)];
 }
 
-// PROVISIONAL until task 4.7a shows what the servos report at rest.
+// PROVISIONAL until task 4.7b shows what the servos report while moving.
 struct HeadGuardLimits {
     int celsiusStart = 50, celsiusStop = 55;
     int decivoltsLow = 45, decivoltsHigh = 90;
-    int load = 400;                 // of 1000
+    int load = 400, loadPeak = 650; // of 1000; the vendor treats 650 without motion as blocked
     int lag = 40, margin = 30;      // tenths of a degree
     int strikes = 3;                // readings in a row, about 60 ms
+    int loadStrikes = 15;           // about 300 ms above load: starting from rest may take a short push
 };
 
 // Judges the readings of one servo. Heat and servo errors count at once, the
@@ -35,7 +36,7 @@ struct HeadGuardLimits {
 class ServoGuard {
 public:
     constexpr explicit ServoGuard(HeadGuardLimits limits = {}) : limits_(limits) {}
-    constexpr void reset() { silent_ = voltage_ = load_ = lag_ = 0; }
+    constexpr void reset() { silent_ = voltage_ = load_ = peak_ = lag_ = 0; }
     constexpr HeadFault missing() { return strike(silent_, true) ? HeadFault::silent : HeadFault::none; }
     // wanted and measured are in tenths of a degree.
     constexpr HeadFault check(const ServoFeedback& f, int wanted, int measured) {
@@ -44,7 +45,8 @@ public:
         if (f.error) return HeadFault::servo;
         if (f.celsius >= limits_.celsiusStop) return HeadFault::heat;
         if (strike(voltage_, f.decivolts < limits_.decivoltsLow || f.decivolts > limits_.decivoltsHigh)) return HeadFault::voltage;
-        if (strike(load_, size(f.load) >= limits_.load)) return HeadFault::load;
+        if (strike(peak_, size(f.load) >= limits_.loadPeak)) return HeadFault::load;
+        if (strike(load_, size(f.load) >= limits_.load, limits_.loadStrikes)) return HeadFault::load;
         if (strike(lag_, size(wanted - measured) > limits_.lag)) return HeadFault::stall;
         return HeadFault::none;
     }
@@ -56,16 +58,17 @@ public:
         return HeadFault::none;
     }
 private:
-    constexpr bool strike(int& count, bool bad) const { count = bad ? count + 1 : 0; return count >= limits_.strikes; }
+    constexpr bool strike(int& count, bool bad) const { return strike(count, bad, limits_.strikes); }
+    static constexpr bool strike(int& count, bool bad, int most) { count = bad ? count + 1 : 0; return count >= most; }
     HeadGuardLimits limits_;
-    int silent_ = 0, voltage_ = 0, load_ = 0, lag_ = 0;
+    int silent_ = 0, voltage_ = 0, load_ = 0, peak_ = 0, lag_ = 0;
 };
 
 // Power on, look, move, let go, power off. One owner task calls step() about every
 // 20 ms. Stop is step(now, false): torque and power go off in that same call.
 class HeadDrive {
 public:
-    static constexpr std::uint32_t wakeMs = 1500, lateMs = 100, busyMs = 500, arriveMs = 500, offMs = 500;
+    static constexpr std::uint32_t wakeMs = 1500, wakingMs = 200, lateMs = 100, busyMs = 500, arriveMs = 500, offMs = 500;
     static constexpr std::uint16_t goalMs = 40;
     static constexpr int arrived = 20; // tenths of a degree
 
@@ -84,6 +87,7 @@ public:
         seen_[0] = seen_[1] = {};
         wokeMs_ = 0;
         lag_ = 0;
+        awake_ = false;
         enter(State::powering, now);
         last_ = now;
         watchdog_.start(now);
@@ -152,11 +156,17 @@ private:
     // first means that switching torque on does not move the head.
     void look(std::uint32_t now) noexcept {
         ServoFeedback seen[2];
+        bool answered = true;
+        for (int i = 0; i < 2 && answered; ++i) answered = io_.limp(servos[i]) && io_.ask(servos[i], seen[i]) && seen[i].decivolts;
+        if (!answered) {
+            awake_ = false;
+            if (now - since_ >= wakeMs) fail(HeadFault::silent, now); // they need about 0.84 s after power on
+            return;
+        }
+        // The first answers after waking up are all zeros, also the voltage (4.7b): not awake yet.
+        if (!awake_) { awake_ = true; awakeAt_ = now; }
+        if (now - awakeAt_ < wakingMs) return;
         for (int i = 0; i < 2; ++i) {
-            if (!io_.limp(servos[i]) || !io_.ask(servos[i], seen[i])) {
-                if (now - since_ >= wakeMs) fail(HeadFault::silent, now); // they need about 0.84 s after power on
-                return;
-            }
             seen_[i].add(seen[i]);
             if (const auto bad = guards_[i].ready(seen[i]); bad != HeadFault::none) { fail(bad, now); return; }
         }
@@ -167,7 +177,9 @@ private:
         if (!limits_.contains(measured_)) { fail(HeadFault::range, now); return; }
         for (int i = 0; i < 2; ++i) {
             guards_[i].reset();
-            if (!io_.goal(servos[i], seen[i].raw, goalMs) || !io_.hold(servos[i])) { fail(HeadFault::silent, now); return; }
+            // One lost answer is not a reason to give up: both messages may be repeated.
+            const auto twice = [](auto send) { return send() || send(); };
+            if (!twice([&] { return io_.goal(servos[i], seen[i].raw, goalMs); }) || !twice([&] { return io_.hold(servos[i]); })) { fail(HeadFault::silent, now); return; }
         }
         if (move_.start(now, measured_, target_)) enter(State::moving, now);
         else { completed_ = true; release(now); } // already there
@@ -231,10 +243,10 @@ private:
     ServoGuard guards_[2];
     HeadPose target_{}, measured_{}, from_{};
     ServoReading seen_[2]{};
-    std::uint32_t since_ = 0, last_ = 0, wokeMs_ = 0;
+    std::uint32_t since_ = 0, last_ = 0, wokeMs_ = 0, awakeAt_ = 0;
     int lag_ = 0;
     State state_ = State::off;
     HeadFault fault_ = HeadFault::none;
-    bool completed_ = false, holdPitch_ = false;
+    bool completed_ = false, holdPitch_ = false, awake_ = false;
 };
 }

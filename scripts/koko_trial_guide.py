@@ -16,6 +16,7 @@ STEPS = {
     "tap": "STEP 2 of 5: hands off the head, then tap the robot's screen ONCE, briefly. The head turns slowly.",
     "servo": "Do not touch the head. It is moving.",
     "again": "STEP 3 of 5: get the mouse ready on STOP in Studio. Tap the robot's screen ONCE. While the head turns, press STOP.",
+    "retry": "The protection ended the move. Tap the robot's screen ONCE more, hands off the head.",
     "stop": "STEP 4 of 5: press STOP in Studio.",
     "hold": "STEP 5 of 5: hold the robot's screen for 2 seconds, then release. No hurry.",
     "done": "DONE. Do not touch the robot, the cable or the power. Tell Claude: done.",
@@ -64,7 +65,9 @@ class Guide:
             return "stop" if tapped else "tap"
         if not self.moves:
             return "tap"
-        return "again" if self.servo == "done" else "stop"
+        if self.servo == "done":
+            return "again"
+        return "retry" if self.moves < 3 else "stop"
 
 
 def follow(dev, log, say=print, clock=time.monotonic, limit=660):

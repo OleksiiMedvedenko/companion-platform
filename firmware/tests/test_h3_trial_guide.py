@@ -56,8 +56,8 @@ class GuideTest(unittest.TestCase):
         end = [report(2, "CONNECTED", "HOLD_STOP", 0, 1, servo="stopped", moves=2, luma=0), report(3, "STOPPED", "READY", servo="stopped", moves=2)]
         _, said, _ = run([*start, on("running", 1), on("done", 1), on("running", 2), on("done", 2), on("running", 3), *end])
         self.assertEqual(self.names(said), ["connect", "arm", "tap", "servo", "again", "servo", "again", "servo", "hold", "done"])
-        _, said, _ = run([*start, on("running", 1), on("stall", 1)])
-        self.assertEqual(self.names(said), ["connect", "arm", "tap", "servo", "stop"])
+        _, said, _ = run([*start, on("running", 1), on("stall", 1), on("running", 2), on("stall", 2), on("running", 3), on("stall", 3)])
+        self.assertEqual(self.names(said), ["connect", "arm", "tap", "servo", "retry", "servo", "retry", "servo", "stop"])
 
     def test_lost_tap_is_asked_for_again(self):
         _, said, _ = run([report(2, "TLS", "WAIT"), report(2, "CONNECTED", "WAIT", 1, 1), report(2, "RETRY", "WAIT"), report(2, "CONNECTED", "WAIT")])

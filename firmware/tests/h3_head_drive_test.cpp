@@ -45,6 +45,7 @@ struct Head final : HeadIo {
     bool ask(Servo servo, ServoFeedback& out) noexcept override {
         const auto& a = axis[at(servo)];
         if (deaf(a)) return false;
+        if (now - onAt < wake + 60) { out = {}; return true; } // zeros at first, as seen in 4.7b
         out = {static_cast<int>(a.raw), a.load, 0, static_cast<std::uint8_t>(a.decivolts), static_cast<std::uint8_t>(a.celsius), static_cast<std::uint8_t>(a.error), false};
         return true;
     }
@@ -103,7 +104,7 @@ int main() {
         assert(!b.head.powered && b.head.powerOns == 5);
     }
     // Stop, lost PC or a lost permission at any moment: no force after that same step, no fault, a new move works.
-    for (int at = 0; at < 160; ++at) {
+    for (int at = 0; at < 170; ++at) {
         Bench b;
         assert(b.begin({150, 200}));
         for (int i = 0; i < at; ++i) b.step();
@@ -121,7 +122,7 @@ int main() {
         faulted(HeadFault::servo, 20, axis(i, [](auto& a) { a.error = 0x20; }), axis(i, [](auto& a) { a.error = 0; }));
         faulted(HeadFault::voltage, 60, axis(i, [](auto& a) { a.decivolts = 40; }), axis(i, [](auto& a) { a.decivolts = 60; }));
         faulted(HeadFault::voltage, 60, axis(i, [](auto& a) { a.decivolts = 95; }), axis(i, [](auto& a) { a.decivolts = 60; }));
-        faulted(HeadFault::load, 60, axis(i, [](auto& a) { a.load = -450; }), axis(i, [](auto& a) { a.load = 50; }));
+        faulted(HeadFault::load, 60, axis(i, [](auto& a) { a.load = -700; }), axis(i, [](auto& a) { a.load = 50; }));
         faulted(HeadFault::silent, 60, axis(i, [](auto& a) { a.silent = true; }), axis(i, [](auto& a) { a.silent = false; }));
     }
     // Blocked by a hand: stops after a few degrees of difference.
@@ -133,7 +134,7 @@ int main() {
         assert(b.begin({40, 150}));
         b.head.axis[0].blocked = true;
         const auto took = b.run();
-        assert(b.control.fault() == HeadFault::stall && took < 2300);
+        assert(b.control.fault() == HeadFault::stall && took < 2500);
     }
     { // One bad reading is noise.
         Bench b;
@@ -202,9 +203,24 @@ int main() {
             const auto begun = now; bool ok = drive.begin(now, {yaw, 0}, true); assert(ok);
             while (drive.busy()) { head.now = now += 20; head.pass(); drive.step(now, true); }
             assert(drive.completed() && std::abs(drive.pose().yaw - yaw) <= 20 && std::abs(head.axis[1].raw - pitch) < 1);
-            assert(yaw == 0 || (now - begun > 4000 && now - begun < 5500));
-            assert(drive.wokeMs() >= 840 && drive.wokeMs() < 900 && drive.lag() < 20 && drive.reading(Servo::yaw).good > 10 && drive.reading(Servo::yaw).decivoltsLow == 60);
+            assert(yaw == 0 || (now - begun > 4000 && now - begun < 5700));
+            assert(drive.wokeMs() >= 1100 && drive.wokeMs() < 1180 && drive.lag() < 20 && drive.reading(Servo::yaw).good > 10 && drive.reading(Servo::yaw).decivoltsLow == 60);
         }
+    }
+    { // Zeros that do not end are a fault without any torque.
+        Bench b; b.head.axis[0].decivolts = 0;
+        assert(b.begin({0, 150}));
+        while (b.control.busy()) { b.step(); assert(!b.head.force()); }
+        assert(b.control.fault() == HeadFault::silent);
+    }
+    { // A short push is normal, a long one is not.
+        Bench b;
+        assert(b.begin({150, 200}));
+        b.run([&](std::uint32_t t) { b.head.axis[0].load = t >= 1300 && t < 1500 ? 500 : 50; });
+        assert(b.control.completed());
+        assert(b.begin({-100, 200}));
+        const auto took = b.run([&](std::uint32_t) { b.head.axis[0].load = b.head.axis[0].torque ? 500 : 50; });
+        assert(b.control.fault() == HeadFault::load && took < 1700);
     }
     { // Servos that wake up too late are not waited for without end.
         Bench b; b.head.wake = 3000;

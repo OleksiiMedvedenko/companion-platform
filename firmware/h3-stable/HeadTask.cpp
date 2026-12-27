@@ -14,7 +14,9 @@ namespace koko::h3 {
 namespace {
 constexpr auto port = UART_NUM_1;
 constexpr std::uint32_t staleMs = 250;
-constexpr HeadLimits trialLimits{150, 50, 250, 50}; // 5 degrees per second leave time to press Stop
+// 5 degrees per second leave time to press Stop. Pitch is only held where it is,
+// so its range is wide: a head set straight by hand reads about 0.
+constexpr HeadLimits trialLimits{150, -20, 300, 50};
 constexpr int trialYaw[]{0, 100};
 std::uint32_t milliseconds() { return static_cast<std::uint32_t>(esp_timer_get_time() / 1000); }
 
@@ -108,7 +110,7 @@ alignas(Head) unsigned char storage[sizeof(Head)];
 Head* head = nullptr;
 // From the heap and only during a move: the camera needs the internal memory.
 constexpr unsigned stackBytes = 4096;
-unsigned moves = 0;
+unsigned moves = 0, target = 0; // the target changes only after a finished move
 // moving: the task owns head and report, except for the watchdog.
 std::atomic<bool> moving{false}, permitted{false};
 std::atomic<std::uint32_t> permittedAt{0};
@@ -128,6 +130,7 @@ void run(void*) {
     report = {drive.fault() != HeadFault::none ? head_fault_name(drive.fault()) : drive.completed() ? "done" : stopped ? "stopped" : "dropped",
               drive.from(), drive.pose(), {drive.reading(Servo::yaw), drive.reading(Servo::pitch)}, drive.wokeMs(), drive.lag(),
               head->io.seen(), head->io.trace(), static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr) * sizeof(StackType_t))};
+    if (drive.completed()) ++target;
     moving = false;
     vTaskDelete(nullptr);
 }
@@ -136,8 +139,8 @@ bool startHeadMove(SharedBusGate& gate) {
     if (moving) return false;
     if (!head) head = new (storage) Head(gate);
     const auto now = milliseconds();
-    // Refused after a fault until the next start.
-    if (head->drive.busy() || !head->drive.begin(now, {trialYaw[moves % 2], 0}, true)) return false;
+    // A new tap is the explicit recover after a fault. Every start checks everything again.
+    if (head->drive.busy() || (head->drive.fault() != HeadFault::none && !head->drive.recover()) || !head->drive.begin(now, {trialYaw[target % 2], 0}, true)) return false;
     permittedAt = now;
     permitted = moving = true;
     if (xTaskCreate(run, "koko-head", stackBytes / sizeof(StackType_t), nullptr, 2, nullptr) != pdPASS) {
