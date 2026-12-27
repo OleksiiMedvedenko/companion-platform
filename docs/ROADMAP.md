@@ -109,7 +109,7 @@ Current microphone and reply language controls remain independent.
 
 ### Owner ideas and acceptance notes
 
-Keep these examples visible when reviewing the corresponding milestones.
+The full list is in [IDEAS](IDEAS.md). Keep these examples visible when reviewing the corresponding milestones.
 Examples describe desired behavior and do not prescribe fixed dialogue.
 
 | Idea | Milestone and current state |

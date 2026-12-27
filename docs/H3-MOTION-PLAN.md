@@ -179,7 +179,7 @@ of moves. What can end the looks for good: a protection fault, which stays until
 
 ## Ideas for later
 
-All from the owner, 2026-12-27. Plan only, each needs its own task, limits and approval.
+Motion ideas of 2026-12-27; the full list is in [IDEAS](IDEAS.md). Plan only, each needs its own task, limits and approval.
 
 | Idea | Points to settle |
 |---|---|

@@ -1,0 +1,44 @@
+# Owner ideas
+
+One list of everything the owner asked for, from the first plan of 2026-12-13 to now. Details stay in the linked
+plans. New ideas go here first. Done means seen on the robot or used on the PC; everything else is open.
+
+| Area | Idea | State |
+|---|---|---|
+| Life | Blinks, moves the eyes, shows moods | Done |
+| Life | Looks around by itself in all directions, varied speed, also without the PC | Done, see [motion plan](H3-MOTION-PLAN.md) |
+| Life | Smile and blush for a touch, hearts for a stroke | Done |
+| Life | Longer and wider moves | Built, waits for a trial |
+| Life | Rests, falls asleep, a stroke wakes it | Open |
+| Life | Head lifts a little while stroked | Open |
+| Life | Different reactions to repeated petting, sometimes a remark | Open |
+| Life | Reacts to being shaken and to light | Open |
+| Life | Color lights that fit the mood | Open |
+| Emotions | Head down when sad | Open |
+| Emotions | A sad face without a tear | Open |
+| Moves | Nod for yes, shake for no | Open |
+| Moves | Moves while talking | Open |
+| Moves | "Look left, right, up, down", spoken degrees | Open |
+| Moves | Joystick in Studio with the camera picture | Open |
+| Moves | Turns to a face | Open, AC-044 |
+| Speech | Push to talk and local voices on the PC | Done |
+| Speech | KoKo hears and speaks by itself, mouth follows the voice | Open, stage 5 |
+| Speech | Wakes up to its name, can be interrupted | Open, after 1.0 |
+| Speech | Better voices | Open |
+| Speech | Change the language by voice | Open, manual choice is done |
+| Character | Witty, a little sarcastic, serious when needed | Partly, quality goes on |
+| Character | Starts a conversation by itself, quiet hours | Open, AC-032 |
+| Character | Sliders for humor, sarcasm and talkativeness | Open |
+| Memory | Remembers facts and shared jokes between conversations | Open, AC-030/034 |
+| Memory | Profiles, guest mode, private memories stay private | Open, AC-033 |
+| Memory | Teaches English and Polish, own dictionary | Open, AC-035 |
+| PC | Greets at login or when somebody comes | Open, simulated only |
+| PC | Dances and lights up to music | Open, AC-041 |
+| PC | Comments events in PoE 2 and other games, never plays | Open, AC-042, deferred by the owner |
+| PC | Tells when a build, a test or a coding agent is done | Open, AC-043 |
+| PC | Timers, notes, tasks with confirmation | Open, AC-050–055 |
+| Later | Phone app, cloud status, access from outside | Open, AC-060–064 |
+| Later | Starts with the PC by itself, updates over the air | Open |
+| Later | Printed arms, better camera, presence sensor | Experiments after 1.0 |
+| Technical | Faint sound at rest | Open |
+| Technical | Brighter photos in a dim room | Open, 3.2e |
