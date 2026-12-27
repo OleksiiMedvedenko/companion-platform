@@ -122,7 +122,7 @@ each task separately. One operator works with the physical robot, with the owner
 | 3.0 | Owner: answers below, tested power cut, rollback decision, artifact approval | 2.11 |
 | 3.1 | First supervised trial: display only, camera and head sensor unused, record memory and stacks. Ran clean 2026-12-27: [evidence](H3-PHYSICAL-EVIDENCE.md) | 3.0 |
 | 3.2a | [Head touch](H3-TRIAL-RUNBOOK.md#head-touch-task-32a) on the installed image. Passed 2026-12-27: [evidence](H3-PHYSICAL-EVIDENCE.md) | 3.1 |
-| 3.2a2 | Owner request: react at once, not after release. The robot smiles when the touch starts and changes smoothly to a blush when it lasts about 0.7 s. In firmware, on the PC first; Stop and grants still win, and the Host must not repeat the reaction | 3.2a |
+| 3.2a2 | Owner request: react at once, not after release. The robot smiles when the touch starts and changes smoothly to a blush when it lasts about 0.7 s. The same for LCD taps: a paired robot ignores them while the PC is off (seen 2026-12-27), because it waits for the Host. In firmware, on the PC first; Stop and grants still win, and the Host must not repeat the reaction | 3.2a |
 | 3.2a3 | One labeled check of the front, middle and back zones | 3.2a |
 | 3.2b | Camera, approved separately. The camera variant needs a restore to H2.13 and a new install | 3.1 |
 | 4–6 | Physical stages above, each trial separately approved | 3.2b |
