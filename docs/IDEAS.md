@@ -12,14 +12,15 @@ plans. New ideas go here first. Done means seen on the robot or used on the PC; 
 | Life | Rests, falls asleep, a stroke wakes it | Done |
 | Life | Drowsy before sleep: fights to stay awake, one eye peeks, the head nods now and then | Done |
 | Life | Head lifts a little while stroked | Done |
-| Life | While it fights sleep (minutes 15 to 30): small moves each time it wakes up for a few seconds, the head nod alone is not enough | In the next build, tested on the PC |
-| Life | Faster answer to petting: with the hearts the head moves in less than 1 second and clearly pushes back into the hand | In the next build, tested on the PC |
+| Life | While it fights sleep (minutes 15 to 30): small moves each time it wakes up for a few seconds, the head nod alone is not enough | On the robot since 2026-12-28, the owner still looks at it |
+| Life | Faster answer to petting: with the hearts the head moves in less than 1 second and clearly pushes back into the hand | On the robot since 2026-12-28, the owner still looks at it |
+| Life | Petting is not predictable: hearts and the lift of the head vary at random, not always the same three moves. The mood and the time since the last petting decide | Open, needs a new build |
 | Life | Petted too often: gets annoyed, or answers with a sarcastic, funny remark; the mood decides | Open. The annoyed face needs no speech, the remark needs stage 5 |
 | Life | Reacts to being shaken and to light | Open |
 | Life | Color lights that fit the mood | Open |
 | Emotions | Head down when sad | Open |
 | Emotions | A sad face without a tear | Open |
-| Moves | Nod for yes, shake for no | In the next build, tested on the PC |
+| Moves | Nod for yes, shake for no | On the robot since 2026-12-28, the owner still looks at it |
 | Moves | Moves while talking | Open |
 | Moves | "Look left, right, up, down", spoken degrees | Open |
 | Moves | Joystick in Studio with the camera picture | Open |
@@ -44,4 +45,4 @@ plans. New ideas go here first. Done means seen on the robot or used on the PC; 
 | Later | Starts with the PC by itself, updates over the air | Open |
 | Later | Printed arms, better camera, presence sensor | Experiments after 1.0 |
 | Technical | Faint sound at rest | Open |
-| Technical | Brighter photos in a dim room | In the next build, tested on the PC |
+| Technical | Brighter photos in a dim room | On the robot since 2026-12-28, the owner still looks at it |
