@@ -1,7 +1,7 @@
 #pragma once
 #include "StudioPoses.hpp"
 namespace koko::studio {
-struct Frame {Expression expression; Pose pose; Point gaze; double openness,breath,age; double effectOpacity=1;};
+struct Frame {Expression expression; Pose pose; Point gaze; double openness,breath,age; double effectOpacity=1; std::uint32_t color=defaultColor;};
 inline Frame fadeToNeutral(Frame f,double remainingMs) {
     const double strength=ease(clamp(remainingMs/400.));
     f.pose=blend(poses[0],f.pose,strength);
@@ -63,7 +63,7 @@ template<class Emit> void draw(const Frame& f,Emit emit) {
     const bool bouncy=f.expression==Expression::happy||f.expression==Expression::affection||f.expression==Expression::surprised;
     const double bounce=bouncy?std::sin(f.age*20)*std::exp(-f.age*5)*4:0;
     const double y=100+f.gaze.y+f.breath*1.3-bounce,open=std::max(.19,f.openness);
-    auto contour=[&](const Contour& c){matrixDots(c,[&](int x,int yy){emit(x,yy,radius,gradient(yy));});};
+    auto contour=[&](const Contour& c){matrixDots(c,[&](int x,int yy){emit(x,yy,radius,gradient(yy,f.color));});};
     contour(transform(f.pose.left,101+f.gaze.x,y,settle,open*settle));
     contour(transform(f.pose.right,219+f.gaze.x,y,settle,open*settle));
     contour(transform(f.pose.mouth,160+f.gaze.x*.4,159+f.gaze.y*.55+f.breath*.7-bounce*.4,1+f.breath*.025,1));

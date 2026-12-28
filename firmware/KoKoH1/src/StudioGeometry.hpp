@@ -58,9 +58,9 @@ inline std::uint32_t tint(std::uint32_t a,std::uint32_t b,double t) {
     for(int s:{16,8,0}) out|=static_cast<std::uint32_t>(std::lround(lerp((a>>s)&255,(b>>s)&255,t)))<<s;
     return out;
 }
-inline std::uint32_t gradient(double y) {
+inline std::uint32_t gradient(double y,std::uint32_t color=defaultColor) {
     const auto t=clamp((y-56)/123);
-    return t<.48?tint(tint(defaultColor,0xffffff,.46),defaultColor,t/.48):tint(defaultColor,tint(defaultColor,0x2545b0,.32),(t-.48)/.52);
+    return t<.48?tint(tint(color,0xffffff,.46),color,t/.48):tint(color,tint(color,0x2545b0,.32),(t-.48)/.52);
 }
 inline std::uint16_t rgb565(std::uint32_t rgb) { return static_cast<std::uint16_t>(((rgb>>8)&0xf800)|((rgb>>5)&0x07e0)|((rgb>>3)&0x001f)); }
 }

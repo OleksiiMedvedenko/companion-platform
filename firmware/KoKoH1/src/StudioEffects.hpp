@@ -20,6 +20,12 @@ inline constexpr const char* bang[]={"11","11","11","11","00","11"};
 inline constexpr const char* z[]={"11111","00010","00100","01000","11111"};
 inline constexpr const char* anger[]={"0100010","0110110","0000000","1100011","0100010","1000001"};
 inline constexpr double pi=3.14159265358979323846;
+inline constexpr double hearts[][4]={{48,47,12,0},{160,37,10,.45},{270,47,16,.95}};
+struct HeartFrame {double x,y,size,opacity;};
+inline HeartFrame sampleHeart(const double (&h)[4],double age) {
+    const double p=std::fmod(std::max(0.,age)+h[3],2.3)/2.3;
+    return {h[0]+std::sin(p*4+h[3])*4,h[1]-p*19,h[2]*(.88+std::sin(p*pi)*.19),std::min({1.,p*6+.2,(1-p)*5})};
+}
 struct TearFrame {
     double x,y,size,opacity,ripple;
 };
@@ -69,18 +75,15 @@ template<class Emit> void drawExpressionEffects(const Frame& f,Emit output) {
     const double time=std::max(0.,f.age),pulse=std::sin(time*5);
     switch(f.expression) {
     case Expression::affection: {
-        constexpr double hearts[][4]={{48,47,12,0},{160,37,10,.45},{270,47,16,.95}};
         for(const auto& item:hearts) {
-            const double p=std::fmod(time+item[3],2.3)/2.3;
-            const double size=item[2]*(.88+std::sin(p*pi)*.19);
-            bitmap(heart,7,item[0]+std::sin(p*4+item[3])*4,item[1]-p*19,
-                   std::max(3.5,size/3.5),pink,std::min({1.,p*6+.2,(1-p)*5}),emit);
+            const auto h=sampleHeart(item,time);
+            bitmap(heart,7,h.x,h.y,std::max(3.5,h.size/3.5),pink,h.opacity,emit);
         }
         break;
     }
     case Expression::sad: {
         const auto t=sampleTear(time,f.gaze);
-        const auto water=tint(defaultColor,0xc6efff,.35);
+        const auto water=tint(f.color,0xc6efff,.35);
         if(t.size>0)bitmap(tear,5,t.x,t.y,std::max(2.,t.size/3),water,t.opacity,emit);
         if(t.ripple>=0)drawRipple(t.x,t.y,t.ripple,water,emit);
         break;
@@ -98,12 +101,12 @@ template<class Emit> void drawExpressionEffects(const Frame& f,Emit output) {
         for(double offset:{0.,.35,.7}) {
             const double p=std::fmod(time/3+offset,1.);
             bitmap(z,5,226+p*64,55-p*35,std::max(3.,(10+p*13)/5),
-                   tint(defaultColor,0xffffff,.22),.16+.84*std::sin(p*pi),emit);
+                   tint(f.color,0xffffff,.22),.16+.84*std::sin(p*pi),emit);
         }
         break;
     case Expression::thinking:
         for(int i=0;i<3;++i)
-            emit(145+i*15,34,2.25,tint(background,defaultColor,.25+.75*(.5+.5*std::sin(time*5-i*1.6))));
+            emit(145+i*15,34,2.25,tint(background,f.color,.25+.75*(.5+.5*std::sin(time*5-i*1.6))));
         break;
     default:break;
     }
