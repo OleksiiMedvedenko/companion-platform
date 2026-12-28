@@ -7,6 +7,7 @@ $dir = Join-Path $scratch ([Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $dir | Out-Null
 $entry = Join-Path $dir 'Start-CompanionAll.ps1'
 $stub = Join-Path $dir 'Start-Companion.ps1'
+$renewal = Join-Path $dir 'renewal.py'
 try {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Start-CompanionAll.ps1') -Destination $entry
     $stubSource = @"
@@ -38,10 +39,16 @@ param(`$AiProvider, `$LocalModel, [switch]`$NoContextualText, [switch]`$Contextu
         Set-CompanionContextEnvironment -Data $scratch -AiProvider ollama -Disabled
         if ($env:COMPANION_CONTEXT_DATA) { throw 'Disabled context was enabled.' }
     } finally { $env:COMPANION_CONTEXT_DATA = $priorData }
+    foreach ($code in 0, 1, 2) {
+        [IO.File]::WriteAllText($renewal, "raise SystemExit($code)")
+        $stopped = $false
+        try { Update-CompanionPairing -Script $renewal -WarningAction SilentlyContinue } catch { $stopped = $true }
+        if ($stopped -ne ($code -eq 2)) { throw "Pairing result $code was handled wrongly." }
+    }
     Write-Output 'PASS combined launcher options'
 }
 finally {
-    foreach ($path in @($entry, $stub)) {
+    foreach ($path in @($entry, $stub, $renewal)) {
         if (Test-Path -LiteralPath $path -PathType Leaf) { Remove-Item -LiteralPath $path }
     }
     if (Test-Path -LiteralPath $dir -PathType Container) { Remove-Item -LiteralPath $dir }

@@ -70,7 +70,7 @@ def identity_files(folder,address):
     return files
 
 
-def generate(folder,address):
+def generate(folder,address,final=None):
     address=private_address(address)
     folder=folder.resolve()
     if folder.is_relative_to(ROOT) or ROOT.is_relative_to(folder) or any(
@@ -79,7 +79,7 @@ def generate(folder,address):
         raise ValueError("Private output must be outside any Git repository.")
     # Never overwrite existing credentials; inherited Windows ACL must be private.
     folder.mkdir(mode=0o700,parents=False,exist_ok=False)
-    files=identity_files(folder,address)
+    files=identity_files(final or folder,address)  # the files name the folder they will live in
     for name,payload in files.items():
         fd=os.open(folder/name,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
         with os.fdopen(fd,"wb") as stream:stream.write(payload)

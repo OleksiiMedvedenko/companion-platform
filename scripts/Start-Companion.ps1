@@ -20,8 +20,6 @@ if ($LocalModel -and $AiProvider -ne 'ollama') { throw 'LocalModel requires the 
 $project = Split-Path -Parent $PSScriptRoot
 $hostDir = Join-Path $project 'src\Companion.Host'
 $web = Join-Path $project 'src\Companion.Web'
-$config = Get-CompanionHostConfig
-$operator = Get-CompanionStudioConfig -Web $web
 $node = (Get-Command node.exe -CommandType Application).Source
 $dotnet = (Get-Command dotnet.exe -CommandType Application).Source
 if ($Connect) { $python = (Get-Command py.exe -CommandType Application).Source }
@@ -30,6 +28,10 @@ if ($LocalModel) { $ports += 11435 }
 if (Get-NetTCPConnection -State Listen | Where-Object { $_.LocalPort -in $ports }) {
     throw 'Companion ports are already in use. Stop the old Host/Studio yourself; no existing process was stopped.'
 }
+# Only now: a running Host still uses the current pairing.
+Update-CompanionPairing
+$config = Get-CompanionHostConfig
+$operator = Get-CompanionStudioConfig -Web $web
 
 # Build in the normal output location. The existing scoped firewall rule
 # names this apphost executable; do not replace it with dotnet.exe as listener.

@@ -11,6 +11,16 @@ function Get-CompanionHostConfig {
     return $config
 }
 
+# The owner allowed the automatic renewal on 2026-12-28. The previous pairing is kept.
+function Update-CompanionPairing {
+    param([string]$Script = (Join-Path $PSScriptRoot 'renew-pairing.py'))
+    $python = Get-Command py.exe -CommandType Application -ErrorAction SilentlyContinue
+    if (-not $python) { Write-Warning 'Python is missing; the pairing was not checked.'; return }
+    & $python.Source -3.12 -B $Script | Out-Host
+    if ($LASTEXITCODE -eq 2) { throw 'The pairing has expired and could not be renewed. See the line above.' }
+    if ($LASTEXITCODE -ne 0) { Write-Warning 'The pairing was not renewed. Companion starts with the current one.' }
+}
+
 function Set-CompanionHostEnvironment {
     param([string]$Config, [string]$AiProvider)
     $env:COMPANION_DEVICE_GATEWAY_CONFIG = $Config
