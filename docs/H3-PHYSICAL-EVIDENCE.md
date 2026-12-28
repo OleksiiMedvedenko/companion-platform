@@ -365,3 +365,8 @@ Image `05c02dc9`, approved by the owner for the write and to stay after a good t
 - "Check movement" in Studio: left, right, yes, no and center, all completed (`named=3e`), no fault, about 20 seconds.
 - Seen by the owner: the sides are right (`ownLeft = 1` stays), yes and no look right.
 - 600 own moves in 2.5 hours before that, without a fault. Log: `KoKo-Temp/keep-05c0/H3-moves-check.log`.
+
+### Mouth with the voice, 2026-12-28
+
+- The robot reported one talking phase (`talks=1`) for a reply of the PC. Seen by the owner: the mouth moves, accepted.
+  Log: `KoKo-Temp/keep-05c0/H3-talk-check.log`.

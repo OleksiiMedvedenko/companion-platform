@@ -18,6 +18,7 @@ plans. New ideas go here first. Done means seen on the robot or used on the PC; 
 | Life | Petted too often: gets annoyed, or answers with a sarcastic, funny remark; the mood decides | Open. The annoyed face needs no speech, the remark needs stage 5 |
 | Life | Reacts to being shaken and to light | Open |
 | Life | Color lights that fit the mood | Open |
+| Emotions | While it speaks: a very small speech bubble beside the mouth with three changing dots, no words | Open, needs a new build |
 | Emotions | Head down when sad | Open |
 | Emotions | A sad face without a tear | Open |
 | Moves | Nod for yes, shake for no | Done, 2026-12-28 |
