@@ -48,7 +48,7 @@ export function Joystick({ t, device }: Props) {
                 onKeyDown={(event) => press(event, true)} onKeyUp={(event) => press(event, false)} onBlur={release}>
                 <i style={{ transform: `translate(${stick.x * 58}px, ${-stick.y * 58}px)` }} />
             </div>
-            <label className="check">
+            <label className="toggle">
                 <input type="checkbox" checked={facing} onChange={(event) => { release(); setFacing(event.target.checked); }} />
                 {t.stickFacing}
             </label>

@@ -246,8 +246,9 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log, int idle
                     if (push != _stick) robot.Log($"Joystick {push.Item1:+0;-0;0} / {push.Item2:+0;-0;0}, mood {frame.GetProperty("mood").GetInt32()}.");
                     _stick = push;
                     _stickUntil = push != (0, 0) && _armed && frame.GetProperty("outputGeneration").GetInt64() == _generation ? Now + 500 : 0;
+                    var before = robot._face;
                     robot._face = $"{frame.GetProperty("style").GetString()} {frame.GetProperty("color").GetInt32():X6}{(talking ? $" {_talkPose} talking" : "")}";
-                    robot.Log($"Face: {robot._face}.");
+                    if (robot._face != before) robot.Log($"Face: {robot._face}.");
                     break;
                 case "device.reaction" or "device.expression":
                     var command = frame.GetProperty("command");
