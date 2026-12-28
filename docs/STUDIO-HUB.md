@@ -12,7 +12,7 @@ The bar at the top is on every page: real robot or simulator, connection, active
 | Companion | Face the robot reports itself and its last changes (from the PC with an older build), sleep steps, activate, greet, emotions while talking, what is allowed now, mood |
 | Conversation | Transcript, text, push-to-talk, languages, humor, PC voice, talking face |
 | Emotions | One list: 7 the robot uses by itself and when, 7 only by a button, 2 planned. Shown only on the PC or also on the robot; voice sample |
-| Moves and camera | Lively mode, one photo; later named moves and the joystick |
+| Moves and camera | Joystick (mouse, touch, arrow keys; needs the robot build of 2026-12-28 evening), one photo, lively mode |
 | Checks | Every day: connection, touch, Stop. New: what the owner sees with their own eyes. Closed: photo and head moves. Summary |
 | Character and look | Ten traits (read only), theme of Studio, face style Soft or Dot matrix, color, motion; a place for the light of the robot |
 | Settings | Page language; closed: simulated events, technical data |

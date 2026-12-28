@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-28 | Joystick and a livelier robot, built but not installed
+
+- Contract: `gateway.scene` carries the mood and a held joystick, `device.state` knows `steer`. The Host still accepts the robot of today.
+- Studio: a joystick on "Moves and camera" for mouse, touch and arrow keys. Letting go, Stop, or a lost PC stops the head.
+- Robot: quicker no; five answers to petting and an annoyed one; a purr under the hand; a speech bubble; a face for yes and no;
+  sad without a tear and with a lowered head; a touch shorter than 0.7 s does not wake it; the USB report says what woke it.
+
 ## 2026-12-28 | Joystick, first part
 
 - Design of the joystick for the head and `HeadSteer.hpp`: speed, range, smooth end, 500 ms limit for a lost PC. PC only, not in the robot image.

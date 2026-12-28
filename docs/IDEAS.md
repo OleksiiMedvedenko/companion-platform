@@ -14,18 +14,23 @@ plans. New ideas go here first. Done means seen on the robot or used on the PC; 
 | Life | Head lifts a little while stroked | Done |
 | Life | While it fights sleep (minutes 15 to 30): small moves each time it wakes up for a few seconds, the head nod alone is not enough | On the robot since 2026-12-28, the owner still looks at it |
 | Life | Faster answer to petting: with the hearts the head moves in less than 1 second and clearly pushes back into the hand | On the robot since 2026-12-28, the owner still looks at it |
-| Life | Petting is not predictable: hearts and the lift of the head vary at random, not always the same three moves. The mood and the time since the last petting decide | Open, needs a new build |
-| Life | Petted too often: gets annoyed, or answers with a sarcastic, funny remark; the mood decides | Open. The annoyed face needs no speech, the remark needs stage 5 |
+| Life | Petting is not predictable: hearts and the lift of the head vary at random, not always the same three moves. The mood and the time since the last petting decide | Built 2026-12-28, waits for the install and a look |
+| Life | More return while stroked, a vibration into the finger | Built 2026-12-28, waits for the install and a look: no vibration motor is documented for this robot, so the head trembles finely, like a purr |
+| Life | Woke up by itself on 2026-12-28 while the owner slept, and stayed awake | Cause unknown. Built 2026-12-28, waits for the install and a look: a touch under 0.7 s no longer wakes it, and the USB report names what woke it |
+| Life | Petted too often: gets annoyed, or answers with a sarcastic, funny remark; the mood decides | Annoyed face and turning away: built 2026-12-28, waits for the install and a look. The remark needs stage 5 |
 | Life | Reacts to being shaken and to light | Open |
 | Life | Color lights that fit the mood | Open |
-| Emotions | While it speaks: a very small speech bubble beside the mouth with three changing dots, no words | Open, needs a new build |
-| Emotions | Head down when sad | Open |
-| Emotions | A sad face without a tear | Open |
+| Emotions | While it speaks: a very small speech bubble beside the mouth with three changing dots, no words | Built 2026-12-28, waits for the install and a look |
+| Emotions | The same speech bubble on the face in Studio | Open |
+| Emotions | The mood of Companion also falls with time or after annoyance; today it only rises | Open, PC |
+| Emotions | Head down when sad | Built 2026-12-28, waits for the install and a look: lowers to 5° and rises slowly |
+| Emotions | A sad face without a tear | Built 2026-12-28, waits for the install and a look: a tear only in a very bad mood |
 | Moves | Nod for yes, shake for no | Done, 2026-12-28 |
-| Moves | A matching face on the display during yes and no | Open, needs a new build |
+| Moves | A quicker shake for no | Built 2026-12-28, waits for the install and a look |
+| Moves | A matching face on the display during yes and no | Built 2026-12-28, waits for the install and a look |
 | Moves | Moves while talking | Open |
 | Moves | "Look left, right, up, down", spoken degrees | Open |
-| Moves | Joystick in Studio with the camera picture | Open |
+| Moves | Joystick in Studio with the camera picture | Joystick with a single photo beside it: built 2026-12-28, waits for the install and a look. A live picture is open |
 | Moves | Turns to a face | Open, AC-044 |
 | Speech | Push to talk and local voices on the PC | Done |
 | Speech | Companion hears and speaks by itself, mouth follows the voice | Open, stage 5 |

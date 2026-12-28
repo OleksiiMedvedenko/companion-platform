@@ -55,7 +55,7 @@ Task 4.7a reads the real position; the limits are set after that.
 Contract since 4.4: `motion` allows named moves for 60 seconds. `idleMotion` is a separate
 permission without commands, up to one hour; the robot chooses the looks itself. Stop and Mute end
 both. A nod or a shake may also use the `idleMotion` permission, because it belongs to a conversation.
-The Host accepts the current candidate and the revision of the image on the robot, `857abe0d`.
+The Host accepts the current candidate and the revision of the image on the robot, `308e636b`, which has no joystick and no mood.
 
 ## Protection (4.5)
 
@@ -224,7 +224,7 @@ Owner ideas of 2026-12-27, evening.
 
 ## Joystick (4.8), design of 2026-12-28
 
-Written on the PC, nothing of it is on the robot. All numbers are provisional until the trial.
+Built on 2026-12-28, not yet on the robot. All numbers are provisional until the trial.
 
 - Studio sends how far the stick is pushed, -100 to 100 % on each axis, every 100-200 ms while it is held. No angle and no speed on the wire.
 - The robot turns that into a speed, up to 30°/s, with a smooth start and end. It keeps its own range, yaw ±55° and pitch 5-50°, and slows
@@ -232,7 +232,7 @@ Written on the PC, nothing of it is on the robot. All numbers are provisional un
 - Released: the head stops within about 0.3 s and stays there. An order is worth 500 ms, so a lost PC, a closed page or a frozen browser ends it too.
 - It needs the `motion` permission. Stop, the screen of the robot, load, stall, heat and voltage end it as any other move.
 - The servos need about a second after power on. So the power comes when the stick is touched and goes off 2 s after the last push.
-- A new frame like `gateway.scene`, a snapshot without an answer. `device.state` shows the move as `steer`.
+- No new frame: `gateway.scene` got `stickYaw`, `stickPitch` and `mood`. `device.state` shows the move as `steer`.
 - The Moves page gets the stick for mouse, touch and arrow keys, with the last photo beside it. A live picture is a separate later step:
   the camera and the motors share a bus, and today a photo and a move exclude each other.
 
@@ -295,7 +295,7 @@ The third image (4.6b) replaces the reading with one slow move:
 | 4.8 | Owner idea 2026-12-27: a joystick in Studio to steer the head, with the camera picture next to it. [Design](#joystick-48-design-of-2026-12-28) | |
 | 4.8a | Done 2026-12-28. Design and `HeadSteer.hpp` with tests | PC |
 | 4.8b | Done 2026-12-28. Steering inside `HeadDrive` with all protection rules, tested with faults on a fake head | PC |
-| 4.8c | Contract, Host and simulator | PC |
-| 4.8d | The stick on the Moves page, tried with the simulator | PC |
-| 4.8e | In the next robot build, together with the robot parts of [IDEAS](IDEAS.md) that the owner picks | Robot, own approval |
+| 4.8c | Done 2026-12-28. Contract, Host and simulator | PC |
+| 4.8d | Done 2026-12-28. The stick on the Moves page, tried with the simulator | PC |
+| 4.8e | Built 2026-12-28, waits for the install, see [the package](HARDWARE-FOUNDATION-PLAN.md#next-robot-build) | Robot, own approval |
 | 4.8f | A live picture beside the stick: first find out if the camera can work during a move | PC, then robot |

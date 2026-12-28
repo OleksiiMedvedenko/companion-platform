@@ -194,12 +194,28 @@ The pairing certificate is renewed by the start of Companion when less than 2 da
 folders; the first real renewal is expected from 2027-01-01). A robot that keeps its pairing without USB would need a new build and its
 own decision about stored secrets.
 
-Next, in this order: the [joystick](H3-MOTION-PLAN.md#tasks) (4.8c-d on the PC), then stage 5.
+Next, in this order: install the build below (4.8e), then stage 5.
 The owner starts each of them.
 
 ### Next robot build
 
-**This package is on the robot since 2026-12-28 and accepted.** New firmware wishes are collected in [IDEAS](IDEAS.md) for the build after it.
+**Built on 2026-12-28, not on the robot.** App SHA256 `254592940f8a10f3eab3e326b8705ee71cf9c03986af8add984671e33af79884`, two equal
+builds, audit passed, install and return rehearsed on copies. The write needs the owner's approval of exactly this build.
+
+| In the package | Checked on the PC | To see on the robot |
+|---|---|---|
+| Joystick (4.8c-e) | Native tests, simulator, browser | Direction, speed, stop after letting go, Stop |
+| Quicker shake for no | Native tests | Looks like a no, no fault |
+| Petting: five answers by chance, mood and time; annoyed when petted too often | Native tests | Different answers, the annoyed face after 6 to 9 pettings in a few minutes |
+| Purr under the hand | Fake head | Felt by the finger, no fault, noise |
+| Speech bubble with three dots | Picture from the drawing code | Size and place |
+| Glad face for yes, doubtful for no | Compiled, no own test | During a reply |
+| Sad without a tear, the head hangs | Picture; the move has no own test | Sad from Studio, then back |
+| A short touch does not wake it; the report names the cause | Native tests | A night asleep |
+
+### Robot build of 2026-12-28
+
+**On the robot since 2026-12-28 and accepted.**
 
 Owner, 2026-12-28: collect the changes and load them once, as one package. Each part is written and tested on the
 simulator first. The write itself needs the owner's approval of the exact build. Add new firmware wishes here.
@@ -220,7 +236,7 @@ with the voice, color and soft style, a brighter photo in a dim room. Not confir
 
 **State on 2026-12-27, evening.** Stages 1–3 are done, except the dark photos (3.2e). Of stage 4 the
 moves by itself, rest and sleep and the lift for petting are on the robot as `e0c3248c`, accepted in 4.7g.
-Open in stage 4 since 2026-12-28: only the joystick (4.8). Not started: stage 5 (microphone
+Open in stage 4 since 2026-12-28: only the joystick (4.8), written and waiting for the install. Not started: stage 5 (microphone
 and speaker), 6 and 7. Order: Studio (S), then stage 5, then the owner ideas in [IDEAS](IDEAS.md), because many
 need the voice.
 Keep token use low: few subagents, one at a time where possible, small scopes.

@@ -18,6 +18,9 @@ single photos also in a dim room, Stop. The robot reports its face, sleep and mo
 
 The pairing lives in the memory of the robot: after a restart it is paired again over USB. New connections work for 8 hours after a pairing.
 
+**Waiting:** build `25459294` with the joystick, livelier petting, a speech bubble and a safer sleep is ready but not installed,
+see [the package](HARDWARE-FOUNDATION-PLAN.md#next-robot-build).
+
 ## PC
 
 - [Companion Studio](STUDIO-HUB.md) is the control panel: seven pages, four themes, one Stop, trials of a new build.
@@ -35,7 +38,7 @@ The pairing lives in the memory of the robot: after a restart it is paired again
 
 ## Checks on the PC
 
-On 2026-12-28: 46 native C++, 181 Python, 356 .NET and 144 Studio tests, the browser check and the simulator tour. They do not prove
+On 2026-12-28: 47 native C++, 181 Python, 365 .NET and 147 Studio tests, the browser check and the simulator tour. They do not prove
 hardware behavior. Commands: [WINDOWS-RUNBOOK](WINDOWS-RUNBOOK.md) and [QUALITY-GATE](QUALITY-GATE.md).
 
 Next work: the [plan](HARDWARE-FOUNDATION-PLAN.md#documents-and-studio).
