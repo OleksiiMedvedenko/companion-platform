@@ -35,7 +35,7 @@ The pairing lives in the memory of the robot: after a restart it is paired again
 
 ## Checks on the PC
 
-On 2026-12-28: 45 native C++, 181 Python, 356 .NET and 144 Studio tests, the browser check and the simulator tour. They do not prove
+On 2026-12-28: 46 native C++, 181 Python, 356 .NET and 144 Studio tests, the browser check and the simulator tour. They do not prove
 hardware behavior. Commands: [WINDOWS-RUNBOOK](WINDOWS-RUNBOOK.md) and [QUALITY-GATE](QUALITY-GATE.md).
 
 Next work: the [plan](HARDWARE-FOUNDATION-PLAN.md#documents-and-studio).

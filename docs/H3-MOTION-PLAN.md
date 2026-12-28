@@ -222,6 +222,20 @@ Owner ideas of 2026-12-27, evening.
 - A finger on the head ends own moves, not named ones. The screen, Stop, load, stall, heat and voltage end all.
 - The drawing code is split so that the main loop keeps its stack: see `sampleFace`, `paintPlain` and `paintFace`.
 
+## Joystick (4.8), design of 2026-12-28
+
+Written on the PC, nothing of it is on the robot. All numbers are provisional until the trial.
+
+- Studio sends how far the stick is pushed, -100 to 100 % on each axis, every 100-200 ms while it is held. No angle and no speed on the wire.
+- The robot turns that into a speed, up to 30°/s, with a smooth start and end. It keeps its own range, yaw ±55° and pitch 5-50°, and slows
+  down before the end of it. `HeadSteer.hpp`, tested on the PC.
+- Released: the head stops within about 0.3 s and stays there. An order is worth 500 ms, so a lost PC, a closed page or a frozen browser ends it too.
+- It needs the `motion` permission. Stop, the screen of the robot, load, stall, heat and voltage end it as any other move.
+- The servos need about a second after power on. So the power comes when the stick is touched and goes off 2 s after the last push.
+- A new frame like `gateway.scene`, a snapshot without an answer. `device.state` shows the move as `steer`.
+- The Moves page gets the stick for mouse, touch and arrow keys, with the last photo beside it. A live picture is a separate later step:
+  the camera and the motors share a bus, and today a photo and a move exclude each other.
+
 ## Ideas for later
 
 Motion ideas of 2026-12-27; the full list is in [IDEAS](IDEAS.md). Plan only, each needs its own task, limits and approval.
@@ -278,9 +292,10 @@ The third image (4.6b) replaces the reading with one slow move:
 | 4.7e | Done 2026-12-27, build accepted, see [evidence](H3-PHYSICAL-EVIDENCE.md). The image of 4.6i: longer looks, sleep and waking up, a photo | Robot, own approval |
 | 4.6e | Done 2026-12-27 on the PC, together with 4.6g: looks without the PC after power on, screen hold to stop | PC |
 | 4.6f | Named moves of the contract: left, right, nod, center | PC |
-| 4.8 | Later, owner idea 2026-12-27: a joystick in Studio to steer the head, with the camera picture next to it | After 4.7c |
-
-For 4.8 the contract needs a new command, because it has only named moves. Points to settle: the
-head moves only while the joystick is held and stops when it is released or the connection is lost;
-the robot keeps its own limits and speed. The camera sends single photos now, so a live picture is
-a separate step, with the red camera dot on all the time.
+| 4.8 | Owner idea 2026-12-27: a joystick in Studio to steer the head, with the camera picture next to it. [Design](#joystick-48-design-of-2026-12-28) | |
+| 4.8a | Done 2026-12-28. Design and `HeadSteer.hpp` with tests | PC |
+| 4.8b | Steering inside `HeadDrive` with all protection rules, tested with faults on a fake head | PC |
+| 4.8c | Contract, Host and simulator | PC |
+| 4.8d | The stick on the Moves page, tried with the simulator | PC |
+| 4.8e | In the next robot build, together with the robot parts of [IDEAS](IDEAS.md) that the owner picks | Robot, own approval |
+| 4.8f | A live picture beside the stick: first find out if the camera can work during a move | PC, then robot |

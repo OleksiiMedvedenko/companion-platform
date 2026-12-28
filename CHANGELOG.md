@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-28 | Joystick, first part
+
+- Design of the joystick for the head and `HeadSteer.hpp`: speed, range, smooth end, 500 ms limit for a lost PC. PC only, not in the robot image.
+
 ## 2026-12-28 | Order in the documents
 
 - STATUS shows only the present. Its old checkpoints, the finished parts of ROADMAP, the old README and six finished documents are in `docs/history/`, unchanged.
