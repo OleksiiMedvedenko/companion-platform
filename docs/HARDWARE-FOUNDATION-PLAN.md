@@ -68,7 +68,7 @@ Confirm the actual audio interface, codec, power budget and SDK support. Test sp
 
 Start half-duplex to avoid the speaker being transcribed by the microphone. Route approved local TTS through a bounded audio path; align mouth movement with actual playback and stop it when playback stops. Check each locale and voice independently. Measure start latency and lip-sync drift. Test no-microphone, no-speaker, busy and interrupted playback cases. Wake words, continuous listening and echo cancellation remain separate decisions.
 
-Owner, 2026-12-28, for this stage: while Companion talks, the mouth of the robot moves with the voice; today it only
+Owner, 2026-12-28, first with the voice of the PC (S.11), then here with the speaker: while Companion talks, the mouth of the robot moves with the voice; today it only
 shows a still smile or a calm face. No blush and no wide smile while the mouth moves, on the PC and on the robot. The
 smile and the blush may come before or after the sentence.
 
@@ -182,6 +182,7 @@ The conversation can choose only neutral and happy. The robot does not tell the 
 | S.8 | Owner, 2026-12-27. When Studio and the Host start, they and the robot synchronize, perhaps by one button: versions, state, permissions, face and sleep. Studio shows each step and controls the robot only after it is complete |
 | S.8a | Proposed 2026-12-28, PC only, current build. At the start Studio reads by itself: PC, AI model, voices, robot, its build, permissions, days left on the pairing certificate. One line for each with a tick or one clear advice. One button Start then activates the robot and the conversation faces. Commands wait until the required lines are green; STOP always works |
 | S.8b | With S.4b and a new build: the robot also reports face, sleep and its own moves, and both sides start from the same state |
+| S.11 | Proposed 2026-12-28, waits for the owner. Talking face in a new build: the PC reports the start and the end of its voice, the robot moves its mouth by itself for that time, without blush or wide smile. Needs a contract change in Host, simulator and firmware, a time limit on the robot, and Stop. Today the robot shows a face from the PC for 5 seconds at most, counted from the text, not from the voice; repeating it from the PC leaves gaps of up to 2 seconds. The speaker of the robot is not needed |
 | S.9 | Owner, 2026-12-27. After S.8 the hub is in charge. The robot keeps living by itself (sleep, hearts, looking around), but a command of the hub goes first, and afterwards the robot returns to its own life. Needs S.4b and a new build with its own approval |
 | S.10 | Owner, 2026-12-27. Trials and checks start in the hub, without PowerShell: the steps, live evidence and the result on the page. Extends S.5. Writing a build stays a separate step with the owner's approval |
 | N.1 | Done 2026-12-27: the PC side is named Companion, a private name of the robot is a [local setting](VOICE-EVALUATION.md#name-of-the-robot) |

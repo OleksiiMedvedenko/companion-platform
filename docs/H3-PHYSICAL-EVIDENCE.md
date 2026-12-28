@@ -318,6 +318,7 @@ Accepted image `e0c3248c`, nothing written. First use of the new Studio with the
   because the model needed 32 s to load and a reply may take 30 s.
 - The face of the robot did not follow the conversation at first: it was not active, and the switch was on another page.
   After activation it smiled during a happy reply. Its mouth does not move with the voice yet (stage 5). A neutral
-  reply leaves the calm face. One switch is on both pages now; not tried with the robot yet.
+  reply leaves the calm face. One switch is on both pages now. The owner tried it the same day:
+  the blush of a happy reply appears on the robot, the mouth stays still, and the face ends before a long sentence (S.11).
 - One reply was in Russian instead of Ukrainian. The owner wants no Russian or Belarusian at all, so the Host
   blocks both now.
