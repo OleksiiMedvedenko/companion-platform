@@ -60,16 +60,17 @@ public sealed class OllamaAiProvider(IHttpClientFactory clients, OllamaOptions o
         }
         var reply = await GenerateOnceAsync(request, false, cancellationToken,
             possibleReadings: possibleReadings, selectedReading: selectedReading);
-        var wrongLanguage = HasWrongScript(reply.Text, request.Locale);
-        var incomplete = LooksIncomplete(reply.Text);
-        if (!wrongLanguage && !incomplete) return reply;
-
-        // At most one correction within the original request deadline.
-        reply = await GenerateOnceAsync(request, wrongLanguage, cancellationToken, incomplete,
-            possibleReadings, selectedReading);
-        if (HasWrongScript(reply.Text, request.Locale) || LooksIncomplete(reply.Text))
-            throw new AiProviderException("Local AI returned an incomplete or mismatched reply.");
-        return reply;
+        // At most two corrections within the original request deadline. A blocked language is never returned.
+        for (var correction = 0; ; correction++)
+        {
+            var wrongLanguage = HasWrongScript(reply.Text, request.Locale);
+            var incomplete = LooksIncomplete(reply.Text);
+            if (!wrongLanguage && !incomplete) return reply;
+            if (correction == (wrongLanguage ? 2 : 1))
+                throw new AiProviderException("Local AI returned an incomplete or mismatched reply.");
+            reply = await GenerateOnceAsync(request, wrongLanguage, cancellationToken, incomplete,
+                possibleReadings, selectedReading);
+        }
     }
 
     private async Task<AiDialogReply> GenerateOnceAsync(AiDialogRequest request, bool correctLanguage,
@@ -102,7 +103,7 @@ public sealed class OllamaAiProvider(IHttpClientFactory clients, OllamaOptions o
             new { role = "system", content = BuildPrompt(request, reassess, evidence) + (possibleReadings is null ? "" :
                 selectedReading ? "\nThe current user message has a likely spelling repair. Answer correctedReading directly without discussing spelling; use originalUserText to check that meaning is preserved." :
                 "\nThe current user message includes uncertain spelling suggestions. If one clearly matches the user's request, answer it directly without discussing spelling or alternatives. Preserve negation, names and identifiers. Otherwise ask one short question.") + (correctIncomplete ? "\nFinish the answer in one or two complete sentences. End with punctuation." : "") + (correctLanguage
-                ? "\nRewrite the entire reply in the requested language. Ukrainian must use Ukrainian vocabulary and grammar, never Russian. Do not transliterate." : "") }
+                ? "\nRewrite the entire reply in the requested language. Ukrainian must use Ukrainian vocabulary and grammar, never Russian or Belarusian. Do not transliterate." : "") }
         };
         var history = request.History ?? [];
         foreach (var turn in history.Take(reassess ? history.Count - 1 : history.Count))
@@ -205,20 +206,16 @@ public sealed class OllamaAiProvider(IHttpClientFactory clients, OllamaOptions o
         return trimmed.Length >= 30 && !".!?…»”`)]}".Contains(trimmed[^1]);
     }
 
-    // Only words and letters that the other language does not have.
-    private static readonly char[] RussianLetters = ['ы', 'э', 'ё', 'ъ'];
-    private static readonly char[] UkrainianLetters = ['і', 'ї', 'є', 'ґ'];
-    private static readonly HashSet<string> RussianWords = new(StringComparer.Ordinal)
+    // Owner rule: no Russian or Belarusian in any reply. One such letter or word is enough. None of these exist in Ukrainian.
+    private static readonly char[] BlockedLetters = ['ы', 'э', 'ё', 'ъ', 'ў'];
+    private static readonly HashSet<string> BlockedWords = new(StringComparer.Ordinal)
     {
         "и", "что", "чтобы", "как", "его", "или", "если", "есть", "нет", "только", "когда", "где", "очень", "она", "они",
         "оно", "сейчас", "потому", "почему", "который", "которая", "которое", "которые", "это", "этот", "меня", "тебя",
-        "можно", "нужно", "хорошо", "привет", "могу", "ещё", "еще", "уже", "считают", "имеют", "может", "понимаю",
-        "падать", "падает", "дождь", "капли", "облаках", "воздуха", "тяжелыми", "удерживал", "формируя", "собственной"
-    };
-    private static readonly HashSet<string> UkrainianWords = new(StringComparer.Ordinal)
-    {
-        "це", "цей", "тому", "що", "щоб", "як", "чому", "та", "або", "якщо", "немає", "коли", "де", "дуже", "вона", "вони",
-        "зараз", "який", "яка", "мене", "тебе", "можна", "треба", "добре", "можу", "може", "ще", "вже", "дощ", "повітря"
+        "можно", "нужно", "хорошо", "привет", "спасибо", "могу", "еще", "конечно", "всегда", "человек", "сегодня", "ничего", "здесь", "больше", "после", "хочешь", "интересно", "зовут", "расскажу", "считают", "имеют", "может", "понимаю",
+        "падать", "падает", "дождь", "капли", "облаках", "воздуха", "тяжелыми", "удерживал", "формируя", "собственной",
+        "што", "гэта", "гэты", "дзе", "калі", "няма", "вельмі", "толькі", "яшчэ", "цяпер", "чаму", "мяне", "цябе",
+        "прывітанне", "дзякуй", "ёсць", "сэрца", "вучоныя", "лічаць", "маюць", "якія", "якая", "можа", "магу", "дапамагчы"
     };
 
     private static bool HasWrongScript(string text, string locale)
@@ -228,16 +225,8 @@ public sealed class OllamaAiProvider(IHttpClientFactory clients, OllamaOptions o
         var cyrillic = prose.Count(c => c is >= '\u0400' and <= '\u052f');
         var latin = prose.Count(c => c is >= 'A' and <= 'Z' or >= 'a' and <= 'z' or >= '\u00c0' and <= '\u024f');
         var words = Regex.Matches(prose, @"\p{L}+", RegexOptions.CultureInvariant).Count;
-        if (locale == DialogLocales.Ukrainian && cyrillic > 0)
-        {
-            // Russian and Ukrainian share a script. Check prose after removing code.
-            var tokens = Regex.Matches(prose.ToLowerInvariant(), @"\p{L}+")
-                .Select(match => match.Value).ToArray();
-            var russian = tokens.Count(word => RussianWords.Contains(word) || word.IndexOfAny(RussianLetters) >= 0);
-            var ukrainian = tokens.Count(word => UkrainianWords.Contains(word) || word.IndexOfAny(UkrainianLetters) >= 0);
-            // One Russian name in a short reply is fine, so a single hit counts only in longer prose.
-            if (russian > ukrainian && (russian >= 2 || tokens.Length >= 6)) return true;
-        }
+        if (cyrillic > 0 && Regex.Matches(prose.ToLowerInvariant(), @"\p{L}+")
+            .Any(match => BlockedWords.Contains(match.Value) || match.Value.IndexOfAny(BlockedLetters) >= 0)) return true;
         if (words < 3) return false;
         return locale == DialogLocales.Ukrainian
             ? cyrillic == 0 && latin >= 12
@@ -263,7 +252,7 @@ public sealed class OllamaAiProvider(IHttpClientFactory clients, OllamaOptions o
     {
         var language = request.Locale switch
         {
-            "uk-UA" => "Ukrainian (never Russian)",
+            "uk-UA" => "Ukrainian (never Russian or Belarusian)",
             "pl-PL" => "Polish",
             _ => "English"
         };

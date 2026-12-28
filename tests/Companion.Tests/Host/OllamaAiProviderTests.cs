@@ -215,10 +215,14 @@ public sealed class OllamaAiProviderTests
     [InlineData("Ученые считают, что осьминоги имеют три сердца: одно качает кровь ко всем органам, а два — к жабрам.")]
     [InlineData("Привет! Как у тебя дела?")]
     [InlineData("Мед не портится, потому что в нем мало воды.")]
-    public async Task RussianReplyToUkrainianIsCorrected(string russian)
+    [InlineData("Вучоныя лічаць, што васьміногі маюць тры сэрцы.")]
+    [InlineData("Прывітанне! Я магу дапамагчы.")]
+    [InlineData("Привіт! Я тут, чтобы допомогти.")]
+    [InlineData("Он ўжо тут.")]
+    public async Task RussianOrBelarusianReplyIsCorrected(string blocked)
     {
         const string expected = "Восьминоги мають три серця.";
-        var texts = new Queue<string>([russian, expected]);
+        var texts = new Queue<string>([blocked, expected]);
         using var handler = new Handler((_, _) => Task.FromResult(Response(
             Envelope(JsonSerializer.Serialize(new { text = texts.Dequeue(), locale = "uk-UA", emotion = "neutral" })))));
         var result = await new OllamaAiProvider(new Factory(handler), new())
@@ -228,11 +232,10 @@ public sealed class OllamaAiProviderTests
     }
 
     [Theory]
-    [InlineData("Вчора я читав роман «Мы».")]
+    [InlineData("Вона добра, вже й уже пізно, а потім буде цікаво.")]
     [InlineData("Мед не псується, тому що води там мало.")]
     [InlineData("Вода тече туди, куди веде рельєф, а не навпаки.")]
     [InlineData("Готово! Перезапусти сервер.")]
-    [InlineData("Російською «спасибо» означає «дякую», а «хорошо» означає «добре».")]
     public async Task GoodUkrainianIsNotCorrected(string text)
     {
         using var handler = new Handler((_, _) => Task.FromResult(Response(
@@ -242,6 +245,19 @@ public sealed class OllamaAiProviderTests
         Assert.Equal(1, handler.Calls);
     }
 
+    [Theory]
+    [InlineData("uk-UA")]
+    [InlineData("pl-PL")]
+    [InlineData("en-US")]
+    public async Task BlockedLanguageIsNeverReturned(string locale)
+    {
+        using var handler = new Handler((_, _) => Task.FromResult(Response(
+            Envelope(JsonSerializer.Serialize(new { text = "Hello, это кот.", locale, emotion = "neutral" })))));
+        await Assert.ThrowsAsync<AiProviderException>(() => new OllamaAiProvider(new Factory(handler), new())
+            .GenerateAsync(Request(locale), TestContext.Current.CancellationToken));
+        Assert.Equal(3, handler.Calls);
+    }
+
     [Fact]
     public async Task RepeatedWrongWritingSystemIsRejected()
     {
@@ -249,7 +265,7 @@ public sealed class OllamaAiProviderTests
             Envelope("""{"text":"Prisutni, Companion na poslu.","locale":"uk-UA","emotion":"neutral"}"""))));
         await Assert.ThrowsAsync<AiProviderException>(() => new OllamaAiProvider(new Factory(handler), new())
             .GenerateAsync(Request("uk-UA"), TestContext.Current.CancellationToken));
-        Assert.Equal(2, handler.Calls);
+        Assert.Equal(3, handler.Calls);
     }
 
     [Fact]
@@ -501,7 +517,7 @@ public sealed class OllamaAiProviderTests
             JsonSerializer.Serialize(new { text = "Дождь падает потому, что капли растут.", locale = "uk-UA", emotion = "neutral" })))));
         await Assert.ThrowsAsync<AiProviderException>(() => new OllamaAiProvider(new Factory(handler), new())
             .GenerateAsync(Request("uk-UA"), TestContext.Current.CancellationToken));
-        Assert.Equal(2, handler.Calls);
+        Assert.Equal(3, handler.Calls);
     }
 
     [Theory]

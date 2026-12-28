@@ -156,8 +156,9 @@ def browser_checks(playwright):
             page.goto(STUDIO_URL, wait_until="domcontentloaded")
             verify_studio_build(page, expect)
             expect(page.get_by_text("Physical controls disabled", exact=True)).to_be_visible(timeout=10000)
-            for action in ("Arm display", "Greet", "Enable dialogue expressions"):
+            for action in ("Arm display", "Greet"):
                 expect(page.get_by_role("button", name=action, exact=True)).to_be_disabled()
+            expect(page.get_by_role("checkbox", name="Show these faces on the robot")).to_be_disabled()
             open_page(page, "Emotions")
             expect(page.locator(".emotion")).to_have_count(14)
             page.get_by_role("button", name="Also on the robot", exact=True).click()

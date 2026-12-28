@@ -51,3 +51,8 @@ Keep local inference as the baseline. Compare cloud models only with explicit
 authorization, synthetic data and a spending cap. Measure quality and cost per
 turn before choosing a subscription price or routing policy. No automatic cloud
 fallback or private data transfer is enabled.
+
+## Blocked languages
+
+Owner rule, 2026-12-28: Companion never answers in Russian or Belarusian. The Host asks the model again and, after two
+failed corrections, gives the neutral fallback reply in the conversation language.
