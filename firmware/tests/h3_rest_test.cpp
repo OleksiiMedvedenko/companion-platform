@@ -40,5 +40,21 @@ int main() {
         assert(rest.step(120000, true, false, Rest::trial) == Change::none && rest.stage() == Stage::resting);
         assert(rest.step(180000, true, false, Rest::trial) == Change::slept);
     }
+    { // A short touch reaches the awake robot only. A long one is sure.
+        RealTouch touch;
+        touch.step(1000, true); touch.step(1699, true);
+        assert(touch.felt(false) && !touch.felt(true) && !touch.sure());
+        touch.step(1700, true); assert(touch.felt(true) && touch.sure());
+        touch.step(1710, false); assert(!touch.felt(false) && !touch.sure());
+        touch.step(1720, true); assert(!touch.sure());
+    }
+    { // Newest first, only the last ones stay.
+        TouchLog log;
+        for (std::uint32_t i = 1; i <= 9; ++i) {
+            log.step(i * 1000, true, false, false); log.step(i * 1000 + 50, true, i == 9, i == 8); log.step(i * 1000 + 100 + i, false, false, true);
+        }
+        assert(log.count() == 9 && log.last(0).at == 9000 && log.last(0).ms == 109 && log.last(0).stroke && !log.last(0).moving);
+        assert(log.last(1).moving && log.last(4).at == 5000);
+    }
     std::puts("rest");
 }

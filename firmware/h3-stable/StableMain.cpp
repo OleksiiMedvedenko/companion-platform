@@ -59,9 +59,15 @@ h3::IdleHead idleHead;
 h3::Aliveness aliveness;
 bool alive = false, wasAlive = false, hostDrew = false;
 h3::Rest rest;
+bool asleep() { return rest.stage() == h3::Rest::Stage::asleep; }
 h3::Drowsy drowsy;
 h3::Petting petting;
 h3::PetTaste taste;
+h3::RealTouch realTouch;
+h3::TouchLog touchLog;
+unsigned wakes = 0;
+std::uint32_t wokeAt = 0;
+char wokeBy = '-'; // H head, L screen, C camera or pairing, P the PC, O allowed again
 bool leaning = false; // the one move that goes on under a hand
 bool hubMove = false; // a named move runs. It ends every move of the robot itself
 bool steered = false; // the joystick of Studio leads the head
@@ -248,6 +254,12 @@ void report(std::uint64_t at, bool pressed) {
     }
     Serial.printf(KOKO_FIRMWARE_LABEL " hub color=%06lx talks=%u named=%02x steers=%u mood=%d pets=%u/%u/%u/%u/%u/%u\n",
         static_cast<unsigned long>(pump->look().color), talks, named, steers, pump->mood(), pets[0], pets[1], pets[2], pets[3], pets[4], pets[5]);
+    Serial.printf(KOKO_FIRMWARE_LABEL " wakes=%u by=%c at=%lu touches=%u", wakes, wokeBy, static_cast<unsigned long>(wokeAt), touchLog.count());
+    for (unsigned i = 0; i < touchLog.count() && i + 1 < h3::TouchLog::size; ++i) {
+        const auto& touch = touchLog.last(i);
+        Serial.printf(" %lu/%lu%s%s", static_cast<unsigned long>(touch.at), static_cast<unsigned long>(touch.ms), touch.stroke ? "s" : "", touch.moving ? "m" : "");
+    }
+    Serial.println();
     constexpr auto internal = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
     const auto& faults = pump->client().core().faults();
     Serial.printf(KOKO_FIRMWARE_LABEL " caps head=%u camera=%u indicator=%u fault_head=%u fault_camera=%u internal=%u largest=%u lowest=%u media_refused=%u camera_refused=%u stack_loop=%u stack_cam=%u stack_media=%u head_local=%u review_armed=%u review_tap=%u\n",
@@ -372,10 +384,11 @@ void loop() {
         wish = sad ? h3::HeadPose{h3::headPose().yaw, h3::idleLimits.pitchLow} : h3::IdleHead::home;
     }
     // Petted: into the hand, every time a little different. The screen, a photo and Stop still end it.
-    taste.step(stamp, head.touching(), head.stroked(), pump->mood(), random);
+    const bool felt = realTouch.felt(asleep()), stroked = felt && head.stroked();
+    taste.step(stamp, felt, stroked, pump->mood(), random);
     const bool pettable = alive && !hubFirst && !raw && !lcd.stablePressed() && !pump->indicator();
     leaning = leaning && h3::headMoving();
-    const auto petted = petting.step(stamp, head.touching(), head.stroked(), pettable && (!h3::headMoving() || h3::headWaiting()));
+    const auto petted = petting.step(stamp, felt, stroked, pettable && (!h3::headMoving() || h3::headWaiting()));
     if (petted == h3::Petting::Answer::lift) ++pets[static_cast<unsigned>(taste.reply())];
     if (petted == h3::Petting::Answer::lift && h3::headWaiting()) { h3::goHead(); ++leans; }
     else if (petted != h3::Petting::Answer::none) {
@@ -449,6 +462,8 @@ void loop() {
         break;
     case h3::HeadControl::Result::none: break;
     }
+    realTouch.step(now(), head.touching());
+    touchLog.step(millis(), head.touching(), head.stroked(), h3::headMoving());
     // Every pass, also offline and after a stop: the camera drain and its
     // indicator outlive the session.
     const bool pumped = pump->step(now, submit, showIndicator, device, boot, ESP.getFreeHeap(), ESP.getFreePsram(),
@@ -463,18 +478,23 @@ void loop() {
     // Before the reaction, so that a touch smiles right after waking up.
     const bool local = lifecycle.state() == State::locked || (lifecycle.state() == State::running && !pump->quiet());
     const bool led = hostDrew || talking || pump->displayRemaining(now()) > 0;
-    const bool company = lcd.stablePressed() || head.touching() || pump->indicator() || led || hubFirst || (alive && !wasAlive);
+    const bool company = lcd.stablePressed() || realTouch.sure() || pump->indicator() || led || hubFirst || (alive && !wasAlive);
     hostDrew = false;
     wasAlive = alive;
     const auto change = rest.step(now(), local, company, ota == koko::h1::Review::trial ? h3::Rest::trial : h3::Rest::usual);
     if (change == h3::Rest::Change::slept) { show(Expression::sleepy); wish = asleepPose; }
-    if (change == h3::Rest::Change::woke) { if (!led) show(Expression::neutral); if (!hubFirst) wish = h3::IdleHead::home; }
+    if (change == h3::Rest::Change::woke) {
+        ++wakes; wokeAt = millis();
+        wokeBy = realTouch.sure() ? 'H' : lcd.stablePressed() ? 'L' : pump->indicator() ? 'C' : led || hubFirst ? 'P' : alive ? 'O' : '-';
+        if (!led) show(Expression::neutral);
+        if (!hubFirst) wish = h3::IdleHead::home;
+    }
     h3::LocalReaction::Input input;
     input.allowed = local;
     input.hostBusy = talking || pump->displayRemaining(now()) > 0;
     input.lcd = lcd.stablePressed();
-    input.head = head.touching();
-    input.stroke = head.stroked();
+    input.head = realTouch.felt(asleep());
+    input.stroke = input.head && head.stroked();
     input.greet = taste.greet();
     input.fond = taste.fond();
     reaction.step(now(), input, [](Expression pose) { show(pose, PoseSource::touch); });
