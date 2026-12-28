@@ -69,15 +69,15 @@ The preceding I-006 release-review steps remain open. The owner-approved hardwar
 
 ## Historical spike (2026-12-16)
 
-ADR-0013 remains in force. A1 owner-side manual and regression verification passed: 142/142 xUnit, 30/30 explicit-locale real requests, 3/3 unavailable fallback, 3/3 cold/following turns, 25 browser/Production PASS lines; owner reports frontend build passed. Dedicated post-A1 lint log remains unavailable. See [A1 evidence](A1-LOCAL-AI.md).
+ADR-0013 remains in force. A1 owner-side manual and regression verification passed: 142/142 xUnit, 30/30 explicit-locale real requests, 3/3 unavailable fallback, 3/3 cold/following turns, 25 browser/Production PASS lines; owner reports frontend build passed. Dedicated post-A1 lint log remains unavailable. See [A1 evidence](../A1-LOCAL-AI.md).
 
-H1 Guard built and first physical boot succeeded; owner reported LCD graphics, blinking and some LCD gesture response. Serial reported uptime 226548 ms and free PSRAM 8230096 bytes. OTA1 was not confirmed and a USB reset returned to factory OTA0; saved metadata reads seq=1 VALID, seq=2 ABORTED. H0/H1 acceptance remains OPEN, including full post-boot Flash audit, cold boots, LCD repeatability and motor isolation. No head touch or hearts port yet. H2 contract not frozen; no transport or A2 physical output. See [H1 evidence](H1-PHYSICAL-EVIDENCE.md) and [verification](VERIFICATION.md).
+H1 Guard built and first physical boot succeeded; owner reported LCD graphics, blinking and some LCD gesture response. Serial reported uptime 226548 ms and free PSRAM 8230096 bytes. OTA1 was not confirmed and a USB reset returned to factory OTA0; saved metadata reads seq=1 VALID, seq=2 ABORTED. H0/H1 acceptance remains OPEN, including full post-boot Flash audit, cold boots, LCD repeatability and motor isolation. No head touch or hearts port yet. H2 contract not frozen; no transport or A2 physical output. See [H1 evidence](../H1-PHYSICAL-EVIDENCE.md) and [verification](../VERIFICATION.md).
 
 ## Current checkpoint (2026-12-18)
 
-A1 remains the accepted local AI baseline. H1.2 RC is installed and survived a confirmed warm restart. The previous rollback entry is historical. See [physical evidence](H1-PHYSICAL-EVIDENCE.md) and [verification](VERIFICATION.md). Keep cold boot, recovery, isolation and physical soak evidence open.
+A1 remains the accepted local AI baseline. H1.2 RC is installed and survived a confirmed warm restart. The previous rollback entry is historical. See [physical evidence](../H1-PHYSICAL-EVIDENCE.md) and [verification](../VERIFICATION.md). Keep cold boot, recovery, isolation and physical soak evidence open.
 
-Next task H2.1 / AC-002 is joint firmware, Host and existing Studio contract review. The [display draft](../contracts/device/v1/README.md) is offline only. Complete handshake, control, trusted timing, pairing and fixture review before freeze. No WSS listener or physical command dispatch. A2, motion and audio stay deferred.
+Next task H2.1 / AC-002 is joint firmware, Host and existing Studio contract review. The [display draft](../../contracts/device/v1/README.md) is offline only. Complete handshake, control, trusted timing, pairing and fixture review before freeze. No WSS listener or physical command dispatch. A2, motion and audio stay deferred.
 
 ## 2026-12-18 | Local voice audition and H2.1 offline review
 

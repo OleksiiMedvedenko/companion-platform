@@ -15,17 +15,17 @@ files. The approval does not authorize flashing, motor power or media capture.
    [upstream references](UPSTREAM-REFERENCES.md)
 5. Relevant ADRs and tests for the next scoped change
 
-The [previous handoff](NEXT-CHAT-HISTORY.md) retains historical checkpoints.
+The [previous handoff](history/NEXT-CHAT-through-H2.13.md) retains historical checkpoints.
 The [brain priorities](ai/brain-priorities.md) describe the earlier brain-first
 sequence and remain useful for the later dialogue work.
 
 ## Current evidence
 
-- The robot runs the H3 camera build `e0c3248c`, see [Status](STATUS.md). Display, touch, camera and
-  head motion are verified on the unit. H2.13 is the fallback. The long soak remains open.
+- What the robot and the PC do now, and what is open: [Status](STATUS.md). Display, touch, camera and head motion
+  are verified on the unit. H2.13 is the fallback.
 - PC push-to-talk and local voices exist. Speaker_84 was approved for Ukrainian;
   Kusal and MC Speech were provisionally accepted for English and Polish.
-  Physical microphone, speaker and lip sync remain unverified.
+  The mouth moves with the voice of the PC; microphone and speaker of the robot remain unverified.
 - Local dialogue quality is uneven. The contextual text development set
   scored 86/120 exact matches with two incorrect edits; independent evaluation
   and factuality remain open.

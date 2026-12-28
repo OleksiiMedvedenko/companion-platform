@@ -54,7 +54,7 @@ identical character or final voice acceptance is made.
 
 ## Ukrainian PC preview — 2026-12-19
 
-The owner selected Oleksa provisionally in [the audition](VOICE-AUDITION-20261218.md).
+The owner selected Oleksa provisionally in [the audition](history/VOICE-AUDITION-20261218.md).
 The Studio integration uses Piper 1.9.2 and
 [Oleksa high](https://huggingface.co/rhasspy/piper-voices/tree/main/uk/uk_UA/oleksa/high).
 The model and configuration SHA-256 values are pinned in the launcher. Runtime

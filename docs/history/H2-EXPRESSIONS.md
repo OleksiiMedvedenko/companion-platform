@@ -6,7 +6,7 @@ Owner requested explicit manual testing of all 12 Studio expressions on the phys
 
 - Poses: neutral, happy, affection, sad, angry, sleepy, surprised, curious, shy, wink, skeptical, thinking.
 - Use the existing original Dot Matrix geometry; no assets or code imported.
-- [ADR-0021](adr/0021-physical-expression-audition.md) and [extension wire](../contracts/device/v1-expressions/WIRE.md) define the guarded preview mechanism.
+- [ADR-0021](../adr/0021-physical-expression-audition.md) and [extension wire](../../contracts/device/v1-expressions/WIRE.md) define the guarded preview mechanism.
 - H2.9 firmware stays installed. Legacy Host/Studio continues to work normally, including H2.11 LCD reaction and Stop. Do not use prior H29 deployment tools on H212.
 
 Windows from repository root:
@@ -20,7 +20,7 @@ These commands do not open USB or write flash. Candidate compile retains local `
 
 ## H2.12b — dual-revision Host and physical Studio
 
-H2.12a Windows target build, exact app/ELF and wrappers reviewed (see [verification](VERIFICATION.md)). H2.12b changes only Host/Studio, tests and docs. No new firmware compilation or upload. Existing H29 device negotiates the legacy hash and will still greet/react/Stop; all twelve audition buttons remain disabled. Only an authenticated H212 session with the exact extension hash enables physical audition.
+H2.12a Windows target build, exact app/ELF and wrappers reviewed (see [verification](../VERIFICATION.md)). H2.12b changes only Host/Studio, tests and docs. No new firmware compilation or upload. Existing H29 device negotiates the legacy hash and will still greet/react/Stop; all twelve audition buttons remain disabled. Only an authenticated H212 session with the exact extension hash enables physical audition.
 
 - Use the existing combined launcher, without USB provisioning when the robot is already powered and provisioned.
 - Physical Companion → Arm display → choose a pose. Real session-bound command; HTTP acceptance is not a render ACK. The last expression status is correlated to that exact command ID, correlation ID and generation. No semantic state or mood mutation.

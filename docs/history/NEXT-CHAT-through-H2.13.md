@@ -1,12 +1,12 @@
 # Previous handoff - historical checkpoints
 
-This archive preserves earlier instructions and evidence. Use [NEXT-CHAT](NEXT-CHAT.md) for current priorities.
+This archive preserves earlier instructions and evidence. Use [NEXT-CHAT](../NEXT-CHAT.md) for current priorities.
 
 # Companion — start here (H2.13 checkpoint)
 
 ## Proposed next priority
 
-Read [hardware foundation plan](HARDWARE-FOUNDATION-PLAN.md), STATUS and ROADMAP.
+Read [hardware foundation plan](../HARDWARE-FOUNDATION-PLAN.md), STATUS and ROADMAP.
 If approved, start with the inert H3/H4 baseline, toolchain and safety review.
 Do not flash, power motors or capture media without separate scoped approval.
 The earlier brain-first priority remains pending the owner's decision.
@@ -61,7 +61,7 @@ set. A fresh independent evaluation and model factuality remain open.
 
 ## Current contextual text review
 
-See [CONTEXTUAL-TEXT](CONTEXTUAL-TEXT.md) and ADR-0026. The Ollama launchers enable contextual text by default. Review spoken UK/PL/EN phrases, unknown terms and long audio playback after restart. See [local facts](LOCAL-FACTS.md). No hardware changes were made.
+See [CONTEXTUAL-TEXT](../CONTEXTUAL-TEXT.md) and ADR-0026. The Ollama launchers enable contextual text by default. Review spoken UK/PL/EN phrases, unknown terms and long audio playback after restart. See [local facts](../LOCAL-FACTS.md). No hardware changes were made.
 
 Use this handoff after the H2.13 checkpoint commits and push. The repository is authoritative; do not replay archived commands or ingest the long chat. Start by reading AGENTS.md, docs/STATUS.md and docs/ROADMAP.md; inspect git status/log and the relevant code before proposing changes. If this file is supplied independently, confirm the checkpoint and fresh VALID telemetry actually completed; do not infer acceptance from a candidate build.
 
@@ -84,10 +84,10 @@ Local dialogue context and profile-aware tone are implemented. The Host and
 Studio can explicitly enable dialogue expressions for an armed H213 session.
 187 .NET and 75 Studio tests, lint, build and the isolated gateway probe passed
 before the Piper increment. The owner reports physical dialogue checks passed. See
-[A2](A2-DIALOGUE-EXPRESSIONS.md) and [local dialogue evaluation](LOCAL-DIALOGUE-EVALUATION.md).
+[A2](../A2-DIALOGUE-EXPRESSIONS.md) and [local dialogue evaluation](../LOCAL-DIALOGUE-EVALUATION.md).
 
 Head turns and idle looking around belong to the separate H3 motion gate.
-See [ROADMAP](ROADMAP.md). No motor output was enabled in this increment.
+See [ROADMAP](../ROADMAP.md). No motor output was enabled in this increment.
 ## Daily run (no flash)
 
 From repository root, same-user elevated PowerShell if needed:

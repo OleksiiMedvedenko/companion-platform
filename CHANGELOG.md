@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-28 | Order in the documents
+
+- STATUS shows only the present. Its old checkpoints, the finished parts of ROADMAP, the old README and six finished documents are in `docs/history/`, unchanged.
+- README is short: what it is, how to start, how to check. `docs/README.md` lists every document by topic.
+- `scripts/check-doc-links.py` finds broken links and documents missing from the list.
+
 ## 2026-12-28 | New look of Studio
 
 - Four themes with their own background: Night, Workshop (light), Forest and Evening. Chosen on "Character and look", kept in the browser.

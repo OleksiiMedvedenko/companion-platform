@@ -117,7 +117,7 @@ each task separately. One operator works with the physical robot, with the owner
 | 2.8g | Rebuild and audit both image variants. Done, not on hardware | 2.8a–2.8f |
 | 2.9 | Host and Studio: "stopped" only after the robot acknowledges it (F2) | 2.5 |
 | 2.9b | Studio: restart advice for a locked fault (L8), wait for a confirmed Stop before starting, browser check; simulator key R. Done. Left for later: simulator drain and late media | 2.9 |
-| 2.10a | Analysis: a safer trial sequence than a factory boot, with the owner decision it needs. Done: [H3-TRIAL-SEQUENCE](H3-TRIAL-SEQUENCE.md) | 2.8 |
+| 2.10a | Analysis: a safer trial sequence than a factory boot, with the owner decision it needs. Done: [H3-TRIAL-SEQUENCE](history/H3-TRIAL-SEQUENCE.md) | 2.8 |
 | 2.10a2 | H3 slot check for the chosen layout; rebuild and audit. Done | 2.10a |
 | 2.10b | Locked H3 preflight and provisioning (B1, B3), tested offline. Done | 2.10a2 |
 | 2.10c | Locked H3 install and accept tools (B1), tested offline. Done | 2.10b |
@@ -168,8 +168,8 @@ The conversation can choose only neutral and happy. The robot does not tell the 
 | Task | Result |
 |---|---|
 | D.1 | Done 2026-12-27: current state in STATUS, NEXT-CHAT and this plan |
-| D.2 | Old checkpoints of STATUS and ROADMAP move to `history/`, so that both show only what is true now |
-| D.3 | One short document for each topic; the README index lists all of them |
+| D.2 | Done 2026-12-28. Old checkpoints of STATUS and ROADMAP move to `history/`, so that both show only what is true now |
+| D.3 | Done 2026-12-28, `scripts/check-doc-links.py` keeps it so. One short document for each topic; the README index lists all of them |
 | S.1 | Done 2026-12-27, approved by the owner: [STUDIO-HUB](STUDIO-HUB.md) |
 | S.2 | Done 2026-12-28, approved by the owner from a picture: named colors in one place, four themes, switches, a clearer Home and Conversation, shared styles for cards and buttons |
 | S.3 | Done 2026-12-27. Move the views into the approved layout, one view per task, without losing a function |
@@ -194,7 +194,7 @@ The pairing certificate is renewed by the start of Companion when less than 2 da
 folders; the first real renewal is expected from 2027-01-01). A robot that keeps its pairing without USB would need a new build and its
 own decision about stored secrets.
 
-Next, in this order: D.2 and D.3, then the joystick (4.8), then stage 5.
+Next, in this order: the joystick (4.8), then stage 5.
 The owner starts each of them.
 
 ### Next robot build
@@ -226,7 +226,7 @@ need the voice.
 Keep token use low: few subagents, one at a time where possible, small scopes.
 
 The owner answered the four physical questions on 2026-12-26; see the
-[trial sequence](H3-TRIAL-SEQUENCE.md). On 2026-12-27 the owner accepted H3 in OTA0 with H2.13
+[trial sequence](history/H3-TRIAL-SEQUENCE.md). On 2026-12-27 the owner accepted H3 in OTA0 with H2.13
 as the fallback, and motors planned without a multimeter.
 
 ### Owner decisions, 2026-12-26

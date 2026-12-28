@@ -193,7 +193,7 @@ The owner must confirm on the unit:
 
 | Quantity | Where | Note |
 | --- | --- | --- |
-| Servo rail voltage | Servo supply connector or a test point to be found | Multimeter; the only proof that the rail is off. **Not available**, see [trial sequence](H3-TRIAL-SEQUENCE.md) |
+| Servo rail voltage | Servo supply connector or a test point to be found | Multimeter; the only proof that the rail is off. **Not available**, see [trial sequence](history/H3-TRIAL-SEQUENCE.md) |
 | Battery voltage and current | INA226 0x41 | Vendor uses it as a *battery* monitor. On USB it may miss servo current (I) |
 | Input current | USB meter on the port in use | Covers USB operation. **Not available** |
 | Servo load, current, voltage, temperature, position | Servo registers 56-70 | Needs the rail on, so stage 4 only |
@@ -253,10 +253,10 @@ They are historical and pinned to one transition. Do not run them for H3.
 
 ### Gaps
 
-1. Partly resolved 2026-12-26: `firmware/tools/Restore-H213-From-H3.py` plans this return and is tested offline, including power loss at every step. Its device mode is locked in code until a separate review and owner approval. An interrupted return can still boot factory firmware. Since 2026-12-27 H3 goes to OTA0 and `Run-H3-Trial.py --restore` replaces it, see [trial sequence](H3-TRIAL-SEQUENCE.md).
+1. Partly resolved 2026-12-26: `firmware/tools/Restore-H213-From-H3.py` plans this return and is tested offline, including power loss at every step. Its device mode is locked in code until a separate review and owner approval. An interrupted return can still boot factory firmware. Since 2026-12-27 H3 goes to OTA0 and `Run-H3-Trial.py --restore` replaces it, see [trial sequence](history/H3-TRIAL-SEQUENCE.md).
 2. Resolved 2026-12-22: the full H2.13 VALID image was rebuilt offline and stored in `KoKoBackup/H212-recovery-copy/h213-valid-full.bin` on `D:`. Its hash equals the expected VALID hash. It was not read from the unit.
 3. **The existing restore refuses if anything outside its two ranges changed.** The installed SDK configuration enables core dumps to flash, so a crash in factory firmware could change 0xE00000 and block it. In the H3 link review image the core dump code calls the guarded flash functions, which deny the write; behavior during a real panic is unverified. Using more of OTA1 than H2.13 does, past 0x62F000, blocks it too.
-4. **Rollback does not return to H2.13.** H3 would replace H2.13 in OTA1. The other valid metadata record selects OTA0, so a failed trial is expected to boot factory 1.6.2, which powers the servo rail (I). Factory firmware can also write NVS or assets, which the existing restore refuses too. A safer slot choice is proposed in [H3-TRIAL-SEQUENCE](H3-TRIAL-SEQUENCE.md).
+4. **Rollback does not return to H2.13.** H3 would replace H2.13 in OTA1. The other valid metadata record selects OTA0, so a failed trial is expected to boot factory 1.6.2, which powers the servo rail (I). Factory firmware can also write NVS or assets, which the existing restore refuses too. A safer slot choice is proposed in [H3-TRIAL-SEQUENCE](history/H3-TRIAL-SEQUENCE.md).
 5. Resolved 2026-12-22: the H2.12 recovery set has a hash-verified copy in the same `D:` folder. The pre-KoKo factory image still exists only on `C:`.
 6. A full 16 MiB restore has never been tested. H2.8 proved only the app-and-metadata restore to H1.
 

@@ -6,7 +6,7 @@ H2.9 remains installed VALID. Windows regression and actual Studio operator smok
 
 ## H2.12b: expression audition candidate
 
-After the H2.12b source update, Physical Companion shows twelve named pose controls and a separate correlated expression receipt. H29 still supports only Arm/Greet/LCD reactions/Stop; expression buttons are disabled until an exact H212 revision is negotiated. No USB or firmware write in this source-only update. See [H2.12](H2-EXPRESSIONS.md) for gates and local regression.
+After the H2.12b source update, Physical Companion shows twelve named pose controls and a separate correlated expression receipt. H29 still supports only Arm/Greet/LCD reactions/Stop; expression buttons are disabled until an exact H212 revision is negotiated. No USB or firmware write in this source-only update. See [H2.12](history/H2-EXPRESSIONS.md) for gates and local regression.
 
 ## H2.11: one console and LCD behavior
 
