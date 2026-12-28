@@ -2,7 +2,7 @@
 
 ## Now (2026-12-27)
 
-**On the robot: H3 camera build `e0c3248c` in OTA0, VALID.** H2.13 in OTA1 is the fallback.
+**On the robot: H3 camera build `05c02dc9` in OTA0, VALID, since 2026-12-28.** H2.13 in OTA1 is the fallback.
 Factory firmware is only in the backups. Evidence for each trial: [H3-PHYSICAL-EVIDENCE](H3-PHYSICAL-EVIDENCE.md).
 
 What Companion does, with or without the PC:
@@ -13,11 +13,10 @@ What Companion does, with or without the PC:
 
 With the PC: expressions, conversation with push-to-talk and PC voices, single photos, Stop.
 
-**Next build `05c02dc9`, 2026-12-28: tested on the PC. Its first version `951a6f76` was tried and could not take photos.** It holds everything in the
-[package](HARDWARE-FOUNDATION-PLAN.md#next-robot-build). The image audit passed, two builds are equal, and install and
-return were rehearsed on saved images. The deepest drawing path of the main loop needs 3600 bytes, before 4736, and static memory is within 300 bytes of the accepted build.
+It holds everything in the [package](HARDWARE-FOUNDATION-PLAN.md#next-robot-build). Its first version `951a6f76`
+could not take photos and was not kept. Not seen on the robot yet: named moves, "yes" and "no", a photo in the dark.
 
-Open: photos in a dim room are dark until that build is accepted (3.2e); the normal 30 minutes until sleep and an expression from
+Open: a photo in a dim room with the new exposure (3.2e); the normal 30 minutes until sleep and an expression from
 the PC while drowsy are not seen on the robot yet; the long soak; microphone and speaker of the robot (stage 5).
 
 Checks on the PC: 45 native C++, 170 firmware Python, 356 .NET and 141 Studio tests. The browser check of Studio is to be repeated with the new pages. They do not prove

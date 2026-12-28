@@ -337,3 +337,16 @@ Afterwards the robot was stopped by itself, as designed.
 - Not tried: named moves, "yes" and "no", brightness of photos.
 - Thirteen steps in ten minutes were too many. A trial now has five; everything else is looked at afterwards without a limit.
   Log: `KoKo-Temp/keep-951a/H3-guide-951a-1.log`.
+
+## Big build accepted, 2026-12-28
+
+Image `05c02dc9`, approved by the owner for the write and to stay after a good trial.
+
+- Five steps in 75 seconds after the start: activation, tap, photo, Stop, hold. `review=READY`.
+- The photo works: no refusal, 113 KB of internal memory free at rest, 37.9 KB at the lowest during the photo, as before.
+- `luma_last` 81, before 28 to 30. The room and the light were not compared, so this alone does not prove brighter photos.
+- `stack_loop` at least 3932 bytes, before 2272.
+- Permanent in OTA0 (`ota=VALID`), all 16 MiB verified. H2.13 in OTA1 is the fallback.
+- The head did not move in this short trial. The same motion code made 32 moves in the trial before.
+- Still to be seen, without a time limit: named moves and their sides, "yes" and "no" in a conversation, mouth and voice,
+  soft style, a photo in the dark. Log and image: `KoKo-Temp/keep-05c0`.
