@@ -1,6 +1,7 @@
 import type { Page } from "../features/hub/pages.ts";
 import type { Emotion, planned } from "../features/face/emotionCatalog.ts";
 import type { OwnTexts } from "../features/tests/ownChecks.ts";
+import type { Advice, LineId, LineState } from "../features/hub/readiness.ts";
 import type { Locale } from "./messages.ts";
 
 type Planned = (typeof planned)[number];
@@ -17,6 +18,7 @@ export type HubMessages = {
     seen: string; notSeen: string; own: OwnTexts;
     lookTitle: string; lookNote: string; lightTitle: string; lightNote: string; resetLook: string;
     facesTitle: string; facesHint: string; facesOn: string; facesStarting: string; facesFailed: string; facesGone: string; facesOld: string; facesHeld: string;
+    ready: { title: string; start: string; startHint: string; started: string; notYet: string; lines: Record<LineId, string>; states: Record<LineState, string>; advice: Record<Advice, string> };
     simulation: string; simulationHint: string; technical: string; technicalHint: string;
 };
 
@@ -48,6 +50,25 @@ const en: HubMessages = {
     facesTitle: "Show these faces on the robot", facesHint: "Also activates the robot: it will look around by itself.", facesOn: "On until Stop or until the connection ends.",
     facesStarting: "Turning on…", facesFailed: "That did not work. Check the bar at the top and try again.", facesGone: "The robot is not connected.",
     facesOld: "This robot build cannot do it.", facesHeld: "Press “Resume output” at the top first.",
+    ready: {
+        title: "Ready to start?", start: "Start", startHint: "Activates the robot and shows the conversation faces on it. It will look around by itself.",
+        started: "Started. STOP at the top ends it.", notYet: "Start works when nothing is red or waiting.",
+        lines: { pc: "Program on the PC", held: "Reactions", model: "AI model", voices: "Voices", robot: "Robot", build: "Robot build", pairing: "Pairing with the robot" },
+        states: { ok: "fine", wait: "checking…", warn: "works, but look", bad: "needs you" },
+        advice: {
+            pcOffline: "Run Start-CompanionAll.ps1 in PowerShell as administrator.",
+            held: "Everything is stopped. Press “Resume output” at the top.",
+            modelNotLoaded: "Still loading, or unloaded after a break. The first reply may fail; then send it again.",
+            modelMissing: "The model is not on this PC. Tell Claude.",
+            modelOffline: "Ollama does not answer. Restart Start-CompanionAll.ps1.",
+            voicesMissing: "Not every language has a voice. Replies can still be read.",
+            robotOff: "Turn the robot on and wait a minute. After it was fully off, connect it by USB and run connect-companion.py.",
+            robotDisabled: "Studio was started without the robot. Run Start-CompanionAll.ps1.",
+            buildOld: "This robot build does not know everything Studio can do.",
+            pairingSoon: "Full days left: {days}. Ask Claude to renew it.",
+            pairingOver: "Less than a day left. Ask Claude to renew it now.",
+        },
+    },
     simulation: "Practice without the robot", simulationHint: "Simulated events for the pet state on the PC.", technical: "Technical data", technicalHint: "For finding faults.",
 };
 const pl: HubMessages = {
@@ -78,6 +99,25 @@ const pl: HubMessages = {
     facesTitle: "Pokazuj te miny na robocie", facesHint: "Aktywuje też robota: będzie sam się rozglądał.", facesOn: "Włączone do Stop albo do utraty połączenia.",
     facesStarting: "Włączam…", facesFailed: "Nie udało się. Sprawdź pasek u góry i spróbuj ponownie.", facesGone: "Robot nie jest połączony.",
     facesOld: "Ta wersja robota tego nie potrafi.", facesHeld: "Najpierw naciśnij „Wznów reakcje” u góry.",
+    ready: {
+        title: "Gotowe do startu?", start: "Start", startHint: "Aktywuje robota i pokazuje na nim miny z rozmowy. Będzie sam się rozglądał.",
+        started: "Uruchomione. STOP u góry to kończy.", notYet: "Start działa, gdy nic nie jest czerwone ani sprawdzane.",
+        lines: { pc: "Program na PC", held: "Reakcje", model: "Model AI", voices: "Głosy", robot: "Robot", build: "Wersja robota", pairing: "Parowanie z robotem" },
+        states: { ok: "w porządku", wait: "sprawdzam…", warn: "działa, ale spójrz", bad: "wymaga Ciebie" },
+        advice: {
+            pcOffline: "Uruchom Start-CompanionAll.ps1 w PowerShell jako administrator.",
+            held: "Wszystko jest zatrzymane. Naciśnij „Wznów reakcje” u góry.",
+            modelNotLoaded: "Jeszcze się ładuje albo zwolnił się po przerwie. Pierwsza odpowiedź może się nie udać, wtedy wyślij ją ponownie.",
+            modelMissing: "Nie ma tego modelu na PC. Napisz do Claude.",
+            modelOffline: "Ollama nie odpowiada. Uruchom ponownie Start-CompanionAll.ps1.",
+            voicesMissing: "Nie każdy język ma głos. Odpowiedzi nadal można czytać.",
+            robotOff: "Włącz robota i poczekaj minutę. Po pełnym wyłączeniu podłącz go przez USB i uruchom connect-companion.py.",
+            robotDisabled: "Studio działa bez robota. Uruchom Start-CompanionAll.ps1.",
+            buildOld: "Ta wersja robota nie zna wszystkiego, co potrafi Studio.",
+            pairingSoon: "Pełnych dni do końca: {days}. Poproś Claude o odnowienie.",
+            pairingOver: "Został mniej niż dzień. Poproś Claude o odnowienie teraz.",
+        },
+    },
     simulation: "Ćwiczenia bez robota", simulationHint: "Symulowane zdarzenia dla stanu zwierzaka na komputerze.", technical: "Dane techniczne", technicalHint: "Do szukania usterek.",
 };
 const uk: HubMessages = {
@@ -108,6 +148,25 @@ const uk: HubMessages = {
     facesTitle: "Показувати ці емоції на роботі", facesHint: "Також активує робота: він сам озиратиметься.", facesOn: "Увімкнено до СТОП або до втрати зв’язку.",
     facesStarting: "Вмикаю…", facesFailed: "Не вийшло. Подивися на рядок угорі й спробуй ще раз.", facesGone: "Робот не на зв’язку.",
     facesOld: "Ця збірка робота так не вміє.", facesHeld: "Спершу натисни «Продовжити» вгорі.",
+    ready: {
+        title: "Чи все готово?", start: "Почати", startHint: "Активує робота й показує на ньому емоції розмови. Він сам озиратиметься.",
+        started: "Запущено. СТОП угорі все завершить.", notYet: "Кнопка запрацює, коли не буде червоних рядків і перевірка закінчиться.",
+        lines: { pc: "Програма на ПК", held: "Реакції", model: "Модель ШІ", voices: "Голоси", robot: "Робот", build: "Збірка робота", pairing: "Пара з роботом" },
+        states: { ok: "гаразд", wait: "перевіряю…", warn: "працює, але глянь", bad: "потрібен ти" },
+        advice: {
+            pcOffline: "Запусти Start-CompanionAll.ps1 у PowerShell від імені адміністратора.",
+            held: "Усе зупинено. Натисни «Продовжити» вгорі.",
+            modelNotLoaded: "Ще завантажується або вивантажилась після перерви. Перша відповідь може не вийти, тоді надішли ще раз.",
+            modelMissing: "Цієї моделі немає на ПК. Напиши Claude.",
+            modelOffline: "Ollama не відповідає. Перезапусти Start-CompanionAll.ps1.",
+            voicesMissing: "Не кожна мова має голос. Відповіді можна читати.",
+            robotOff: "Увімкни робота й зачекай хвилину. Якщо він був повністю вимкнений, під’єднай USB і запусти connect-companion.py.",
+            robotDisabled: "Studio запущено без робота. Запусти Start-CompanionAll.ps1.",
+            buildOld: "Ця збірка робота знає не все, що вміє Studio.",
+            pairingSoon: "Повних днів залишилося: {days}. Попроси Claude оновити.",
+            pairingOver: "Залишилося менше доби. Попроси Claude оновити зараз.",
+        },
+    },
     simulation: "Тренування без робота", simulationHint: "Вигадані події для стану Companion на комп’ютері.", technical: "Технічні дані", technicalHint: "Щоб шукати несправності.",
 };
 export const hubMessages: Record<Locale, HubMessages> = { "en-US": en, "pl-PL": pl, "uk-UA": uk };

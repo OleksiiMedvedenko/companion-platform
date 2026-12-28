@@ -2,6 +2,7 @@
 
 ## 2026-12-28 | First day of the hub with the real robot
 
+- Show on the Companion page what is ready and what needs the owner, with one Start button (`GET /api/ready`).
 - Show the conversation faces on the robot with one switch that also activates it.
 - Load the AI model while Companion starts and keep it for 30 minutes; the first reply no longer times out.
 - Offer "Check everything" on the real robot for the everyday checks.

@@ -25,6 +25,8 @@ The bar at the top is on every page: real robot or simulator, connection, active
   robot first when needed, tries each step once and gives up after 12 seconds. Stop or a lost connection turns it off.
 - The bar shows the sound of the PC. The robot reports itself muted whenever it is not active, so that is not shown.
 - "Check everything" on the real robot runs only the everyday checks: no camera and no commanded moves.
+- "Ready to start?" on the Companion page reads the PC, model, voices, robot, its build and the days left on the pairing.
+  It never acts. Unknown is shown as "checking", a warning does not block, and only Start activates the robot and the faces.
 - Nothing starts by itself when a page opens. A check goes on when the page changes; Escape or STOP ends it.
 - What the robot does not report is not shown as fact. Its face, sleep and own moves need S.4b.
 - Style and color change the face in Studio and are kept in the browser. The display of the robot keeps its own.

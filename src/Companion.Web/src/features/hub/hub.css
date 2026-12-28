@@ -76,3 +76,11 @@
 .hub-side .brand strong { font-size: 17px; white-space: nowrap; }
 .hub-side .brand { gap: 9px; }
 .hub-column > .dialog-profile { margin-bottom: 18px; }
+.ready-lines { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ready-lines li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; }
+.ready-lines i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #2d3b4d; font-style: normal; font-weight: 700; font-size: 14px; }
+.ready-lines [data-state="ok"] i { background: #1f4d3a; color: #9ff0c4; }
+.ready-lines [data-state="warn"] i { background: #4a3b1f; color: #ffd28c; }
+.ready-lines [data-state="bad"] i { background: #5b2430; color: #ffb3bf; }
+.ready-lines p { margin: 2px 0 0; color: #c1d0df; }
+.ready-state { margin-left: 8px; color: #a9b8cb; font-size: 13px; }

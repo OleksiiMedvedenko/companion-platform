@@ -58,6 +58,7 @@ if (builder.Environment.IsDevelopment())
     {
         case "fake":
             builder.Services.AddSingleton<IAiProvider, FakeAiProvider>();
+            builder.Services.AddSingleton(new ModelReadiness(null));
             builder.Services.AddSingleton(DialogDeadline.Default);
             break;
         case "ollama":
@@ -70,6 +71,7 @@ if (builder.Environment.IsDevelopment())
             var ollama = builder.Configuration.GetSection("Ai:Ollama").Get<OllamaOptions>() ?? new();
             var baseAddress = ollama.Validate();
             builder.Services.AddSingleton(ollama);
+            builder.Services.AddSingleton(new ModelReadiness(ollama));
             builder.Services.AddSingleton(new DialogDeadline(TimeSpan.FromSeconds(ollama.TimeoutSeconds)));
             builder.Services.AddHttpClient(OllamaAiProvider.ClientName, client =>
             {
@@ -117,6 +119,14 @@ if (app.Environment.IsDevelopment())
     {
         context.Response.Headers.CacheControl = "no-store";
         return Results.Ok(new { name = name.Name, voices = voice.Voices });
+    });
+    app.MapGet("/api/ready", async (ModelReadiness model, LocalSpeechVoice voice, TimeProvider clock, HttpContext context) =>
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        // The simulator makes a new certificate every time, so its age says nothing.
+        int? days = gatewaySettings is { Simulated: false }
+            ? Math.Max(0, (int)Math.Floor((gatewaySettings.Certificate.NotAfter.ToUniversalTime() - clock.GetUtcNow().UtcDateTime).TotalDays)) : null;
+        return Results.Ok(new { model = await model.ReadAsync(context.RequestAborted), voices = voice.Locales, pairingDays = days });
     });
     app.MapPost("/api/voice/uk-UA/prepare", async (LocalHolosVoice voice, SimulationService simulation,
         CancellationToken cancellationToken) =>

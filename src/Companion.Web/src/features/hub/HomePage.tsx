@@ -12,6 +12,7 @@ import { capabilityOf } from "../tests/robotTests";
 import type { TestsSnapshot } from "../tests/robotTests";
 import type { Look } from "./look";
 import type { Page } from "./pages";
+import { ReadyPanel } from "./ReadyPanel";
 
 type Props = {
     t: HubMessages; locale: Locale; look: Look; tests: TestsSnapshot; open: (page: Page) => void;
@@ -51,6 +52,7 @@ export function HomePage({ t, locale, look, tests, device, host, open }: Props) 
                 </section>
             </div>
             <div className="hub-column">
+                <ReadyPanel t={t} tests={tests} device={device} host={host} />
                 <section className="panel" aria-labelledby="home-actions">
                     <h2 id="home-actions">{t.actions}</h2>
                     <div className="choice-grid">
