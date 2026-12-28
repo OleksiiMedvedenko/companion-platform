@@ -10,7 +10,8 @@ struct Picture {
     std::vector<std::uint32_t> pixels = std::vector<std::uint32_t>(width * height, background);
     unsigned spans = 0, dots = 0;
     void draw(const Frame& f, const Mouth& m, bool talking, bool soft) {
-        drawFace(f, m, talking, soft,
+        static FaceBuffers buffers;
+        drawFace(buffers, f, m, talking, soft,
             [&](double x, double y, double r, std::uint32_t color) {
                 assert(x - r >= 0 && x + r < width && y - r >= 0 && y + r < height && r > 0 && color <= 0xffffff);
                 ++dots;

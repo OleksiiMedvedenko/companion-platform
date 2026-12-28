@@ -27,10 +27,10 @@ extern "C" int __wrap_SCCB_Init(int, int) { return ESP_ERR_NOT_SUPPORTED; }
 namespace koko::h3 {
 std::atomic<unsigned> cameraHeapRefusals{0};
 namespace {
-// The SDK takes one DMA block (30,720 bytes for QVGA RGB565, never above 32 KB)
+// The SDK takes one DMA block (30,720 bytes for QVGA RGB565, here with a small margin)
 // and a 4 KB task stack, both internal. The reserve for Wi-Fi and both TLS
 // connections is PROVISIONAL.
-constexpr std::size_t dmaBlock = 32 * 1024, sdkStack = 4096 + 1024, heapReserve = 16 * 1024;
+constexpr std::size_t dmaBlock = 30720 + 512, sdkStack = 4096 + 1024, heapReserve = 16 * 1024;
 bool memoryReady() {
     constexpr auto internal = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
     bool ok = heap_caps_get_free_size(internal) >= dmaBlock + sdkStack + heapReserve;

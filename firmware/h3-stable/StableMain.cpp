@@ -86,6 +86,8 @@ double chance() { return esp_random() / 4294967296.0; }
 void dot(double x, double y, double r, std::uint32_t color) {
     canvas.fillCircle(static_cast<int>(std::lround(x)), static_cast<int>(std::lround(y)), static_cast<int>(std::lround(r)), koko::studio::rgb565(color));
 }
+struct Drawing { koko::studio::Frame frame{}; koko::studio::FaceBuffers buffers; };
+Drawing* drawing = nullptr; // in PSRAM: the camera needs the internal memory
 // Sampling and painting stay apart, so that their buffers never share the small stack of the main loop.
 [[gnu::noinline]] void sampleFace(koko::studio::Frame& frame, std::uint64_t stamp) {
     frame = animation.sampleFrame(stamp);
@@ -97,13 +99,13 @@ void dot(double x, double y, double r, std::uint32_t color) {
     koko::studio::drawExpressionEffects(frame, dot);
 }
 [[gnu::noinline]] void paintFace(const koko::studio::Frame& frame, const koko::studio::Mouth& mouth, bool soft) {
-    koko::studio::drawFace(frame, mouth, talking, soft, dot, [](int x, int y, int w, std::uint32_t color) {
+    koko::studio::drawFace(drawing->buffers, frame, mouth, talking, soft, dot, [](int x, int y, int w, std::uint32_t color) {
         canvas.drawFastHLine(x, y, w, koko::studio::rgb565(color));
     });
 }
 bool render(std::uint64_t stamp) {
     canvas.fillSprite(koko::studio::rgb565(koko::studio::background));
-    static koko::studio::Frame frame;
+    auto& frame = drawing->frame;
     sampleFace(frame, stamp);
     const Look look = pump ? pump->look() : Look{};
     frame.color = look.color;
@@ -274,7 +276,8 @@ void setup() {
         Serial.println(KOKO_FIRMWARE_LABEL " BLOCKED: display or touch mismatch"); return;
     }
     canvas.setColorDepth(16);
-    if (!canvas.createSprite(320, 240) || ESP.getFreePsram() == 0) {
+    if (void* memory = heap_caps_malloc(sizeof(Drawing), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)) drawing = new (memory) Drawing;
+    if (!drawing || !canvas.createSprite(320, 240) || ESP.getFreePsram() == 0) {
         Serial.println(KOKO_FIRMWARE_LABEL " BLOCKED: canvas or PSRAM unavailable"); return;
     }
     if (KOKO_H3_CAMERA) frameBuffer = static_cast<std::uint8_t*>(heap_caps_calloc(1, cameraFrameBytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));

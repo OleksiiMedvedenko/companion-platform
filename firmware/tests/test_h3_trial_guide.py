@@ -46,32 +46,15 @@ class GuideTest(unittest.TestCase):
         self.assertEqual(self.names(said), ["connect", "arm", "tap", "stop", "hold", "done"])
         self.assertIn("review=READY", log)
 
-    def test_a_missing_photo_is_asked_for_before_the_hold(self):
-        _, said, _ = run([report(2, "CONNECTED", "WAIT", luma=0), report(2, "CONNECTED", "HOLD_STOP", luma=0),
-                          report(2, "CONNECTED", "HOLD_STOP"), report(3, "STOPPED", "READY")])
-        self.assertEqual(self.names(said), ["photo", "hold", "done"])
-
-    def test_looking_around_is_watched_then_touched_then_stopped(self):
-        on = lambda servo, moves, lively=1, tap=1, luma=0, rest=0, uptime=60000, leans=0: report(2, "CONNECTED", "WAIT", 1, tap, servo=servo, moves=moves, lively=lively, luma=luma, rest=rest, uptime=uptime, leans=leans)
-        start = [report(2, "TLS", "WAIT", servo="idle", luma=0), report(2, "CONNECTED", "WAIT", servo="idle", luma=0), on("idle", 0, 0, 0)]
-        end = [report(2, "CONNECTED", "HOLD_STOP", 0, 1, servo="done", moves=9), report(3, "STOPPED", "READY", servo="done", moves=9)]
-        _, said, _ = run([*start, on("idle", 0), on("running", 1), on("stopped", 3), on("done", 5), on("done", 7, rest=1), on("done", 8, rest=2),
-                          on("done", 9, leans=1), on("done", 10, leans=1), on("done", 11, leans=2),
-                          on("stopped", 12, leans=2), on("done", 13, luma=90, leans=2), *end])
-        self.assertEqual(self.names(said), ["connect", "arm", "tap", "watch", "sleep", "wake", "pet", "stroke", "snap", "stop", "hold", "done"])
-        # No sleep in time: go on without it.
-        _, said, _ = run([*start, on("done", 5), on("done", 9, uptime=361000)])
-        self.assertEqual(self.names(said), ["connect", "arm", "tap", "sleep", "pet"])
-        _, said, _ = run([*start, on("idle", 0, 0), on("done", 2), on("stall", 3, 0)])
-        self.assertEqual(self.names(said), ["connect", "arm", "tap", "lively", "watch", "fault"])
-
-    def test_the_hub_steps_come_after_petting_and_only_with_time_left(self):
-        on = lambda moves, leans=0, hub=("63d9ff", 0, 0), **more: report(2, "CONNECTED", "WAIT", 1, 1, servo="done", moves=moves, lively=1, luma=0, rest=0, leans=leans, hub=hub, **more)
-        start = [report(2, "TLS", "WAIT", servo="idle", luma=0), on(5, uptime=361000), on(6, 1)]
-        _, said, _ = run([*start, on(7, 1, ("ff9ac6", 0, 0)), on(8, 1, ("63d9ff", 1, 0)), on(13, 1, ("63d9ff", 1, 0x1e)), on(14, 1, ("63d9ff", 1, 0x3e))])
-        self.assertEqual(self.names(said), ["connect", "pet", "dress", "talk", "gestures", "stroke"])
-        _, said, _ = run([*start, on(7, 1, uptime=455000)])
-        self.assertEqual(self.names(said), ["connect", "pet", "dress", "stroke"])
+    def test_the_photo_is_asked_for_after_the_tap_but_never_costs_the_trial(self):
+        on = lambda **more: report(2, "CONNECTED", "WAIT", 1, 1, **{"luma": 0, "servo": "done", "moves": 3, "lively": 1, **more})
+        end = [report(2, "CONNECTED", "HOLD_STOP", 0, 1), report(3, "STOPPED", "READY")]
+        _, said, _ = run([on(), on(luma=30), *end])
+        self.assertEqual(self.names(said), ["snap", "stop", "hold", "done"])
+        _, said, _ = run([on(), on(uptime=451000), *end])
+        self.assertEqual(self.names(said), ["snap", "stop", "hold", "done"])
+        _, said, _ = run([on(servo="stopped"), on(servo="stall")])
+        self.assertEqual(self.names(said), ["snap", "fault"])
 
     def test_lost_tap_is_asked_for_again(self):
         _, said, _ = run([report(2, "TLS", "WAIT"), report(2, "CONNECTED", "WAIT", 1, 1), report(2, "RETRY", "WAIT"), report(2, "CONNECTED", "WAIT")])

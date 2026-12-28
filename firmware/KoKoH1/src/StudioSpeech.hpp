@@ -2,7 +2,8 @@
 #include "StudioEffects.hpp"
 
 // A mouth that talks and the soft style, ported from speechModel.ts, voiceMotion.ts and
-// faceRenderer.ts. Large buffers are static: only the main loop draws, and its stack is small.
+// faceRenderer.ts. The caller owns the large buffers: neither the stack of the main loop nor
+// the internal memory, which the camera needs, has room for them.
 namespace koko::studio {
 struct Mouth { double openness=0,spread=.65; };
 
@@ -65,11 +66,16 @@ inline bool speechShape(const Mouth& m,const Contour& resting,double x,double y,
     return true;
 }
 
+struct FaceBuffers {
+    Polygon edges[2]{},cavity{};
+    std::array<float,width> cover{};
+    SpeechShape open{};
+};
 // Fills a shape, optionally with a hole, with smooth edges. span(x,y,width,color) is one row of pixels.
 template<class Color,class Span>
-void fillSmooth(const Contour& shape,const Contour* hole,Color color,Span span) {
-    static Polygon edges[2];
-    static std::array<float,width> cover;
+void fillSmooth(FaceBuffers& buffers,const Contour& shape,const Contour* hole,Color color,Span span) {
+    auto& edges=buffers.edges;
+    auto& cover=buffers.cover;
     const unsigned parts=hole?2:1;
     edges[0]=sample(shape);
     if(hole) edges[1]=sample(*hole);
@@ -116,37 +122,37 @@ inline constexpr Contour softCheek{{{-13,0},{-13,-4},{-7,-6},{0,-6},{7,-6},{13,-
 
 // The face while talking or in the soft style. Otherwise draw() and drawExpressionEffects() do it.
 template<class Emit,class Span>
-void drawFace(const Frame& f,const Mouth& mouth,bool talking,bool soft,Emit emit,Span span) {
-    static SpeechShape open;
+void drawFace(FaceBuffers& buffers,const Frame& f,const Mouth& mouth,bool talking,bool soft,Emit emit,Span span) {
+    auto& open=buffers.open;
     const bool blush=f.expression==Expression::happy||f.expression==Expression::affection||f.expression==Expression::shy;
     const bool bouncy=!talking&&(f.expression==Expression::happy||f.expression==Expression::affection||f.expression==Expression::surprised);
     const double settle=1+f.breath*.022,bounce=bouncy?std::sin(f.age*20)*std::exp(-f.age*5)*4:0;
     const double y=100+f.gaze.y+f.breath*1.3-bounce,lids=soft?std::max(.06,f.openness):std::max(.19,f.openness);
     const auto shade=[&](double at){return gradient(at,f.color);};
     const auto fill=[&](const Contour& c){
-        if(soft) fillSmooth(c,nullptr,shade,span);
+        if(soft) fillSmooth(buffers,c,nullptr,shade,span);
         else matrixDots(c,[&](int x,int yy){emit(x,yy,radius,shade(yy));});
     };
     fill(transform(f.pose.left,101+f.gaze.x,y,settle,lids*settle));
     fill(transform(f.pose.right,219+f.gaze.x,y,settle,lids*settle));
     const double mx=160+f.gaze.x*.4,my=159+f.gaze.y*.55+f.breath*.7-bounce*.4;
     if(talking&&speechShape(mouth,f.pose.mouth,mx,my,soft?5:7,open)) {
-        if(soft) fillSmooth(open.outer,&open.inner,shade,span);
+        if(soft) fillSmooth(buffers,open.outer,&open.inner,shade,span);
         else {
-            static Polygon cavity;
+            auto& cavity=buffers.cavity;
             cavity=sample(open.inner);
             matrixDots(open.outer,[&](int x,int yy){if(!contains(cavity,x,yy)) emit(x,yy,radius,shade(yy));});
         }
     } else fill(transform(f.pose.mouth,mx,my,1+f.breath*.025,1));
     if(talking) return;
     if(blush) for(double cx:{71.,249.})
-        fillSmooth(transform(softCheek,cx+f.gaze.x*.4,136+f.gaze.y),nullptr,[&](int){return tint(background,pink,.45*f.effectOpacity);},span);
+        fillSmooth(buffers,transform(softCheek,cx+f.gaze.x*.4,136+f.gaze.y),nullptr,[&](int){return tint(background,pink,.45*f.effectOpacity);},span);
     if(f.expression!=Expression::affection) {drawExpressionEffects(f,emit);return;}
     if(f.effectOpacity<=0) return;
     for(const auto& h:effects::hearts) {
         const auto at=effects::sampleHeart(h,f.age);
         const auto rgb=tint(background,pink,at.opacity*f.effectOpacity);
-        fillSmooth(transform(softHeart,at.x,at.y,at.size/16,at.size/16),nullptr,[&](int){return rgb;},span);
+        fillSmooth(buffers,transform(softHeart,at.x,at.y,at.size/16,at.size/16),nullptr,[&](int){return rgb;},span);
     }
 }
 }
