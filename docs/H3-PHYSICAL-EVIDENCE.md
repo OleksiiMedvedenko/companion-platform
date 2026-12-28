@@ -322,3 +322,18 @@ Accepted image `e0c3248c`, nothing written. First use of the new Studio with the
   the blush of a happy reply appears on the robot, the mouth stays still, and the face ends before a long sentence (S.11).
 - One reply was in Russian instead of Ukrainian. The owner wants no Russian or Belarusian at all, so the Host
   blocks both now.
+
+## First trial of the big build, 2026-12-28
+
+Trial image `951a6f76`, approved by the owner. Not accepted: the ten minutes ended before the last steps.
+Afterwards the robot was stopped by itself, as designed.
+
+- Written over `e0c3248c` after the return to H2.13, all 16 MiB verified both times.
+- Seen in the robot's report: 32 own moves without a fault, drowsiness with five moves, sleep, a stroke woke it, two lifts
+  under the hand, a touch ended a move, the face color changed, one talking phase. `stack_loop` at least 3952 bytes.
+- **No photo: refused by the robot every time for lack of memory.** The new drawing buffers took 9 KB of the internal memory
+  (104 KB free at rest, before 113 KB). The camera check asked for one block of 32,768 bytes and the largest was
+  31,732. Even the build before passed with little to spare. Studio called this "finishing the previous action".
+- Not tried: named moves, "yes" and "no", brightness of photos.
+- Thirteen steps in ten minutes were too many. A trial now has five; everything else is looked at afterwards without a limit.
+  Log: `KoKo-Temp/keep-951a/H3-guide-951a-1.log`.
