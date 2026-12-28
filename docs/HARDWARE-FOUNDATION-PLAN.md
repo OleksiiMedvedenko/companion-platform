@@ -209,8 +209,8 @@ simulator first. The write itself needs the owner's approval of the exact build.
 | Head answers a stroke within half a second and pushes back into the hand; small looks at every short wake-up while drowsy | [IDEAS](IDEAS.md) |
 
 State on 2026-12-28: the owner wants all of it in one build, and all of it is written: contract, firmware, Host, simulator,
-Studio and trial steps. On the robot as `05c02dc9`, accepted. Still to see:
-whether "left" is the robot's own left (`ownLeft` in `HubMove.hpp`), and how bright a photo in the dark is.
+Studio and trial steps. On the robot as `05c02dc9`, accepted. Named moves and their sides
+were seen and accepted by the owner. Still to see: the mouth with the voice and how bright a photo in the dark is.
 
 **State on 2026-12-27, evening.** Stages 1–3 are done, except the dark photos (3.2e). Of stage 4 the
 moves by itself, rest and sleep and the lift for petting are on the robot as `e0c3248c`, accepted in 4.7g.

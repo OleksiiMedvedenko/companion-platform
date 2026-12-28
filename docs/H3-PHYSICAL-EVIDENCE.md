@@ -359,3 +359,9 @@ Image `05c02dc9`, approved by the owner for the write and to stay after a good t
 - 47 moves awake, 45 while drowsy, then the head went down and stayed still.
 - No restart, no motor fault, no camera or head sensor fault. Largest miss 4.7°.
 - Internal memory stable at 217 KB free without the PC, `stack_loop` 4232 bytes. Log: `KoKo-Temp/keep-05c0/H3-quiet-watch.log`.
+
+### Named moves, 2026-12-28
+
+- "Check movement" in Studio: left, right, yes, no and center, all completed (`named=3e`), no fault, about 20 seconds.
+- Seen by the owner: the sides are right (`ownLeft = 1` stays), yes and no look right.
+- 600 own moves in 2.5 hours before that, without a fault. Log: `KoKo-Temp/keep-05c0/H3-moves-check.log`.

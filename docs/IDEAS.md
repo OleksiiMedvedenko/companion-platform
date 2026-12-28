@@ -20,7 +20,8 @@ plans. New ideas go here first. Done means seen on the robot or used on the PC; 
 | Life | Color lights that fit the mood | Open |
 | Emotions | Head down when sad | Open |
 | Emotions | A sad face without a tear | Open |
-| Moves | Nod for yes, shake for no | On the robot since 2026-12-28, the owner still looks at it |
+| Moves | Nod for yes, shake for no | Done, 2026-12-28 |
+| Moves | A matching face on the display during yes and no | Open, needs a new build |
 | Moves | Moves while talking | Open |
 | Moves | "Look left, right, up, down", spoken degrees | Open |
 | Moves | Joystick in Studio with the camera picture | Open |
