@@ -8,6 +8,7 @@ import type { OwnResults } from "./ownChecks";
 import { dailyIds, testIds } from "./robotTests";
 import type { TestId, TestsSnapshot } from "./robotTests";
 import { TestCardView } from "./TestCardView";
+import { TrialPanel } from "./TrialPanel";
 import { activityText, nextText, summaryText } from "./testTexts";
 
 const rare = ["photo", "head"] as const;
@@ -100,6 +101,7 @@ export function ChecksPage({ locale, tests, run, runDaily, own, setOwn }: Props)
                 <p className="muted">{hub.rareHint}</p>
                 <div className="test-grid">{rare.map(card)}</div>
             </details>
+            {simulated !== true && <TrialPanel locale={locale} />}
             <Summary snapshot={tests} t={t} locale={locale} own={ownSummary(hub.own, { yes: hub.seen, no: hub.notSeen }, own)} />
         </div>
     );

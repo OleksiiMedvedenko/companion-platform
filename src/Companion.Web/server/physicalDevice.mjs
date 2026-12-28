@@ -25,6 +25,15 @@ export function loadOperator(path) {
     }
 }
 
+// Numeric loopback, same-origin browser, non-simple custom header.
+// All preflights and cross-origin requests fail before a private file or the USB port is used.
+export function isStudioRequest(req, reading) {
+    const h = req.headers;
+    return req.socket.remoteAddress === "127.0.0.1" && req.socket.localAddress === "127.0.0.1" &&
+        h.host === "127.0.0.1:5173" && h["sec-fetch-site"] === "same-origin" && h["x-companion-studio"] === "1" &&
+        (h.origin === origin || (reading && h.origin === undefined));
+}
+
 // A fresh server-to-server request, never a generic proxy. Browser-provided
 // headers, cookies, URL fragments and credentials are not forwarded.
 export function requestOperator(token, action, session) {
@@ -145,15 +154,8 @@ export function createPhysicalMiddleware(token, call = requestOperator, view = r
         const photo = action === snapshotPath;
         const reading = photo || reads.has(action);
         if (!photo && !actions.has(action)) { reply(res, 404, { error: "not_found" }); return; }
-        // Numeric loopback, same-origin browser, non-simple custom header.
-        // All preflights and cross-origin requests fail before the private file is used.
         const h = req.headers;
-        if (req.socket.remoteAddress !== "127.0.0.1" || req.socket.localAddress !== "127.0.0.1" ||
-            h.host !== "127.0.0.1:5173" || h["sec-fetch-site"] !== "same-origin" ||
-            h["x-companion-studio"] !== "1" || (h.origin !== undefined && h.origin !== origin) ||
-            (!reading && h.origin !== origin)) {
-            reply(res, 403, { error: "forbidden" }); return;
-        }
+        if (!isStudioRequest(req, reading)) { reply(res, 403, { error: "forbidden" }); return; }
         if (req.method !== (reading ? "GET" : "POST") ||
             h["transfer-encoding"] !== undefined || (h["content-length"] !== undefined && h["content-length"] !== "0")) {
             reply(res, 400, { error: "invalid_request" }); return;

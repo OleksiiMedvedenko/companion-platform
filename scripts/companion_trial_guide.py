@@ -97,7 +97,7 @@ class Guide:
         return "stop" if self.photo else "snap"
 
 
-def follow(dev, log, say=print, clock=time.monotonic, limit=660):
+def follow(dev, log, say=print, clock=time.monotonic, limit=660, tell=lambda step, left: None):
     guide, shown, early, end = Guide(), None, 0, clock() + limit
     while clock() < end:
         line = dev.readline(512).decode("ascii", errors="replace").strip()
@@ -113,8 +113,10 @@ def follow(dev, log, say=print, clock=time.monotonic, limit=660):
         if step == shown or (step == "early" and early < 8):
             continue
         shown = step
+        tell(step, None if step in FINAL else guide.left)
         say(STEPS[step] + ("" if step in FINAL else f"  ({guide.left // 60} min {guide.left % 60} s left)"))
         if step in FINAL:
             return step
+    tell("timeout", None)
     say("TIME IS OVER. Touch nothing and tell Claude.")
     return "timeout"

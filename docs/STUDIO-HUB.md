@@ -27,6 +27,8 @@ The bar at the top is on every page: real robot or simulator, connection, active
 - "Check everything" on the real robot runs only the everyday checks: no camera and no commanded moves.
 - "Ready to start?" on the Companion page reads the PC, model, voices, robot, its build and the days left on the pairing.
   It never acts. Unknown is shown as "checking", a warning does not block, and only Start activates the robot and the faces.
+- "Trial of a new robot build" on the Checks page shows one step at a time with the time left. Studio starts
+  `scripts/trial-monitor.py`, which only reads the USB port and ends with Studio. Writing a build stays outside Studio.
 - Nothing starts by itself when a page opens. A check goes on when the page changes; Escape or STOP ends it.
 - What the robot does not report is not shown as fact. Its face, sleep and own moves need S.4b.
 - Style and color change the face in Studio and are kept in the browser. The display of the robot keeps its own.

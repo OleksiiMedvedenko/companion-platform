@@ -184,13 +184,13 @@ The conversation can choose only neutral and happy. The robot does not tell the 
 | S.8b | With S.4b and a new build: the robot also reports face, sleep and its own moves, and both sides start from the same state |
 | S.11 | Goes into the [next robot build](#next-robot-build). Talking face in a new build: the PC reports the start and the end of its voice, the robot moves its mouth by itself for that time, without blush or wide smile. Needs a contract change in Host, simulator and firmware, a time limit on the robot, and Stop. Today the robot shows a face from the PC for 5 seconds at most, counted from the text, not from the voice; repeating it from the PC leaves gaps of up to 2 seconds. The speaker of the robot is not needed |
 | S.9 | Owner, 2026-12-27. After S.8 the hub is in charge. The robot keeps living by itself (sleep, hearts, looking around), but a command of the hub goes first, and afterwards the robot returns to its own life. Needs S.4b and a new build with its own approval |
-| S.10 | Owner, 2026-12-27. Trials and checks start in the hub, without PowerShell: the steps, live evidence and the result on the page. Extends S.5. Writing a build stays a separate step with the owner's approval |
+| S.10 | Built 2026-12-28 for the steps of a trial, checked with recorded logs, not with the robot yet. The steps of the next build are added with it. Owner, 2026-12-27. Trials and checks start in the hub, without PowerShell: the steps, live evidence and the result on the page. Extends S.5. Writing a build stays a separate step with the owner's approval |
 | N.1 | Done 2026-12-27: the PC side is named Companion, a private name of the robot is a [local setting](VOICE-EVALUATION.md#name-of-the-robot) |
 | N.2 | The same for the firmware, with the next build the owner wants anyway. Keep the gateway name `koko-gateway.local` until pairing is renewed, because firmware and certificate must change together |
 | V.1 | Done 2026-12-27: the Conversation page shows the voice of each language; the simulator uses the installed voices |
 
 The new Studio was tried with the real robot on 2026-12-28, see the [evidence](H3-PHYSICAL-EVIDENCE.md).
-Next, in this order: S.8a, S.10, renewal of the pairing certificate before 2027-01-03, then the [next robot build](#next-robot-build). S.2, D.2 and D.3 fit in between.
+Next, in this order: a look at S.8a with the robot, renewal of the pairing certificate before 2027-01-03, then the [next robot build](#next-robot-build). S.2, D.2 and D.3 fit in between.
 
 ### Next robot build
 
