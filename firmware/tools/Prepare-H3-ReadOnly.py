@@ -23,9 +23,9 @@ SCRATCH = Path(__file__).resolve().parents[3] / "KoKo-Temp"
 # Rebuilt images need new pins here and a new review.
 VARIANTS = {
     "no-camera": ("H3-stage2-no-camera", "44d219c9ef0edbf8781b08f63f16476f66d189671effd89e8ffc0d3e8a53db7d"),
-    "camera": ("H3-stage2", "e0c3248cf15325e4646f4d20e729fda4ceb8c4cd9ecc7e6ed5bef1314e0e03d6"),
+    "camera": ("H3-stage2", "951a6f76b44d3828621be339833fbdaad6a5112dcd98ea87d8aee0a411ab8f08"),
 }
-REVISION = "857abe0d351c571ccc4bf44c4afbe0c8d939a3a52ce0e143a5f01c96a16a4ae6"
+REVISION = "308e636b9242861c36b567db9bb6d0adbf15793e47b82f07dfe2422887a71e5f"
 READ_PHRASE = "READ KOKO BEFORE H3"
 PREFIX = "h3-before-"
 

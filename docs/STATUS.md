@@ -13,13 +13,17 @@ What Companion does, with or without the PC:
 
 With the PC: expressions, conversation with push-to-talk and PC voices, single photos, Stop.
 
-Open: photos in a dim room are dark (3.2e); the normal 30 minutes until sleep and an expression from
+**Next build `951a6f76`, 2026-12-28: tested on the PC, not on the robot.** It holds everything in the
+[package](HARDWARE-FOUNDATION-PLAN.md#next-robot-build). The image audit passed, two builds are equal, and install and
+return were rehearsed on saved images. The deepest drawing path of the main loop needs 3568 bytes, before 4736.
+
+Open: photos in a dim room are dark until that build is accepted (3.2e); the normal 30 minutes until sleep and an expression from
 the PC while drowsy are not seen on the robot yet; the long soak; microphone and speaker of the robot (stage 5).
 
-Checks on the PC: 44 native C++, 171 firmware Python, 325 .NET and 134 Studio tests, and the browser check of Studio. They do not prove
+Checks on the PC: 45 native C++, 172 firmware Python, 356 .NET and 141 Studio tests. The browser check of Studio is to be repeated with the new pages. They do not prove
 hardware behavior. Studio has the new layout, see [STUDIO-HUB](STUDIO-HUB.md);
-it was tried with the real robot on 2026-12-28 and works. The PC side is named Companion; the firmware keeps its
-old names until the next build. Next work: the [plan](HARDWARE-FOUNDATION-PLAN.md#documents-and-studio).
+it was tried with the real robot on 2026-12-28 and works. The PC side is named Companion; the firmware tasks
+follow with the next build. Next work: the [plan](HARDWARE-FOUNDATION-PLAN.md#documents-and-studio).
 
 ## Hardware foundation stage 1 (2026-12-22)
 
