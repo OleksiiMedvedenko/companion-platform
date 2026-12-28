@@ -182,7 +182,7 @@ The conversation can choose only neutral and happy. The robot does not tell the 
 | S.8 | Owner, 2026-12-27. When Studio and the Host start, they and the robot synchronize, perhaps by one button: versions, state, permissions, face and sleep. Studio shows each step and controls the robot only after it is complete |
 | S.8a | Built 2026-12-28, PC only, current build; not tried with the real robot yet. At the start Studio reads by itself: PC, AI model, voices, robot, its build, permissions, days left on the pairing certificate. One line for each with a tick or one clear advice. One button Start then activates the robot and the conversation faces. The button waits for the required lines; STOP always works |
 | S.8b | With S.4b and a new build: the robot also reports face, sleep and its own moves, and both sides start from the same state |
-| S.11 | Proposed 2026-12-28, waits for the owner. Talking face in a new build: the PC reports the start and the end of its voice, the robot moves its mouth by itself for that time, without blush or wide smile. Needs a contract change in Host, simulator and firmware, a time limit on the robot, and Stop. Today the robot shows a face from the PC for 5 seconds at most, counted from the text, not from the voice; repeating it from the PC leaves gaps of up to 2 seconds. The speaker of the robot is not needed |
+| S.11 | Goes into the [next robot build](#next-robot-build). Talking face in a new build: the PC reports the start and the end of its voice, the robot moves its mouth by itself for that time, without blush or wide smile. Needs a contract change in Host, simulator and firmware, a time limit on the robot, and Stop. Today the robot shows a face from the PC for 5 seconds at most, counted from the text, not from the voice; repeating it from the PC leaves gaps of up to 2 seconds. The speaker of the robot is not needed |
 | S.9 | Owner, 2026-12-27. After S.8 the hub is in charge. The robot keeps living by itself (sleep, hearts, looking around), but a command of the hub goes first, and afterwards the robot returns to its own life. Needs S.4b and a new build with its own approval |
 | S.10 | Owner, 2026-12-27. Trials and checks start in the hub, without PowerShell: the steps, live evidence and the result on the page. Extends S.5. Writing a build stays a separate step with the owner's approval |
 | N.1 | Done 2026-12-27: the PC side is named Companion, a private name of the robot is a [local setting](VOICE-EVALUATION.md#name-of-the-robot) |
@@ -190,7 +190,22 @@ The conversation can choose only neutral and happy. The robot does not tell the 
 | V.1 | Done 2026-12-27: the Conversation page shows the voice of each language; the simulator uses the installed voices |
 
 The new Studio was tried with the real robot on 2026-12-28, see the [evidence](H3-PHYSICAL-EVIDENCE.md).
-Next, in this order: S.8a, S.10, renewal of the pairing certificate before 2027-01-03, then S.9 with S.4b, S.8b and N.2 in one new build after the owner agrees. S.2, D.2 and D.3 fit in between.
+Next, in this order: S.8a, S.10, renewal of the pairing certificate before 2027-01-03, then the [next robot build](#next-robot-build). S.2, D.2 and D.3 fit in between.
+
+### Next robot build
+
+Owner, 2026-12-28: collect the changes and load them once, as one package. Each part is written and tested on the
+simulator first. The write itself needs the owner's approval of the exact build. Add new firmware wishes here.
+
+| In the package | Task |
+|---|---|
+| Mouth moves while the PC speaks; the face lasts as long as the voice; no blush or wide smile meanwhile | S.11 |
+| The robot reports its face, sleep and its own moves; both sides start from the same state | S.4b, S.8b |
+| A command of the hub goes first, then the robot returns to its own life | S.9 |
+| Companion names in the firmware; the gateway name only together with the pairing | N.2 |
+
+Only if the owner wants them in the same package: brighter photos in a dim room (3.2e), nod for yes and shake for no
+(4.6f, paused), face color and style from Studio on the display, and from [IDEAS](IDEAS.md) the faster answer of the head to a stroke.
 
 **State on 2026-12-27, evening.** Stages 1–3 are done, except the dark photos (3.2e). Of stage 4 the
 moves by itself, rest and sleep and the lift for petting are on the robot as `e0c3248c`, accepted in 4.7g.
