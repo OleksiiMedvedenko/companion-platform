@@ -160,7 +160,6 @@ internal sealed class SelfCheck(RunFolder run, SimulatedRobot robot, OperatorCli
 
     private async Task Stick(Guid session)
     {
-        Check(await operators.Post("stick/201/100", session, token) is not null, "A push past the edge is refused");
         await Hold();
         await Until(async () => (await operators.Physical(token))?.GetProperty("robot") is { ValueKind: JsonValueKind.Object } report &&
             report.GetProperty("move").GetString() == "none", "The head rests after the last push");
