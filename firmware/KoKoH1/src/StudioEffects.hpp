@@ -82,6 +82,7 @@ template<class Emit> void drawExpressionEffects(const Frame& f,Emit output) {
         break;
     }
     case Expression::sad: {
+        if(!f.tear)break; // only a little sad
         const auto t=sampleTear(time,f.gaze);
         const auto water=tint(f.color,0xc6efff,.35);
         if(t.size>0)bitmap(tear,5,t.x,t.y,std::max(2.,t.size/3),water,t.opacity,emit);

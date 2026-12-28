@@ -5,7 +5,7 @@
 // faceRenderer.ts. The caller owns the large buffers: neither the stack of the main loop nor
 // the internal memory, which the camera needs, has room for them.
 namespace koko::studio {
-struct Mouth { double openness=0,spread=.65; };
+struct Mouth { double openness=0,spread=.65,bubble=0; }; // bubble: how much of the speech bubble is out, 0 to 1
 
 // The robot does not hear the voice of the PC. It moves its mouth as if it read letters:
 // words of a few letters with vowels between them, short gaps, and sometimes a breath.
@@ -34,7 +34,8 @@ public:
         }
         mouth_.openness=lerp(mouth_.openness,target_,1-std::exp(-dt/(target_>mouth_.openness?42:75)));
         mouth_.spread=lerp(mouth_.spread,spread_,1-std::exp(-dt/65));
-        if(!talking&&mouth_.openness<.075) mouth_={};
+        mouth_.bubble=clamp(mouth_.bubble+(talking?dt/260:-dt/180));
+        if(!talking&&mouth_.openness<.075) mouth_={0,.65,mouth_.bubble};
         return mouth_;
     }
 private:
@@ -120,6 +121,25 @@ void fillSmooth(FaceBuffers& buffers,const Contour& shape,const Contour* hole,Co
 inline constexpr Contour softHeart{{{0,12},{-6,6},{-19,-1},{-14,-10},{-11,-16},{-3,-15},{0,-8},{3,-15},{11,-16},{14,-10},{19,-1},{6,6},{0,12}}};
 inline constexpr Contour softCheek{{{-13,0},{-13,-4},{-7,-6},{0,-6},{7,-6},{13,-4},{13,0},{13,4},{7,6},{0,6},{-7,6},{-13,4},{-13,0}}};
 
+inline constexpr Contour bubbleShape{{{-21,0},{-21,-9},{-17,-12},{0,-12},{17,-12},{21,-9},{21,0},{21,9},{17,12},{0,12},{-17,12},{-21,9},{-21,0}}};
+inline constexpr Contour bubbleTail{{{-29,8},{-25,7},{-21,3},{-20,-3},{-16,-3},{-13,-3},{-12,0},{-12,4},{-12,8},{-12,10},{-20,10},{-25,10},{-29,8}}};
+// Small and quiet beside the mouth: it pops out of the corner, floats a little, and its three
+// dots hop one after another, higher when the mouth is wide open.
+template<class Emit,class Span>
+void drawBubble(FaceBuffers& buffers,const Frame& f,const Mouth& mouth,double mx,double my,Emit emit,Span span) {
+    if(mouth.bubble<=.02) return;
+    const double t=mouth.bubble,pop=t<1?ease(t)*(1+.35*std::sin(t*3.14159265358979323846)):1;
+    const double x=mx+34+26*pop,y=my+3-3*pop+std::sin(f.age*2.1)*1.2;
+    const auto shade=[&](int){return tint(background,f.color,.34);};
+    fillSmooth(buffers,transform(bubbleTail,x,y,pop,pop),nullptr,shade,span);
+    fillSmooth(buffers,transform(bubbleShape,x,y,pop,pop),nullptr,shade,span);
+    if(t<.6) return;
+    for(int i=0;i<3;++i) {
+        const double hop=std::max(0.,std::sin(f.age*7.5-i*1.05));
+        emit(x+(i-1)*11.,y+1.5-hop*(2+3*mouth.openness),2.1+hop*.7,tint(f.color,0xffffff,.35+.5*hop));
+    }
+}
+
 // The face while talking or in the soft style. Otherwise draw() and drawExpressionEffects() do it.
 template<class Emit,class Span>
 void drawFace(FaceBuffers& buffers,const Frame& f,const Mouth& mouth,bool talking,bool soft,Emit emit,Span span) {
@@ -144,6 +164,7 @@ void drawFace(FaceBuffers& buffers,const Frame& f,const Mouth& mouth,bool talkin
             matrixDots(open.outer,[&](int x,int yy){if(!contains(cavity,x,yy)) emit(x,yy,radius,shade(yy));});
         }
     } else fill(transform(f.pose.mouth,mx,my,1+f.breath*.025,1));
+    drawBubble(buffers,f,mouth,mx,my,emit,span);
     if(talking) return;
     if(blush) for(double cx:{71.,249.})
         fillSmooth(buffers,transform(softCheek,cx+f.gaze.x*.4,136+f.gaze.y),nullptr,[&](int){return tint(background,pink,.45*f.effectOpacity);},span);

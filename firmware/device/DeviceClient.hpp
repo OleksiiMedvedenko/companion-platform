@@ -18,6 +18,12 @@ public:
     const Look& look() const { return look_; }
     bool talking(std::uint64_t now) const { return now < talkUntil_; }
     studio::Expression talkPose() const { return talkPose_; }
+    int mood() const { return mood_; }
+    // The joystick, held right now. An order is worth steerMs.
+    static constexpr std::uint64_t steerMs = 500;
+    bool steering(std::uint64_t now) const { return now < steerUntil_; }
+    int stickYaw() const { return stickYaw_; }
+    int stickPitch() const { return stickPitch_; }
     // For an extension that admits its own frames into the same session.
     SessionWindow& window() { return window_; }
     const Uuid& session() const { return session_; }
@@ -39,7 +45,7 @@ public:
         return true;
     }
     template<class Submit> bool disconnect(Submit submit) {
-        window_.close(); pending_ = applied_ = false; session_ = {}; talkUntil_ = 0;
+        window_.close(); pending_ = applied_ = false; session_ = {}; talkUntil_ = steerUntil_ = 0;
         return clear(submit);
     }
     template<class Submit> bool receive(std::string_view text, std::uint64_t now, Submit submit, WireOutput& out) {
@@ -55,7 +61,7 @@ public:
         case GatewayFrame::Type::control: {
             if (!window_.control(frame.session,frame.seq,frame.control,now)) return fail(submit);
             if (!frame.control.armed || frame.control.generation != generation_) {
-                pending_ = false; talkUntil_ = 0;
+                pending_ = false; talkUntil_ = steerUntil_ = 0;
                 if (!clear(submit)) return fail(submit);
             }
             generation_ = frame.control.generation;
@@ -66,8 +72,11 @@ public:
             const auto& scene = frame.scene;
             if (!window_.scene(frame.session,frame.seq,scene.revision,now)) return fail(submit);
             look_ = scene.look;
-            const bool talks = scene.talking && window_.armed() && scene.generation == window_.generation();
-            talkUntil_ = talks ? now + scene.holdMs : 0;
+            mood_ = scene.mood;
+            const bool current = window_.armed() && scene.generation == window_.generation();
+            talkUntil_ = current && scene.talking ? now + scene.holdMs : 0;
+            stickYaw_ = scene.stickYaw; stickPitch_ = scene.stickPitch;
+            steerUntil_ = current && (stickYaw_ || stickPitch_) ? now + steerMs : 0;
             talkPose_ = scene.pose;
             break;
         }
@@ -120,7 +129,8 @@ private:
     GatewayFrame pendingFrame_{};
     Look look_{};
     studio::Expression talkPose_ = studio::Expression::neutral;
-    std::uint64_t generation_ = 0, talkUntil_ = 0;
+    std::uint64_t generation_ = 0, talkUntil_ = 0, steerUntil_ = 0;
+    int mood_ = 50, stickYaw_ = 0, stickPitch_ = 0;
     bool pending_ = false, displayed_ = false, applied_ = false;
 };
 }

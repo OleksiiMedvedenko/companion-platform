@@ -51,6 +51,12 @@ public:
 
     const device::Look& look() { return client_.display().look(); }
     bool talking(std::uint64_t now) { return live() && client_.display().talking(now); }
+    int mood() { return client_.display().mood(); }
+    // A held joystick. The motion permission allows it, Stop and Mute end it.
+    bool steering(std::uint64_t now) { return steerable() && client_.display().steering(now); }
+    bool steerable() { return armed() && client_.core().granted(Capability::motion); }
+    int stickYaw() { return client_.display().stickYaw(); }
+    int stickPitch() { return client_.display().stickPitch(); }
     studio::Expression talkPose() { return client_.display().talkPose(); }
     bool report(const device::DeviceState& state, std::uint64_t now) { return !live() || client_.report(state, now); }
 

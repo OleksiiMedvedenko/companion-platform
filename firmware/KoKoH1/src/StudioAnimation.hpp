@@ -1,7 +1,7 @@
 #pragma once
 #include "StudioPoses.hpp"
 namespace koko::studio {
-struct Frame {Expression expression; Pose pose; Point gaze; double openness,breath,age; double effectOpacity=1; std::uint32_t color=defaultColor;};
+struct Frame {Expression expression; Pose pose; Point gaze; double openness,breath,age; double effectOpacity=1; std::uint32_t color=defaultColor; bool tear=true;};
 inline Frame fadeToNeutral(Frame f,double remainingMs) {
     const double strength=ease(clamp(remainingMs/400.));
     f.pose=blend(poses[0],f.pose,strength);

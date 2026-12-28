@@ -18,6 +18,7 @@ struct SceneSnapshot {
     Look look{};
     bool talking = false;
     studio::Expression pose = studio::Expression::neutral;
+    int mood = 50, stickYaw = 0, stickPitch = 0; // the stick in percent, positive is the own left and up
 };
 enum class OfferResult { accepted, expired, duplicate, rejected, closed };
 

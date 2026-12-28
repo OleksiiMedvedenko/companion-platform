@@ -114,6 +114,7 @@ unsigned moves = 0;
 std::atomic<HeadFault> raised{HeadFault::none};
 // moving: the task owns head and report, except for the watchdog.
 std::atomic<bool> moving{false}, permitted{false}, waiting{false};
+std::atomic<int> stick{0}; // yaw * 256 + pitch, each plus 100
 bool arrived = false;
 std::atomic<std::uint32_t> permittedAt{0};
 HeadReport report;
@@ -127,6 +128,8 @@ void run(void*) {
         const bool allowed = permitted && static_cast<std::int32_t>(now - at) <= static_cast<std::int32_t>(staleMs);
         stopped = stopped || !allowed;
         if (!waiting) drive.go();
+        const int held = stick;
+        drive.steer(now, held / 256 - 100, held % 256 - 100);
         drive.step(now, allowed);
         // At once: a move whose power does not go off never ends.
         if (!told && drive.fault() != HeadFault::none) { told = true; if (const auto fault = head->patience.judge(drive.fault()); fault != HeadFault::none) raised = fault; }
@@ -158,6 +161,7 @@ bool startHeadMove(SharedBusGate& gate, const HeadPath& path) {
     permittedAt = now;
     permitted = moving = true;
     waiting = path.wait;
+    steerHead(0, 0);
     arrived = false;
     if (xTaskCreate(run, "companion-head", stackBytes / sizeof(StackType_t), nullptr, 2, nullptr) != pdPASS) {
         head->drive.step(now, false); // nothing was switched on
@@ -178,6 +182,7 @@ void serveHeadMove(bool allowed) {
 bool headMoving() { return moving; }
 bool headWaiting() { return moving && waiting; }
 void goHead() { waiting = false; }
+void steerHead(int yaw, int pitch) { stick = (yaw + 100) * 256 + pitch + 100; }
 bool headArrived() { return !moving && arrived; }
 unsigned headMoves() { return moves; }
 HeadPose headPose() { return moving ? HeadPose{} : report.to; }

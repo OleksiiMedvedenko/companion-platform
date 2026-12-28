@@ -108,10 +108,12 @@ struct Gateway {
         return command("device.motion", id, held(grant) + ",\"action\":\"" + std::string(action) + "\"" + rest);
     }
     std::uint32_t scenes = 0;
+    int stickYaw = 100, stickPitch = 100, mood = 50;
     std::string scene(bool talking, std::string_view pose = "neutral", std::uint32_t holdMs = 4000, std::uint32_t color = 0x63d9ff, bool soft = false) {
         return head("gateway.scene") + ",\"sceneRevision\":" + num(++scenes) + ",\"outputGeneration\":" + num(generation) + ",\"color\":" + num(color) +
             ",\"style\":\"" + (soft ? "soft" : "pixel") + "\",\"talking\":" + (talking ? "true" : "false") + ",\"pose\":\"" + std::string(talking ? pose : "neutral") +
-            "\",\"holdMs\":" + num(talking ? holdMs : 0) + "}";
+            "\",\"holdMs\":" + num(talking ? holdMs : 0) +
+            ",\"mood\":" + num(mood) + ",\"stickYaw\":" + num(stickYaw) + ",\"stickPitch\":" + num(stickPitch) + "}";
     }
     std::string play(unsigned id, unsigned grant, std::uint32_t bytes) {
         return command("device.play", id, held(grant) + ",\"format\":\"pcm16le16kMono\",\"totalBytes\":" + num(bytes));

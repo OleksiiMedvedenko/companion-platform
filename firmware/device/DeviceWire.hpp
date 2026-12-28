@@ -9,7 +9,7 @@ namespace koko::device {
 #error "The capability revision extends the long expression revision"
 #endif
 // Candidate from contracts/device/v2-capabilities/REVISION.sha256, not frozen.
-inline constexpr char wireRevision[] = "308e636b9242861c36b567db9bb6d0adbf15793e47b82f07dfe2422887a71e5f";
+inline constexpr char wireRevision[] = "0687927d04739ad56853739118f9a5921eece8cd3889f8f3c8db45a5878e7761";
 #elif defined(KOKO_EXPRESSION_LONG) && KOKO_EXPRESSION_LONG
 inline constexpr char wireRevision[] = "c1acc4a552fc41d3cfe0048d74710f01ef07eaaa3594af8eb76e64153a5fc097";
 #elif KOKO_EXPRESSION_PREVIEW
@@ -97,11 +97,15 @@ public:
         if (match(0, "type", "gateway.scene")) {
             out.type = GatewayFrame::Type::scene;
             auto& s = out.scene;
-            std::uint64_t color = 0, hold = 0;
-            if (!json_.object(0, 11) || !u32(0, "sceneRevision", s.revision) ||
+            std::uint64_t color = 0, hold = 0, mood = 0, yaw = 0, pitch = 0;
+            if (!json_.object(0, 14) || !u32(0, "sceneRevision", s.revision) ||
                 !integer(0, "outputGeneration", 0, DisplayWindow::maxGeneration, s.generation) ||
                 !integer(0, "color", 0, 0xffffff, color) || !integer(0, "holdMs", 0, 5000, hold) ||
-                !boolean(0, "talking", s.talking) || !pose(0, s.pose)) return false;
+                !boolean(0, "talking", s.talking) || !pose(0, s.pose) || !integer(0, "mood", 0, 100, mood) ||
+                !integer(0, "stickYaw", 0, 200, yaw) || !integer(0, "stickPitch", 0, 200, pitch)) return false;
+            s.mood = static_cast<int>(mood);
+            s.stickYaw = static_cast<int>(yaw) - 100;
+            s.stickPitch = static_cast<int>(pitch) - 100;
             s.look = {static_cast<std::uint32_t>(color), match(0, "style", "soft")};
             s.holdMs = static_cast<std::uint32_t>(hold);
             return (s.look.soft || match(0, "style", "pixel")) &&

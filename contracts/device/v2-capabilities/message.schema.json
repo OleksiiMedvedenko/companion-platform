@@ -171,7 +171,7 @@
     "scene": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["v", "type", "sessionId", "seq", "sceneRevision", "outputGeneration", "color", "style", "talking", "pose", "holdMs"],
+      "required": ["v", "type", "sessionId", "seq", "sceneRevision", "outputGeneration", "color", "style", "talking", "pose", "holdMs", "mood", "stickYaw", "stickPitch"],
       "properties": {
         "v": { "const": 1 },
         "type": { "const": "gateway.scene" },
@@ -183,7 +183,10 @@
         "style": { "enum": ["pixel", "soft"] },
         "talking": { "type": "boolean" },
         "pose": { "$ref": "#/$defs/pose" },
-        "holdMs": { "type": "integer", "minimum": 0, "maximum": 5000 }
+        "holdMs": { "type": "integer", "minimum": 0, "maximum": 5000 },
+        "mood": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "stickYaw": { "type": "integer", "minimum": 0, "maximum": 200 },
+        "stickPitch": { "type": "integer", "minimum": 0, "maximum": 200 }
       },
       "if": { "properties": { "talking": { "const": true } } },
       "then": { "properties": { "holdMs": { "minimum": 500 } } },
@@ -203,7 +206,7 @@
         "source": { "enum": ["own", "touch", "hub"] },
         "talking": { "type": "boolean" },
         "rest": { "enum": ["awake", "resting", "asleep"] },
-        "move": { "enum": ["none", "look", "pet", "drowsy", "nod", "shake", "turn", "center"] },
+        "move": { "enum": ["none", "look", "pet", "drowsy", "nod", "shake", "turn", "center", "steer"] },
         "uptimeMs": { "$ref": "#/$defs/safe" }
       }
     },

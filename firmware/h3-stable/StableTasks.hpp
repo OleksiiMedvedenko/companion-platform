@@ -50,6 +50,7 @@ bool cutHeadPower(SharedBusGate& gate); // at boot, before any move
 bool startHeadMove(SharedBusGate& gate, const HeadPath& path);
 bool headWaiting();              // power is on and the path waits for goHead
 void goHead();
+void steerHead(int yaw, int pitch); // percent, only for a path that steers
 void serveHeadMove(bool allowed);
 bool headMoving();               // no photo while true
 unsigned headMoves();            // started in this boot

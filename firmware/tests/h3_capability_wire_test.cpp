@@ -45,6 +45,7 @@ inline int gateway() {
         assert(decoder.read(frame("scene"), r) == Read::other && other.read(frame("scene"), seen) && seen.type == GatewayFrame::Type::scene);
         assert(seen.scene.talking && seen.scene.pose == koko::studio::Expression::happy && seen.scene.holdMs == 4000 && seen.scene.look.color == 6543871 && !seen.scene.look.soft);
         assert(other.read(frame("sceneQuiet"), seen) && !seen.scene.talking && seen.scene.look.soft && seen.scene.revision == 2);
+        assert(seen.scene.mood == 50 && seen.scene.stickYaw == 100 && seen.scene.stickPitch == -35);
     }
     // Frames of the older revisions belong to GatewayDecoder.
     Gateway host; host.session = uuid(7);

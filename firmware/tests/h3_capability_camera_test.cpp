@@ -560,6 +560,21 @@ inline int queue() {
         b.inbound(b.host.scene(false)); b.host.scenes++; b.inbound(b.host.scene(false)); // a gap closes
         assert(!b.step() && b.pipe.epoch() == 0 && b.pump.look().color == 0x63d9ff);
     }
+    { // The joystick needs the motion permission and a repeated order. Stop and a lost PC end it.
+        Bench b; b.ready();
+        const auto send = [&](const std::string& message) { b.inbound(message); const bool ok = b.step(); assert(ok); };
+        b.host.stickYaw = 160; b.host.stickPitch = 0; b.host.mood = 12;
+        send(b.host.scene(false)); assert(!b.pump.steering(b.time) && b.pump.mood() == 12);
+        b.grant(Capability::motion); b.take();
+        send(b.host.scene(false)); assert(b.pump.steering(b.time) && b.pump.stickYaw() == 60 && b.pump.stickPitch() == -100);
+        assert(b.pump.steering(b.time + 499) && !b.pump.steering(b.time + 500) && b.take().empty());
+        b.host.stickYaw = b.host.stickPitch = 100;
+        send(b.host.scene(false)); assert(!b.pump.steering(b.time));
+        b.host.stickYaw = 0;
+        send(b.host.scene(false)); assert(b.pump.steering(b.time));
+        send(b.host.stop()); assert(!b.pump.steering(b.time) && !b.pump.steerable());
+        send(b.host.scene(false)); assert(!b.pump.steering(b.time));
+    }
     { // The state goes out after the first echo, on changes, not faster than twice a second.
         Bench b; b.ready(); b.take();
         koko::device::DeviceState state;

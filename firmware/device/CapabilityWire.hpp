@@ -46,7 +46,7 @@ struct HeadOrder {
 // What the robot shows and does, for the operator only.
 enum class PoseSource : std::uint8_t { own, touch, hub };
 enum class RestState : std::uint8_t { awake, resting, asleep };
-enum class MoveState : std::uint8_t { none, look, pet, drowsy, nod, shake, turn, center };
+enum class MoveState : std::uint8_t { none, look, pet, drowsy, nod, shake, turn, center, steer };
 struct DeviceState {
     std::uint32_t sceneRevision = 0;
     studio::Expression pose = studio::Expression::neutral;
@@ -233,7 +233,7 @@ inline bool faultFrame(WireOutput& out, Uuid session, std::uint32_t seq, const F
 inline bool stateFrame(WireOutput& out, Uuid session, std::uint32_t seq, const DeviceState& state, std::uint64_t uptime) {
     constexpr const char* sources[]{"own", "touch", "hub"};
     constexpr const char* rests[]{"awake", "resting", "asleep"};
-    constexpr const char* moves[]{"none", "look", "pet", "drowsy", "nod", "shake", "turn", "center"};
+    constexpr const char* moves[]{"none", "look", "pet", "drowsy", "nod", "shake", "turn", "center", "steer"};
     out.clear();
     if (!seq || session == Uuid{} || uptime > DisplayWindow::maxGeneration) return false;
     for (const auto& entry : expressionEntries) {
