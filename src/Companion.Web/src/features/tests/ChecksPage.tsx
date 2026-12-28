@@ -60,12 +60,12 @@ export function ChecksPage({ locale, tests, run, runDaily, own, setOwn }: Props)
                 <p data-hidden={tests.running !== null}><strong>{nextText(t, tests)}</strong></p>
                 {activity && <p className="muted">{activity}</p>}
             </div>
-            {simulated && tests.status?.connected && (
+            {tests.status?.connected && (
                 <div className="run-all">
                     <button className="primary" aria-disabled={waiting} onClick={() => { if (!waiting) runDaily(); }}>
                         {tests.all ? t.running : t.runAll}
                     </button>
-                    <span className="muted small">{t.runAllHint}</span>
+                    <span className="muted small">{simulated ? t.runAllHint : t.runAllRobot}</span>
                 </div>
             )}
             <section className="panel" aria-labelledby="checks-daily">

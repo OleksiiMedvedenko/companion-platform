@@ -139,7 +139,7 @@ public sealed class OllamaAiProvider(IHttpClientFactory clients, OllamaOptions o
             format = schema,
             messages,
             options = new { num_ctx = 4096, num_predict = 256, temperature = reassess || evidence is not null ? 0.25 : request.AllowHumor ? 0.65 : 0.35 },
-            keep_alive = "5m"
+            keep_alive = "30m"
         };
 
         try

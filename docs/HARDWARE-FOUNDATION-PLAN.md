@@ -176,14 +176,16 @@ The conversation can choose only neutral and happy. The robot does not tell the 
 | S.6 | More by itself: reconnect, clear advice after an error, less to click before Companion is ready |
 | S.7 | Later: color choice. The [joystick with the camera](H3-MOTION-PLAN.md#tasks) gets its place in S.1 |
 | S.8 | Owner, 2026-12-27. When Studio and the Host start, they and the robot synchronize, perhaps by one button: versions, state, permissions, face and sleep. Studio shows each step and controls the robot only after it is complete |
+| S.8a | Proposed 2026-12-28, PC only, current build. At the start Studio reads by itself: PC, AI model, voices, robot, its build, permissions, days left on the pairing certificate. One line for each with a tick or one clear advice. One button Start then activates the robot and the conversation faces. Commands wait until the required lines are green; STOP always works |
+| S.8b | With S.4b and a new build: the robot also reports face, sleep and its own moves, and both sides start from the same state |
 | S.9 | Owner, 2026-12-27. After S.8 the hub is in charge. The robot keeps living by itself (sleep, hearts, looking around), but a command of the hub goes first, and afterwards the robot returns to its own life. Needs S.4b and a new build with its own approval |
 | S.10 | Owner, 2026-12-27. Trials and checks start in the hub, without PowerShell: the steps, live evidence and the result on the page. Extends S.5. Writing a build stays a separate step with the owner's approval |
 | N.1 | Done 2026-12-27: the PC side is named Companion, a private name of the robot is a [local setting](VOICE-EVALUATION.md#name-of-the-robot) |
 | N.2 | The same for the firmware, with the next build the owner wants anyway. Keep the gateway name `koko-gateway.local` until pairing is renewed, because firmware and certificate must change together |
 | V.1 | Done 2026-12-27: the Conversation page shows the voice of each language; the simulator uses the installed voices |
 
-Next, in this order: a short look at the new Studio with the real robot (current build, no write), S.8, S.10,
-then S.9 with S.4b and N.2 in one new build after the owner agrees. S.2, D.2 and D.3 fit in between.
+The new Studio was tried with the real robot on 2026-12-28, see the [evidence](H3-PHYSICAL-EVIDENCE.md).
+Next, in this order: S.8a, S.10, renewal of the pairing certificate before 2027-01-03, then S.9 with S.4b, S.8b and N.2 in one new build after the owner agrees. S.2, D.2 and D.3 fit in between.
 
 **State on 2026-12-27, evening.** Stages 1–3 are done, except the dark photos (3.2e). Of stage 4 the
 moves by itself, rest and sleep and the lift for petting are on the robot as `e0c3248c`, accepted in 4.7g.

@@ -328,7 +328,9 @@ try
         await Until(async () => await Post("arm", id) == HttpStatusCode.Accepted, "Dialogue arm");
         await AckControl(ws, session, 4, await Receive(ws));
         await Until(async () => (await PhysicalStatus()).GetProperty("expressionReady").GetBoolean(), "Dialogue ready");
+        Check(!(await PhysicalStatus()).GetProperty("dialogExpressions").GetBoolean(), "Arming does not enable dialogue mode");
         Check(await Post("dialog-on", id) == HttpStatusCode.Accepted, "Explicit dialogue mode");
+        Check((await PhysicalStatus()).GetProperty("dialogExpressions").GetBoolean(), "Dialogue mode is reported");
         var correlation = Guid.NewGuid();
         var reply = await http.PostAsJsonAsync(local + "/api/chat", new { v=1, correlationId=correlation,
             text="Hello", mode="english", allowHumor=true }, token);
@@ -340,6 +342,7 @@ try
         await Send(ws, new { v=1, type="device.ack", sessionId=session, seq=5, commandId=command.GetProperty("id").GetGuid(),
             correlationId=correlation, outputGeneration=command.GetProperty("outputGeneration").GetInt64(), result="applied" });
         Check(await Post("stop", id) == HttpStatusCode.Accepted, "Dialogue Stop");
+        Check(!(await PhysicalStatus()).GetProperty("dialogExpressions").GetBoolean(), "Stop ends dialogue mode");
         var stopped = await Receive(ws);
         Check(Control(stopped, false), "Dialogue Stop preempts output");
         await AckControl(ws, session, 6, stopped);

@@ -10,7 +10,7 @@ type Messages = {
     allOff: string; awake: string; nowOn: string; headTouch: string; camera: string; idleMotion: string;
     aliveButtonOff: string; aliveLeft: string; aliveEnded: string;
     stop: string; stopHint: string; stopSending: string; stopStopped: string; stopNothing: string; stopUnconfirmed: string; stopCameraUnsure: string;
-    runAll: string; runAllHint: string; running: string; again: string; notYet: string; faultKeys: string;
+    runAll: string; runAllHint: string; runAllRobot: string; running: string; again: string; notYet: string; faultKeys: string;
     seconds: string; passed: string; failed: string; stopped: string; stoppedText: string;
     touchSimulator: string; touchRobot: string; touchFacts: string;
     photoAlt: string; photoLeft: string; photoExpired: string; photoStopped: string; photoRemoved: string;
@@ -43,7 +43,7 @@ const uk: Messages = {
     stopCameraUnsure: "Робот підтвердив зупинку, але камера повідомила про збій. Якщо червона крапка світиться, камера може ще працювати. Запитай, перш ніж перезапускати робота.",
     stopNothing: "Робот не на зв’язку. Коли він повернеться, усе буде вимкнено.",
     stopUnconfirmed: "Не вдалося підтвердити зупинку. Натисни «Стоп» ще раз. На справжньому роботі тримай палець на екрані 2 секунди.",
-    runAll: "Перевірити все", runAllHint: "Щоденні перевірки поспіль. Для дотику знадобиться вікно симулятора.",
+    runAll: "Перевірити все", runAllHint: "Щоденні перевірки поспіль. Для дотику знадобиться вікно симулятора.", runAllRobot: "Щоденні перевірки поспіль. Погладь по голові, коли попросить. Наприкінці робот зупиниться.",
     running: "Триває…", again: "Повторити", notYet: "Зараз недоступно",
     faultKeys: "Хочеш побачити збій? Перед фото натисни у вікні симулятора: S (повільна камера), F (збій камери), R (камера заблокується до перезапуску), D (обрив зв’язку) або L (загублена відповідь).",
     seconds: "{n} с", passed: "Працює", failed: "Не вийшло", stopped: "Зупинено", stoppedText: "Перевірку зупинено. Результату немає.",
@@ -115,7 +115,7 @@ const pl: Messages = {
     stopCameraUnsure: "Robot potwierdził zatrzymanie, ale kamera zgłosiła awarię. Jeśli czerwona kropka świeci, kamera może nadal działać. Zapytaj, zanim uruchomisz robota ponownie.",
     stopNothing: "Robot nie jest połączony. Gdy wróci, wszystko będzie wyłączone.",
     stopUnconfirmed: "Nie udało się potwierdzić zatrzymania. Naciśnij „Stop” jeszcze raz. Na prawdziwym robocie przytrzymaj palec na ekranie przez 2 sekundy.",
-    runAll: "Sprawdź wszystko", runAllHint: "Pięć testów po kolei. Do testu dotyku przyda się okno symulatora.",
+    runAll: "Sprawdź wszystko", runAllHint: "Codzienne testy po kolei. Do testu dotyku przyda się okno symulatora.", runAllRobot: "Codzienne testy po kolei. Pogłaszcz głowę, gdy o to poprosi. Na końcu robot zostaje zatrzymany.",
     running: "Trwa…", again: "Powtórz", notYet: "Teraz niedostępne",
     faultKeys: "Chcesz zobaczyć awarię? Przed zdjęciem naciśnij w oknie symulatora: S (wolna kamera), F (awaria kamery), R (kamera zablokuje się do ponownego uruchomienia), D (zerwane połączenie) lub L (zgubiona odpowiedź).",
     seconds: "{n} s", passed: "Działa", failed: "Nie udało się", stopped: "Zatrzymano", stoppedText: "Test zatrzymano. Nie ma wyniku.",
@@ -187,7 +187,7 @@ const en: Messages = {
     stopCameraUnsure: "The robot confirmed the stop, but the camera reported a failure. If the red dot is lit, the camera may still be running. Ask before restarting the robot.",
     stopNothing: "The robot is not connected. When it comes back, everything will be off.",
     stopUnconfirmed: "Could not confirm the stop. Press Stop again. On the real robot, hold a finger on its screen for 2 seconds.",
-    runAll: "Check everything", runAllHint: "The everyday checks in a row. You will need the simulator window for the touch.",
+    runAll: "Check everything", runAllHint: "The everyday checks in a row. You will need the simulator window for the touch.", runAllRobot: "The everyday checks in a row. Stroke the head when asked. At the end the robot is stopped.",
     running: "Running…", again: "Repeat", notYet: "Not available now",
     faultKeys: "Want to see a failure? Before a photo, press in the simulator window: S (slow camera), F (camera failure), R (camera locks until a restart), D (lost connection) or L (lost reply).",
     seconds: "{n} s", passed: "Works", failed: "Did not work", stopped: "Stopped", stoppedText: "The check was stopped. There is no result.",

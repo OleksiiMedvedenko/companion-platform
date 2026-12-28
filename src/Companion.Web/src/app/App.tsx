@@ -48,6 +48,7 @@ export function App() {
     };
     // One Stop: the robot, a running check, and everything the PC plays or shows.
     const stop = () => {
+        device.cancelFaces();
         tests.stop();
         if (device.pending) void device.submit("stop");
         dialog.cancel();
@@ -93,7 +94,7 @@ export function App() {
                 <main>
                     <h1>{hub.pages[page]}</h1>
                     {page === "home" && <HomePage t={hub} locale={locale} look={look} tests={tests.snapshot} device={device} host={host} open={open} />}
-                    {page === "chat" && <DialogPanel t={dialogMessages[locale]} text={t} dialog={dialog} look={look} active={generation !== null}
+                    {page === "chat" && <DialogPanel t={dialogMessages[locale]} hub={hub} device={device} text={t} dialog={dialog} look={look} active={generation !== null}
                         allowed={generation !== null && !host.pending} />}
                     {page === "emotions" && <EmotionsPage t={hub} locale={locale} look={look} device={device} open={open} />}
                     {page === "moves" && <MovesPage t={hub} locale={locale} tests={tests.snapshot} run={tests.run} />}

@@ -21,6 +21,10 @@ The bar at the top is on every page: real robot or simulator, connection, active
 
 - STOP stops the robot, a running check, the conversation, the voice of the PC and the output of the Host. After it
   nothing starts until somebody presses Resume.
+- The faces of a conversation reach the robot by one switch, on the Companion and Conversation pages. It activates the
+  robot first when needed, tries each step once and gives up after 12 seconds. Stop or a lost connection turns it off.
+- The bar shows the sound of the PC. The robot reports itself muted whenever it is not active, so that is not shown.
+- "Check everything" on the real robot runs only the everyday checks: no camera and no commanded moves.
 - Nothing starts by itself when a page opens. A check goes on when the page changes; Escape or STOP ends it.
 - What the robot does not report is not shown as fact. Its face, sleep and own moves need S.4b.
 - Style and color change the face in Studio and are kept in the browser. The display of the robot keeps its own.

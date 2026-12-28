@@ -32,6 +32,7 @@ export type DeviceStatus = {
     expressionsSupported: boolean;
     expressionReady: boolean;
     lastExpression: ExpressionStatus | null;
+    dialogExpressions: boolean;
 };
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -46,7 +47,7 @@ function integer(value: unknown, maximum: number): value is number {
 export function isDeviceStatus(value: unknown): value is DeviceStatus {
     if (!value || typeof value !== "object" || Array.isArray(value)) return false;
     const s = value as Record<string, unknown>;
-    const keys = ["connected", "sessionId", "armed", "muted", "touchCount", "lcdReactionsApplied", "freeHeap", "freePsram", "lastDisplayAck", "expressionsSupported", "expressionReady", "lastExpression"];
+    const keys = ["connected", "sessionId", "armed", "muted", "touchCount", "lcdReactionsApplied", "freeHeap", "freePsram", "lastDisplayAck", "expressionsSupported", "expressionReady", "lastExpression", "dialogExpressions"];
     return Object.keys(s).length === keys.length && keys.every((key) => Object.hasOwn(s, key)) &&
         typeof s.connected === "boolean" && typeof s.armed === "boolean" && typeof s.muted === "boolean" &&
         (s.connected ? isSessionId(s.sessionId) : (s.sessionId === null || isSessionId(s.sessionId))) &&
@@ -55,6 +56,7 @@ export function isDeviceStatus(value: unknown): value is DeviceStatus {
         (s.freePsram === null || integer(s.freePsram, 2147483647)) &&
         typeof s.expressionsSupported === "boolean" && typeof s.expressionReady === "boolean" &&
         (s.connected || !s.expressionsSupported) &&
+        typeof s.dialogExpressions === "boolean" && (s.connected || !s.dialogExpressions) &&
         (s.expressionsSupported || (!s.expressionReady && s.lastExpression === null)) &&
         (s.lastExpression === null || isExpressionStatus(s.lastExpression)) &&
         (!s.expressionReady || (s.connected && s.armed && s.lastExpression?.result !== "awaitingAck")) &&

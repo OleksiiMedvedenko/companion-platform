@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { isCapabilityStatus } from "../src/contracts/capabilities.ts";
-import { blocker, initialTests, isAlive, RobotTests, testIds } from "../src/features/tests/robotTests.ts";
+import { blocker, dailyIds, initialTests, isAlive, RobotTests, testIds } from "../src/features/tests/robotTests.ts";
 import { activityText, summaryText } from "../src/features/tests/testTexts.ts";
 import { testMessages } from "../src/localization/testMessages.ts";
 import { PhysicalUnavailable } from "../src/services/physicalDeviceApi.ts";
@@ -380,11 +380,15 @@ test("a camera fault is never reported as off, even after a confirmed Stop", asy
     assert.deepEqual(state().cards.stop.result, { outcome: "failed", problem: "cameraUnsure" });
 });
 
-test("Check everything runs only on the simulator and shows the photo before Stop", async (t) => {
+test("Check everything runs the camera and moves only on the simulator and shows the photo before Stop", async (t) => {
     const real = fixture(t, { simulated: false });
     real.tests.start(); await real.clock.advance(10);
     await real.tests.runAll();
     assert.deepEqual(real.robot.calls, []);
+    void real.tests.runAll(dailyIds); await real.clock.advance(4500);
+    real.robot.touches = 1; await real.clock.advance(20000);
+    assert.deepEqual(dailyIds.map((id) => real.state().cards[id].result.outcome), ["passed", "passed", "passed"]);
+    assert.equal(real.robot.calls.some((call) => /camera|motion/.test(JSON.stringify(call))), false);
     const { robot, tests, clock, state } = fixture(t);
     tests.start(); await clock.advance(10);
     void tests.runAll(); await clock.advance(4500);

@@ -306,3 +306,15 @@ Variant `camera`, app SHA256 `e0c3248c…03d6`, owner approval for the write.
 - Accepted by the owner: permanent in OTA0 (`ota=VALID`), H2.13 in OTA1 is the fallback.
 - Not seen yet: the normal 30 minutes until sleep, and an expression from the PC while Companion is drowsy.
   Log: `KoKo-Temp/keep-47g/H3-guide.log`.
+
+## Studio check with the robot, 2026-12-28
+
+Accepted image `e0c3248c`, nothing written. First use of the new Studio with the real robot.
+
+- After a cold start one USB pairing, then connected. Activation and emotions from the Emotions page: works.
+- Summary from Studio: connection, head touch (zone 2, 1 s) and Stop work. Seen by the owner: it looks around and leans into the hand.
+- Stop from the Conversation page: confirmed by the robot.
+- Conversation: replies in Ukrainian with Speaker_84 on the PC, it calls itself КоКо. The first message failed,
+  because the model needed 32 s to load and a reply may take 30 s.
+- The face of the robot did not follow the conversation: Studio showed the robot as not active at that time.
+  The switch was on another page. One switch is on both pages now; not tried with the robot yet.

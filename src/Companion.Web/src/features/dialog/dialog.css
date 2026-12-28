@@ -49,5 +49,7 @@
 .voice-list li { display: grid; grid-template-columns: minmax(0, 6.5rem) minmax(0, 1fr) auto; align-items: center; gap: 8px; }
 .voice-list strong { min-width: 0; overflow-wrap: anywhere; }
 .dialog-voice small { display: block; margin-top: 8px; color: #b7c9dc; }
+.robot-faces { margin-top: 12px; }
+.robot-faces small { display: block; min-height: 1.4em; margin-top: 4px; color: #b7c9dc; }
 .dialog-face { min-width: 0; align-self: start; }
 .dialog-face .hub-face-name { margin-top: 10px; }

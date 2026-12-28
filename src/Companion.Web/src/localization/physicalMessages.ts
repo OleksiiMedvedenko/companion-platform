@@ -1,8 +1,6 @@
 import type { Locale } from "./messages";
 
 const en = {
-    dialogHelp: "Enable expressions for new chat replies in this armed session. Stop or disconnect disables them.",
-    dialogOn: "Enable dialogue expressions", dialogOff: "Disable dialogue expressions",
     expressionUnavailable: "Requires H2.12 expression firmware. The current robot can still greet and react to taps.",
     lastExpression: "Last expression", awaitingAck: "Awaiting device ACK", canceled: "Canceled",
     checking: "Checking gateway…", unavailable: "Gateway unavailable", disabled: "Physical controls disabled",
@@ -11,13 +9,11 @@ const en = {
     ack: "Last display ACK in this session", none: "—", arm: "Arm display", greet: "Greet",
     accepted: "Request accepted; check device status and display ACK.", refused: "Request refused. Check connection and control state.",
     unknown: "Request not confirmed. Check status before trying again; use the physical hold to stop if needed.",
-    pending: "Sending request…", help: "Start Studio with Start-CompanionStudio.ps1 and pair Companion via USB. No Wi-Fi password needed.",
+    pending: "Sending request…", help: "Start Companion with Start-CompanionAll.ps1. After the robot was switched off, connect it once by USB. No Wi-Fi password needed.",
     safety: "Only display controls. Short taps while armed can trigger a blush. Rapid or disarmed taps are counted without additional reactions. Hold the physical LCD for two seconds to stop radio. Switching views does not stop the robot.",
     applied: "Applied", rejected: "Rejected", expired: "Expired", duplicate: "Duplicate",
 };
 const pl: typeof en = {
-    dialogHelp: "Włącz miny dla nowych odpowiedzi w tej sesji. Stop lub rozłączenie wyłącza tę funkcję.",
-    dialogOn: "Włącz mimikę rozmowy", dialogOff: "Wyłącz mimikę rozmowy",
     expressionUnavailable: "Wymaga firmware H2.12. Robot nadal może witać i reagować na dotknięcia.",
     lastExpression: "Ostatnia mina", awaitingAck: "Oczekiwanie na ACK", canceled: "Anulowano",
     checking: "Sprawdzanie bramy…", unavailable: "Brama niedostępna", disabled: "Sterowanie fizyczne wyłączone",
@@ -26,13 +22,11 @@ const pl: typeof en = {
     ack: "Ostatnie ACK ekranu w tej sesji", none: "—", arm: "Aktywuj ekran", greet: "Przywitaj",
     accepted: "Żądanie przyjęte; sprawdź stan i ACK ekranu.", refused: "Żądanie odrzucone. Sprawdź połączenie i stan sterowania.",
     unknown: "Brak potwierdzenia. Przed ponowieniem sprawdź stan; w razie potrzeby przytrzymaj fizyczny ekran, aby zatrzymać.",
-    pending: "Wysyłanie żądania…", help: "Uruchom Studio przez Start-CompanionStudio.ps1 i sparuj Companion przez USB. Hasło Wi-Fi nie jest potrzebne.",
+    pending: "Wysyłanie żądania…", help: "Uruchom Companion przez Start-CompanionAll.ps1. Po wyłączeniu robota połącz go raz przez USB. Hasło Wi-Fi nie jest potrzebne.",
     safety: "Tylko ekran. Krótkie dotknięcie aktywnego LCD może wywołać rumieniec. Szybkie dotknięcia lub dotknięcia w stanie nieaktywnym są liczone bez dodatkowych reakcji. Przytrzymaj fizyczny LCD dwie sekundy, aby zatrzymać radio. Zmiana widoku nie zatrzymuje robota.",
     applied: "Zastosowano", rejected: "Odrzucono", expired: "Wygasło", duplicate: "Duplikat",
 };
 const uk: typeof en = {
-    dialogHelp: "Увімкни вирази для нових відповідей у цій активній сесії. Stop або від’єднання їх вимикає.",
-    dialogOn: "Увімкнути емоції діалогу", dialogOff: "Вимкнути емоції діалогу",
     expressionUnavailable: "Потрібна прошивка H2.12. Робот і далі може вітатися та реагувати на дотики.",
     lastExpression: "Останній вираз", awaitingAck: "Очікування ACK робота", canceled: "Скасовано",
     checking: "Перевірка шлюзу…", unavailable: "Шлюз недоступний", disabled: "Фізичне керування вимкнено",
@@ -41,7 +35,7 @@ const uk: typeof en = {
     ack: "Останнє ACK дисплея в цій сесії", none: "—", arm: "Активувати дисплей", greet: "Привітатися",
     accepted: "Запит прийнято; перевірте стан і ACK дисплея.", refused: "Запит відхилено. Перевірте з’єднання та стан керування.",
     unknown: "Запит не підтверджено. Перевірте стан перед повтором; за потреби зупиніть робота довгим фізичним дотиком.",
-    pending: "Надсилання запиту…", help: "Запустіть Studio через Start-CompanionStudio.ps1 і підключіть Companion через USB. Пароль Wi-Fi не потрібен.",
+    pending: "Надсилання запиту…", help: "Запусти Companion через Start-CompanionAll.ps1. Після вимкнення робота підключи його один раз через USB. Пароль Wi-Fi не потрібен.",
     safety: "Лише дисплей. Короткий дотик в активному режимі може викликати рум’янець. Швидкі дотики або дотики в неактивному режимі рахуються без додаткових реакцій. Утримуйте фізичний LCD дві секунди, щоб зупинити мережу. Зміна вкладки не зупиняє робота.",
     applied: "Застосовано", rejected: "Відхилено", expired: "Протерміновано", duplicate: "Дублікат",
 };

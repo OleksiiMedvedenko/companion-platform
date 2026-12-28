@@ -9,8 +9,10 @@ export type PhysicalSnapshot = {
     status: DeviceStatus | null;
     pending: PhysicalAction | null;
     receipt: Receipt | null;
+    facesWanted: boolean;
+    facesFailed: boolean;
 };
-export const initialPhysicalSnapshot: PhysicalSnapshot = { connection: "checking", status: null, pending: null, receipt: null };
+export const initialPhysicalSnapshot: PhysicalSnapshot = { connection: "checking", status: null, pending: null, receipt: null, facesWanted: false, facesFailed: false };
 type Transport = {
     read: (signal: AbortSignal) => Promise<DeviceStatus>;
     send: (action: PhysicalAction, session: string, signal: AbortSignal) => Promise<boolean>;
@@ -24,6 +26,8 @@ export class PhysicalSession {
     private timer: ReturnType<typeof setTimeout> | null = null;
     private reading: AbortController | null = null;
     private readonly actions = new Set<AbortController>();
+    // Faces wanted in this exact session: activate once, enable once, give up at the deadline.
+    private faces: { session: string; until: number; sent: Set<PhysicalAction> } | null = null;
 
     private readonly transport: Transport;
     private readonly publish: (snapshot: PhysicalSnapshot) => void;
@@ -40,6 +44,7 @@ export class PhysicalSession {
         this.cancelRead();
         for (const action of this.actions) action.abort();
         this.actions.clear();
+        this.faces = null;
         this.update(initialPhysicalSnapshot);
         if (visible) void this.poll();
     }
@@ -68,6 +73,7 @@ export class PhysicalSession {
             if (!this.visible || lifetime !== this.lifetime || this.reading !== controller) return;
             const receipt = status.connected && this.snapshot.receipt?.session === status.sessionId ? this.snapshot.receipt : null;
             this.update({ ...this.snapshot, connection: "available", status, receipt });
+            this.continueFaces(status);
         } catch (error) {
             if (!this.visible || lifetime !== this.lifetime || this.reading !== controller) return;
             this.update({ ...this.snapshot, connection: error instanceof PhysicalUnavailable && error.disabled ? "disabled" : "unavailable", status: null, receipt: null });
@@ -79,7 +85,40 @@ export class PhysicalSession {
         }
     }
 
+    showFaces(show: boolean): void {
+        const status = this.snapshot.status;
+        this.endFaces(false);
+        if (!show) { if (status?.dialogExpressions) void this.submit("dialog-off"); return; }
+        if (!status?.connected || !status.sessionId || !status.expressionsSupported || status.dialogExpressions) return;
+        this.faces = { session: status.sessionId, until: Date.now() + 12_000, sent: new Set() };
+        this.update({ ...this.snapshot, facesWanted: true, facesFailed: false });
+        this.continueFaces(status);
+    }
+
+    // Stop calls this first, so nothing is activated after it.
+    cancelFaces(): void { this.endFaces(false); }
+
+    private endFaces(failed: boolean): void {
+        const wanted = this.faces !== null;
+        this.faces = null;
+        if (wanted || this.snapshot.facesFailed) this.update({ ...this.snapshot, facesWanted: false, facesFailed: failed });
+    }
+
+    private continueFaces(status: DeviceStatus): void {
+        const { faces } = this;
+        if (!faces) return;
+        if (status.dialogExpressions) { this.endFaces(false); return; }
+        if (status.sessionId !== faces.session || Date.now() > faces.until) { this.endFaces(true); return; }
+        const next = !status.armed && !faces.sent.has("arm") ? "arm" : "dialog-on";
+        if (faces.sent.has(next) || !maySubmit(status, this.snapshot.pending, next)) return;
+        faces.sent.add(next);
+        void this.submit(next).then(() => {
+            if (this.faces === faces && this.snapshot.receipt?.result !== "accepted") this.endFaces(true);
+        });
+    }
+
     async submit(action: PhysicalAction): Promise<void> {
+        if (action === "stop") this.cancelFaces();
         const status = this.snapshot.status;
         if (!this.visible || !maySubmit(status, this.snapshot.pending, action) || !status?.sessionId) return;
         const session = status.sessionId;

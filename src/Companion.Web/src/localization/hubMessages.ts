@@ -16,6 +16,7 @@ export type HubMessages = {
     daily: string; dailyHint: string; fresh: string; freshHint: string; rare: string; rareHint: string;
     seen: string; notSeen: string; own: OwnTexts;
     lookTitle: string; lookNote: string; lightTitle: string; lightNote: string; resetLook: string;
+    facesTitle: string; facesHint: string; facesOn: string; facesStarting: string; facesFailed: string; facesGone: string; facesOld: string; facesHeld: string;
     simulation: string; simulationHint: string; technical: string; technicalHint: string;
 };
 
@@ -44,6 +45,9 @@ const en: HubMessages = {
     },
     lookTitle: "Look", lookNote: "Changes the face on every page of Studio. The display of the robot keeps its own color until a new robot build.",
     lightTitle: "Light", lightNote: "The colored light of the robot will be set here later, also by mood.", resetLook: "Reset look",
+    facesTitle: "Show these faces on the robot", facesHint: "Also activates the robot: it will look around by itself.", facesOn: "On until Stop or until the connection ends.",
+    facesStarting: "Turning on…", facesFailed: "That did not work. Check the bar at the top and try again.", facesGone: "The robot is not connected.",
+    facesOld: "This robot build cannot do it.", facesHeld: "Press “Resume output” at the top first.",
     simulation: "Practice without the robot", simulationHint: "Simulated events for the pet state on the PC.", technical: "Technical data", technicalHint: "For finding faults.",
 };
 const pl: HubMessages = {
@@ -71,6 +75,9 @@ const pl: HubMessages = {
     },
     lookTitle: "Wygląd", lookNote: "Zmienia twarz na wszystkich stronach Studio. Ekran robota zachowuje swój kolor do nowej wersji robota.",
     lightTitle: "Podświetlenie", lightNote: "Tu później ustawisz kolorowe światło robota, także według nastroju.", resetLook: "Przywróć wygląd",
+    facesTitle: "Pokazuj te miny na robocie", facesHint: "Aktywuje też robota: będzie sam się rozglądał.", facesOn: "Włączone do Stop albo do utraty połączenia.",
+    facesStarting: "Włączam…", facesFailed: "Nie udało się. Sprawdź pasek u góry i spróbuj ponownie.", facesGone: "Robot nie jest połączony.",
+    facesOld: "Ta wersja robota tego nie potrafi.", facesHeld: "Najpierw naciśnij „Wznów reakcje” u góry.",
     simulation: "Ćwiczenia bez robota", simulationHint: "Symulowane zdarzenia dla stanu zwierzaka na komputerze.", technical: "Dane techniczne", technicalHint: "Do szukania usterek.",
 };
 const uk: HubMessages = {
@@ -98,6 +105,9 @@ const uk: HubMessages = {
     },
     lookTitle: "Вигляд", lookNote: "Змінює обличчя на всіх сторінках Studio. Дисплей робота лишає свій колір до нової збірки.",
     lightTitle: "Підсвітка", lightNote: "Тут пізніше буде кольорове світло робота, також під настрій.", resetLook: "Скинути вигляд",
+    facesTitle: "Показувати ці емоції на роботі", facesHint: "Також активує робота: він сам озиратиметься.", facesOn: "Увімкнено до СТОП або до втрати зв’язку.",
+    facesStarting: "Вмикаю…", facesFailed: "Не вийшло. Подивися на рядок угорі й спробуй ще раз.", facesGone: "Робот не на зв’язку.",
+    facesOld: "Ця збірка робота так не вміє.", facesHeld: "Спершу натисни «Продовжити» вгорі.",
     simulation: "Тренування без робота", simulationHint: "Вигадані події для стану Companion на комп’ютері.", technical: "Технічні дані", technicalHint: "Щоб шукати несправності.",
 };
 export const hubMessages: Record<Locale, HubMessages> = { "en-US": en, "pl-PL": pl, "uk-UA": uk };

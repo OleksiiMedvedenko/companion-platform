@@ -7,6 +7,9 @@ import type { useDialog } from "./useDialog";
 import { RobotFace } from "../face/RobotFace";
 import type { Look } from "../hub/look";
 import type { messages } from "../../localization/messages";
+import type { HubMessages } from "../../localization/hubMessages";
+import { RobotFaces } from "../device/RobotFaces";
+import type { usePhysicalDevice } from "../device/usePhysicalDevice";
 import { VoicePanel } from "./VoicePanel";
 import { PushToTalk } from "./PushToTalk";
 import "./dialog.css";
@@ -14,10 +17,10 @@ import "./dialog.css";
 const initialSettings: DialogSettings = { mode: "auto", tutorLocale: null, allowHumor: true, useContext: true };
 type Props = {
     t: DialogMessages; text: (typeof messages)["en-US"]; dialog: ReturnType<typeof useDialog>; look: Look;
-    active: boolean; allowed: boolean;
+    active: boolean; allowed: boolean; hub: HubMessages; device: ReturnType<typeof usePhysicalDevice>;
 };
 
-export function DialogPanel({ t, text, dialog, look, active, allowed }: Props) {
+export function DialogPanel({ t, text, dialog, look, active, allowed, hub, device }: Props) {
     const expression = (active ? dialog.expression : null) ?? "neutral";
     const [settings, setSettings] = useState(initialSettings);
     const [draft, setDraft] = useState("");
@@ -117,6 +120,7 @@ export function DialogPanel({ t, text, dialog, look, active, allowed }: Props) {
                             readSpeech={active ? dialog.readSpeech : undefined} label={`${text.face}: ${text[expression]}`} />
                     </div>
                     <p className="hub-face-name"><strong>{text[expression]}</strong></p>
+                    <RobotFaces t={hub} device={device} allowed={active} />
                 </div>
             </div>
         </section>

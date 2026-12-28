@@ -40,6 +40,8 @@ if (-not (Test-Path -LiteralPath $hostExe -PathType Leaf)) {
     throw 'Expected Companion.Host.exe not found.'
 }
 
+$warming = $null
+$warmClient = $null
 $children = New-Object 'System.Collections.Generic.List[System.Diagnostics.Process]'
 $keys = @('COMPANION_DEVICE_GATEWAY_CONFIG', 'COMPANION_STUDIO_OPERATOR_CONFIG', 'COMPANION_HOLOS_DATA', 'COMPANION_STT_DATA', 'COMPANION_CONTEXT_DATA', 'COMPANION_PIPER_PYTHON', 'COMPANION_PIPER_MODEL_UK', 'COMPANION_PIPER_MODEL_PL', 'COMPANION_PIPER_MODEL_EN', 'COMPANION_PIPER_NAME_UK', 'COMPANION_PIPER_NAME_PL', 'COMPANION_PIPER_NAME_EN',
     'COMPANION_PIPER_SPEED_UK', 'COMPANION_PIPER_SPEED_PL', 'COMPANION_PIPER_SPEED_EN', 'COMPANION_PIPER_SPEAKER_UK', 'COMPANION_PIPER_SPEAKER_PL', 'COMPANION_PIPER_SPEAKER_EN', 'ASPNETCORE_ENVIRONMENT', 'DOTNET_ENVIRONMENT', 'Ai__Provider',
@@ -82,7 +84,14 @@ try {
         if (-not $modelReady) { throw 'Selected local model was not found on D:.' }
         $env:Ai__Ollama__BaseUrl = 'http://127.0.0.1:11435'
         $env:Ai__Ollama__Model = $LocalModel
-        Write-Host "Local model ready: $LocalModel (D: storage, cloud disabled)."
+        Write-Host "Local model found: $LocalModel (D: storage, cloud disabled)."
+        # Loading takes about half a minute, longer than one reply may take. Start it now, with the context size of the Host.
+        Add-Type -AssemblyName System.Net.Http
+        $warmClient = New-Object System.Net.Http.HttpClient
+        $warmClient.Timeout = [TimeSpan]::FromMinutes(3)
+        $warmBody = @{ model = $LocalModel; keep_alive = '30m'; options = @{ num_ctx = 4096 } } | ConvertTo-Json
+        $warmContent = New-Object System.Net.Http.StringContent($warmBody, [Text.Encoding]::UTF8, 'application/json')
+        $warming = $warmClient.PostAsync('http://127.0.0.1:11435/api/generate', $warmContent)
     }
     Set-CompanionHostEnvironment -Config $config -AiProvider $AiProvider
     $data = Join-Path (Split-Path -Parent $project) 'KoKo-Temp'
@@ -121,10 +130,19 @@ try {
         & $python -3.12 -B (Join-Path $PSScriptRoot 'connect-companion.py') --port $Port --revision $Firmware
         if ($LASTEXITCODE -ne 0) { throw 'Companion pairing did not complete.' }
     }
-    while (-not $backend.HasExited -and -not $studio.HasExited) { Start-Sleep -Milliseconds 250 }
+    if ($warming) { Write-Host 'Loading the AI model. The conversation is ready when this window says so.' }
+    while (-not $backend.HasExited -and -not $studio.HasExited) {
+        if ($warming -and $warming.IsCompleted) {
+            if ($warming.Status -eq 'RanToCompletion' -and $warming.Result.IsSuccessStatusCode) { Write-Host 'AI model loaded. You can talk now.' }
+            else { Write-Warning 'The AI model did not load. The first reply may fail.' }
+            $warming = $null
+        }
+        Start-Sleep -Milliseconds 250
+    }
     throw 'A Companion process exited. Stopping the other owned process.'
 }
 finally {
+    if ($warmClient) { $warmClient.Dispose() }
     Restore-CompanionEnvironment
     # Both direct console children receive console Ctrl+C. Allow a short
     # graceful exit, then stop only the owned processes, never other listeners.

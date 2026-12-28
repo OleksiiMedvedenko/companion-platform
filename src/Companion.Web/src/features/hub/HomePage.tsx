@@ -3,6 +3,7 @@ import { messages } from "../../localization/messages";
 import type { Locale } from "../../localization/messages";
 import { physicalMessages } from "../../localization/physicalMessages";
 import { maySubmit } from "../../contracts/physicalDevice";
+import { RobotFaces } from "../device/RobotFaces";
 import type { usePhysicalDevice } from "../device/usePhysicalDevice";
 import { RobotFace } from "../face/RobotFace";
 import { reactionExpression } from "../host/livePolicy";
@@ -62,11 +63,7 @@ export function HomePage({ t, locale, look, tests, device, host, open }: Props) 
                 </section>
                 <section className="panel" aria-labelledby="home-talk">
                     <h2 id="home-talk">{t.talkFaces}</h2>
-                    <p className="muted small">{physical.dialogHelp}</p>
-                    <div className="choice-grid">
-                        <button disabled={!maySubmit(status, pending, "dialog-on")} onClick={() => void device.submit("dialog-on")}>{physical.dialogOn}</button>
-                        <button disabled={!maySubmit(status, pending, "dialog-off")} onClick={() => void device.submit("dialog-off")}>{physical.dialogOff}</button>
-                    </div>
+                    <RobotFaces t={t} device={device} allowed={!blocked} />
                 </section>
                 <section className="panel" aria-labelledby="home-allowed">
                     <h2 id="home-allowed">{t.allowed}</h2>

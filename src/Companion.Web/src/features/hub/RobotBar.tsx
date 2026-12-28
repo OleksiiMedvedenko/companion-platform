@@ -66,7 +66,7 @@ export function RobotBar({ t, locale, tests, device, host, stop }: Props) {
                 </div>
                 <ul className="robot-facts">
                     {robot && <li>{(tests.status?.connected ? tests.status.armed : robot.armed) ? physical.armed : physical.disarmed}</li>}
-                    {robot && <li>{robot.muted ? physical.muted : physical.unmuted}</li>}
+                    {online && <li>{state.isMuted ? physical.muted : physical.unmuted}</li>}
                     <li><span>{t.pc}: </span><span className={`tag ${host.status}`} role="status">{common[host.status]}</span></li>
                 </ul>
                 <div className="robot-actions">

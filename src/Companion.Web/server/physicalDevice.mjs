@@ -105,8 +105,9 @@ export function createPhysicalMiddleware(token, call = requestOperator, view = r
                 const lcdReactionsApplied = result.body.lcdReactionsApplied;
                 if (!s || !Number.isSafeInteger(lcdReactionsApplied) || lcdReactionsApplied < 0 ||
                     lcdReactionsApplied > s.touchCount) throw new Error("Invalid physical status");
-                const { expressionsSupported, expressionReady, lastExpression } = result.body;
+                const { expressionsSupported, expressionReady, lastExpression, dialogExpressions } = result.body;
                 if (typeof expressionsSupported !== "boolean" || typeof expressionReady !== "boolean" ||
+                    typeof dialogExpressions !== "boolean" || (dialogExpressions && !s.connected) ||
                     (!s.connected && expressionsSupported) ||
                     (!expressionsSupported && (expressionReady || lastExpression !== null)) ||
                     (expressionReady && (!s.connected || !s.armed || lastExpression?.result === "awaitingAck")) ||
@@ -117,7 +118,7 @@ export function createPhysicalMiddleware(token, call = requestOperator, view = r
                     connected: s.connected, sessionId: s.sessionId, armed: s.armed, muted: s.muted,
                     touchCount: s.touchCount, lcdReactionsApplied, freeHeap: s.freeHeap, freePsram: s.freePsram,
                     lastDisplayAck: s.lastDisplayAck,
-                    expressionsSupported, expressionReady,
+                    expressionsSupported, expressionReady, dialogExpressions,
                     lastExpression: lastExpression === null ? null : { pose: lastExpression.pose, result: lastExpression.result },
                 } };
             }

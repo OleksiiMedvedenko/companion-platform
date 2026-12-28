@@ -33,10 +33,11 @@ sequence and remain useful for the later dialogue work.
 ## Next task
 
 The owner wants small steps and low token use. The new Studio layout is built,
-see [STUDIO-HUB](STUDIO-HUB.md), and the PC side is renamed to Companion. First a short look with the
-real robot: `scripts/Start-CompanionAll.ps1` in an elevated PowerShell. This launcher was tested after the
-rename only with a throwaway loopback pairing. Without the robot: `scripts/Start-CompanionSimulator.ps1`. Then in the
-[main plan](HARDWARE-FOUNDATION-PLAN.md#documents-and-studio): S.8 synchronization, S.9 the hub in charge, S.10 trials
+see [STUDIO-HUB](STUDIO-HUB.md), the PC side is renamed to
+Companion, and both work with the real robot (2026-12-28). Start: `scripts/Start-CompanionAll.ps1` in an elevated
+PowerShell; after a cold start of the robot `connect-companion.py --revision H3 --port COM3` in a second one.
+Without the robot: `scripts/Start-CompanionSimulator.ps1`. Then in the
+[main plan](HARDWARE-FOUNDATION-PLAN.md#documents-and-studio): S.8a synchronization, S.9 the hub in charge, S.10 trials
 without PowerShell.
 
 Names: the repository says only Companion. A private name lives in the ignored `appsettings.Local.json`.

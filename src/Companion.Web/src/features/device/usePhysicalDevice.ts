@@ -18,5 +18,10 @@ export function usePhysicalDevice() {
             session.dispose();
         };
     }, []);
-    return { ...snapshot, submit: (action: PhysicalAction) => current.current?.submit(action) };
+    return {
+        ...snapshot,
+        submit: (action: PhysicalAction) => current.current?.submit(action),
+        showFaces: (show: boolean) => current.current?.showFaces(show),
+        cancelFaces: () => current.current?.cancelFaces(),
+    };
 }

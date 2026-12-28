@@ -194,7 +194,9 @@ export class RobotTests {
 
     async runAll(ids: readonly (typeof testIds)[number][] = testIds): Promise<void> {
         const { status, link } = this.snapshot;
-        if (!this.active || this.work || this.snapshot.stop === "sending" || link !== "ready" || !status?.connected || !status.simulated) return;
+        if (!this.active || this.work || this.snapshot.stop === "sending" || link !== "ready" || !status?.connected) return;
+        // On the real robot only the everyday checks run in a row: no camera and no commanded moves.
+        if (!status.simulated && ids.some((id) => !dailyIds.some((daily) => daily === id))) return;
         this.update({ cards: emptyCards() });
         await this.perform([...ids], true);
     }

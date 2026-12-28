@@ -15,8 +15,8 @@ const first = "11111111-2222-4333-8444-555555555555";
 const second = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
 const status = { connected: true, sessionId: first, armed: false, muted: true, touchCount: 0, lcdReactionsApplied: 0,
     freeHeap: 150000, freePsram: 8200000, lastDisplayAck: null,
-    expressionsSupported: false, expressionReady: false, lastExpression: null };
-const { lcdReactionsApplied, expressionsSupported, expressionReady, lastExpression, ...gatewayStatus } = status;
+    expressionsSupported: false, expressionReady: false, lastExpression: null, dialogExpressions: false };
+const { lcdReactionsApplied, expressionsSupported, expressionReady, lastExpression, dialogExpressions, ...gatewayStatus } = status;
 test("dialogue expressions require an armed, unmuted supported session", () => {
     const active = { ...status, armed: true, muted: false, expressionsSupported: true, expressionReady: true };
     assert.equal(isPhysicalAction("dialog-on"), true);
@@ -26,7 +26,7 @@ test("dialogue expressions require an armed, unmuted supported session", () => {
     assert.equal(maySubmit(active, null, "dialog-off"), true);
     assert.equal(maySubmit(null, null, "dialog-on"), false);
 });
-const physicalWire = { status: gatewayStatus, lcdReactionsApplied, expressionsSupported, expressionReady, lastExpression };
+const physicalWire = { status: gatewayStatus, lcdReactionsApplied, expressionsSupported, expressionReady, lastExpression, dialogExpressions };
 const browser = { Host: "127.0.0.1:5173", "Sec-Fetch-Site": "same-origin", "X-Companion-Studio": "1" };
 const mutation = { ...browser, Origin: "http://127.0.0.1:5173", "X-Companion-Session": first, "Content-Length": "0" };
 const tick = () => new Promise((resolve) => setImmediate(resolve));
@@ -262,4 +262,39 @@ test("Stop preempts an in-flight browser expression and drops the stale receipt"
         assert.equal(state.receipt.action, "stop");
         assert.deepEqual(calls, [["expression/happy", first], ["stop", first]]);
     } finally { session.dispose(); }
+});
+
+test("one switch activates the robot, then enables the conversation faces, each once", async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+    let state; const calls = []; const active = { ...status, armed: true, muted: false, expressionsSupported: true, expressionReady: true };
+    let observed = { ...status, expressionsSupported: true };
+    const session = new PhysicalSession({ read: async () => observed, send: async (action) => { calls.push(action); return true; } }, (s) => { state = s; });
+    const poll = async (next) => { observed = next; t.mock.timers.tick(900); await tick(); await tick(); };
+    try {
+        session.setVisible(true); await tick();
+        session.showFaces(true); await tick();
+        assert.deepEqual(calls, ["arm"]); assert.equal(state.facesWanted, true);
+        await poll({ ...active, expressionReady: false }); assert.deepEqual(calls, ["arm"]);
+        await poll(active); await poll(active); assert.deepEqual(calls, ["arm", "dialog-on"]);
+        await poll({ ...active, dialogExpressions: true });
+        assert.equal(state.facesWanted, false); assert.equal(state.facesFailed, false);
+        session.showFaces(false); await tick(); assert.deepEqual(calls, ["arm", "dialog-on", "dialog-off"]);
+    } finally { session.dispose(); }
+});
+
+test("Stop, a refusal, a new session or the deadline end the switch without a retry", async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+    const idle = { ...status, expressionsSupported: true }, active = { ...idle, armed: true, muted: false, expressionReady: true };
+    for (const [end, failed] of [["cancel", false], ["refused", true], ["session", true], ["deadline", true]]) {
+        let state, observed = idle; const calls = [];
+        const session = new PhysicalSession({ read: async () => observed, send: async (action) => { calls.push(action); return end !== "refused"; } }, (s) => { state = s; });
+        const poll = async (next, ms = 900) => { observed = next; t.mock.timers.tick(ms); await tick(); await tick(); };
+        session.setVisible(true); await tick();
+        session.showFaces(true); await tick();
+        if (end === "cancel") session.cancelFaces();
+        if (end === "deadline") for (let i = 0; i < 15; i++) await poll(idle);
+        await poll(end === "session" ? { ...active, sessionId: second } : active); await poll(active);
+        assert.deepEqual(calls, ["arm"], end); assert.equal(state.facesWanted, false, end); assert.equal(state.facesFailed, failed, end);
+        session.dispose();
+    }
 });

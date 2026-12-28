@@ -15,7 +15,7 @@ public enum GatewayStop { None, Pending, Confirmed }
 
 public sealed record GatewayExpressionStatus(string Pose, string Result);
 public sealed record GatewayPhysicalStatus(GatewayStatus Status, long LcdReactionsApplied,
-    bool ExpressionsSupported, bool ExpressionReady, GatewayExpressionStatus? LastExpression);
+    bool ExpressionsSupported, bool ExpressionReady, GatewayExpressionStatus? LastExpression, bool DialogExpressions = false);
 
 // The only entry point on the dedicated TLS listener. The regular Host routes
 // are never dispatched here. Local operator credentials are separate.

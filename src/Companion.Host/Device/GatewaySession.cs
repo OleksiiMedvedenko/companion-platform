@@ -50,7 +50,7 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
     internal GatewayPhysicalStatus PhysicalStatus()
     {
         lock (_gate) { return new(Status(), _lcdReactionsApplied, _connected && expressionsSupported,
-            CanRequestExpression(simulation.GetState()), _connected ? _lastExpression : null); }
+            CanRequestExpression(simulation.GetState()), _connected ? _lastExpression : null, _connected && _dialogExpressions); }
     }
 
     internal CapabilitySession? Capabilities => capabilities;
