@@ -376,3 +376,9 @@ Image `05c02dc9`, approved by the owner for the write and to stay after a good t
 - Four photos, none refused. Brightness rose from 19-26 in the first frame to 45, 77, 74 and 58 in the last; the builds before
   ended at 26 to 30 in a dim room. The camera needed 1.7 to 3.7 s. The light was not measured.
 - Seen by the owner: brighter, accepted. Log: `KoKo-Temp/keep-05c0/H3-photo-check.log`.
+
+### Style, color and gestures with a reply, 2026-12-28
+
+- Soft style and another color on the display: seen by the owner, accepted.
+- A reply with a plain yes and one with a plain no: the report shows one move with each of the two talking phases. The owner says
+  it works. Log: `KoKo-Temp/keep-05c0/H3-gesture-check.log`.

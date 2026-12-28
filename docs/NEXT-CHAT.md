@@ -39,13 +39,11 @@ PowerShell; after a cold start of the robot `connect-companion.py --revision H3 
 Without the robot: `scripts/Start-CompanionSimulator.ps1`. Then in the
 [main plan](HARDWARE-FOUNDATION-PLAN.md#next-robot-build): the one big robot build that the owner asked for on
 2026-12-28 is on the robot and accepted, app SHA256 `05c02dc9…1e76`, see the [evidence](H3-PHYSICAL-EVIDENCE.md).
-The owner still looks at the named moves, "yes" and "no", the mouth and a photo in the dark.
+The owner checked all of it on the robot. Next: renew the pairing certificate, then the plan in order.
 
 Names: the repository says only Companion. A private name lives in the ignored `appsettings.Local.json`.
 `koko-gateway.local`, the C++ namespaces, the firewall rule and the local data folders keep the old name for now (N.2).
 The pairing certificate is valid until 2027-01-03; renew it before a later trial.
-
-Named moves (4.6f) are no longer paused, they are in this build. After that go on with the main plan in order.
 
 Request separate approval for an exact flash artifact and each physical trial; the write tools stay
 locked in code. Check `stack_loop` in every trial, see the [motion plan](H3-MOTION-PLAN.md). Work is on the

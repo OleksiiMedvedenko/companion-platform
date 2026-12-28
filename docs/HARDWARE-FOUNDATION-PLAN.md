@@ -175,24 +175,27 @@ The conversation can choose only neutral and happy. The robot does not tell the 
 | S.3 | Done 2026-12-27. Move the views into the approved layout, one view per task, without losing a function |
 | S.3b | Done 2026-12-27. One list of emotions for all pages, each marked: used by Companion and when, only by a button, or planned. A test keeps the list equal to the Host and the firmware |
 | S.4 | Done 2026-12-27 for all that the robot reports; face and sleep wait for S.4b. Robot state always visible in the same place: connection, active, Stop, face, awake or asleep, permissions |
-| S.4b | Monitor: the face, sleep and moves Companion chose by itself, live and as a short history. The robot does not report them to the PC yet, so this needs a contract change and a new build with its own approval |
+| S.4b | Done 2026-12-28 with `05c02dc9`. Monitor: the face, sleep and moves Companion chose by itself, live and as a short history. The robot does not report them to the PC yet, so this needs a contract change and a new build with its own approval |
 | S.5 | Started 2026-12-27: everyday, new and rare checks are apart. More tests in the app: movement, petting, drowsiness and sleep, with plain results. Trials without PowerShell where the safety rules allow it; writes and approvals stay with the owner |
 | S.6 | More by itself: reconnect, clear advice after an error, less to click before Companion is ready |
 | S.7 | Later: color choice. The [joystick with the camera](H3-MOTION-PLAN.md#tasks) gets its place in S.1 |
 | S.8 | Owner, 2026-12-27. When Studio and the Host start, they and the robot synchronize, perhaps by one button: versions, state, permissions, face and sleep. Studio shows each step and controls the robot only after it is complete |
-| S.8a | Built 2026-12-28, PC only, current build; not tried with the real robot yet. At the start Studio reads by itself: PC, AI model, voices, robot, its build, permissions, days left on the pairing certificate. One line for each with a tick or one clear advice. One button Start then activates the robot and the conversation faces. The button waits for the required lines; STOP always works |
-| S.8b | With S.4b and a new build: the robot also reports face, sleep and its own moves, and both sides start from the same state |
-| S.11 | Goes into the [next robot build](#next-robot-build). Talking face in a new build: the PC reports the start and the end of its voice, the robot moves its mouth by itself for that time, without blush or wide smile. Needs a contract change in Host, simulator and firmware, a time limit on the robot, and Stop. Today the robot shows a face from the PC for 5 seconds at most, counted from the text, not from the voice; repeating it from the PC leaves gaps of up to 2 seconds. The speaker of the robot is not needed |
-| S.9 | Owner, 2026-12-27. After S.8 the hub is in charge. The robot keeps living by itself (sleep, hearts, looking around), but a command of the hub goes first, and afterwards the robot returns to its own life. Needs S.4b and a new build with its own approval |
-| S.10 | Built 2026-12-28 for the steps of a trial, checked with recorded logs, not with the robot yet. The steps of the next build are added with it. Owner, 2026-12-27. Trials and checks start in the hub, without PowerShell: the steps, live evidence and the result on the page. Extends S.5. Writing a build stays a separate step with the owner's approval |
+| S.8a | Done 2026-12-28, works with the real robot. At the start Studio reads by itself: PC, AI model, voices, robot, its build, permissions, days left on the pairing certificate. One line for each with a tick or one clear advice. One button Start then activates the robot and the conversation faces. The button waits for the required lines; STOP always works |
+| S.8b | Done 2026-12-28 with `05c02dc9`. With S.4b and a new build: the robot also reports face, sleep and its own moves, and both sides start from the same state |
+| S.11 | Done 2026-12-28 with `05c02dc9`. Talking face in a new build: the PC reports the start and the end of its voice, the robot moves its mouth by itself for that time, without blush or wide smile. Needs a contract change in Host, simulator and firmware, a time limit on the robot, and Stop. Today the robot shows a face from the PC for 5 seconds at most, counted from the text, not from the voice; repeating it from the PC leaves gaps of up to 2 seconds. The speaker of the robot is not needed |
+| S.9 | Done 2026-12-28 with `05c02dc9`. Owner, 2026-12-27. After S.8 the hub is in charge. The robot keeps living by itself (sleep, hearts, looking around), but a command of the hub goes first, and afterwards the robot returns to its own life. Needs S.4b and a new build with its own approval |
+| S.10 | Done 2026-12-28, used for two real trials; the trial has five steps now. Pairing after a start still needs PowerShell. Owner, 2026-12-27. Trials and checks start in the hub, without PowerShell: the steps, live evidence and the result on the page. Extends S.5. Writing a build stays a separate step with the owner's approval |
 | N.1 | Done 2026-12-27: the PC side is named Companion, a private name of the robot is a [local setting](VOICE-EVALUATION.md#name-of-the-robot) |
-| N.2 | The same for the firmware, with the next build the owner wants anyway. Keep the gateway name `koko-gateway.local` until pairing is renewed, because firmware and certificate must change together |
+| N.2 | Task names done with `05c02dc9`. Open: keep the gateway name `koko-gateway.local` until pairing is renewed, because firmware and certificate must change together |
 | V.1 | Done 2026-12-27: the Conversation page shows the voice of each language; the simulator uses the installed voices |
 
 The new Studio was tried with the real robot on 2026-12-28, see the [evidence](H3-PHYSICAL-EVIDENCE.md).
-Next, in this order: a look at S.8a with the robot, renewal of the pairing certificate before 2027-01-03, then the [next robot build](#next-robot-build). S.2, D.2 and D.3 fit in between.
+Next, in this order: renewal of the pairing certificate before 2027-01-03, then S.2, D.2 and D.3, then the joystick (4.8), then stage 5.
+The owner starts each of them.
 
 ### Next robot build
+
+**This package is on the robot since 2026-12-28 and accepted.** New firmware wishes are collected in [IDEAS](IDEAS.md) for the build after it.
 
 Owner, 2026-12-28: collect the changes and load them once, as one package. Each part is written and tested on the
 simulator first. The write itself needs the owner's approval of the exact build. Add new firmware wishes here.
@@ -208,16 +211,14 @@ simulator first. The write itself needs the owner's approval of the exact build.
 | Face color and style from Studio on the display | S.4b |
 | Head answers a stroke within half a second and pushes back into the hand; small looks at every short wake-up while drowsy | [IDEAS](IDEAS.md) |
 
-State on 2026-12-28: the owner wants all of it in one build, and all of it is written: contract, firmware, Host, simulator,
-Studio and trial steps. On the robot as `05c02dc9`, accepted. Named moves, their sides
-the mouth with the voice and a brighter photo in a dim room were seen and accepted by the owner. Still to see: the soft style
-and a nod or a shake with a reply.
+Seen and accepted by the owner on 2026-12-28 with `05c02dc9`: named moves and their sides, yes and no with a reply, the mouth
+with the voice, color and soft style, a brighter photo in a dim room. Not confirmed one by one: the faster answer to a stroke.
 
 **State on 2026-12-27, evening.** Stages 1–3 are done, except the dark photos (3.2e). Of stage 4 the
 moves by itself, rest and sleep and the lift for petting are on the robot as `e0c3248c`, accepted in 4.7g.
-Open in stage 4: named moves (4.6f, paused by the owner), joystick (4.8). Not started: stage 5 (microphone
+Open in stage 4 since 2026-12-28: only the joystick (4.8). Not started: stage 5 (microphone
 and speaker), 6 and 7. Order: Studio (S), then stage 5, then the owner ideas in [IDEAS](IDEAS.md), because many
-need the voice. Next: S.8, then S.4b together with S.9.
+need the voice.
 Keep token use low: few subagents, one at a time where possible, small scopes.
 
 The owner answered the four physical questions on 2026-12-26; see the
