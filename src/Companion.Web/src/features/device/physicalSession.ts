@@ -26,8 +26,9 @@ export class PhysicalSession {
     private timer: ReturnType<typeof setTimeout> | null = null;
     private reading: AbortController | null = null;
     private readonly actions = new Set<AbortController>();
-    // Faces wanted in this exact session: activate once, enable once, give up at the deadline.
-    private faces: { session: string; until: number; sent: Set<PhysicalAction> } | null = null;
+    // Faces wanted in this exact session: activate, enable, give up at the deadline.
+    // A refusal means nothing happened, so it may be asked again twice. An unknown result is never repeated.
+    private faces: { session: string; until: number; sent: Set<PhysicalAction>; refusals: number } | null = null;
 
     private readonly transport: Transport;
     private readonly publish: (snapshot: PhysicalSnapshot) => void;
@@ -90,7 +91,7 @@ export class PhysicalSession {
         this.endFaces(false);
         if (!show) { if (status?.dialogExpressions) void this.submit("dialog-off"); return; }
         if (!status?.connected || !status.sessionId || !status.expressionsSupported || status.dialogExpressions) return;
-        this.faces = { session: status.sessionId, until: Date.now() + 12_000, sent: new Set() };
+        this.faces = { session: status.sessionId, until: Date.now() + 12_000, sent: new Set(), refusals: 0 };
         this.update({ ...this.snapshot, facesWanted: true, facesFailed: false });
         this.continueFaces(status);
     }
@@ -112,15 +113,17 @@ export class PhysicalSession {
         const next = !status.armed && !faces.sent.has("arm") ? "arm" : "dialog-on";
         if (faces.sent.has(next) || !maySubmit(status, this.snapshot.pending, next)) return;
         faces.sent.add(next);
-        void this.submit(next).then(() => {
-            if (this.faces === faces && this.snapshot.receipt?.result !== "accepted") this.endFaces(true);
+        void this.submit(next).then((result) => {
+            if (this.faces !== faces || result === "accepted") return;
+            if (result === "refused" && ++faces.refusals < 3) faces.sent.delete(next);
+            else this.endFaces(true);
         });
     }
 
-    async submit(action: PhysicalAction): Promise<void> {
+    async submit(action: PhysicalAction): Promise<Receipt["result"]> {
         if (action === "stop") this.cancelFaces();
         const status = this.snapshot.status;
-        if (!this.visible || !maySubmit(status, this.snapshot.pending, action) || !status?.sessionId) return;
+        if (!this.visible || !maySubmit(status, this.snapshot.pending, action) || !status?.sessionId) return "unknown";
         const session = status.sessionId;
         const lifetime = this.lifetime;
         const ticket = ++this.actionTicket;
@@ -132,12 +135,13 @@ export class PhysicalSession {
             result = await this.transport.send(action, session, AbortSignal.any([controller.signal, AbortSignal.timeout(5500)])) ? "accepted" : "refused";
         } catch { /* An unknown result is never retried automatically. */ }
         finally { this.actions.delete(controller); }
-        if (!this.visible || lifetime !== this.lifetime || ticket !== this.actionTicket) return;
+        if (!this.visible || lifetime !== this.lifetime || ticket !== this.actionTicket) return "unknown";
         // Do not reopen controls using a status sampled before the operation.
         const sameSession = this.snapshot.status?.connected && this.snapshot.status.sessionId === session;
         this.cancelRead();
         this.update({ ...this.snapshot, status: null, connection: "checking", pending: null,
             receipt: sameSession ? { action, result, session } : null });
         void this.poll();
+        return result;
     }
 }

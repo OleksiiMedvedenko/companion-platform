@@ -22,7 +22,7 @@ The bar at the top is on every page: real robot or simulator, connection, active
 - STOP stops the robot, a running check, the conversation, the voice of the PC and the output of the Host. After it
   nothing starts until somebody presses Resume.
 - The faces of a conversation reach the robot by one switch, on the Companion and Conversation pages. It activates the
-  robot first when needed, tries each step once and gives up after 12 seconds. Stop or a lost connection turns it off.
+  robot first when needed, repeats a refused step at most twice and gives up after 12 seconds. Stop or a lost connection turns it off.
 - The bar shows the sound of the PC. The robot reports itself muted whenever it is not active, so that is not shown.
 - "Check everything" on the real robot runs only the everyday checks: no camera and no commanded moves.
 - "Ready to start?" on the Companion page reads the PC, model, voices, robot, its build and the days left on the pairing.

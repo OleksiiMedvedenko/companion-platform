@@ -282,12 +282,12 @@ test("one switch activates the robot, then enables the conversation faces, each 
     } finally { session.dispose(); }
 });
 
-test("Stop, a refusal, a new session or the deadline end the switch without a retry", async (t) => {
+test("Stop, an unknown result, a new session or the deadline end the switch without a retry", async (t) => {
     t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
     const idle = { ...status, expressionsSupported: true }, active = { ...idle, armed: true, muted: false, expressionReady: true };
-    for (const [end, failed] of [["cancel", false], ["refused", true], ["session", true], ["deadline", true]]) {
+    for (const [end, failed] of [["cancel", false], ["unknown", true], ["session", true], ["deadline", true]]) {
         let state, observed = idle; const calls = [];
-        const session = new PhysicalSession({ read: async () => observed, send: async (action) => { calls.push(action); return end !== "refused"; } }, (s) => { state = s; });
+        const session = new PhysicalSession({ read: async () => observed, send: async (action) => { calls.push(action); if (end === "unknown") throw new Error(); return true; } }, (s) => { state = s; });
         const poll = async (next, ms = 900) => { observed = next; t.mock.timers.tick(ms); await tick(); await tick(); };
         session.setVisible(true); await tick();
         session.showFaces(true); await tick();
@@ -295,6 +295,26 @@ test("Stop, a refusal, a new session or the deadline end the switch without a re
         if (end === "deadline") for (let i = 0; i < 15; i++) await poll(idle);
         await poll(end === "session" ? { ...active, sessionId: second } : active); await poll(active);
         assert.deepEqual(calls, ["arm"], end); assert.equal(state.facesWanted, false, end); assert.equal(state.facesFailed, failed, end);
+        session.dispose();
+    }
+});
+
+test("a refusal is asked again at most twice, and never after Stop", async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+    const idle = { ...status, expressionsSupported: true }, active = { ...idle, armed: true, muted: false, expressionReady: true };
+    for (const [refusals, stop, expected, failed] of [
+        [1, false, ["arm", "arm", "dialog-on"], false], [9, false, ["arm", "arm", "arm"], true], [9, true, ["arm"], false]]) {
+        let state, left = refusals, armed = false; const calls = [];
+        const session = new PhysicalSession({ read: async () => armed ? active : idle, send: async (action) => {
+            calls.push(action);
+            if (left-- > 0) return false;
+            armed = true; return true;
+        } }, (s) => { state = s; });
+        session.setVisible(true); await tick();
+        session.showFaces(true); await tick();
+        if (stop) session.cancelFaces();
+        for (let i = 0; i < 8; i++) { t.mock.timers.tick(900); await tick(); await tick(); }
+        assert.deepEqual(calls, expected); assert.equal(state.facesFailed, failed);
         session.dispose();
     }
 });
