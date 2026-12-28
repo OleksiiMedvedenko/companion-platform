@@ -1,0 +1,58 @@
+import { useEffect, useRef, useState } from "react";
+import type { KeyboardEvent, PointerEvent } from "react";
+import type { HubMessages } from "../../localization/hubMessages";
+import type { usePhysicalDevice } from "../device/usePhysicalDevice";
+import { keyPush, toRobot } from "./stick";
+import type { Stick } from "./stick";
+
+type Props = { t: HubMessages; device: ReturnType<typeof usePhysicalDevice> };
+const middle: Stick = { x: 0, y: 0 };
+
+export function Joystick({ t, device }: Props) {
+    const { status, steer } = device;
+    const [stick, setStick] = useState(middle);
+    const [facing, setFacing] = useState(true);
+    const keys = useRef(new Set<string>());
+    const problem = !status?.connected ? t.stickOffline : !status.stickSupported ? t.stickOld : !status.armed || status.muted ? t.stickOff : null;
+    const move = (next: Stick) => {
+        const held = next.x !== 0 || next.y !== 0;
+        setStick(next);
+        steer(held && !problem ? toRobot(next, facing) : null);
+    };
+    const release = () => { keys.current.clear(); setStick(middle); steer(null); };
+    useEffect(() => () => steer(null), [steer]);
+    useEffect(() => { if (problem) { keys.current.clear(); setStick(middle); steer(null); } }, [problem, steer]);
+
+    const follow = (event: PointerEvent<HTMLDivElement>) => {
+        const box = event.currentTarget.getBoundingClientRect();
+        const reach = box.width / 2 - 32;
+        const x = (event.clientX - box.left - box.width / 2) / reach, y = (box.top + box.height / 2 - event.clientY) / reach;
+        const far = Math.max(1, Math.hypot(x, y));
+        move(Math.hypot(x, y) < .12 ? middle : { x: x / far, y: y / far });
+    };
+    const press = (event: KeyboardEvent, down: boolean) => {
+        if (!event.key.startsWith("Arrow")) return;
+        event.preventDefault();
+        if (event.repeat) return;
+        if (down) keys.current.add(event.key); else keys.current.delete(event.key);
+        move(keyPush(keys.current));
+    };
+    return (
+        <article className="test-card" aria-labelledby="stick-title">
+            <h3 id="stick-title">{t.stickTitle}</h3>
+            <p className="muted" id="stick-hint">{t.stickHint}</p>
+            <div className="stick" role="application" tabIndex={0} aria-labelledby="stick-title" aria-describedby="stick-hint" aria-disabled={problem !== null}
+                onPointerDown={(event) => { if (problem) return; event.currentTarget.setPointerCapture(event.pointerId); follow(event); }}
+                onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) follow(event); }}
+                onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}
+                onKeyDown={(event) => press(event, true)} onKeyUp={(event) => press(event, false)} onBlur={release}>
+                <i style={{ transform: `translate(${stick.x * 58}px, ${-stick.y * 58}px)` }} />
+            </div>
+            <label className="check">
+                <input type="checkbox" checked={facing} onChange={(event) => { release(); setFacing(event.target.checked); }} />
+                {t.stickFacing}
+            </label>
+            <p role="status" className="muted small">{problem ?? (status?.robot?.move === "steer" ? t.moves.steer : "")}</p>
+        </article>
+    );
+}

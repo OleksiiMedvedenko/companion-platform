@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getDeviceStatus, sendDeviceAction } from "../../services/physicalDeviceApi";
 import type { Look } from "../hub/look";
 import { SceneLink } from "./sceneLink";
+import type { Push } from "./sceneLink";
 import { initialPhysicalSnapshot, PhysicalSession } from "./physicalSession";
 import type { PhysicalAction } from "../../contracts/physicalDevice";
 
@@ -30,9 +31,11 @@ export function usePhysicalDevice(look: Look) {
     }, []);
     useEffect(() => { scene.current?.wear(look); }, [look]);
     const voice = useCallback((speaking: boolean) => scene.current?.voice(speaking), []);
+    const steer = useCallback((push: Push | null) => scene.current?.steer(push), []);
     return {
         ...snapshot,
         voice,
+        steer,
         submit: (action: PhysicalAction) => current.current?.submit(action),
         showFaces: (show: boolean) => current.current?.showFaces(show),
         cancelFaces: () => current.current?.cancelFaces(),

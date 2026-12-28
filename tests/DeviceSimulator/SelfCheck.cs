@@ -29,6 +29,7 @@ internal sealed class SelfCheck(RunFolder run, SimulatedRobot robot, OperatorCli
 
         await Head(session);
         await Scene(session);
+        await Stick(session);
 
         await Camera(session);
         await Photo(session);
@@ -155,6 +156,26 @@ internal sealed class SelfCheck(RunFolder run, SimulatedRobot robot, OperatorCli
         }
         Task Reports(bool talking) => Until(async () => (await operators.Physical(token))?.GetProperty("robot") is { ValueKind: JsonValueKind.Object } report &&
             report.GetProperty("talking").GetBoolean() == talking, $"Robot reports talking {talking}");
+    }
+
+    private async Task Stick(Guid session)
+    {
+        Check(await operators.Post("stick/201/100", session, token) is not null, "A push past the edge is refused");
+        await Hold();
+        await Until(async () => (await operators.Physical(token))?.GetProperty("robot") is { ValueKind: JsonValueKind.Object } report &&
+            report.GetProperty("move").GetString() == "none", "The head rests after the last push");
+        await Hold();
+        await Accepted("stop", session);
+        Check(await operators.Post("stick/160/100", session, token) is "refused", "No joystick after Stop");
+        await Until(async () => !(await Overview()).GetProperty("armed").GetBoolean(), "Stopped");
+        await Arm(session);
+        Console.WriteLine("PASS joystick, rests by itself, Stop");
+
+        Task Hold() => Until(async () =>
+        {
+            Check(await operators.Post("stick/160/100", session, token) is null, "Joystick push");
+            return (await operators.Physical(token))?.GetProperty("robot") is { ValueKind: JsonValueKind.Object } report && report.GetProperty("move").GetString() == "steer";
+        }, "Robot reports the joystick", 8000);
     }
 
     private Task Moved(string result, string? reason) => Until(async () =>

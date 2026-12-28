@@ -99,7 +99,7 @@ public static partial class DeviceInboundReader
                     Number(root, "uptimeMs", 0, DisplayExchange.MaxGeneration));
                 return ExpressionExchange.IsPose(state.Pose) && state.Source is "own" or "touch" or "hub" &&
                     state.Rest is "awake" or "resting" or "asleep" &&
-                    state.Move is "none" or "look" or "pet" or "drowsy" or "nod" or "shake" or "turn" or "center" ? state : null;
+                    state.Move is "none" or "look" or "pet" or "drowsy" or "nod" or "shake" or "turn" or "center" or "steer" ? state : null;
             }
             default:
                 return null;

@@ -18,7 +18,7 @@ public sealed record GatewayExpressionStatus(string Pose, string Result);
 public sealed record GatewayRobotState(string Pose, string Source, bool Talking, string Rest, string Move, uint SceneRevision);
 public sealed record GatewayPhysicalStatus(GatewayStatus Status, long LcdReactionsApplied,
     bool ExpressionsSupported, bool ExpressionReady, GatewayExpressionStatus? LastExpression, bool DialogExpressions = false,
-    bool SceneSupported = false, GatewayRobotState? Robot = null);
+    bool SceneSupported = false, GatewayRobotState? Robot = null, bool StickSupported = false);
 
 // The only entry point on the dedicated TLS listener. The regular Host routes
 // are never dispatched here. Local operator credentials are separate.
@@ -86,7 +86,7 @@ public sealed class DeviceGateway(GatewaySettings settings, SimulationService si
                 _active = session = new(socket, ingress, id, simulation, clock, hello.ContractHash != GatewaySettings.WireRevision,
                     extended || hello.ContractHash == GatewaySettings.EffectsWireRevision,
                     extended ? new CapabilitySession(hello, id, clock) : null,
-                    GatewaySettings.HasScene(hello.ContractHash) ? new SceneSession(id, _look, clock) : null);
+                    extended ? new SceneSession(id, _look, clock, GatewaySettings.HasStick(hello.ContractHash)) : null);
             }
             await session.RunAsync(context.RequestAborted);
         }
@@ -194,6 +194,8 @@ public sealed class DeviceGateway(GatewaySettings settings, SimulationService si
         var path = context.Request.Path.Value ?? "";
         const string lookPrefix = "/device/operator/look/";
         var look = path.StartsWith(lookPrefix, StringComparison.Ordinal) ? FaceLook.Parse(path[lookPrefix.Length..]) : null;
+        const string stickPrefix = "/device/operator/stick/";
+        var push = path.StartsWith(stickPrefix, StringComparison.Ordinal) ? StickPush.Parse(path[stickPrefix.Length..]) : null;
         const string expressionPrefix = "/device/operator/expression/";
         var pose = path.StartsWith(expressionPrefix, StringComparison.Ordinal) ? path[expressionPrefix.Length..] : null;
         var action = path switch
@@ -206,6 +208,7 @@ public sealed class DeviceGateway(GatewaySettings settings, SimulationService si
             "/device/operator/talk-on" => "talk-on",
             "/device/operator/talk-off" => "talk-off",
             _ when look is not null => "look",
+            _ when push is not null => "stick",
             _ => ExpressionExchange.IsPose(pose) ? "expression" : null
         };
         if (action is null) { context.Response.StatusCode = 404; return; }
@@ -218,7 +221,7 @@ public sealed class DeviceGateway(GatewaySettings settings, SimulationService si
             { context.Response.StatusCode = 400; return; }
             expectedSession = session;
         }
-        if (action is "expression" or "dialog-on" or "dialog-off" or "look" or "talk-on" or "talk-off" && expectedSession is null)
+        if (action is "expression" or "dialog-on" or "dialog-off" or "look" or "stick" or "talk-on" or "talk-off" && expectedSession is null)
         { context.Response.StatusCode = 400; return; }
         bool accepted;
         lock (_gate)
@@ -232,6 +235,7 @@ public sealed class DeviceGateway(GatewaySettings settings, SimulationService si
                 "dialog-on" => _active?.SetDialogExpressions(true) == true,
                 "dialog-off" => _active?.SetDialogExpressions(false) == true,
                 "look" => _active?.Wear(look!) == true,
+                "stick" => _active?.Push(push!) == true,
                 "talk-on" => _active?.Talk(true) == true,
                 "talk-off" => _active?.Talk(false) == true,
                 _ => false

@@ -97,7 +97,7 @@ export function App() {
                     {page === "chat" && <DialogPanel t={dialogMessages[locale]} hub={hub} device={device} text={t} dialog={dialog} look={look} active={generation !== null}
                         allowed={generation !== null && !host.pending} />}
                     {page === "emotions" && <EmotionsPage t={hub} locale={locale} look={look} device={device} open={open} />}
-                    {page === "moves" && <MovesPage t={hub} locale={locale} tests={tests.snapshot} run={tests.run} />}
+                    {page === "moves" && <MovesPage t={hub} locale={locale} tests={tests.snapshot} run={tests.run} device={device} />}
                     {page === "checks" && <ChecksPage locale={locale} tests={tests.snapshot} run={tests.run} runDaily={tests.runDaily} own={own} setOwn={setOwn} />}
                     {page === "character" && <CharacterPage t={hub} text={t} dialog={dialogMessages[locale]} online={online} look={look} change={change} />}
                     {page === "settings" && <SettingsPage t={hub} locale={locale} setLocale={setLocale} look={look} device={device} host={host} />}

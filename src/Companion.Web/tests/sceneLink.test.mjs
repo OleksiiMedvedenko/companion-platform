@@ -10,7 +10,7 @@ const second = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
 const report = { pose: "happy", source: "hub", talking: true, rest: "awake", move: "nod" };
 const status = { connected: true, sessionId: first, armed: true, muted: false, touchCount: 0, lcdReactionsApplied: 0,
     freeHeap: 150000, freePsram: 8200000, lastDisplayAck: null, expressionsSupported: true, expressionReady: true,
-    lastExpression: null, dialogExpressions: true, sceneSupported: true, robot: report };
+    lastExpression: null, dialogExpressions: true, sceneSupported: true, stickSupported: true, robot: report };
 const look = { style: "pixel", color: "#63d9ff", motion: true };
 const settle = async () => { for (let turn = 0; turn < 8; turn++) await Promise.resolve(); };
 
@@ -25,7 +25,7 @@ function fixture(t, answer = () => true) {
 test("the look goes to every new session once, only the newest", async (t) => {
     const { link, sent } = fixture(t);
     link.wear(look);
-    link.follow({ ...status, sceneSupported: false, robot: null }); await settle();
+    link.follow({ ...status, sceneSupported: false, stickSupported: false, robot: null }); await settle();
     assert.deepEqual(sent, []);
     link.follow(status);
     link.wear({ ...look, color: "#111111" }); link.wear({ ...look, style: "soft", color: "#ff9ac6" });
@@ -35,6 +35,21 @@ test("the look goes to every new session once, only the newest", async (t) => {
     assert.equal(sent.length, 2);
     link.follow({ ...status, sessionId: second }); await settle();
     assert.equal(sent.at(-1), "look/soft/FF9AC6@other");
+});
+
+test("a held stick is repeated and goes back to the middle once", async (t) => {
+    const { link, sent, wait } = fixture(t);
+    link.steer({ yaw: 1, pitch: 0 }); await wait(500);
+    assert.deepEqual(sent, []); // no robot
+    link.steer(null); link.follow(status);
+    link.steer({ yaw: .5, pitch: -2 }); await settle();
+    link.steer({ yaw: -.25, pitch: 0 }); await wait(149);
+    assert.deepEqual(sent, ["stick/150/0"]);
+    await wait(1); await wait(150);
+    assert.deepEqual(sent.slice(1), ["stick/75/100", "stick/75/100"]);
+    link.steer(null); await settle(); await wait(1000);
+    assert.deepEqual(sent.slice(3), ["stick/100/100"]);
+    assert.ok(["stick/0/200", "stick/100/9"].every(isSceneAction) && !["stick/201/0", "stick/01/0", "stick/1"].some(isSceneAction));
 });
 
 test("a refused look is offered again with the next status", async (t) => {

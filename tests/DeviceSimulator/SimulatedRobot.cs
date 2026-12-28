@@ -102,6 +102,9 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log, int idle
         private long _talkUntil, _reportedAt = -10_000;
         private bool _talking;
         private string _talkPose = "neutral";
+        private (int Yaw, int Pitch) _stick;
+        private long _stickUntil;
+        private bool Steering => Now < _stickUntil && _armed && !_muted && _grants.ContainsKey("motion") && _move is null;
         private (uint, string, bool, string) _reported;
 
         private long Now => Environment.TickCount64 - _started;
@@ -189,7 +192,7 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log, int idle
                 if (_move?.Permission == name) await StopMove("grantExpired");
             }
             if (_talking && Now >= _talkUntil) { _talking = false; robot.Log("Mouth stops: nothing more from the PC."); }
-            var state = (_scene, _talking ? _talkPose : "neutral", _talking, _move is { } running ? running.Command.GetProperty("action").GetString()! : "none");
+            var state = (_scene, _talking ? _talkPose : "neutral", _talking, _move is { } running ? running.Command.GetProperty("action").GetString()! : Steering ? "steer" : "none");
             if (_faultsSent && Now - _reportedAt >= 500 && state != _reported)
             {
                 (_reported, _reportedAt) = (state, Now);
@@ -239,6 +242,10 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log, int idle
                     var talking = frame.GetProperty("talking").GetBoolean() && _armed && frame.GetProperty("outputGeneration").GetInt64() == _generation;
                     if (talking != _talking) robot.Log(talking ? "Mouth moves with the voice of the PC." : "Mouth stops.");
                     (_talking, _talkPose, _talkUntil) = (talking, frame.GetProperty("pose").GetString()!, Now + frame.GetProperty("holdMs").GetInt32());
+                    var push = (frame.GetProperty("stickYaw").GetInt32() - 100, frame.GetProperty("stickPitch").GetInt32() - 100);
+                    if (push != _stick) robot.Log($"Joystick {push.Item1:+0;-0;0} / {push.Item2:+0;-0;0}, mood {frame.GetProperty("mood").GetInt32()}.");
+                    _stick = push;
+                    _stickUntil = push != (0, 0) && _armed && frame.GetProperty("outputGeneration").GetInt64() == _generation ? Now + 500 : 0;
                     robot._face = $"{frame.GetProperty("style").GetString()} {frame.GetProperty("color").GetInt32():X6}{(talking ? $" {_talkPose} talking" : "")}";
                     robot.Log($"Face: {robot._face}.");
                     break;

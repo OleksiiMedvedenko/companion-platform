@@ -13,10 +13,12 @@ const actions = new Set([...reads.keys(), "arm", "greet", "stop", "dialog-on", "
     ...poses.map((pose) => `expression/${pose}`), ...capabilityActions]);
 // How the face looks and when the voice of the PC sounds. They never wait for or hold up a command.
 const look = /^look\/(pixel|soft)\/[0-9A-F]{6}$/;
-const isScene = (action) => action === "talk-on" || action === "talk-off" || look.test(action);
+// How far the joystick is pushed, 100 is the middle.
+const stick = /^stick\/(\d|[1-9]\d|1\d\d|200)\/(\d|[1-9]\d|1\d\d|200)$/;
+const isScene = (action) => action === "talk-on" || action === "talk-off" || look.test(action) || stick.test(action);
 const isAction = (action) => actions.has(action) || isScene(action);
 const reported = { source: ["own", "touch", "hub"], rest: ["awake", "resting", "asleep"],
-    move: ["none", "look", "pet", "drowsy", "nod", "shake", "turn", "center"] };
+    move: ["none", "look", "pet", "drowsy", "nod", "shake", "turn", "center", "steer"] };
 const expressionResults = new Set(["awaitingAck", "applied", "rejected", "expired", "duplicate", "canceled"]);
 
 export function loadOperator(path) {
@@ -130,9 +132,10 @@ export function createPhysicalMiddleware(token, call = requestOperator, view = r
                 const lcdReactionsApplied = result.body.lcdReactionsApplied;
                 if (!s || !Number.isSafeInteger(lcdReactionsApplied) || lcdReactionsApplied < 0 ||
                     lcdReactionsApplied > s.touchCount) throw new Error("Invalid physical status");
-                const { expressionsSupported, expressionReady, lastExpression, dialogExpressions, sceneSupported } = result.body;
+                const { expressionsSupported, expressionReady, lastExpression, dialogExpressions, sceneSupported, stickSupported } = result.body;
                 if (typeof expressionsSupported !== "boolean" || typeof expressionReady !== "boolean" ||
                     typeof dialogExpressions !== "boolean" || typeof sceneSupported !== "boolean" ||
+                    typeof stickSupported !== "boolean" || (stickSupported && !sceneSupported) ||
                     (!s.connected && sceneSupported) || (dialogExpressions && !s.connected) ||
                     (!s.connected && expressionsSupported) ||
                     (!expressionsSupported && (expressionReady || lastExpression !== null)) ||
@@ -144,7 +147,7 @@ export function createPhysicalMiddleware(token, call = requestOperator, view = r
                     connected: s.connected, sessionId: s.sessionId, armed: s.armed, muted: s.muted,
                     touchCount: s.touchCount, lcdReactionsApplied, freeHeap: s.freeHeap, freePsram: s.freePsram,
                     lastDisplayAck: s.lastDisplayAck,
-                    expressionsSupported, expressionReady, dialogExpressions, sceneSupported, robot: projectRobot(result.body.robot),
+                    expressionsSupported, expressionReady, dialogExpressions, sceneSupported, stickSupported, robot: projectRobot(result.body.robot),
                     lastExpression: lastExpression === null ? null : { pose: lastExpression.pose, result: lastExpression.result },
                 } };
             }

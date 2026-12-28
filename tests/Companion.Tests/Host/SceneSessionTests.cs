@@ -56,6 +56,46 @@ public sealed class SceneSessionTests
         Assert.Null(scene.Next(6, 0));
     }
 
+    [Fact]
+    public void AHeldStickIsRepeatedAndGoesBackToTheMiddle()
+    {
+        var scene = new SceneSession(Guid.NewGuid(), null, _clock, true);
+        Assert.Null(scene.Next(3, 0));
+        scene.Push(new(160, 100));
+        Assert.Equal(new StickScene(50, 160, 100), scene.Next(3, 0)!.Stick);
+        Wait(150);
+        Assert.Null(scene.Next(4, 0));
+        scene.Push(new(160, 100));
+        Assert.Equal(160, scene.Next(4, 0)!.StickYaw);
+        Wait(399);
+        Assert.Null(scene.Next(5, 0));
+        Wait(1);
+        Assert.Equal(new StickScene(50, 100, 100), scene.Next(5, 0)!.Stick);
+        scene.Push(StickPush.Middle);
+        Wait(1000);
+        Assert.Null(scene.Next(6, 0));
+        Assert.Equal(new StickScene(81, 100, 100), scene.Next(6, 0, 81)!.Stick);
+    }
+
+    [Fact]
+    public void AnOlderRobotGetsNoMood()
+    {
+        var scene = new SceneSession(Guid.NewGuid(), null, _clock);
+        Assert.Null(scene.Next(3, 0, 80));
+        scene.Talk("happy");
+        Assert.Null(scene.Next(3, 0, 80)!.Mood);
+    }
+
+    [Theory]
+    [InlineData("0/200", true)]
+    [InlineData("100/7", true)]
+    [InlineData("201/100", false)]
+    [InlineData("-1/100", false)]
+    [InlineData("007/100", false)]
+    [InlineData("100", false)]
+    [InlineData("100/100/", false)]
+    public void OnlyExactPushesAreAccepted(string text, bool accepted) => Assert.Equal(accepted, StickPush.Parse(text) is not null);
+
     [Theory]
     [InlineData("pixel/63D9FF", 0x63D9FF)]
     [InlineData("soft/000000", 0)]

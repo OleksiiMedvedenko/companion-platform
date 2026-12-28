@@ -52,7 +52,8 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
     {
         lock (_gate) { return new(Status(), _lcdReactionsApplied, _connected && expressionsSupported,
             CanRequestExpression(simulation.GetState()), _connected ? _lastExpression : null, _connected && _dialogExpressions,
-            _connected && scene is not null, _connected && scene?.Reported is { } r ? new(r.Pose, r.Source, r.Talking, r.Rest, r.Move, r.SceneRevision) : null); }
+            _connected && scene is not null, _connected && scene?.Reported is { } r ? new(r.Pose, r.Source, r.Talking, r.Rest, r.Move, r.SceneRevision) : null,
+            _connected && scene is { Sticks: true }); }
     }
 
     internal CapabilitySession? Capabilities => capabilities;
@@ -77,6 +78,20 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
             var state = simulation.GetState();
             if (!_dialogExpressions || !_armed || state.IsMuted || state.IsStopped || state.OutputGeneration != _armGeneration) return false;
             scene.Talk(_talkPose);
+            return true;
+        }
+    }
+
+    // The joystick. The first push also asks for the motion permission, a push without one waits for nothing.
+    internal bool Push(StickPush push)
+    {
+        lock (_gate)
+        {
+            if (!_connected || scene is not { Sticks: true }) return false;
+            if (push == StickPush.Middle) { scene.Push(push); return true; }
+            var link = Link();
+            if (!link.Armed || link.Muted || capabilities?.AllowStick(link, _commands < 250) != true) return false;
+            scene.Push(push);
             return true;
         }
     }
@@ -441,7 +456,7 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
         lock (_gate)
         {
             if (scene is null || !_hasHeartbeat || _sent is not { } sent) return;
-            frame = scene.Next(_outSeq + 1, sent.Generation);
+            frame = scene.Next(_outSeq + 1, sent.Generation, simulation.GetState().Mood);
             if (frame is null) return;
             NextSequence();
         }

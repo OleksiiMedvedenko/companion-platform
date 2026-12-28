@@ -38,7 +38,7 @@ internal sealed class CapabilitySession(DeviceHello hello, Guid sessionId, TimeP
     private readonly object _gate = new();
     private readonly Slot[] _slots = [.. Enum.GetValues<DeviceCapability>().Select(c => new Slot(c, hello.Advertised.Contains(c)))];
     private MediaConnection? _media;
-    private long? _mediaIdleAt;
+    private long? _mediaIdleAt, _stickAskedAt;
     private Snapshot? _snapshot;
     private bool _closed, _stopping, _stopRequired, _lookAround;
     private int _lookAroundTries;
@@ -85,6 +85,22 @@ internal sealed class CapabilitySession(DeviceHello hello, Guid sessionId, TimeP
             if (!_lookAround || _lookAroundTries >= 3 || Refusal(CapabilityAction.Enable, slot, link) is not null) return;
             _lookAroundTries++;
             Queue(slot, CapabilityAction.Enable, link);
+        }
+    }
+
+    // True while named motion is allowed, or on its way. A refused grant is not asked for again at once.
+    internal bool AllowStick(CapabilityLink link, bool mayAsk)
+    {
+        lock (_gate)
+        {
+            var slot = _slots[(int)DeviceCapability.Motion];
+            if (slot.Grant is not null) return slot.Revoke is null && slot.Fault is null;
+            if (slot.Pending is { Action: CapabilityAction.Enable }) return true;
+            if (!mayAsk || (_stickAskedAt is { } asked && clock.GetElapsedTime(asked) < Window) ||
+                Refusal(CapabilityAction.Enable, slot, link) is not null) return false;
+            _stickAskedAt = clock.GetTimestamp();
+            Queue(slot, CapabilityAction.Enable, link);
+            return true;
         }
     }
 

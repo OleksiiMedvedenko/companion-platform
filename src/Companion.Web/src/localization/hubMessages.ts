@@ -16,6 +16,7 @@ export type HubMessages = {
     allowed: string; on: string; off: string; unsupported: string; unknown: string; idleMotion: string; headTouch: string; camera: string;
     target: string; onPc: string; onRobot: string; robotNotReady: string; ownOnly: string; lookLink: string;
     self: string; button: string; plannedTitle: string; when: Partial<Record<Emotion, string>>; planned: Record<Planned, { title: string; about: string }>;
+    stickTitle: string; stickHint: string; stickFacing: string; stickOffline: string; stickOld: string; stickOff: string;
     movesHint: string; laterTitle: string; later: string[];
     daily: string; dailyHint: string; fresh: string; freshHint: string; rare: string; rareHint: string;
     seen: string; notSeen: string; own: OwnTexts;
@@ -33,7 +34,7 @@ const en: HubMessages = {
     faceNote: "This is what the PC shows. This robot does not report its own face.",
     robotFace: "Face on the robot", robotNote: "The robot reports it itself, about once a second.", speaking: "speaks", recent: "Just now",
     sources: { own: "chosen by itself", touch: "because of a touch", hub: "from the PC" },
-    moves: { none: "head at rest", look: "looks around", pet: "leans into the hand", drowsy: "nods off", nod: "nods yes", shake: "shakes no", turn: "turns the head", center: "head to the front" },
+    moves: { none: "head at rest", look: "looks around", pet: "leans into the hand", drowsy: "nods off", nod: "nods yes", shake: "shakes no", turn: "turns the head", center: "head to the front", steer: "follows the joystick" },
     sleepTitle: "Sleep", awake: "Awake", awakeHint: "looks around", drowsy: "Fighting sleep", drowsyHint: "after 15 minutes alone", asleep: "Asleep", asleepHint: "after 30 minutes, a stroke wakes it",
     sleepNote: "This robot does not tell the PC whether it sleeps.",
     actions: "Quick actions", talk: "Talk", talkFaces: "Emotions while talking", mood: "Mood",
@@ -42,7 +43,8 @@ const en: HubMessages = {
     self: "Companion uses it by itself", button: "Only by a button", plannedTitle: "Planned",
     when: { neutral: "at rest", happy: "touch, greeting, conversation", affection: "when stroked", curious: "when looking around", drowsy: "after 15 minutes alone", peek: "while fighting sleep", sleepy: "after 30 minutes" },
     planned: { calmSad: { title: "Sad without a tear", about: "the head goes down" }, annoyed: { title: "Annoyed", about: "when petted too often" } },
-    movesHint: "Every switch here acts on the robot or simulator shown above.", laterTitle: "Later", later: ["Look left, right, up and down", "Joystick with the camera picture"],
+    stickTitle: "Joystick", stickHint: "Hold and pull, or use the arrow keys. Let go and the head stops.", stickFacing: "I am facing Companion", stickOffline: "Companion is not connected.", stickOld: "This robot does not know the joystick yet. It needs the next robot build.", stickOff: "First press Start, and turn the silence off.",
+    movesHint: "Every switch here acts on the robot or simulator shown above.", laterTitle: "Later", later: ["Look left, right, up and down", "Live camera picture beside the joystick"],
     daily: "Every day", dailyHint: "Enough to know that Companion is fine.", fresh: "New, look yourself", freshHint: "Only you can see these. Nothing is sent to the robot.",
     rare: "Only when needed", rareHint: "Older checks: the photo and the head moves by command.",
     seen: "Works", notSeen: "Does not work",
@@ -86,7 +88,7 @@ const pl: HubMessages = {
     faceNote: "Tak pokazuje to komputer. Ten robot nie zgłasza swojej miny.",
     robotFace: "Twarz na robocie", robotNote: "Robot sam ją zgłasza, mniej więcej co sekundę.", speaking: "mówi", recent: "Przed chwilą",
     sources: { own: "wybrał sam", touch: "z powodu dotyku", hub: "z komputera" },
-    moves: { none: "głowa nieruchoma", look: "rozgląda się", pet: "wtula się w dłoń", drowsy: "głowa opada ze snu", nod: "kiwa „tak”", shake: "kręci „nie”", turn: "obraca głowę", center: "głowa prosto" },
+    moves: { none: "głowa nieruchoma", look: "rozgląda się", pet: "wtula się w dłoń", drowsy: "głowa opada ze snu", nod: "kiwa „tak”", shake: "kręci „nie”", turn: "obraca głowę", center: "głowa prosto", steer: "słucha joysticka" },
     sleepTitle: "Sen", awake: "Nie śpi", awakeHint: "rozgląda się", drowsy: "Walczy ze snem", drowsyHint: "po 15 minutach samotności", asleep: "Śpi", asleepHint: "po 30 minutach, budzi go głaskanie",
     sleepNote: "Ten robot nie mówi komputerowi, czy śpi.",
     actions: "Szybkie działania", talk: "Porozmawiaj", talkFaces: "Emocje podczas rozmowy", mood: "Nastrój",
@@ -95,7 +97,8 @@ const pl: HubMessages = {
     self: "Companion używa sam", button: "Tylko przyciskiem", plannedTitle: "Planowane",
     when: { neutral: "w spoczynku", happy: "dotyk, powitanie, rozmowa", affection: "podczas głaskania", curious: "gdy się rozgląda", drowsy: "po 15 minutach samotności", peek: "gdy walczy ze snem", sleepy: "po 30 minutach" },
     planned: { calmSad: { title: "Smutek bez łzy", about: "głowa się opuszcza" }, annoyed: { title: "Rozdrażnienie", about: "gdy głaszczesz za często" } },
-    movesHint: "Każdy przełącznik działa na robota lub symulator pokazany u góry.", laterTitle: "Później", later: ["Spójrz w lewo, w prawo, w górę i w dół", "Joystick z obrazem kamery"],
+    stickTitle: "Joystick", stickHint: "Przytrzymaj i ciągnij albo użyj strzałek. Puść, a głowa się zatrzyma.", stickFacing: "Siedzę naprzeciwko Companion", stickOffline: "Companion nie jest połączony.", stickOld: "Ten robot nie zna jeszcze joysticka. Potrzebna jest następna wersja robota.", stickOff: "Najpierw naciśnij Start i wyłącz ciszę.",
+    movesHint: "Każdy przełącznik działa na robota lub symulator pokazany u góry.", laterTitle: "Później", later: ["Spójrz w lewo, w prawo, w górę i w dół", "Obraz z kamery na żywo obok joysticka"],
     daily: "Codzienne", dailyHint: "Wystarczą, aby wiedzieć, że z Companion wszystko dobrze.", fresh: "Nowe, sprawdź sam", freshHint: "To widzisz tylko ty. Nic nie jest wysyłane do robota.",
     rare: "Tylko w razie potrzeby", rareHint: "Starsze testy: zdjęcie i ruchy głowy na polecenie.",
     seen: "Działa", notSeen: "Nie działa",
@@ -139,7 +142,7 @@ const uk: HubMessages = {
     faceNote: "Так його показує комп’ютер. Цей робот не повідомляє про своє обличчя.",
     robotFace: "Обличчя на роботі", robotNote: "Робот сам про нього повідомляє, приблизно раз на секунду.", speaking: "говорить", recent: "Щойно",
     sources: { own: "вибрав сам", touch: "через дотик", hub: "з ПК" },
-    moves: { none: "голова нерухома", look: "роззирається", pet: "тягнеться до руки", drowsy: "клює носом", nod: "киває «так»", shake: "хитає «ні»", turn: "повертає голову", center: "голова прямо" },
+    moves: { none: "голова нерухома", look: "роззирається", pet: "тягнеться до руки", drowsy: "клює носом", nod: "киває «так»", shake: "хитає «ні»", turn: "повертає голову", center: "голова прямо", steer: "слухається джойстика" },
     sleepTitle: "Сон", awake: "Не спить", awakeHint: "роззирається", drowsy: "Бореться зі сном", drowsyHint: "після 15 хвилин самоти", asleep: "Спить", asleepHint: "після 30 хвилин, погладжування будить",
     sleepNote: "Цей робот не каже комп’ютеру, чи він спить.",
     actions: "Швидкі дії", talk: "Поговорити", talkFaces: "Емоції під час розмови", mood: "Настрій",
@@ -148,7 +151,8 @@ const uk: HubMessages = {
     self: "Companion використовує сам", button: "Лише кнопкою", plannedTitle: "Заплановано",
     when: { neutral: "коли нічого не відбувається", happy: "дотик, вітання, розмова", affection: "коли гладять", curious: "коли роззирається", drowsy: "після 15 хвилин самоти", peek: "поки бореться зі сном", sleepy: "після 30 хвилин" },
     planned: { calmSad: { title: "Смуток без сльози", about: "голова опускається" }, annoyed: { title: "Роздратування", about: "коли гладять занадто часто" } },
-    movesHint: "Кожна кнопка тут діє на робота або симулятор, який показано зверху.", laterTitle: "Пізніше", later: ["Подивись вліво, вправо, вгору, вниз", "Джойстик із картинкою камери"],
+    stickTitle: "Джойстик", stickHint: "Тримай і тягни, або користуйся стрілками. Відпусти, і голова зупиниться.", stickFacing: "Я сиджу навпроти Companion", stickOffline: "Companion не з'єднаний.", stickOld: "Цей робот ще не знає джойстика. Потрібна наступна збірка робота.", stickOff: "Спершу натисни «Старт» і вимкни тишу.",
+    movesHint: "Кожна кнопка тут діє на робота або симулятор, який показано зверху.", laterTitle: "Пізніше", later: ["Подивись вліво, вправо, вгору, вниз", "Жива картинка камери біля джойстика"],
     daily: "Щоденні", dailyHint: "Їх досить, щоб знати, що з Companion все гаразд.", fresh: "Нове, глянь сам", freshHint: "Це бачиш лише ти. Роботу нічого не надсилається.",
     rare: "Лише за потреби", rareHint: "Старіші перевірки: фото й рухи голови за командою.",
     seen: "Працює", notSeen: "Не працює",

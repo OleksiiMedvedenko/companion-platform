@@ -7,6 +7,11 @@ export const talkRepeat = 1500;
 // Between two parts of a reply the voice is silent for a moment. The mouth waits for the next one.
 export const talkPause = 500;
 
+// A held joystick is repeated. The robot stops 0.5 s after the last one.
+export const stickRepeat = 150;
+export type Push = { yaw: number; pitch: number }; // -1 to 1, the robot's own left and up are positive
+const scale = (value: number) => Math.round(100 + 100 * Math.max(-1, Math.min(1, value)));
+
 // Tells the robot how the face looks and when the PC speaks. One request at a time, only the newest look waits.
 export class SceneLink {
     private session: string | null = null;
@@ -16,6 +21,9 @@ export class SceneLink {
     private speaking = false;
     private told = false;
     private busy = false;
+    private push: Push | null = null;
+    private pushed = false;
+    private stickTimer: ReturnType<typeof setTimeout> | null = null;
     private timer: ReturnType<typeof setTimeout> | null = null;
     private readonly send: Send;
 
@@ -46,7 +54,17 @@ export class SceneLink {
         }
     }
 
+    // null lets the stick go.
+    steer(push: Push | null): void {
+        const held = this.push !== null;
+        this.push = push;
+        if (push ? !held : held || this.pushed) void this.stick();
+    }
+
     dispose(): void {
+        if (this.stickTimer !== null) clearTimeout(this.stickTimer);
+        this.stickTimer = null;
+        this.push = null;
         if (this.timer !== null) clearTimeout(this.timer);
         this.timer = null;
         this.speaking = false;
@@ -67,6 +85,23 @@ export class SceneLink {
         if (this.busy) { this.plan(50); return; }
         this.told = speaking;
         await this.post(speaking ? "talk-on" : "talk-off", session);
+    }
+
+    private async stick(): Promise<void> {
+        if (this.stickTimer !== null) clearTimeout(this.stickTimer);
+        this.stickTimer = null;
+        const { session, push } = this;
+        if (!session || (!push && !this.pushed)) { this.pushed = false; return; }
+        let retry = this.busy;
+        if (!this.busy) {
+            this.pushed = true;
+            const done = await this.post(push ? `stick/${scale(push.yaw)}/${scale(push.pitch)}` : "stick/100/100", session);
+            if (!push && (done || session !== this.session)) this.pushed = false;
+            retry = false;
+        }
+        // Letting go is not repeated for ever: the robot rests by itself.
+        if (this.session && this.stickTimer === null && (this.push || (this.pushed && (retry || push))))
+            this.stickTimer = setTimeout(() => { this.stickTimer = null; void this.stick(); }, retry || !this.push ? 30 : stickRepeat);
     }
 
     private next(): void {

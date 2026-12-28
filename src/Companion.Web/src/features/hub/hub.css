@@ -118,3 +118,14 @@
 @media (max-width: 480px) {
     .sleep-steps li + li { margin-top: 10px; }
 }
+.stick {
+    position: relative; width: 180px; height: 180px; margin: 12px auto; border-radius: 50%;
+    border: 1px solid var(--line); background: radial-gradient(circle, transparent 28%, color-mix(in srgb, var(--accent) 12%, transparent) 72%);
+    touch-action: none; cursor: grab;
+}
+.stick:active { cursor: grabbing; }
+.stick[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+.stick i {
+    position: absolute; inset: calc(50% - 30px); border-radius: 50%; background: var(--accent);
+    box-shadow: 0 6px 16px rgb(0 0 0 / .35); pointer-events: none;
+}
