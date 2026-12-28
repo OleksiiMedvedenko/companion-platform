@@ -521,15 +521,61 @@ inline int queue() {
         assert(stopped && b.pipe.epoch() == b.epoch);
         b.log.clear();
         b.control(20, 1);
-        std::string expected = "rejected:unsupported control";
-        for (unsigned n = 0; n < 5; ++n) expected += n < 2 || static_cast<Capability>(n) == Capability::idleMotion ? " rejected:notFaulted applied" : " rejected:unsupported rejected:unsupported";
+        std::string expected = "applied control";
+        for (unsigned n = 0; n < 5; ++n) expected += n < 4 ? " rejected:notFaulted applied" : " rejected:unsupported rejected:unsupported";
         const auto order = b.take();
         assert(order == expected + " end:failed:hardware fault:camera=hardware headTouch");
     }
-    { // 16 entries may wait. The next one closes the session.
+    { // A named move: waits for the head, is applied once, ends once, and Stop comes first.
+        Bench b; b.ready(); b.grant(Capability::motion); b.take();
+        const unsigned grant = b.ids;
+        const auto send = [&](std::string_view action) { b.inbound(b.host.motion(action, ++b.ids, grant)); const bool ok = b.step(); assert(ok); };
+        send("shake"); b.control(3);
+        assert(b.pump.moveWaiting() && !b.pump.moveActive() && b.pump.order().action == koko::device::HeadAction::shake && b.take().empty());
+        assert(b.pump.moveStarted(b.time)); b.control(3);
+        assert(!b.pump.moveWaiting() && b.pump.moveActive() && b.take() == "applied");
+        send("nod"); b.control(3); assert(b.take() == "rejected:busy");
+        assert(b.pump.moveEnded(EndReason::completed) && b.pump.moveEnded(EndReason::completed)); b.control(3);
+        assert(!b.pump.moveActive() && b.take() == "end:completed");
+        send("turn"); assert(b.pump.moveStarted(b.time)); b.control(3); b.take();
+        b.inbound(b.host.stop()); b.control(3);
+        assert(!b.pump.moveActive() && b.take() == "control end:canceled:stop");
+    }
+    { // The head cannot start in time: one answer, no move later. A defect ends a move for both kinds.
+        Bench b; b.ready(); b.grant(Capability::motion); b.take();
+        const unsigned grant = b.ids++;
+        b.inbound(b.host.motion("nod", b.ids, grant)); b.control(500);
+        assert(!b.pump.moveWaiting() && b.take() == "expired");
+    }
+    { // The scene: the look stays, talking ends by itself, by Stop and with the session.
+        Bench b; b.ready();
+        const auto send = [&](const std::string& message) { b.inbound(message); const bool ok = b.step(); assert(ok); };
+        send(b.host.scene(true, "curious", 1000, 0xff9966, true));
+        assert(b.pump.look().color == 0xff9966 && b.pump.look().soft && b.pump.talking(b.time) && b.pump.talkPose() == Expression::curious);
+        assert(b.pump.talking(b.time + 900) && !b.pump.talking(b.time + 1001));
+        send(b.host.scene(false)); assert(!b.pump.talking(b.time) && b.pump.look().color == 0x63d9ff);
+        send(b.host.scene(true, "happy")); send(b.host.control(true, true)); assert(b.pump.talking(b.time)); // muted, not stopped
+        send(b.host.stop()); assert(!b.pump.talking(b.time));
+        send(b.host.scene(true, "happy", 4000, 0x112233)); assert(!b.pump.talking(b.time) && b.pump.look().color == 0x112233);
+        b.inbound(b.host.scene(false)); b.host.scenes++; b.inbound(b.host.scene(false)); // a gap closes
+        assert(!b.step() && b.pipe.epoch() == 0 && b.pump.look().color == 0x63d9ff);
+    }
+    { // The state goes out after the first echo, on changes, not faster than twice a second.
+        Bench b; b.ready(); b.take();
+        koko::device::DeviceState state;
+        const auto tell = [&] { const bool ok = b.pump.report(state, b.time); assert(ok); };
+        tell(); b.control(3); assert(b.take() == "state");
+        for (int i = 0; i < 200; ++i) { tell(); b.control(1); }
+        assert(b.take().empty());
+        state.rest = koko::device::RestState::asleep; tell(); b.control(3); assert(b.take() == "state");
+        state.rest = koko::device::RestState::awake; tell(); b.control(3); assert(b.take().empty());
+        for (int i = 0; i < 120; ++i) { tell(); b.control(1); }
+        assert(b.take() == "state");
+    }
+    { // 17 entries may wait. The next one closes the session.
         Bench b; b.connect(); b.arm();
         b.inbound(b.host.release(++b.ids, 1)); b.step();
-        for (unsigned n = 0; n < 16; ++n) { b.inbound(b.host.release(++b.ids, 1)); const bool ok = b.step(); assert(ok); }
+        for (unsigned n = 0; n < 17; ++n) { b.inbound(b.host.release(++b.ids, 1)); const bool ok = b.step(); assert(ok); }
         b.inbound(b.host.release(++b.ids, 1));
         const bool ok = b.step();
         assert(!ok && b.pipe.epoch() == 0);

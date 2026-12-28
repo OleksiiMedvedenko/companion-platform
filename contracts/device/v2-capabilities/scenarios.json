@@ -255,7 +255,7 @@
     {"at": 0, "local": "heartbeat", "expect": []},
     {"at": 5, "send": "arm", "expect": ["control"]},
     {"at": 10, "send": "grant", "capability": "motion", "id": "g1", "expect": ["applied"]},
-    {"at": 20, "send": "nod", "grant": "g1", "expect": ["applied"]},
+    {"at": 1980, "send": "nod", "grant": "g1", "expect": ["applied"]},
     {"at": 5999, "local": "tick", "expect": []},
     {"at": 6000, "local": "tick", "expect": ["closed"]}
   ]},

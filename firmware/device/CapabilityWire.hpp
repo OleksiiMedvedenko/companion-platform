@@ -36,6 +36,38 @@ enum class FaultReason : std::uint8_t { none, initFailed, hardware, timeout, pow
 inline constexpr std::array<const char*, 5> faultNames{"", "initFailed", "hardware", "timeout", "powerLimit"};
 using FaultSet = std::array<FaultReason, capabilityCount>;
 
+enum class HeadAction : std::uint8_t { none, nod, shake, left, right, center };
+struct HeadOrder {
+    HeadAction action = HeadAction::none;
+    bool normal = false; // otherwise small
+    constexpr bool gesture() const { return action == HeadAction::nod || action == HeadAction::shake; }
+};
+
+// What the robot shows and does, for the operator only.
+enum class PoseSource : std::uint8_t { own, touch, hub };
+enum class RestState : std::uint8_t { awake, resting, asleep };
+enum class MoveState : std::uint8_t { none, look, pet, drowsy, nod, shake, turn, center };
+struct DeviceState {
+    std::uint32_t sceneRevision = 0;
+    studio::Expression pose = studio::Expression::neutral;
+    PoseSource source = PoseSource::own;
+    bool talking = false;
+    RestState rest = RestState::awake;
+    MoveState move = MoveState::none;
+    bool operator==(const DeviceState& o) const {
+        return sceneRevision == o.sceneRevision && pose == o.pose && source == o.source && talking == o.talking && rest == o.rest && move == o.move;
+    }
+};
+constexpr MoveState moveState(HeadAction action) {
+    switch (action) {
+    case HeadAction::nod: return MoveState::nod;
+    case HeadAction::shake: return MoveState::shake;
+    case HeadAction::left: case HeadAction::right: return MoveState::turn;
+    case HeadAction::center: return MoveState::center;
+    default: return MoveState::none;
+    }
+}
+
 struct CapabilityRequest {
     enum class Type : std::uint8_t { grant, recover, motion, capture, play, listen, revoke, release } type{};
     Capability capability{};
@@ -44,6 +76,7 @@ struct CapabilityRequest {
     std::uint32_t seq = 0, anchor = 0, remaining = 0;
     std::uint32_t value = 0; // durationMs, totalBytes or maxMs
     std::uint64_t generation = 0;
+    HeadOrder order{};
 };
 
 class CapabilityDecoder {
@@ -105,18 +138,20 @@ private:
         if (out.type == Type::recover) return json_.object(c, 8) && capability(c, out.capability);
         if (!id(c, "grantId", out.reference)) return false;
         if (out.type == Type::capture) return json_.object(c, 9) && match(c, "profile", "qvgaRgb565");
-        if (out.type == Type::motion) return motion(c);
+        if (out.type == Type::motion) return motion(c, out.order);
         if (!json_.object(c, 10) || !match(c, "format", "pcm16le16kMono")) return false;
         if (out.type == Type::play) return u32(c, "totalBytes", 2, 960000, out.value) && out.value % 2 == 0;
         return u32(c, "maxMs", 500, 15000, out.value);
     }
-    // Shape only. This image has no motion, so the action itself is not kept.
-    bool motion(Index c) const {
-        if (match(c, "action", "center")) return json_.object(c, 9);
-        if (!match(c, "amount", "small") && !match(c, "amount", "normal")) return false;
-        if (match(c, "action", "nod")) return json_.object(c, 10);
+    bool motion(Index c, HeadOrder& out) const {
+        if (match(c, "action", "center")) { out.action = HeadAction::center; return json_.object(c, 9); }
+        out.normal = match(c, "amount", "normal");
+        if (!out.normal && !match(c, "amount", "small")) return false;
+        out.action = match(c, "action", "nod") ? HeadAction::nod : match(c, "action", "shake") ? HeadAction::shake : HeadAction::none;
+        if (out.gesture()) return json_.object(c, 10);
+        out.action = match(c, "direction", "left") ? HeadAction::left : HeadAction::right;
         return match(c, "action", "turn") && json_.object(c, 11) &&
-            (match(c, "direction", "left") || match(c, "direction", "right"));
+            (out.action == HeadAction::left || match(c, "direction", "right"));
     }
     bool capability(Index i, Capability& out) const {
         for (std::size_t n = 0; n < capabilityCount; ++n)
@@ -194,6 +229,21 @@ inline bool faultFrame(WireOutput& out, Uuid session, std::uint32_t seq, const F
     }
     return size && out.format("{\"v\":1,\"type\":\"device.fault\",\"sessionId\":\"%s\",\"seq\":%lu,\"faults\":{%s},\"uptimeMs\":%llu}",
         uuidText(session).data(), static_cast<unsigned long>(seq), list.data(), static_cast<unsigned long long>(uptime));
+}
+inline bool stateFrame(WireOutput& out, Uuid session, std::uint32_t seq, const DeviceState& state, std::uint64_t uptime) {
+    constexpr const char* sources[]{"own", "touch", "hub"};
+    constexpr const char* rests[]{"awake", "resting", "asleep"};
+    constexpr const char* moves[]{"none", "look", "pet", "drowsy", "nod", "shake", "turn", "center"};
+    out.clear();
+    if (!seq || session == Uuid{} || uptime > DisplayWindow::maxGeneration) return false;
+    for (const auto& entry : expressionEntries) {
+        if (entry.pose != state.pose) continue;
+        return out.format("{\"v\":1,\"type\":\"device.state\",\"sessionId\":\"%s\",\"seq\":%lu,\"sceneRevision\":%lu,\"pose\":\"%s\",\"source\":\"%s\",\"talking\":%s,\"rest\":\"%s\",\"move\":\"%s\",\"uptimeMs\":%llu}",
+            uuidText(session).data(), static_cast<unsigned long>(seq), static_cast<unsigned long>(state.sceneRevision), std::string_view(entry.name).data(),
+            sources[static_cast<std::size_t>(state.source)], state.talking ? "true" : "false", rests[static_cast<std::size_t>(state.rest)],
+            moves[static_cast<std::size_t>(state.move)], static_cast<unsigned long long>(uptime));
+    }
+    return false;
 }
 inline bool headTouchFrame(WireOutput& out, Uuid session, std::uint32_t seq, Uuid event, Uuid grant,
                            std::uint32_t zone, std::uint32_t heldMs, std::uint64_t uptime) {

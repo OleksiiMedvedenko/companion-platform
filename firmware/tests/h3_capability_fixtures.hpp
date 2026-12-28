@@ -3,16 +3,17 @@
 #include <cstdint>
 
 namespace fixture {
-inline constexpr char revision[] = "857abe0d351c571ccc4bf44c4afbe0c8d939a3a52ce0e143a5f01c96a16a4ae6";
+inline constexpr char revision[] = "515fd5ad9bf375b73175d99e745d04a5db764086ff7a98ef769f57a7dc2e5063";
 struct Frame { const char* name; const char* json; };
 inline constexpr Frame frames[] = {
-    {"hello", R"j({"v":1,"type":"device.hello","seq":1,"deviceId":"11111111-2222-4333-8444-555555555555","bootId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","contractHash":"857abe0d351c571ccc4bf44c4afbe0c8d939a3a52ce0e143a5f01c96a16a4ae6","capabilities":["lcd","lcdTouch","headTouch","camera","motion","idleMotion","speaker","microphone"]})j"},
-    {"helloInert", R"j({"v":1,"type":"device.hello","seq":1,"deviceId":"11111111-2222-4333-8444-555555555555","bootId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","contractHash":"857abe0d351c571ccc4bf44c4afbe0c8d939a3a52ce0e143a5f01c96a16a4ae6","capabilities":["lcd","lcdTouch"]})j"},
-    {"helloStage2", R"j({"v":1,"type":"device.hello","seq":1,"deviceId":"11111111-2222-4333-8444-555555555555","bootId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","contractHash":"857abe0d351c571ccc4bf44c4afbe0c8d939a3a52ce0e143a5f01c96a16a4ae6","capabilities":["lcd","lcdTouch","headTouch","camera","speaker","microphone"]})j"},
+    {"hello", R"j({"v":1,"type":"device.hello","seq":1,"deviceId":"11111111-2222-4333-8444-555555555555","bootId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","contractHash":"515fd5ad9bf375b73175d99e745d04a5db764086ff7a98ef769f57a7dc2e5063","capabilities":["lcd","lcdTouch","headTouch","camera","motion","idleMotion","speaker","microphone"]})j"},
+    {"helloInert", R"j({"v":1,"type":"device.hello","seq":1,"deviceId":"11111111-2222-4333-8444-555555555555","bootId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","contractHash":"515fd5ad9bf375b73175d99e745d04a5db764086ff7a98ef769f57a7dc2e5063","capabilities":["lcd","lcdTouch"]})j"},
+    {"helloStage2", R"j({"v":1,"type":"device.hello","seq":1,"deviceId":"11111111-2222-4333-8444-555555555555","bootId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","contractHash":"515fd5ad9bf375b73175d99e745d04a5db764086ff7a98ef769f57a7dc2e5063","capabilities":["lcd","lcdTouch","headTouch","camera","speaker","microphone"]})j"},
     {"control", R"j({"v":1,"type":"gateway.control","sessionId":"93db54b9-8839-4051-977a-4a46ec649263","seq":4,"controlRevision":1,"outputGeneration":0,"armed":true,"stopped":false,"muted":false})j"},
     {"grant", R"j({"v":1,"type":"gateway.grant","sessionId":"93db54b9-8839-4051-977a-4a46ec649263","seq":4,"anchorSeq":2,"remainingMs":2000,"command":{"v":1,"type":"gateway.grant","id":"7971a6df-7014-42f4-9984-69657fb65e38","correlationId":"0672c2d4-44ae-47cc-870c-2c3cad78c499","issuedAt":"2026-12-22T12:00:00Z","ttlMs":2000,"outputGeneration":0,"capability":"camera","durationMs":60000}})j"},
     {"recover", R"j({"v":1,"type":"gateway.recover","sessionId":"93db54b9-8839-4051-977a-4a46ec649263","seq":4,"anchorSeq":2,"remainingMs":2000,"command":{"v":1,"type":"gateway.recover","id":"7971a6df-7014-42f4-9984-69657fb65e38","correlationId":"0672c2d4-44ae-47cc-870c-2c3cad78c499","issuedAt":"2026-12-22T12:00:00Z","ttlMs":2000,"outputGeneration":0,"capability":"motion"}})j"},
     {"nod", R"j({"v":1,"type":"device.motion","sessionId":"93db54b9-8839-4051-977a-4a46ec649263","seq":4,"anchorSeq":2,"remainingMs":2000,"command":{"v":1,"type":"device.motion","id":"7971a6df-7014-42f4-9984-69657fb65e38","correlationId":"0672c2d4-44ae-47cc-870c-2c3cad78c499","issuedAt":"2026-12-22T12:00:00Z","ttlMs":2000,"outputGeneration":0,"grantId":"2f0d3a52-6d0b-4a5e-9a39-0b8d5d1f7c01","action":"nod","amount":"small"}})j"},
+    {"shake", R"j({"v":1,"type":"device.motion","sessionId":"93db54b9-8839-4051-977a-4a46ec649263","seq":4,"anchorSeq":2,"remainingMs":2000,"command":{"v":1,"type":"device.motion","id":"7971a6df-7014-42f4-9984-69657fb65e38","correlationId":"0672c2d4-44ae-47cc-870c-2c3cad78c499","issuedAt":"2026-12-22T12:00:00Z","ttlMs":2000,"outputGeneration":0,"grantId":"2f0d3a52-6d0b-4a5e-9a39-0b8d5d1f7c01","action":"shake","amount":"small"}})j"},
     {"turn", R"j({"v":1,"type":"device.motion","sessionId":"93db54b9-8839-4051-977a-4a46ec649263","seq":4,"anchorSeq":2,"remainingMs":2000,"command":{"v":1,"type":"device.motion","id":"7971a6df-7014-42f4-9984-69657fb65e38","correlationId":"0672c2d4-44ae-47cc-870c-2c3cad78c499","issuedAt":"2026-12-22T12:00:00Z","ttlMs":2000,"outputGeneration":0,"grantId":"2f0d3a52-6d0b-4a5e-9a39-0b8d5d1f7c01","action":"turn","direction":"left","amount":"small"}})j"},
     {"center", R"j({"v":1,"type":"device.motion","sessionId":"93db54b9-8839-4051-977a-4a46ec649263","seq":4,"anchorSeq":2,"remainingMs":2000,"command":{"v":1,"type":"device.motion","id":"7971a6df-7014-42f4-9984-69657fb65e38","correlationId":"0672c2d4-44ae-47cc-870c-2c3cad78c499","issuedAt":"2026-12-22T12:00:00Z","ttlMs":2000,"outputGeneration":0,"grantId":"2f0d3a52-6d0b-4a5e-9a39-0b8d5d1f7c01","action":"center"}})j"},
     {"capture", R"j({"v":1,"type":"device.capture","sessionId":"93db54b9-8839-4051-977a-4a46ec649263","seq":4,"anchorSeq":2,"remainingMs":2000,"command":{"v":1,"type":"device.capture","id":"7971a6df-7014-42f4-9984-69657fb65e38","correlationId":"0672c2d4-44ae-47cc-870c-2c3cad78c499","issuedAt":"2026-12-22T12:00:00Z","ttlMs":2000,"outputGeneration":0,"grantId":"2f0d3a52-6d0b-4a5e-9a39-0b8d5d1f7c01","profile":"qvgaRgb565"}})j"},
@@ -27,8 +28,11 @@ inline constexpr Frame frames[] = {
     {"endFailed", R"j({"v":1,"type":"device.capabilityEnd","sessionId":"93db54b9-8839-4051-977a-4a46ec649263","seq":4,"commandId":"7971a6df-7014-42f4-9984-69657fb65e38","correlationId":"0672c2d4-44ae-47cc-870c-2c3cad78c499","capability":"speaker","outputGeneration":0,"result":"failed","reason":"underrun","mediaBytes":32000})j"},
     {"fault", R"j({"v":1,"type":"device.fault","sessionId":"93db54b9-8839-4051-977a-4a46ec649263","seq":4,"faults":{"camera":"initFailed","motion":"hardware"},"uptimeMs":120})j"},
     {"headTouch", R"j({"v":1,"type":"device.headTouch","sessionId":"93db54b9-8839-4051-977a-4a46ec649263","seq":4,"eventId":"7971a6df-7014-42f4-9984-69657fb65e38","grantId":"2f0d3a52-6d0b-4a5e-9a39-0b8d5d1f7c01","zone":2,"heldMs":180,"uptimeMs":120})j"},
-    {"mediaHello", R"j({"v":1,"type":"media.hello","seq":1,"sessionId":"93db54b9-8839-4051-977a-4a46ec649263","deviceId":"11111111-2222-4333-8444-555555555555","bootId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","grantId":"2f0d3a52-6d0b-4a5e-9a39-0b8d5d1f7c01","contractHash":"857abe0d351c571ccc4bf44c4afbe0c8d939a3a52ce0e143a5f01c96a16a4ae6"})j"},
-    {"mediaWelcome", R"j({"v":1,"type":"media.welcome","seq":1,"sessionId":"93db54b9-8839-4051-977a-4a46ec649263","deviceId":"11111111-2222-4333-8444-555555555555","bootId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","grantId":"2f0d3a52-6d0b-4a5e-9a39-0b8d5d1f7c01","contractHash":"857abe0d351c571ccc4bf44c4afbe0c8d939a3a52ce0e143a5f01c96a16a4ae6"})j"},
+    {"scene", R"j({"v":1,"type":"gateway.scene","sessionId":"93db54b9-8839-4051-977a-4a46ec649263","seq":4,"sceneRevision":1,"outputGeneration":0,"color":6543871,"style":"pixel","talking":true,"pose":"happy","holdMs":4000})j"},
+    {"sceneQuiet", R"j({"v":1,"type":"gateway.scene","sessionId":"93db54b9-8839-4051-977a-4a46ec649263","seq":4,"sceneRevision":2,"outputGeneration":0,"color":16751046,"style":"soft","talking":false,"pose":"neutral","holdMs":0})j"},
+    {"state", R"j({"v":1,"type":"device.state","sessionId":"93db54b9-8839-4051-977a-4a46ec649263","seq":4,"sceneRevision":1,"pose":"happy","source":"hub","talking":true,"rest":"awake","move":"nod","uptimeMs":120})j"},
+    {"mediaHello", R"j({"v":1,"type":"media.hello","seq":1,"sessionId":"93db54b9-8839-4051-977a-4a46ec649263","deviceId":"11111111-2222-4333-8444-555555555555","bootId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","grantId":"2f0d3a52-6d0b-4a5e-9a39-0b8d5d1f7c01","contractHash":"515fd5ad9bf375b73175d99e745d04a5db764086ff7a98ef769f57a7dc2e5063"})j"},
+    {"mediaWelcome", R"j({"v":1,"type":"media.welcome","seq":1,"sessionId":"93db54b9-8839-4051-977a-4a46ec649263","deviceId":"11111111-2222-4333-8444-555555555555","bootId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","grantId":"2f0d3a52-6d0b-4a5e-9a39-0b8d5d1f7c01","contractHash":"515fd5ad9bf375b73175d99e745d04a5db764086ff7a98ef769f57a7dc2e5063"})j"},
     {"mediaReady", R"j({"v":1,"type":"media.ready","seq":2,"sessionId":"93db54b9-8839-4051-977a-4a46ec649263","commandId":"7971a6df-7014-42f4-9984-69657fb65e38"})j"},
 };
 // Replace `remove` bytes of frames[frame] at `at` with `insert`. Every result must be refused.
@@ -58,50 +62,64 @@ inline constexpr Mutation mutations[] = {
     {6, 402, 7, R"j(50)j"}, // command.amount
     {6, 403, 5, R"j(max)j"}, // command.amount
     {6, 392, 17, R"j()j"}, // command.amount
-    {6, 388, 3, R"j(shake)j"}, // command.action
+    {6, 388, 3, R"j(bow)j"}, // command.action
     {6, 388, 3, R"j(raw)j"}, // command.action
     {6, 409, 0, R"j(,"direction":"left")j"}, // command.direction
     {6, 330, 49, R"j()j"}, // command.grantId
     {6, 303, 1, R"j(5)j"}, // command.ttlMs
-    {7, 407, 4, R"j(up)j"}, // command.direction
-    {7, 395, 19, R"j()j"}, // command.direction
-    {7, 429, 0, R"j(,"degrees":15)j"}, // command.degrees
-    {8, 395, 0, R"j(,"amount":"small")j"}, // command.amount
-    {8, 395, 0, R"j(,"direction":"left")j"}, // command.direction
-    {9, 391, 1, R"j()j"}, // command.profile
-    {9, 402, 0, R"j(,"count":2)j"}, // command.count
-    {9, 402, 0, R"j(,"stream":true)j"}, // command.stream
-    {9, 402, 0, R"j(,"save":true)j"}, // command.save
-    {9, 342, 36, R"j(none)j"}, // command.grantId
-    {10, 413, 4, R"j()j"}, // command.totalBytes
-    {10, 413, 5, R"j(3)j"}, // command.totalBytes
-    {10, 413, 5, R"j(960002)j"}, // command.totalBytes
-    {10, 384, 14, R"j(opus)j"}, // command.format
-    {10, 418, 0, R"j(,"volume":100)j"}, // command.volume
-    {10, 418, 0, R"j(,"url":"https://example.invalid/a.wav")j"}, // command.url
-    {11, 412, 4, R"j(15001)j"}, // command.maxMs
-    {11, 412, 4, R"j(499)j"}, // command.maxMs
-    {11, 403, 13, R"j()j"}, // command.maxMs
-    {11, 416, 0, R"j(,"continuous":true)j"}, // command.continuous
-    {11, 416, 0, R"j(,"wakeWord":"koko")j"}, // command.wakeWord
-    {12, 210, 49, R"j()j"}, // grantId
-    {12, 259, 0, R"j(,"remainingMs":2000)j"}, // remainingMs
-    {13, 201, 36, R"j(00000000-0000-0000-0000-000000000000)j"}, // targetId
-    {22, 36, 1, R"j(2)j"}, // seq
-    {22, 90, 50, R"j()j"}, // deviceId
-    {22, 140, 48, R"j()j"}, // bootId
-    {22, 51, 36, R"j(0672c2d4-44ae-47cc-870c-2c3cad78c499)j"}, // sessionId
-    {22, 101, 36, R"j(0672c2d4-44ae-47cc-870c-2c3cad78c499)j"}, // deviceId
-    {22, 149, 36, R"j(0672c2d4-44ae-47cc-870c-2c3cad78c499)j"}, // bootId
-    {22, 198, 36, R"j(0672c2d4-44ae-47cc-870c-2c3cad78c499)j"}, // grantId
-    {22, 252, 64, R"j(1111111111111111111111111111111111111111111111111111111111111111)j"}, // contractHash
+    {7, 411, 0, R"j(,"direction":"left")j"}, // command.direction
+    {7, 394, 17, R"j()j"}, // command.amount
+    {8, 407, 4, R"j(up)j"}, // command.direction
+    {8, 395, 19, R"j()j"}, // command.direction
+    {8, 429, 0, R"j(,"degrees":15)j"}, // command.degrees
+    {9, 395, 0, R"j(,"amount":"small")j"}, // command.amount
+    {9, 395, 0, R"j(,"direction":"left")j"}, // command.direction
+    {10, 391, 1, R"j()j"}, // command.profile
+    {10, 402, 0, R"j(,"count":2)j"}, // command.count
+    {10, 402, 0, R"j(,"stream":true)j"}, // command.stream
+    {10, 402, 0, R"j(,"save":true)j"}, // command.save
+    {10, 342, 36, R"j(none)j"}, // command.grantId
+    {11, 413, 4, R"j()j"}, // command.totalBytes
+    {11, 413, 5, R"j(3)j"}, // command.totalBytes
+    {11, 413, 5, R"j(960002)j"}, // command.totalBytes
+    {11, 384, 14, R"j(opus)j"}, // command.format
+    {11, 418, 0, R"j(,"volume":100)j"}, // command.volume
+    {11, 418, 0, R"j(,"url":"https://example.invalid/a.wav")j"}, // command.url
+    {12, 412, 4, R"j(15001)j"}, // command.maxMs
+    {12, 412, 4, R"j(499)j"}, // command.maxMs
+    {12, 403, 13, R"j()j"}, // command.maxMs
+    {12, 416, 0, R"j(,"continuous":true)j"}, // command.continuous
+    {12, 416, 0, R"j(,"wakeWord":"koko")j"}, // command.wakeWord
+    {13, 210, 49, R"j()j"}, // grantId
+    {13, 259, 0, R"j(,"remainingMs":2000)j"}, // remainingMs
+    {14, 201, 36, R"j(00000000-0000-0000-0000-000000000000)j"}, // targetId
+    {22, 105, 1, R"j(0)j"}, // sceneRevision
+    {22, 136, 7, R"j(16777216)j"}, // color
+    {22, 136, 7, R"j("63d9ff")j"}, // color
+    {22, 153, 5, R"j(round)j"}, // style
+    {22, 183, 5, R"j(wide)j"}, // pose
+    {22, 170, 4, R"j(1)j"}, // talking
+    {22, 200, 3, R"j(99)j"}, // holdMs
+    {22, 199, 4, R"j(5001)j"}, // holdMs
+    {22, 108, 21, R"j()j"}, // outputGeneration
+    {22, 203, 0, R"j(,"text":"hello")j"}, // text
+    {23, 202, 0, R"j(100)j"}, // holdMs
+    {23, 184, 7, R"j(happy)j"}, // pose
+    {26, 36, 1, R"j(2)j"}, // seq
+    {26, 90, 50, R"j()j"}, // deviceId
+    {26, 140, 48, R"j()j"}, // bootId
+    {26, 51, 36, R"j(0672c2d4-44ae-47cc-870c-2c3cad78c499)j"}, // sessionId
+    {26, 101, 36, R"j(0672c2d4-44ae-47cc-870c-2c3cad78c499)j"}, // deviceId
+    {26, 149, 36, R"j(0672c2d4-44ae-47cc-870c-2c3cad78c499)j"}, // bootId
+    {26, 198, 36, R"j(0672c2d4-44ae-47cc-870c-2c3cad78c499)j"}, // grantId
+    {26, 252, 64, R"j(1111111111111111111111111111111111111111111111111111111111111111)j"}, // contractHash
 };
 struct Media { const char* header; std::uint32_t length, index, received, total; bool last; };
 inline constexpr Media media[] = {
     {"01010000000000007971a6df701442f4998469657fb65e38", 4072, 0, 0, 153600, false},
     {"01010100000000257971a6df701442f4998469657fb65e38", 2936, 37, 150664, 153600, true},
 };
-enum class Op : std::uint8_t { heartbeat, tick, touch, lcdTouch, mediaOpen, mediaLost, mediaDone, cameraReady, cameraStopped, fault, disconnect, connect, reboot, arm, stop, mute, grant, recover, nod, turn, center, capture, play, listen, revoke, release };
+enum class Op : std::uint8_t { heartbeat, tick, touch, lcdTouch, mediaOpen, mediaLost, mediaDone, cameraReady, cameraStopped, moveDone, fault, disconnect, connect, reboot, arm, stop, mute, grant, recover, nod, shake, turn, center, capture, play, listen, revoke, release };
 enum Cap : std::uint8_t { headTouch, camera, motion, idleMotion, speaker, microphone };
 // id and ref are labels. seq and anchor are 0 unless the scenario overrides them.
 struct Step { std::uint32_t at; Op op; std::uint16_t repeat; Cap cap; std::uint16_t id, ref; std::uint32_t seq, anchor, remaining, value; std::uint8_t generation; bool foreign, indicator; const char* expect; };
@@ -110,7 +128,7 @@ inline constexpr Step steps[] = {
     {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     {5, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
     {10, Op::capture, 1, camera, 1000, 1, 0, 0, 2000, 0, 0, false, false, "rejected:disabled"},
-    {11, Op::nod, 1, camera, 1001, 1, 0, 0, 2000, 0, 0, false, false, "rejected:unsupported"},
+    {11, Op::nod, 1, camera, 1001, 1, 0, 0, 2000, 0, 0, false, false, "rejected:disabled"},
     {12, Op::touch, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     // arm does not grant and grant needs arm
     {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
@@ -121,13 +139,13 @@ inline constexpr Step steps[] = {
     // not advertised
     {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     {5, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
-    {10, Op::grant, 1, motion, 1000, 1, 0, 0, 2000, 60000, 0, false, false, "rejected:unsupported"},
-    {11, Op::nod, 1, camera, 1001, 2, 0, 0, 2000, 0, 0, false, false, "rejected:unsupported"},
+    {10, Op::grant, 1, motion, 1000, 1, 0, 0, 2000, 60000, 0, false, false, "applied"},
+    {11, Op::nod, 1, camera, 1001, 2, 0, 0, 2000, 0, 0, false, false, "rejected:disabled"},
     {12, Op::grant, 1, headTouch, 1002, 1, 0, 0, 2000, 60000, 0, false, false, "applied"},
     // uncalibrated motion
     {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     {5, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
-    {10, Op::grant, 1, motion, 1000, 1, 0, 0, 2000, 60000, 0, false, false, "rejected:unsupported"},
+    {10, Op::grant, 1, motion, 1000, 1, 0, 0, 2000, 60000, 0, false, false, "applied"},
     // head touch only under grant
     {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     {5, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
@@ -141,13 +159,13 @@ inline constexpr Step steps[] = {
     {5, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
     {10, Op::grant, 1, headTouch, 1, 2, 0, 0, 2000, 60000, 0, false, false, "applied"},
     {20, Op::touch, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "headTouch"},
-    {21, Op::nod, 1, camera, 1000, 1, 0, 0, 2000, 0, 0, false, false, "rejected:unsupported"},
+    {21, Op::nod, 1, camera, 1000, 1, 0, 0, 2000, 0, 0, false, false, "rejected:disabled"},
     // grant is per capability
     {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     {5, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
     {10, Op::grant, 1, camera, 1, 2, 0, 0, 2000, 60000, 0, false, false, "applied"},
     {10, Op::mediaOpen, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
-    {20, Op::nod, 1, camera, 1000, 1, 0, 0, 2000, 0, 0, false, false, "rejected:unsupported"},
+    {20, Op::nod, 1, camera, 1000, 1, 0, 0, 2000, 0, 0, false, false, "rejected:disabled"},
     {21, Op::listen, 1, camera, 1001, 1, 0, 0, 2000, 5000, 0, false, false, "rejected:unsupported"},
     // one snapshot
     {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
@@ -172,11 +190,11 @@ inline constexpr Step steps[] = {
     // old grant cannot be reused
     {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     {5, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
-    {10, Op::grant, 1, motion, 1, 2, 0, 0, 2000, 60000, 0, false, false, "rejected:unsupported"},
-    {20, Op::grant, 1, motion, 3, 2, 0, 0, 2000, 60000, 0, false, false, "rejected:unsupported"},
-    {21, Op::nod, 1, camera, 1000, 1, 0, 0, 2000, 0, 0, false, false, "rejected:unsupported"},
-    {22, Op::nod, 1, camera, 1001, 3, 0, 0, 2000, 0, 0, false, false, "rejected:unsupported"},
-    {23, Op::grant, 1, motion, 4, 2, 0, 0, 2000, 60000, 0, false, false, "rejected:unsupported"},
+    {10, Op::grant, 1, motion, 1, 2, 0, 0, 2000, 60000, 0, false, false, "applied"},
+    {20, Op::grant, 1, motion, 3, 2, 0, 0, 2000, 60000, 0, false, false, "applied"},
+    {21, Op::nod, 1, camera, 1000, 1, 0, 0, 2000, 0, 0, false, false, "rejected:disabled"},
+    {22, Op::nod, 1, camera, 1001, 3, 0, 0, 2000, 0, 0, false, false, "applied"},
+    {23, Op::grant, 1, motion, 4, 2, 0, 0, 2000, 60000, 0, false, false, "rejected:busy"},
     // duplicate grant does not extend
     {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     {5, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
@@ -186,30 +204,33 @@ inline constexpr Step steps[] = {
     // duplicate command
     {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     {5, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
-    {10, Op::grant, 1, motion, 1, 2, 0, 0, 2000, 60000, 0, false, false, "rejected:unsupported"},
-    {20, Op::nod, 1, camera, 3, 1, 0, 0, 2000, 0, 0, false, false, "rejected:unsupported"},
+    {10, Op::grant, 1, motion, 1, 2, 0, 0, 2000, 60000, 0, false, false, "applied"},
+    {20, Op::nod, 1, camera, 3, 1, 0, 0, 2000, 0, 0, false, false, "applied"},
+    {100, Op::moveDone, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "end:completed"},
     {110, Op::nod, 1, camera, 3, 1, 0, 0, 2000, 0, 0, false, false, "duplicate"},
     // start deadline
     {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     {5, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
-    {10, Op::grant, 1, motion, 1, 2, 0, 0, 2000, 60000, 0, false, false, "rejected:unsupported"},
+    {10, Op::grant, 1, motion, 1, 2, 0, 0, 2000, 60000, 0, false, false, "applied"},
     {1000, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
-    {1100, Op::nod, 1, camera, 1000, 1, 0, 0, 111, 0, 0, false, false, "rejected:unsupported"},
-    {1201, Op::nod, 1, camera, 1001, 1, 0, 0, 211, 0, 0, false, false, "rejected:unsupported"},
+    {1100, Op::nod, 1, camera, 1000, 1, 0, 0, 111, 0, 0, false, false, "applied"},
+    {1200, Op::moveDone, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "end:completed"},
+    {1201, Op::nod, 1, camera, 1001, 1, 0, 0, 211, 0, 0, false, false, "expired"},
     // stale anchor
     {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     {5, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
-    {10, Op::grant, 1, motion, 1, 2, 0, 0, 2000, 60000, 0, false, false, "rejected:unsupported"},
+    {10, Op::grant, 1, motion, 1, 2, 0, 0, 2000, 60000, 0, false, false, "applied"},
     {1000, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
-    {1010, Op::nod, 1, camera, 1000, 1, 0, 2, 2000, 0, 0, false, false, "rejected:unsupported"},
+    {1010, Op::nod, 1, camera, 1000, 1, 0, 2, 2000, 0, 0, false, false, "rejected:staleAnchor"},
     // idle motion is a grant without commands
     {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     {1, Op::grant, 1, idleMotion, 1000, 1, 0, 0, 2000, 60000, 0, false, false, "rejected:disarmed"},
     {5, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
     {10, Op::grant, 1, idleMotion, 2, 1, 0, 0, 2000, 3600000, 0, false, false, "applied"},
-    {11, Op::grant, 1, motion, 3, 1, 0, 0, 2000, 60000, 0, false, false, "rejected:unsupported"},
-    {12, Op::turn, 1, camera, 1001, 2, 0, 0, 2000, 0, 0, false, false, "rejected:unsupported"},
-    {13, Op::turn, 1, camera, 1002, 3, 0, 0, 2000, 0, 0, false, false, "rejected:unsupported"},
+    {11, Op::grant, 1, motion, 3, 1, 0, 0, 2000, 60000, 0, false, false, "applied"},
+    {12, Op::turn, 1, camera, 1001, 2, 0, 0, 2000, 0, 0, false, false, "rejected:disabled"},
+    {13, Op::turn, 1, camera, 1002, 3, 0, 0, 2000, 0, 0, false, false, "applied"},
+    {20, Op::moveDone, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "end:completed"},
     {30, Op::revoke, 1, idleMotion, 1003, 2, 0, 0, 2000, 0, 0, false, false, "applied"},
     {31, Op::grant, 1, idleMotion, 4, 1, 0, 0, 2000, 60000, 0, false, false, "applied"},
     {32, Op::mute, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
@@ -218,6 +239,21 @@ inline constexpr Step steps[] = {
     {35, Op::grant, 1, idleMotion, 1005, 1, 0, 0, 2000, 60000, 0, false, false, "applied"},
     {40, Op::stop, 1, camera, 0, 0, 0, 0, 2000, 0, 1, false, false, "control"},
     {41, Op::grant, 1, idleMotion, 1006, 1, 0, 0, 2000, 60000, 1, false, false, "rejected:disarmed"},
+    // a gesture may use the idle motion grant
+    {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
+    {5, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
+    {10, Op::shake, 1, camera, 1000, 1, 0, 0, 2000, 0, 0, false, false, "rejected:disabled"},
+    {20, Op::grant, 1, idleMotion, 1, 2, 0, 0, 2000, 60000, 0, false, false, "applied"},
+    {30, Op::nod, 1, camera, 1001, 1, 0, 0, 2000, 0, 0, false, false, "applied"},
+    {31, Op::shake, 1, camera, 1002, 1, 0, 0, 2000, 0, 0, false, false, "rejected:busy"},
+    {40, Op::moveDone, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "end:completed"},
+    {50, Op::shake, 1, camera, 1003, 1, 0, 0, 2000, 0, 0, false, false, "applied"},
+    {60, Op::revoke, 1, idleMotion, 1004, 1, 0, 0, 2000, 0, 0, false, false, "applied end:canceled:revoked"},
+    {70, Op::nod, 1, camera, 1005, 1, 0, 0, 2000, 0, 0, false, false, "rejected:disabled"},
+    {80, Op::grant, 1, idleMotion, 3, 2, 0, 0, 2000, 60000, 0, false, false, "applied"},
+    {81, Op::center, 1, camera, 1006, 3, 0, 0, 2000, 0, 0, false, false, "rejected:disabled"},
+    {90, Op::nod, 1, camera, 1007, 3, 0, 0, 2000, 0, 0, false, false, "applied"},
+    {100, Op::mute, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control end:canceled:muted"},
     // uncalibrated idle motion
     {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     {5, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
@@ -225,12 +261,12 @@ inline constexpr Step steps[] = {
     // stop preempts motion
     {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     {5, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
-    {10, Op::grant, 1, motion, 1, 2, 0, 0, 2000, 60000, 0, false, false, "rejected:unsupported"},
-    {20, Op::turn, 1, camera, 1000, 1, 0, 0, 2000, 0, 0, false, false, "rejected:unsupported"},
-    {30, Op::stop, 1, camera, 0, 0, 0, 0, 2000, 0, 1, false, false, "control"},
-    {40, Op::nod, 1, camera, 1001, 1, 0, 0, 2000, 0, 1, false, false, "rejected:unsupported"},
+    {10, Op::grant, 1, motion, 1, 2, 0, 0, 2000, 60000, 0, false, false, "applied"},
+    {20, Op::turn, 1, camera, 1000, 1, 0, 0, 2000, 0, 0, false, false, "applied"},
+    {30, Op::stop, 1, camera, 0, 0, 0, 0, 2000, 0, 1, false, false, "control end:canceled:stop"},
+    {40, Op::nod, 1, camera, 1001, 1, 0, 0, 2000, 0, 1, false, false, "rejected:disarmed"},
     {50, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 1, false, false, "control"},
-    {60, Op::nod, 1, camera, 1002, 1, 0, 0, 2000, 0, 1, false, false, "rejected:unsupported"},
+    {60, Op::nod, 1, camera, 1002, 1, 0, 0, 2000, 0, 1, false, false, "rejected:disabled"},
     // stop during blocked acquisition
     {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     {5, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
@@ -252,15 +288,15 @@ inline constexpr Step steps[] = {
     // generation change revokes
     {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     {5, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
-    {10, Op::grant, 1, motion, 1, 2, 0, 0, 2000, 60000, 0, false, false, "rejected:unsupported"},
-    {20, Op::nod, 1, camera, 1000, 1, 0, 0, 2000, 0, 0, false, false, "rejected:unsupported"},
-    {30, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 1, false, false, "control"},
-    {40, Op::nod, 1, camera, 1001, 1, 0, 0, 2000, 0, 1, false, false, "rejected:unsupported"},
+    {10, Op::grant, 1, motion, 1, 2, 0, 0, 2000, 60000, 0, false, false, "applied"},
+    {20, Op::nod, 1, camera, 1000, 1, 0, 0, 2000, 0, 0, false, false, "applied"},
+    {30, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 1, false, false, "control end:canceled:generation"},
+    {40, Op::nod, 1, camera, 1001, 1, 0, 0, 2000, 0, 1, false, false, "rejected:disabled"},
     // stale generation
     {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     {5, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
-    {10, Op::grant, 1, motion, 1, 2, 0, 0, 2000, 60000, 0, false, false, "rejected:unsupported"},
-    {20, Op::nod, 1, camera, 1000, 1, 0, 0, 2000, 0, 1, false, false, "rejected:unsupported"},
+    {10, Op::grant, 1, motion, 1, 2, 0, 0, 2000, 60000, 0, false, false, "applied"},
+    {20, Op::nod, 1, camera, 1000, 1, 0, 0, 2000, 0, 1, false, false, "rejected:staleGeneration"},
     {21, Op::grant, 1, camera, 1001, 2, 0, 0, 2000, 60000, 1, false, false, "rejected:staleGeneration"},
     // generation regression closes
     {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
@@ -270,15 +306,15 @@ inline constexpr Step steps[] = {
     {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     {5, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
     {10, Op::grant, 1, microphone, 1, 2, 0, 0, 2000, 60000, 0, false, false, "rejected:unsupported"},
-    {11, Op::grant, 1, motion, 3, 2, 0, 0, 2000, 60000, 0, false, false, "rejected:unsupported"},
+    {11, Op::grant, 1, motion, 3, 2, 0, 0, 2000, 60000, 0, false, false, "applied"},
     {12, Op::grant, 1, camera, 4, 2, 0, 0, 2000, 60000, 0, false, false, "applied"},
     {20, Op::listen, 1, camera, 1000, 1, 0, 0, 2000, 5000, 0, false, false, "rejected:unsupported"},
     {30, Op::mute, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
-    {40, Op::nod, 1, camera, 1001, 3, 0, 0, 2000, 0, 0, false, false, "rejected:unsupported"},
+    {40, Op::nod, 1, camera, 1001, 3, 0, 0, 2000, 0, 0, false, false, "rejected:muted"},
     {41, Op::grant, 1, speaker, 5, 2, 0, 0, 2000, 60000, 0, false, false, "rejected:unsupported"},
     {42, Op::capture, 1, camera, 1002, 4, 0, 0, 2000, 0, 0, false, false, "rejected:mediaUnavailable"},
     {50, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
-    {60, Op::nod, 1, camera, 1003, 3, 0, 0, 2000, 0, 0, false, false, "rejected:unsupported"},
+    {60, Op::nod, 1, camera, 1003, 3, 0, 0, 2000, 0, 0, false, false, "rejected:disabled"},
     // explicit revoke
     {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     {5, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
@@ -293,41 +329,41 @@ inline constexpr Step steps[] = {
     // old revoke keeps new grant
     {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     {5, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
-    {10, Op::grant, 1, motion, 1, 2, 0, 0, 2000, 60000, 0, false, false, "rejected:unsupported"},
-    {20, Op::grant, 1, motion, 3, 2, 0, 0, 2000, 60000, 0, false, false, "rejected:unsupported"},
-    {30, Op::revoke, 1, motion, 1000, 1, 0, 0, 2000, 0, 0, false, false, "rejected:unsupported"},
-    {40, Op::nod, 1, camera, 1001, 3, 0, 0, 2000, 0, 0, false, false, "rejected:unsupported"},
+    {10, Op::grant, 1, motion, 1, 2, 0, 0, 2000, 60000, 0, false, false, "applied"},
+    {20, Op::grant, 1, motion, 3, 2, 0, 0, 2000, 60000, 0, false, false, "applied"},
+    {30, Op::revoke, 1, motion, 1000, 1, 0, 0, 2000, 0, 0, false, false, "applied"},
+    {40, Op::nod, 1, camera, 1001, 3, 0, 0, 2000, 0, 0, false, false, "applied"},
     // disconnect revokes and never replays
     {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     {5, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
-    {10, Op::grant, 1, motion, 1, 2, 0, 0, 2000, 60000, 0, false, false, "rejected:unsupported"},
-    {20, Op::nod, 1, camera, 1000, 1, 0, 0, 2000, 0, 0, false, false, "rejected:unsupported"},
+    {10, Op::grant, 1, motion, 1, 2, 0, 0, 2000, 60000, 0, false, false, "applied"},
+    {20, Op::nod, 1, camera, 1000, 1, 0, 0, 2000, 0, 0, false, false, "applied"},
     {30, Op::disconnect, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "closed"},
     {40, Op::connect, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     {41, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     {42, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
-    {43, Op::nod, 1, camera, 1001, 1, 0, 0, 2000, 0, 0, false, false, "rejected:unsupported"},
+    {43, Op::nod, 1, camera, 1001, 1, 0, 0, 2000, 0, 0, false, false, "rejected:disabled"},
     // lease loss closes
     {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     {5, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
-    {10, Op::grant, 1, motion, 1, 2, 0, 0, 2000, 60000, 0, false, false, "rejected:unsupported"},
-    {20, Op::nod, 1, camera, 1000, 1, 0, 0, 2000, 0, 0, false, false, "rejected:unsupported"},
+    {10, Op::grant, 1, motion, 1, 2, 0, 0, 2000, 60000, 0, false, false, "applied"},
+    {1980, Op::nod, 1, camera, 1000, 1, 0, 0, 2000, 0, 0, false, false, "applied"},
     {5999, Op::tick, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     {6000, Op::tick, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "closed"},
     // sequence gap closes
     {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     {5, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
-    {10, Op::grant, 1, motion, 1, 2, 0, 0, 2000, 60000, 0, false, false, "rejected:unsupported"},
+    {10, Op::grant, 1, motion, 1, 2, 0, 0, 2000, 60000, 0, false, false, "applied"},
     {20, Op::nod, 1, camera, 1000, 1, 9, 0, 2000, 0, 0, false, false, "closed"},
     // sequence repeat closes
     {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     {5, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
-    {10, Op::grant, 1, motion, 1, 2, 0, 0, 2000, 60000, 0, false, false, "rejected:unsupported"},
+    {10, Op::grant, 1, motion, 1, 2, 0, 0, 2000, 60000, 0, false, false, "applied"},
     {20, Op::nod, 1, camera, 1000, 1, 1, 0, 2000, 0, 0, false, false, "closed"},
     // old session closes
     {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     {5, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
-    {10, Op::grant, 1, motion, 1, 2, 0, 0, 2000, 60000, 0, false, false, "rejected:unsupported"},
+    {10, Op::grant, 1, motion, 1, 2, 0, 0, 2000, 60000, 0, false, false, "applied"},
     {20, Op::nod, 1, camera, 1000, 1, 0, 0, 2000, 0, 0, true, false, "closed"},
     // half duplex
     {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
@@ -360,10 +396,10 @@ inline constexpr Step steps[] = {
     {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     {5, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
     {10, Op::grant, 1, speaker, 1, 2, 0, 0, 2000, 60000, 0, false, false, "rejected:unsupported"},
-    {11, Op::grant, 1, motion, 3, 2, 0, 0, 2000, 60000, 0, false, false, "rejected:unsupported"},
+    {11, Op::grant, 1, motion, 3, 2, 0, 0, 2000, 60000, 0, false, false, "applied"},
     {20, Op::play, 1, camera, 1000, 1, 0, 0, 2000, 64000, 0, false, false, "rejected:unsupported"},
     {50, Op::play, 1, camera, 1001, 1, 0, 0, 2000, 64000, 0, false, false, "rejected:unsupported"},
-    {60, Op::nod, 1, camera, 1002, 3, 0, 0, 2000, 0, 0, false, false, "rejected:unsupported"},
+    {60, Op::nod, 1, camera, 1002, 3, 0, 0, 2000, 0, 0, false, false, "applied"},
     // no media connection
     {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     {5, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
@@ -372,13 +408,14 @@ inline constexpr Step steps[] = {
     // fault needs recovery and new grant
     {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     {5, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
-    {10, Op::grant, 1, motion, 1, 2, 0, 0, 2000, 60000, 0, false, false, "rejected:unsupported"},
-    {20, Op::nod, 1, camera, 1000, 1, 0, 0, 2000, 0, 0, false, false, "rejected:unsupported"},
-    {40, Op::grant, 1, motion, 3, 2, 0, 0, 2000, 60000, 0, false, false, "rejected:unsupported"},
-    {50, Op::recover, 1, motion, 1001, 2, 0, 0, 2000, 0, 0, false, false, "rejected:unsupported"},
-    {60, Op::nod, 1, camera, 1002, 1, 0, 0, 2000, 0, 0, false, false, "rejected:unsupported"},
-    {70, Op::grant, 1, motion, 4, 2, 0, 0, 2000, 60000, 0, false, false, "rejected:unsupported"},
-    {71, Op::recover, 1, motion, 1003, 2, 0, 0, 2000, 0, 0, false, false, "rejected:unsupported"},
+    {10, Op::grant, 1, motion, 1, 2, 0, 0, 2000, 60000, 0, false, false, "applied"},
+    {20, Op::nod, 1, camera, 1000, 1, 0, 0, 2000, 0, 0, false, false, "applied"},
+    {30, Op::fault, 1, motion, 0, 0, 0, 0, 2000, 0, 0, false, false, "end:failed:hardware fault:motion=hardware"},
+    {40, Op::grant, 1, motion, 3, 2, 0, 0, 2000, 60000, 0, false, false, "rejected:faulted"},
+    {50, Op::recover, 1, motion, 1001, 2, 0, 0, 2000, 0, 0, false, false, "applied"},
+    {60, Op::nod, 1, camera, 1002, 1, 0, 0, 2000, 0, 0, false, false, "rejected:disabled"},
+    {70, Op::grant, 1, motion, 4, 2, 0, 0, 2000, 60000, 0, false, false, "applied"},
+    {71, Op::recover, 1, motion, 1003, 2, 0, 0, 2000, 0, 0, false, false, "rejected:notFaulted"},
     // fault survives reconnect
     {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     {5, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
@@ -481,16 +518,17 @@ inline constexpr Step steps[] = {
     {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     {1, Op::fault, 1, headTouch, 0, 0, 0, 0, 2000, 0, 0, false, false, "fault:headTouch=hardware"},
     {2, Op::fault, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "fault:headTouch=hardware,camera=hardware"},
+    {3, Op::fault, 1, motion, 0, 0, 0, 0, 2000, 0, 0, false, false, "fault:headTouch=hardware,camera=hardware,motion=hardware"},
     {6, Op::disconnect, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "closed"},
     {7, Op::connect, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
-    {8, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "fault:headTouch=hardware,camera=hardware"},
+    {8, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "fault:headTouch=hardware,camera=hardware,motion=hardware"},
     {9, Op::stop, 1, camera, 0, 0, 0, 0, 2000, 0, 1, false, false, "control"},
-    {10, Op::recover, 1, motion, 1000, 1, 0, 0, 2000, 0, 1, false, false, "rejected:unsupported"},
+    {10, Op::recover, 1, motion, 1000, 1, 0, 0, 2000, 0, 1, false, false, "applied"},
     // grant deadline already past
     {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     {5, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
     {989, Op::grant, 1, camera, 1, 2, 0, 0, 2000, 1000, 0, false, false, "applied"},
-    {990, Op::grant, 1, motion, 3, 2, 0, 0, 2000, 1000, 0, false, false, "rejected:unsupported"},
+    {990, Op::grant, 1, motion, 3, 2, 0, 0, 2000, 1000, 0, false, false, "expired"},
     {1500, Op::grant, 1, speaker, 4, 2, 0, 0, 2000, 1000, 0, false, false, "rejected:unsupported"},
     {1501, Op::grant, 1, speaker, 5, 2, 0, 0, 2000, 2000, 0, false, false, "rejected:unsupported"},
     // reduced remaining time shortens a grant
@@ -540,7 +578,7 @@ inline constexpr Step steps[] = {
     {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     {5, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
     {10, Op::grant, 1, headTouch, 1, 2, 0, 0, 2000, 60000, 0, false, false, "applied"},
-    {20, Op::revoke, 1, motion, 3, 1, 0, 0, 2000, 0, 0, false, false, "rejected:unsupported"},
+    {20, Op::revoke, 1, motion, 3, 1, 0, 0, 2000, 0, 0, false, false, "applied"},
     {21, Op::revoke, 1, motion, 3, 1, 0, 0, 2000, 0, 0, false, false, "duplicate"},
     {22, Op::release, 1, camera, 1000, 4, 0, 0, 2000, 0, 0, false, false, "rejected:unsupported"},
     {23, Op::stop, 1, camera, 0, 0, 0, 0, 2000, 0, 1, false, false, "control"},
@@ -549,8 +587,9 @@ inline constexpr Step steps[] = {
     // revoke works on a faulted capability
     {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     {5, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
-    {10, Op::grant, 1, motion, 1, 2, 0, 0, 2000, 60000, 0, false, false, "rejected:unsupported"},
-    {30, Op::revoke, 1, motion, 1000, 1, 0, 0, 2000, 0, 0, false, false, "rejected:unsupported"},
+    {10, Op::grant, 1, motion, 1, 2, 0, 0, 2000, 60000, 0, false, false, "applied"},
+    {20, Op::fault, 1, motion, 0, 0, 0, 0, 2000, 0, 0, false, false, "fault:motion=hardware"},
+    {30, Op::revoke, 1, motion, 1000, 1, 0, 0, 2000, 0, 0, false, false, "applied"},
 };
 struct Scenario { const char* name; std::uint16_t first, count; };
 inline constexpr Scenario scenarios[] = {
@@ -565,51 +604,52 @@ inline constexpr Scenario scenarios[] = {
     {"grant expiry", 45, 9},
     {"old grant cannot be reused", 54, 7},
     {"duplicate grant does not extend", 61, 5},
-    {"duplicate command", 66, 5},
-    {"start deadline", 71, 6},
-    {"stale anchor", 77, 5},
-    {"idle motion is a grant without commands", 82, 15},
-    {"uncalibrated idle motion", 97, 3},
-    {"stop preempts motion", 100, 8},
-    {"stop during blocked acquisition", 108, 11},
-    {"stop before playback starts", 119, 5},
-    {"generation change revokes", 124, 6},
-    {"stale generation", 130, 5},
-    {"generation regression closes", 135, 3},
-    {"mute revokes audio and motion only", 138, 12},
-    {"explicit revoke", 150, 10},
-    {"old revoke keeps new grant", 160, 6},
-    {"disconnect revokes and never replays", 166, 9},
-    {"lease loss closes", 175, 6},
-    {"sequence gap closes", 181, 4},
-    {"sequence repeat closes", 185, 4},
-    {"old session closes", 189, 4},
-    {"half duplex", 193, 11},
-    {"push to talk bound", 204, 7},
-    {"playback start expires", 211, 6},
-    {"media loss keeps control session", 217, 7},
-    {"no media connection", 224, 4},
-    {"fault needs recovery and new grant", 228, 9},
-    {"fault survives reconnect", 237, 10},
-    {"reboot starts disabled", 247, 9},
-    {"drain survives reconnect", 256, 13},
-    {"camera stops while disconnected", 269, 12},
-    {"reboot clears drain", 281, 11},
-    {"camera recovery waits for drain", 292, 11},
-    {"grant does not start the camera", 303, 5},
-    {"camera start failure", 308, 6},
-    {"camera start expires", 314, 7},
-    {"fault before playback starts", 321, 4},
-    {"all faults fit one frame", 325, 8},
-    {"grant deadline already past", 333, 6},
-    {"reduced remaining time shortens a grant", 339, 4},
-    {"playback threshold", 343, 6},
-    {"playback underrun is cumulative", 349, 6},
-    {"playback overflow", 355, 4},
-    {"two playbacks on one media connection", 359, 7},
-    {"touch ledger is shared", 366, 6},
-    {"request ledger", 372, 3},
-    {"restrictive refusal order", 375, 9},
-    {"revoke works on a faulted capability", 384, 4},
+    {"duplicate command", 66, 6},
+    {"start deadline", 72, 7},
+    {"stale anchor", 79, 5},
+    {"idle motion is a grant without commands", 84, 16},
+    {"a gesture may use the idle motion grant", 100, 14},
+    {"uncalibrated idle motion", 114, 3},
+    {"stop preempts motion", 117, 8},
+    {"stop during blocked acquisition", 125, 11},
+    {"stop before playback starts", 136, 5},
+    {"generation change revokes", 141, 6},
+    {"stale generation", 147, 5},
+    {"generation regression closes", 152, 3},
+    {"mute revokes audio and motion only", 155, 12},
+    {"explicit revoke", 167, 10},
+    {"old revoke keeps new grant", 177, 6},
+    {"disconnect revokes and never replays", 183, 9},
+    {"lease loss closes", 192, 6},
+    {"sequence gap closes", 198, 4},
+    {"sequence repeat closes", 202, 4},
+    {"old session closes", 206, 4},
+    {"half duplex", 210, 11},
+    {"push to talk bound", 221, 7},
+    {"playback start expires", 228, 6},
+    {"media loss keeps control session", 234, 7},
+    {"no media connection", 241, 4},
+    {"fault needs recovery and new grant", 245, 10},
+    {"fault survives reconnect", 255, 10},
+    {"reboot starts disabled", 265, 9},
+    {"drain survives reconnect", 274, 13},
+    {"camera stops while disconnected", 287, 12},
+    {"reboot clears drain", 299, 11},
+    {"camera recovery waits for drain", 310, 11},
+    {"grant does not start the camera", 321, 5},
+    {"camera start failure", 326, 6},
+    {"camera start expires", 332, 7},
+    {"fault before playback starts", 339, 4},
+    {"all faults fit one frame", 343, 9},
+    {"grant deadline already past", 352, 6},
+    {"reduced remaining time shortens a grant", 358, 4},
+    {"playback threshold", 362, 6},
+    {"playback underrun is cumulative", 368, 6},
+    {"playback overflow", 374, 4},
+    {"two playbacks on one media connection", 378, 7},
+    {"touch ledger is shared", 385, 6},
+    {"request ledger", 391, 3},
+    {"restrictive refusal order", 394, 9},
+    {"revoke works on a faulted capability", 403, 5},
 };
 }

@@ -42,6 +42,18 @@ public:
     bool idleMotionGranted() const { return client_.core().granted(Capability::idleMotion); }
     const CapabilityClient& client() const { return client_; }
 
+    // A named move. It waits until the owner loop starts it, and active() says whether it may go on.
+    bool moveWaiting() const { return live() && client_.core().moveWaiting(); }
+    bool moveActive() const { return live() && client_.core().moving(); }
+    const device::HeadOrder& order() const { return client_.core().order(); }
+    bool moveStarted(std::uint64_t now) { return client_.moveStarted(now); }
+    bool moveEnded(EndReason reason) { return client_.moveEnded(reason); }
+
+    const device::Look& look() { return client_.display().look(); }
+    bool talking(std::uint64_t now) { return live() && client_.display().talking(now); }
+    studio::Expression talkPose() { return client_.display().talkPose(); }
+    bool report(const device::DeviceState& state, std::uint64_t now) { return !live() || client_.report(state, now); }
+
     // Call on every loop pass, also without a network and after a local stop.
     // tap and head are fresh events with IDs never used before in this boot.
     template<class Clock, class Submit, class Indicator>

@@ -14,13 +14,15 @@ using device::Uuid;
 inline constexpr std::uint64_t provisionalCaptureMs = 10000; // from applied to End
 inline constexpr std::uint64_t provisionalDrainMs = 10000;   // from cancel to camera stopped
 
-// Compiled in means advertised. Named moves, speaker and microphone are not here:
+inline constexpr std::uint64_t moveLimitMs = 5000;           // from applied to End
+
+// Compiled in means advertised. Speaker and microphone are not here:
 // every request for them is refused as unsupported.
 // 0 leaves the camera driver out of the image and out of hello.
 #ifndef KOKO_H3_CAMERA
 #define KOKO_H3_CAMERA 1
 #endif
-inline constexpr device::CapabilitySet compiledCapabilities = device::bit(Capability::headTouch) | device::bit(Capability::idleMotion) |
+inline constexpr device::CapabilitySet compiledCapabilities = device::bit(Capability::headTouch) | device::bit(Capability::motion) | device::bit(Capability::idleMotion) |
     (KOKO_H3_CAMERA ? device::bit(Capability::camera) : 0);
 constexpr bool endsOnMute(Capability capability) { return capability != Capability::headTouch && capability != Capability::camera; }
 
@@ -62,7 +64,7 @@ constexpr std::uint64_t grantDeadline(std::uint64_t anchorSent, std::uint32_t du
 static_assert(grantDeadline(0, 1000, 2000) == 990 && grantDeadline(0, 1000, 1500) == 490 && grantDeadline(0, 1000, 11) == 0);
 static_assert(startDeadline(0, 2000) == 1990 && startDeadline(1000, 211) == 1201);
 
-// Deterministic state of all grants, the one camera operation, faults and touch
+// Deterministic state of all grants, one camera and one motion operation, faults and touch
 // limits. No I/O, no clock and no threads. The caller passes monotonic time and
 // must close the session whenever a bool method returns false.
 class CapabilityCore {
@@ -78,6 +80,7 @@ public:
         open_ = reported_ = media_ = false;
         grants_ = {};
         if (op_.state != State::none) finish(now);
+        move_ = {};
         outbox_.clear();
     }
 
@@ -119,7 +122,10 @@ public:
             return answer(AckResult::applied) && (!current || drop(r.capability, EndReason::revoked, Refusal::disabled, now));
         }
         const auto& held = grants_[device::slot(r.capability)];
-        const bool camera = r.capability == Capability::camera;
+        const bool camera = r.capability == Capability::camera, motion = r.capability == Capability::motion;
+        // A gesture of a conversation may use the permission to look around.
+        const auto& idle = grants_[device::slot(Capability::idleMotion)];
+        const bool borrowed = r.type == Type::motion && r.order.gesture() && idle.active && idle.id == r.reference;
         const auto expires = grantDeadline(s.anchorSent, r.value, r.remaining);
         RequestFacts f;
         f.advertised = advertised;
@@ -131,9 +137,9 @@ public:
         f.anchor = s.leased && r.anchor == s.anchor;
         f.late = now >= startDeadline(s.anchorSent, r.remaining) || (r.type == Type::grant && now >= expires);
         f.muted = s.muted && endsOnMute(r.capability);
-        f.granted = held.active && held.id == r.reference;
-        f.media = media_;
-        f.busy = camera && (op_.state != State::none || (f.command && captureBlocked));
+        f.granted = (held.active && held.id == r.reference) || borrowed;
+        f.media = media_ || motion;
+        f.busy = motion ? move_.state != State::none : camera && (op_.state != State::none || (f.command && captureBlocked));
         f.draining = locked_ || (camera && cameraOn_);
         const auto verdict = decide(f);
         if (verdict.result != AckResult::applied) return answer(verdict.result, verdict.refusal);
@@ -141,6 +147,11 @@ public:
         if (r.type == Type::grant) {
             grants_[device::slot(r.capability)] = {true, r.id, expires};
             return answer(AckResult::applied);
+        }
+        if (motion) { // Its only ACK follows moveStarted() or a refusal.
+            move_ = {State::pending, r.id, r.correlation, r.generation, startDeadline(s.anchorSent, r.remaining), 0};
+            order_ = r.order; borrowed_ = borrowed;
+            return true;
         }
         // Capture. Its only ACK follows cameraStarted() or a refusal.
         op_ = {State::pending, r.id, r.correlation, r.generation, startDeadline(s.anchorSent, r.remaining), 0};
@@ -154,6 +165,11 @@ public:
             ok = ack(Capability::camera, op_.id, op_.correlation, op_.generation, AckResult::expired);
             finish(now);
         } else if (op_.state == State::applied && now >= op_.deadline) ok = end(EndReason::timeout, now);
+        if (move_.state == State::pending && now >= move_.deadline) {
+            const auto late = move_;
+            move_ = {};
+            ok = ack(Capability::motion, late.id, late.correlation, late.generation, AckResult::expired) && ok;
+        } else if (move_.state == State::applied && now >= move_.deadline) ok = moveEnded(EndReason::timeout) && ok;
         for (const auto capability : compiled) {
             const auto& held = grants_[device::slot(capability)];
             if (held.active && now >= held.expires) ok = drop(capability, EndReason::grantExpired, Refusal::disabled, now) && ok;
@@ -162,6 +178,26 @@ public:
             faults_[device::slot(Capability::camera)] == FaultReason::none)
             ok = fault(Capability::camera, FaultReason::timeout, EndReason::timeout, now) && ok;
         return ok;
+    }
+
+    // Motion events. The owner loop starts the move and reports its end.
+    bool moveWaiting() const { return move_.state == State::pending; }
+    bool moving() const { return move_.state == State::applied; }
+    const device::HeadOrder& order() const { return order_; }
+    bool moveStarted(std::uint64_t now) {
+        if (move_.state != State::pending) return true;
+        move_.state = State::applied;
+        move_.deadline = now + moveLimitMs;
+        return ack(Capability::motion, move_.id, move_.correlation, move_.generation, AckResult::applied);
+    }
+    bool moveEnded(EndReason reason) {
+        if (move_.state != State::applied) return true;
+        Outgoing item;
+        item.kind = Outgoing::Kind::end;
+        item.capability = Capability::motion; item.end = reason;
+        item.id = move_.id; item.correlation = move_.correlation; item.number = move_.generation;
+        move_ = {};
+        return outbox_.push(item);
     }
 
     // Camera events, in the order the worker produces them.
@@ -246,7 +282,7 @@ public:
     CapabilityOutbox& outbox() { return outbox_; }
 
 private:
-    static constexpr std::array<Capability, 3> compiled{Capability::headTouch, Capability::camera, Capability::idleMotion};
+    static constexpr std::array<Capability, 4> compiled{Capability::headTouch, Capability::camera, Capability::motion, Capability::idleMotion};
     enum class State : std::uint8_t { none, pending, applied };
     struct Grant { bool active = false; Uuid id{}; std::uint64_t expires = 0; };
     // deadline: latest start while pending, latest End once applied.
@@ -286,6 +322,12 @@ private:
     // End a grant and its operation. A start that never happened gets its only ACK.
     bool drop(Capability capability, EndReason reason, Refusal pending, std::uint64_t now) {
         grants_[device::slot(capability)] = {};
+        if (capability == Capability::motion || (capability == Capability::idleMotion && borrowed_)) {
+            if (move_.state != State::pending) return moveEnded(reason);
+            const auto refused = move_;
+            move_ = {};
+            return ack(Capability::motion, refused.id, refused.correlation, refused.generation, AckResult::rejected, pending);
+        }
         if (capability != Capability::camera) return true;
         media_ = false;
         if (op_.state == State::none) return true;
@@ -297,7 +339,9 @@ private:
 
     std::array<Grant, device::capabilityCount> grants_{};
     device::FaultSet faults_{};
-    Operation op_{};
+    Operation op_{}, move_{};
+    device::HeadOrder order_{};
+    bool borrowed_ = false; // the move uses the idle motion grant
     CapabilityOutbox outbox_;
     std::uint64_t drainSince_ = 0, touchedAt_ = 0, generation_ = 0;
     std::uint32_t touches_ = 0;

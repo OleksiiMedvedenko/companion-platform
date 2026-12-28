@@ -10,6 +10,15 @@ struct ControlSnapshot {
     std::uint64_t generation;
     bool armed, stopped, muted;
 };
+// How the face is drawn. Not an expression.
+struct Look { std::uint32_t color = studio::defaultColor; bool soft = false; };
+struct SceneSnapshot {
+    std::uint32_t revision = 0, holdMs = 0;
+    std::uint64_t generation = 0;
+    Look look{};
+    bool talking = false;
+    studio::Expression pose = studio::Expression::neutral;
+};
 enum class OfferResult { accepted, expired, duplicate, rejected, closed };
 
 // Typed session core. Network authentication, canonical JSON/hash validation,
@@ -62,6 +71,12 @@ public:
         return true;
     }
 
+    bool scene(Uuid session, std::uint32_t seq, std::uint32_t revision, std::uint64_t now) {
+        if (!admit(session, seq, now) || sceneRevision_ == UINT32_MAX || revision != sceneRevision_ + 1) return fail();
+        sceneRevision_ = revision;
+        return true;
+    }
+
     OfferResult reaction(Uuid session, std::uint32_t seq, Uuid command, Uuid correlation,
                          std::uint32_t anchor, std::uint32_t remaining, std::uint64_t generation,
                          studio::Expression pose, std::uint64_t now, bool longExpression = false) {
@@ -102,6 +117,7 @@ public:
     bool muted() const { return muted_; }
     std::uint64_t generation() const { return generation_; }
     std::uint32_t controlRevision() const { return controlRevision_; }
+    std::uint32_t sceneRevision() const { return sceneRevision_; }
     // Valid only while leased().
     std::uint32_t anchor() const { return anchor_; }
     std::uint64_t anchorSent() const { return sent_; }
@@ -127,7 +143,7 @@ public:
     void close() {
         stage_ = Stage::closed; display_.newSession(); session_ = {};
         armed_ = hasLease_ = waiting_ = false; muted_ = true;
-        controlRevision_ = 0; generation_ = 0; used_ = 0;
+        controlRevision_ = sceneRevision_ = 0; generation_ = 0; used_ = 0;
     }
 
 private:
@@ -144,7 +160,7 @@ private:
     std::size_t used_ = 0;
     DisplayWindow display_;
     std::uint64_t lastNow_ = 0, phaseSince_ = 0, sent_ = 0, pendingSent_ = 0, generation_ = 0;
-    std::uint32_t incoming_ = 0, outgoing_ = 0, anchor_ = 0, pendingAnchor_ = 0, controlRevision_ = 0;
+    std::uint32_t incoming_ = 0, outgoing_ = 0, anchor_ = 0, pendingAnchor_ = 0, controlRevision_ = 0, sceneRevision_ = 0;
     bool armed_ = false, muted_ = true, hasLease_ = false, waiting_ = false;
 };
 }

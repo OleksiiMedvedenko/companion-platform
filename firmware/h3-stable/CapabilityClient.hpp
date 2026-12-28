@@ -35,6 +35,7 @@ public:
             !device::capabilityHelloFrame(out, device, boot, compiledCapabilities)) return false;
         device_ = device; boot_ = boot;
         core_.sessionOpened();
+        stateSent_ = false;
         return true;
     }
 
@@ -93,6 +94,18 @@ public:
     // An accepted capture waits, and indicator() tells the owner loop to end the move.
     void holdCamera(bool held) { held_ = held; }
 
+    // Sent when it changed, not more often than every stateGapMs, and never before the first echo.
+    static constexpr std::uint64_t stateGapMs = 500;
+    bool report(device::DeviceState state, std::uint64_t now) {
+        state.sceneRevision = client_.window().sceneRevision();
+        const bool fresh = !stateSent_ || !(state == state_);
+        if (!client_.leased() || !fresh || (stateSent_ && now - stateAt_ < stateGapMs)) return true;
+        state_ = state; stateAt_ = now; stateSent_ = true;
+        return core_.outbox().pushState();
+    }
+    bool moveStarted(std::uint64_t now) { return core_.moveStarted(now); }
+    bool moveEnded(EndReason reason) { return core_.moveEnded(reason); }
+
     bool lcdTouch(const Uuid& event, std::uint64_t now) { return core_.lcdTouch(event, now); }
     bool headTouch(const Uuid& event, std::uint32_t zone, std::uint32_t heldMs, std::uint64_t now) {
         return core_.headTouch(event, zone, heldMs, now);
@@ -114,7 +127,7 @@ public:
     Next next(std::uint64_t now, device::WireOutput& out, Outgoing& item) {
         out.clear();
         if (!core_.outbox().pop(item)) return Next::none;
-        return encode(out, client_.session(), client_.window().outbound(now), item, core_.faults(), now) ? Next::frame : Next::failed;
+        return encode(out, client_.session(), client_.window().outbound(now), item, core_.faults(), state_, now) ? Next::frame : Next::failed;
     }
 
     template<class Submit>
@@ -205,7 +218,9 @@ private:
     MediaLink& media_;
     std::uint8_t* frame_;
     Uuid device_{}, boot_{};
-    std::uint64_t retryAt_ = 0;
+    std::uint64_t retryAt_ = 0, stateAt_ = 0;
+    device::DeviceState state_{};
+    bool stateSent_ = false;
     std::uint32_t seen_ = 0;
     // launched_: the worker owns the camera and the buffer.
     // transferring_: the media task reads the buffer.

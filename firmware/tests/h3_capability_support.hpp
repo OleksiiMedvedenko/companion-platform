@@ -76,7 +76,7 @@ struct Gateway {
         return "{\"v\":1,\"type\":\"" + std::string(type) + "\",\"sessionId\":\"" + text(session) + "\",\"seq\":" + num(++seq);
     }
     std::string welcome(const Uuid& next) {
-        session = next; seq = revision = 0; generation = 0;
+        session = next; seq = revision = scenes = 0; generation = 0;
         return head("gateway.welcome") + ",\"deviceId\":\"" + text(device) + "\",\"bootId\":\"" + text(boot) + "\",\"hostId\":\"" +
             text(uuid(9)) + "\",\"contractHash\":\"" + koko::device::wireRevision + "\"}";
     }
@@ -103,9 +103,15 @@ struct Gateway {
     }
     std::string recover(Capability capability, unsigned id) { return command("gateway.recover", id, field(capability)); }
     std::string capture(unsigned id, unsigned grant) { return command("device.capture", id, held(grant) + ",\"profile\":\"qvgaRgb565\""); }
-    std::string motion(bool nod, unsigned id, unsigned grant) {
-        return command("device.motion", id, held(grant) + (nod ? ",\"action\":\"nod\",\"amount\":\"small\"" :
-            ",\"action\":\"turn\",\"direction\":\"left\",\"amount\":\"small\""));
+    std::string motion(std::string_view action, unsigned id, unsigned grant) {
+        const std::string rest = action == "center" ? "" : action == "turn" ? ",\"direction\":\"left\",\"amount\":\"small\"" : ",\"amount\":\"small\"";
+        return command("device.motion", id, held(grant) + ",\"action\":\"" + std::string(action) + "\"" + rest);
+    }
+    std::uint32_t scenes = 0;
+    std::string scene(bool talking, std::string_view pose = "neutral", std::uint32_t holdMs = 4000, std::uint32_t color = 0x63d9ff, bool soft = false) {
+        return head("gateway.scene") + ",\"sceneRevision\":" + num(++scenes) + ",\"outputGeneration\":" + num(generation) + ",\"color\":" + num(color) +
+            ",\"style\":\"" + (soft ? "soft" : "pixel") + "\",\"talking\":" + (talking ? "true" : "false") + ",\"pose\":\"" + std::string(talking ? pose : "neutral") +
+            "\",\"holdMs\":" + num(talking ? holdMs : 0) + "}";
     }
     std::string play(unsigned id, unsigned grant, std::uint32_t bytes) {
         return command("device.play", id, held(grant) + ",\"format\":\"pcm16le16kMono\",\"totalBytes\":" + num(bytes));

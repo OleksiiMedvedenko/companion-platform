@@ -29,6 +29,7 @@ struct Rig {
         for (unsigned quiet = 0; quiet < 3;) {
             if (!client.service(now, [this](bool on) { lit = on; return true; })) return false;
             settle();
+            if (client.core().moveWaiting() && !client.moveStarted(now)) return false; // a head that obeys at once
             Outgoing item;
             const auto next = client.next(now, out, item);
             if (next == CapabilityClient::Next::failed) return false;
@@ -54,7 +55,7 @@ struct Replay {
 
     bool connect(std::uint64_t now) {
         host = {};
-        if (!rig->client.start(true, device, boot, now, rig->out) || rig->out.text().find("\"headTouch\",\"camera\",\"idleMotion\"]") == std::string_view::npos) return false;
+        if (!rig->client.start(true, device, boot, now, rig->out) || rig->out.text().find("\"headTouch\",\"camera\",\"motion\",\"idleMotion\"]") == std::string_view::npos) return false;
         return rig->receive(host.welcome(uuid(60000 + ++sessions)), now);
     }
     bool heartbeat(std::uint64_t now) {
@@ -70,8 +71,10 @@ struct Replay {
         case Op::stop: return host.control(false, true);
         case Op::grant: return host.grant(capability, id, s.value);
         case Op::recover: return host.recover(capability, id);
-        case Op::nod: return host.motion(true, id, s.ref);
-        case Op::turn: return host.motion(false, id, s.ref);
+        case Op::nod: return host.motion("nod", id, s.ref);
+        case Op::shake: return host.motion("shake", id, s.ref);
+        case Op::turn: return host.motion("turn", id, s.ref);
+        case Op::center: return host.motion("center", id, s.ref);
         case Op::capture: return host.capture(id, s.ref);
         case Op::play: return host.play(id, s.ref, s.value);
         case Op::listen: return host.listen(id, s.ref, s.value);
@@ -98,6 +101,7 @@ struct Replay {
             rig->link.progress(rig->link.job().size); rig->link.markFinished(rig->link.jobWanted(), true); return true;
         case Op::cameraReady: { const bool taken = rig->slot.take() != 0; assert(taken); rig->slot.mark(CameraSlot::started); return true; }
         case Op::cameraStopped: rig->slot.mark(CameraSlot::stopped | CameraSlot::frame); return true;
+        case Op::moveDone: assert(client.core().moving()); return client.moveEnded(EndReason::completed);
         case Op::fault: return client.reportFault(static_cast<Capability>(s.cap), FaultReason::hardware, now);
         default: break;
         }
@@ -131,6 +135,7 @@ struct Replay {
                     rig->log = "closed";
                 }
                 rig->client.service(now, [this](bool on) { rig->lit = on; return true; });
+                if (rig->log != s.expect) std::printf("%s at %u: got \"%s\", expected \"%s\"\n", scenario.name, static_cast<unsigned>(s.at), rig->log.c_str(), s.expect), std::fflush(stdout);
                 assert(rig->log == s.expect);
                 assert(rig->lit == s.indicator && rig->client.core().indicator() == s.indicator);
             }

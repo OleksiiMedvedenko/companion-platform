@@ -9,7 +9,7 @@ namespace koko::device {
 #error "The capability revision extends the long expression revision"
 #endif
 // Candidate from contracts/device/v2-capabilities/REVISION.sha256, not frozen.
-inline constexpr char wireRevision[] = "857abe0d351c571ccc4bf44c4afbe0c8d939a3a52ce0e143a5f01c96a16a4ae6";
+inline constexpr char wireRevision[] = "515fd5ad9bf375b73175d99e745d04a5db764086ff7a98ef769f57a7dc2e5063";
 #elif defined(KOKO_EXPRESSION_LONG) && KOKO_EXPRESSION_LONG
 inline constexpr char wireRevision[] = "c1acc4a552fc41d3cfe0048d74710f01ef07eaaa3594af8eb76e64153a5fc097";
 #elif KOKO_EXPRESSION_PREVIEW
@@ -63,10 +63,11 @@ inline bool utcTimestamp(std::string_view text) {
     return text.substr(pos) == "Z" || text.substr(pos) == "+00:00";
 }
 struct GatewayFrame {
-    enum class Type { welcome, echo, control, reaction } type{};
+    enum class Type { welcome, echo, control, reaction, scene } type{};
     Uuid session{}, device{}, boot{}, host{}, command{}, correlation{};
     std::uint32_t seq = 0, anchor = 0, remaining = 0;
     ControlSnapshot control{};
+    SceneSnapshot scene{};
     bool longExpression = false;
     studio::Expression pose = studio::Expression::neutral;
     std::uint64_t generation = 0;
@@ -92,6 +93,21 @@ public:
                 boolean(0, "armed", out.control.armed) && boolean(0, "stopped", out.control.stopped) &&
                 boolean(0, "muted", out.control.muted) && out.control.armed != out.control.stopped;
         }
+#if defined(KOKO_DEVICE_CAPABILITIES) && KOKO_DEVICE_CAPABILITIES
+        if (match(0, "type", "gateway.scene")) {
+            out.type = GatewayFrame::Type::scene;
+            auto& s = out.scene;
+            std::uint64_t color = 0, hold = 0;
+            if (!json_.object(0, 11) || !u32(0, "sceneRevision", s.revision) ||
+                !integer(0, "outputGeneration", 0, DisplayWindow::maxGeneration, s.generation) ||
+                !integer(0, "color", 0, 0xffffff, color) || !integer(0, "holdMs", 0, 5000, hold) ||
+                !boolean(0, "talking", s.talking) || !pose(0, s.pose)) return false;
+            s.look = {static_cast<std::uint32_t>(color), match(0, "style", "soft")};
+            s.holdMs = static_cast<std::uint32_t>(hold);
+            return (s.look.soft || match(0, "style", "pixel")) &&
+                (s.talking ? hold >= 500 : hold == 0 && s.pose == studio::Expression::neutral);
+        }
+#endif
         const bool expression = match(0, "type", "device.expression");
         if (!match(0, "type", "device.reaction") && !(KOKO_EXPRESSION_PREVIEW && expression)) return false;
         out.type = GatewayFrame::Type::reaction;
@@ -109,12 +125,7 @@ public:
         std::array<char, DeviceJson::maxString + 1> buffer{}; std::size_t size = 0;
         if (!json_.string(json_.find(command, "issuedAt"), buffer, size) || !utcTimestamp({buffer.data(), size})) return false;
 #if KOKO_EXPRESSION_PREVIEW
-        if (expression) {
-            for (const auto& entry : expressionEntries) {
-                if (match(command, "pose", entry.name)) { out.pose = entry.pose; return true; }
-            }
-            return false;
-        }
+        if (expression) return pose(command, out.pose);
 #endif
         if (!json_.object(payload, 2)) return false;
         if (match(payload, "emotion", "happy") && match(payload, "animation", "blush")) out.pose = studio::Expression::affection;
@@ -126,6 +137,13 @@ public:
 private:
     DeviceJson json_;
     using Index = DeviceJson::Index;
+#if KOKO_EXPRESSION_PREVIEW
+    bool pose(Index i, studio::Expression& out) const {
+        for (const auto& entry : expressionEntries)
+            if (match(i, "pose", entry.name)) { out = entry.pose; return true; }
+        return false;
+    }
+#endif
     bool match(Index i, std::string_view key, std::string_view val) const { return json_.equals(json_.find(i, key), val); }
     bool integer(Index i, std::string_view key, std::uint64_t min, std::uint64_t max, std::uint64_t& n) const { return json_.number(json_.find(i, key), min, max, n); }
     bool fixed(Index i, std::string_view key, std::uint64_t value) const { std::uint64_t n; return integer(i, key, value, value, n); }

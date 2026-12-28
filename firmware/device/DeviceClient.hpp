@@ -14,6 +14,10 @@ public:
     bool leased() const { return window_.leased(); }
     bool armed() const { return window_.armed(); }
     bool applied() const { return applied_; }
+    // The look outlives the session. Talking ends with the arm, the generation and the session.
+    const Look& look() const { return look_; }
+    bool talking(std::uint64_t now) const { return now < talkUntil_; }
+    studio::Expression talkPose() const { return talkPose_; }
     // For an extension that admits its own frames into the same session.
     SessionWindow& window() { return window_; }
     const Uuid& session() const { return session_; }
@@ -35,7 +39,7 @@ public:
         return true;
     }
     template<class Submit> bool disconnect(Submit submit) {
-        window_.close(); pending_ = applied_ = false; session_ = {};
+        window_.close(); pending_ = applied_ = false; session_ = {}; talkUntil_ = 0;
         return clear(submit);
     }
     template<class Submit> bool receive(std::string_view text, std::uint64_t now, Submit submit, WireOutput& out) {
@@ -51,11 +55,20 @@ public:
         case GatewayFrame::Type::control: {
             if (!window_.control(frame.session,frame.seq,frame.control,now)) return fail(submit);
             if (!frame.control.armed || frame.control.generation != generation_) {
-                pending_ = false;
+                pending_ = false; talkUntil_ = 0;
                 if (!clear(submit)) return fail(submit);
             }
             generation_ = frame.control.generation;
             if (!controlAck(out,window_.outbound(now),frame)) return fail(submit);
+            break;
+        }
+        case GatewayFrame::Type::scene: {
+            const auto& scene = frame.scene;
+            if (!window_.scene(frame.session,frame.seq,scene.revision,now)) return fail(submit);
+            look_ = scene.look;
+            const bool talks = scene.talking && window_.armed() && scene.generation == window_.generation();
+            talkUntil_ = talks ? now + scene.holdMs : 0;
+            talkPose_ = scene.pose;
             break;
         }
         case GatewayFrame::Type::reaction: {
@@ -105,7 +118,9 @@ private:
     SessionWindow window_;
     Uuid session_{};
     GatewayFrame pendingFrame_{};
-    std::uint64_t generation_ = 0;
+    Look look_{};
+    studio::Expression talkPose_ = studio::Expression::neutral;
+    std::uint64_t generation_ = 0, talkUntil_ = 0;
     bool pending_ = false, displayed_ = false, applied_ = false;
 };
 }

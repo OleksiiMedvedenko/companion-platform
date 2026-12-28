@@ -18,9 +18,10 @@ inline int gateway() {
     CapabilityRequest r;
     const auto grantId = parse("2f0d3a52-6d0b-4a5e-9a39-0b8d5d1f7c01");
     struct Expected { std::string_view name; Type type; Capability capability; std::uint32_t value; bool held; };
-    constexpr std::array<Expected, 10> expected{{
+    constexpr std::array<Expected, 11> expected{{
         {"grant", Type::grant, Capability::camera, 60000, false}, {"recover", Type::recover, Capability::motion, 0, false},
-        {"nod", Type::motion, Capability::motion, 0, true}, {"turn", Type::motion, Capability::motion, 0, true},
+        {"nod", Type::motion, Capability::motion, 0, true},
+        {"shake", Type::motion, Capability::motion, 0, true}, {"turn", Type::motion, Capability::motion, 0, true},
         {"center", Type::motion, Capability::motion, 0, true}, {"capture", Type::capture, Capability::camera, 0, true},
         {"play", Type::play, Capability::speaker, 64000, true}, {"listen", Type::listen, Capability::microphone, 5000, true},
         {"revoke", Type::revoke, Capability::camera, 0, true}, {"release", Type::release, Capability::microphone, 0, true}}};
@@ -35,6 +36,15 @@ inline int gateway() {
         for (std::size_t n = 0; n < json.size(); n += 7) assert(decoder.read(std::string_view(json).substr(0, n), r) == Read::invalid);
         assert(decoder.read(std::string_view(json).substr(0, json.size() - 1), r) == Read::invalid);
         assert(decoder.read(json + "}", r) == Read::invalid && decoder.read(" " + json + " \r\n", r) == Read::request);
+    }
+    const auto order = [&](std::string_view name) { const bool ok = decoder.read(frame(name), r) == Read::request; assert(ok); return r.order; };
+    assert(order("nod").action == HeadAction::nod && order("shake").action == HeadAction::shake && order("center").action == HeadAction::center);
+    assert(order("shake").gesture() && !order("turn").gesture() && (r.order.action == HeadAction::left || r.order.action == HeadAction::right));
+    { // The scene is a snapshot, so it belongs to the other decoder.
+        GatewayDecoder other; GatewayFrame seen;
+        assert(decoder.read(frame("scene"), r) == Read::other && other.read(frame("scene"), seen) && seen.type == GatewayFrame::Type::scene);
+        assert(seen.scene.talking && seen.scene.pose == koko::studio::Expression::happy && seen.scene.holdMs == 4000 && seen.scene.look.color == 6543871 && !seen.scene.look.soft);
+        assert(other.read(frame("sceneQuiet"), seen) && !seen.scene.talking && seen.scene.look.soft && seen.scene.revision == 2);
     }
     // Frames of the older revisions belong to GatewayDecoder.
     Gateway host; host.session = uuid(7);
@@ -57,7 +67,7 @@ inline int mutations() {
         std::string json = fixture::frames[m.frame].json;
         json = json.substr(0, m.at) + m.insert + json.substr(m.at + m.remove);
         if (name == "mediaWelcome") assert(!welcome.matches(json, binding));
-        else if (name == "control") assert(decoder.read(json, r) == Read::other && !older.read(json, gateway));
+        else if (name == "control" || name == "scene" || name == "sceneQuiet") assert(decoder.read(json, r) == Read::other && !older.read(json, gateway));
         else assert(decoder.read(json, r) == Read::invalid);
         ++count;
     }
@@ -115,7 +125,7 @@ inline int outbound() {
     const auto d = field(hello, "deviceId"), b = field(hello, "bootId");
     assert(capabilityHelloFrame(out, d, b, 0x3f) && same("hello") && capabilityHelloFrame(out, d, b, 0) && same("helloInert"));
     assert(capabilityHelloFrame(out, d, b, compiledCapabilities));
-    assert(out.text().find("[\"lcd\",\"lcdTouch\",\"headTouch\",\"camera\",\"idleMotion\"]") != std::string_view::npos);
+    assert(out.text().find("[\"lcd\",\"lcdTouch\",\"headTouch\",\"camera\",\"motion\",\"idleMotion\"]") != std::string_view::npos);
     assert(!capabilityHelloFrame(out, d, b, 0x40) && !capabilityHelloFrame(out, Uuid{}, b, 0) && !out.size);
 
     assert(capabilityAckFrame(out, s, 4, c, k, Capability::camera, 0, AckResult::applied, Refusal::none) && same("ackApplied"));
@@ -137,6 +147,8 @@ inline int outbound() {
     assert(faultFrame(out, s, UINT32_MAX, faults, most));
     assert(capabilityAckFrame(out, s, UINT32_MAX, c, k, Capability::microphone, most, AckResult::rejected, Refusal::mediaUnavailable));
     assert(capabilityEndFrame(out, s, UINT32_MAX, c, k, Capability::microphone, most, EndReason::grantExpired, 960000));
+    const DeviceState state{1, koko::studio::Expression::happy, PoseSource::hub, true, RestState::awake, MoveState::nod};
+    assert(stateFrame(out, s, 4, state, 120) && same("state") && !stateFrame(out, Uuid{}, 4, state, 120) && !stateFrame(out, s, 4, state, most + 1));
     assert(headTouchFrame(out, s, 4, c, g, 2, 180, 120) && same("headTouch"));
     assert(!headTouchFrame(out, s, 4, c, g, 0, 180, 120) && !headTouchFrame(out, s, 4, c, g, 4, 180, 120));
     assert(!headTouchFrame(out, s, 4, c, g, 1, 10001, 120) && !headTouchFrame(out, s, 4, c, Uuid{}, 1, 1, 120));
