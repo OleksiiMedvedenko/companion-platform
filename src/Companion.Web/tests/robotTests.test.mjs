@@ -401,12 +401,12 @@ test("Check everything runs the camera and moves only on the simulator and shows
     assert.equal(state().photo, null); assert.equal(state().all, false); assert.equal(robot.armed, false);
 });
 
-test("the head test makes four named moves and turns movement off", async (t) => {
+test("the head test makes five named moves and turns movement off", async (t) => {
     const { robot, tests, clock, state } = fixture(t);
     tests.start(); await clock.advance(10);
     void tests.run("head"); await clock.advance(6000);
     assert.equal(state().cards.head.result.outcome, "passed");
-    assert.deepEqual(robot.calls, ["arm", "capability/motion/enable", "motion/left", "motion/right", "motion/nod", "motion/center", "capability/motion/disable"]);
+    assert.deepEqual(robot.calls, ["arm", "capability/motion/enable", "motion/left", "motion/right", "motion/nod", "motion/shake", "motion/center", "capability/motion/disable"]);
     assert.equal(robot.states.motion, "off");
 });
 

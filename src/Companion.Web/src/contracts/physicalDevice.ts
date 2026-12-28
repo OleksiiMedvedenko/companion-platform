@@ -2,6 +2,17 @@ import { expressions } from "../features/face/faceModel.ts";
 import type { Expression } from "../features/face/faceModel.ts";
 
 export type PhysicalAction = "arm" | "greet" | "stop" | "dialog-on" | "dialog-off" | `expression/${Expression}`;
+export type SceneAction = "talk-on" | "talk-off" | `look/${"pixel" | "soft"}/${string}`;
+export function isSceneAction(value: unknown): value is SceneAction {
+    return value === "talk-on" || value === "talk-off" || (typeof value === "string" && /^look\/(pixel|soft)\/[0-9A-F]{6}$/.test(value));
+}
+const sources = ["own", "touch", "hub"] as const;
+const rests = ["awake", "resting", "asleep"] as const;
+const moves = ["none", "look", "pet", "drowsy", "nod", "shake", "turn", "center"] as const;
+// What the robot itself says it shows and does.
+export type RobotReport = {
+    pose: Expression; source: (typeof sources)[number]; talking: boolean; rest: (typeof rests)[number]; move: (typeof moves)[number];
+};
 export type ExpressionResult = "awaitingAck" | DisplayAck | "canceled";
 export type ExpressionStatus = { pose: Expression; result: ExpressionResult };
 const expressionResults = ["awaitingAck", "applied", "rejected", "expired", "duplicate", "canceled"] as const;
@@ -33,6 +44,8 @@ export type DeviceStatus = {
     expressionReady: boolean;
     lastExpression: ExpressionStatus | null;
     dialogExpressions: boolean;
+    sceneSupported: boolean;
+    robot: RobotReport | null;
 };
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -44,10 +57,17 @@ function integer(value: unknown, maximum: number): value is number {
     return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 && value <= maximum;
 }
 
+function isRobotReport(value: unknown): value is RobotReport {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+    const r = value as Record<string, unknown>;
+    return Object.keys(r).length === 5 && isExpression(r.pose) && typeof r.talking === "boolean" &&
+        sources.some((item) => item === r.source) && rests.some((item) => item === r.rest) && moves.some((item) => item === r.move);
+}
+
 export function isDeviceStatus(value: unknown): value is DeviceStatus {
     if (!value || typeof value !== "object" || Array.isArray(value)) return false;
     const s = value as Record<string, unknown>;
-    const keys = ["connected", "sessionId", "armed", "muted", "touchCount", "lcdReactionsApplied", "freeHeap", "freePsram", "lastDisplayAck", "expressionsSupported", "expressionReady", "lastExpression", "dialogExpressions"];
+    const keys = ["connected", "sessionId", "armed", "muted", "touchCount", "lcdReactionsApplied", "freeHeap", "freePsram", "lastDisplayAck", "expressionsSupported", "expressionReady", "lastExpression", "dialogExpressions", "sceneSupported", "robot"];
     return Object.keys(s).length === keys.length && keys.every((key) => Object.hasOwn(s, key)) &&
         typeof s.connected === "boolean" && typeof s.armed === "boolean" && typeof s.muted === "boolean" &&
         (s.connected ? isSessionId(s.sessionId) : (s.sessionId === null || isSessionId(s.sessionId))) &&
@@ -56,6 +76,8 @@ export function isDeviceStatus(value: unknown): value is DeviceStatus {
         (s.freePsram === null || integer(s.freePsram, 2147483647)) &&
         typeof s.expressionsSupported === "boolean" && typeof s.expressionReady === "boolean" &&
         (s.connected || !s.expressionsSupported) &&
+        typeof s.sceneSupported === "boolean" && (s.connected || !s.sceneSupported) &&
+        (s.robot === null || (s.sceneSupported && isRobotReport(s.robot))) &&
         typeof s.dialogExpressions === "boolean" && (s.connected || !s.dialogExpressions) &&
         (s.expressionsSupported || (!s.expressionReady && s.lastExpression === null)) &&
         (s.lastExpression === null || isExpressionStatus(s.lastExpression)) &&

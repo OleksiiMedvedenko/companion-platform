@@ -1,5 +1,7 @@
 import { maySubmit } from "../../contracts/physicalDevice.ts";
 import type { DeviceStatus, PhysicalAction } from "../../contracts/physicalDevice.ts";
+import { remember } from "./robotHistory.ts";
+import type { Moment } from "./robotHistory.ts";
 import { PhysicalUnavailable } from "../../services/physicalDeviceApi.ts";
 
 type Connection = "checking" | "available" | "unavailable" | "disabled";
@@ -11,8 +13,9 @@ export type PhysicalSnapshot = {
     receipt: Receipt | null;
     facesWanted: boolean;
     facesFailed: boolean;
+    history: readonly Moment[];
 };
-export const initialPhysicalSnapshot: PhysicalSnapshot = { connection: "checking", status: null, pending: null, receipt: null, facesWanted: false, facesFailed: false };
+export const initialPhysicalSnapshot: PhysicalSnapshot = { connection: "checking", status: null, pending: null, receipt: null, facesWanted: false, facesFailed: false, history: [] };
 type Transport = {
     read: (signal: AbortSignal) => Promise<DeviceStatus>;
     send: (action: PhysicalAction, session: string, signal: AbortSignal) => Promise<boolean>;
@@ -46,7 +49,7 @@ export class PhysicalSession {
         for (const action of this.actions) action.abort();
         this.actions.clear();
         this.faces = null;
-        this.update(initialPhysicalSnapshot);
+        this.update({ ...initialPhysicalSnapshot, history: this.snapshot.history });
         if (visible) void this.poll();
     }
 
@@ -73,7 +76,8 @@ export class PhysicalSession {
             const status = await this.transport.read(AbortSignal.any([controller.signal, AbortSignal.timeout(3000)]));
             if (!this.visible || lifetime !== this.lifetime || this.reading !== controller) return;
             const receipt = status.connected && this.snapshot.receipt?.session === status.sessionId ? this.snapshot.receipt : null;
-            this.update({ ...this.snapshot, connection: "available", status, receipt });
+            this.update({ ...this.snapshot, connection: "available", status, receipt,
+                history: remember(this.snapshot.history, status.robot, Date.now()) });
             this.continueFaces(status);
         } catch (error) {
             if (!this.visible || lifetime !== this.lifetime || this.reading !== controller) return;

@@ -4,7 +4,7 @@ export const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 export const snapshotBytes = 230454;
 export const capabilityActions = [...["headTouch", "camera", "motion", "idleMotion"].flatMap((name) =>
     ["enable", "disable", "recover"].map((action) => `capability/${name}/${action}`)),
-"camera/capture", "motion/nod", "motion/left", "motion/right", "motion/center"];
+"camera/capture", "motion/nod", "motion/shake", "motion/left", "motion/right", "motion/center"];
 
 const names = ["headTouch", "camera", "motion", "idleMotion", "speaker", "microphone"];
 const states = new Set(["off", "pending", "on", "fault", "uncertain"]);

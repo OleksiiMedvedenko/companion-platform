@@ -1,7 +1,7 @@
 import { isSessionId } from "./physicalDevice.ts";
 
 export type TestedCapability = "headTouch" | "camera" | "motion" | "idleMotion";
-export type HeadMove = "nod" | "left" | "right" | "center";
+export type HeadMove = "nod" | "shake" | "left" | "right" | "center";
 export type CapabilityRequest = `capability/${TestedCapability}/${"enable" | "disable" | "recover"}` | "camera/capture" | `motion/${HeadMove}`;
 export type Outcome = { id: string; action: string; result: string; reason: string | null };
 export type CapabilityState = {
@@ -30,7 +30,7 @@ export type Receipt = { accepted: boolean; reason: string | null; requestId: str
 
 export const photoBytes = 230454;
 const names = ["headTouch", "camera", "motion", "idleMotion", "speaker", "microphone"];
-const requests = ["camera/capture", "motion/nod", "motion/left", "motion/right", "motion/center",
+const requests = ["camera/capture", "motion/nod", "motion/shake", "motion/left", "motion/right", "motion/center",
     ...["headTouch", "camera", "motion", "idleMotion"].flatMap((name) =>
     ["enable", "disable", "recover"].map((action) => `capability/${name}/${action}`))];
 

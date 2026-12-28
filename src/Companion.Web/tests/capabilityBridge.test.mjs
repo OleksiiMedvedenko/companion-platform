@@ -67,7 +67,7 @@ test("only the exact capability operations are forwarded, with the observed sess
     const send = await fixture(t, async (_, action, id_) => { calls.push([action, id_]); return { status: 202, body: { accepted: true, reason: null, requestId: id } }; },
         () => assert.fail("no photo request expected"));
     const allowed = ["headTouch", "camera", "motion", "idleMotion"].flatMap((name) => ["enable", "disable", "recover"].map((verb) => `capability/${name}/${verb}`))
-        .concat("camera/capture", "motion/nod", "motion/left", "motion/right", "motion/center");
+        .concat("camera/capture", "motion/nod", "motion/shake", "motion/left", "motion/right", "motion/center");
     for (const action of allowed) {
         assert.equal(isCapabilityRequest(action), true);
         const reply = await send(action, "POST", mutation);

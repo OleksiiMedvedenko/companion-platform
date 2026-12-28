@@ -11,6 +11,12 @@ const reads = new Map([["status", "physical-status"], ["capabilities", "capabili
 const capabilityRequests = new Set(capabilityActions);
 const actions = new Set([...reads.keys(), "arm", "greet", "stop", "dialog-on", "dialog-off",
     ...poses.map((pose) => `expression/${pose}`), ...capabilityActions]);
+// How the face looks and when the voice of the PC sounds. They never wait for or hold up a command.
+const look = /^look\/(pixel|soft)\/[0-9A-F]{6}$/;
+const isScene = (action) => action === "talk-on" || action === "talk-off" || look.test(action);
+const isAction = (action) => actions.has(action) || isScene(action);
+const reported = { source: ["own", "touch", "hub"], rest: ["awake", "resting", "asleep"],
+    move: ["none", "look", "pet", "drowsy", "nod", "shake", "turn", "center"] };
 const expressionResults = new Set(["awaitingAck", "applied", "rejected", "expired", "duplicate", "canceled"]);
 
 export function loadOperator(path) {
@@ -38,7 +44,7 @@ export function isStudioRequest(req, reading) {
 // headers, cookies, URL fragments and credentials are not forwarded.
 export function requestOperator(token, action, session) {
     return new Promise((resolve, reject) => {
-        if (!actions.has(action)) { reject(new Error("Invalid operator action")); return; }
+        if (!isAction(action)) { reject(new Error("Invalid operator action")); return; }
         const upstream = request({
             hostname: "127.0.0.1", port: 5080, path: `/device/operator/${reads.get(action) ?? action}`,
             method: reads.has(action) ? "GET" : "POST", agent: false,
@@ -70,6 +76,15 @@ export function requestOperator(token, action, session) {
     });
 }
 
+// The robot's own report, or null while it has not reported.
+function projectRobot(robot) {
+    if (robot === null) return null;
+    const { pose, source, talking, rest, move } = robot;
+    if (!poses.includes(pose) || !reported.source.includes(source) || typeof talking !== "boolean" ||
+        !reported.rest.includes(rest) || !reported.move.includes(move)) throw new Error("Invalid robot report");
+    return { pose, source, talking, rest, move };
+}
+
 function reply(res, status, body) {
     if (res.destroyed || res.writableEnded) return;
     res.writeHead(status, {
@@ -91,6 +106,7 @@ function replyPhoto(res, photo) {
 export function createPhysicalMiddleware(token, call = requestOperator, view = requestSnapshot) {
     let pending = null;
     let stopping = false;
+    let dressing = false;
     let stops = 0;
     let viewing = false;
     // A photo that was on its way when Stop arrived is dropped, not shown.
@@ -114,9 +130,10 @@ export function createPhysicalMiddleware(token, call = requestOperator, view = r
                 const lcdReactionsApplied = result.body.lcdReactionsApplied;
                 if (!s || !Number.isSafeInteger(lcdReactionsApplied) || lcdReactionsApplied < 0 ||
                     lcdReactionsApplied > s.touchCount) throw new Error("Invalid physical status");
-                const { expressionsSupported, expressionReady, lastExpression, dialogExpressions } = result.body;
+                const { expressionsSupported, expressionReady, lastExpression, dialogExpressions, sceneSupported } = result.body;
                 if (typeof expressionsSupported !== "boolean" || typeof expressionReady !== "boolean" ||
-                    typeof dialogExpressions !== "boolean" || (dialogExpressions && !s.connected) ||
+                    typeof dialogExpressions !== "boolean" || typeof sceneSupported !== "boolean" ||
+                    (!s.connected && sceneSupported) || (dialogExpressions && !s.connected) ||
                     (!s.connected && expressionsSupported) ||
                     (!expressionsSupported && (expressionReady || lastExpression !== null)) ||
                     (expressionReady && (!s.connected || !s.armed || lastExpression?.result === "awaitingAck")) ||
@@ -127,7 +144,7 @@ export function createPhysicalMiddleware(token, call = requestOperator, view = r
                     connected: s.connected, sessionId: s.sessionId, armed: s.armed, muted: s.muted,
                     touchCount: s.touchCount, lcdReactionsApplied, freeHeap: s.freeHeap, freePsram: s.freePsram,
                     lastDisplayAck: s.lastDisplayAck,
-                    expressionsSupported, expressionReady, dialogExpressions,
+                    expressionsSupported, expressionReady, dialogExpressions, sceneSupported, robot: projectRobot(result.body.robot),
                     lastExpression: lastExpression === null ? null : { pose: lastExpression.pose, result: lastExpression.result },
                 } };
             }
@@ -153,7 +170,7 @@ export function createPhysicalMiddleware(token, call = requestOperator, view = r
         const action = req.url.slice(prefix.length);
         const photo = action === snapshotPath;
         const reading = photo || reads.has(action);
-        if (!photo && !actions.has(action)) { reply(res, 404, { error: "not_found" }); return; }
+        if (!photo && !isAction(action)) { reply(res, 404, { error: "not_found" }); return; }
         const h = req.headers;
         if (!isStudioRequest(req, reading)) { reply(res, 403, { error: "forbidden" }); return; }
         if (req.method !== (reading ? "GET" : "POST") ||
@@ -168,6 +185,13 @@ export function createPhysicalMiddleware(token, call = requestOperator, view = r
         if (photo) { await sendPhoto(res, session); return; }
         if (reading) {
             const result = await forward(action, undefined); reply(res, result.status, result.body); return;
+        }
+        if (isScene(action)) {
+            if (stopping || dressing) { reply(res, 409, { accepted: false }); return; }
+            dressing = true;
+            try { const result = await forward(action, session); reply(res, result.status, result.body); }
+            finally { dressing = false; }
+            return;
         }
         // One operation in flight, plus a single priority Stop. Never queue arm
         // greet or expression; Stop follows an already dispatched operation, not vice versa.

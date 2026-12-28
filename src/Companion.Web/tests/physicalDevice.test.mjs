@@ -15,8 +15,8 @@ const first = "11111111-2222-4333-8444-555555555555";
 const second = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
 const status = { connected: true, sessionId: first, armed: false, muted: true, touchCount: 0, lcdReactionsApplied: 0,
     freeHeap: 150000, freePsram: 8200000, lastDisplayAck: null,
-    expressionsSupported: false, expressionReady: false, lastExpression: null, dialogExpressions: false };
-const { lcdReactionsApplied, expressionsSupported, expressionReady, lastExpression, dialogExpressions, ...gatewayStatus } = status;
+    expressionsSupported: false, expressionReady: false, lastExpression: null, dialogExpressions: false, sceneSupported: false, robot: null };
+const { lcdReactionsApplied, expressionsSupported, expressionReady, lastExpression, dialogExpressions, sceneSupported, robot, ...gatewayStatus } = status;
 test("dialogue expressions require an armed, unmuted supported session", () => {
     const active = { ...status, armed: true, muted: false, expressionsSupported: true, expressionReady: true };
     assert.equal(isPhysicalAction("dialog-on"), true);
@@ -26,7 +26,7 @@ test("dialogue expressions require an armed, unmuted supported session", () => {
     assert.equal(maySubmit(active, null, "dialog-off"), true);
     assert.equal(maySubmit(null, null, "dialog-on"), false);
 });
-const physicalWire = { status: gatewayStatus, lcdReactionsApplied, expressionsSupported, expressionReady, lastExpression, dialogExpressions };
+const physicalWire = { status: gatewayStatus, lcdReactionsApplied, expressionsSupported, expressionReady, lastExpression, dialogExpressions, sceneSupported, robot };
 const browser = { Host: "127.0.0.1:5173", "Sec-Fetch-Site": "same-origin", "X-Companion-Studio": "1" };
 const mutation = { ...browser, Origin: "http://127.0.0.1:5173", "X-Companion-Session": first, "Content-Length": "0" };
 const tick = () => new Promise((resolve) => setImmediate(resolve));

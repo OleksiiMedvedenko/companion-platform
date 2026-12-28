@@ -8,7 +8,7 @@ import { getSpeaker, PiperVoice, silent } from "./piperVoice";
 import type { PiperVoiceInfo, VoiceChoice, VoiceStatus } from "./piperVoice";
 import { VoiceMotion } from "../face/voiceMotion";
 
-export function useDialog(generation: number | null) {
+export function useDialog(generation: number | null, onVoice: (speaking: boolean) => void) {
     const [snapshot, setSnapshot] = useState(initialDialog);
     const [name, setName] = useState("Companion");
     const [voices, setVoices] = useState<PiperVoiceInfo[]>([]);
@@ -42,8 +42,8 @@ export function useDialog(generation: number | null) {
             setVoices(speaker.voices);
         });
         player.current = new PiperVoice(setStatus, {
-            start: (text) => voiceMotion.start(text, performance.now()),
-            end: () => voiceMotion.end(),
+            start: (text) => { voiceMotion.start(text, performance.now()); onVoice(true); },
+            end: () => { voiceMotion.end(); onVoice(false); },
         });
         const current = new DialogSession({ send: sendDialog, read: getPetState }, setSnapshot);
         session.current = current;
@@ -56,7 +56,7 @@ export function useDialog(generation: number | null) {
             voiceMotion.reset();
             window.clearTimeout(previewTimer.current);
         };
-    }, []);
+    }, [onVoice]);
 
     const warmHolos = choice.enabled && (!choice.uri || choice.uri === "uk-UA") &&
         voices.some((voice) => voice.locale === "uk-UA" && voice.engine === "HolosTTS");

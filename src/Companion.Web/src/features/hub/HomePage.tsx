@@ -25,6 +25,8 @@ export function HomePage({ t, locale, look, tests, device, host, open }: Props) 
     const state = host.status === "online" ? host.state : null;
     const blocked = !state || state.isStopped || host.localHold;
     const expression = blocked ? "neutral" : reactionExpression(host.active);
+    const robot = status?.robot ?? null;
+    const doing = robot && [robot.talking ? t.speaking : t.sources[robot.source], t.moves[robot.move]].join(" · ");
     const allowed = (name: "idleMotion" | "headTouch" | "camera") => {
         const item = tests.status?.connected ? capabilityOf(tests.status, name) : undefined;
         return !item ? t.unknown : !item.advertised || !item.implemented ? t.unsupported : item.state === "on" ? t.on : t.off;
@@ -33,22 +35,33 @@ export function HomePage({ t, locale, look, tests, device, host, open }: Props) 
         <div className="hub-columns">
             <div className="hub-column">
                 <section className="panel" aria-labelledby="home-face">
-                    <h2 id="home-face">{t.faceTitle}</h2>
+                    <h2 id="home-face">{robot ? t.robotFace : t.faceTitle}</h2>
                     <div className="face-frame">
+                        {robot ? <RobotFace expression={robot.pose} color={look.color} style={look.style} motion={look.motion} label={`${text.face}: ${text[robot.pose]}`} /> :
                         <RobotFace key={host.active?.command.id ?? "idle"} expression={expression} initialExpression="neutral"
-                            color={look.color} style={look.style} motion={look.motion && !blocked} label={`${text.face}: ${text[expression]}`} />
+                            color={look.color} style={look.style} motion={look.motion && !blocked} label={`${text.face}: ${text[expression]}`} />}
                     </div>
-                    <p className="hub-face-name"><strong>{text[expression]}</strong></p>
-                    <p className="muted small">{t.faceNote} <span className="tag planned">{t.needsBuild}</span></p>
+                    <p className="hub-face-name"><strong>{text[robot ? robot.pose : expression]}</strong>{doing && <span> · {doing}</span>}</p>
+                    <p className="muted small">{robot ? t.robotNote : t.faceNote}{!robot && <> <span className="tag planned">{t.needsBuild}</span></>}</p>
+                    {robot && device.history.length > 1 && (
+                        <details className="robot-history">
+                            <summary>{t.recent}</summary>
+                            <ol>
+                                {device.history.map(({ at, report }) => (
+                                    <li key={at}><time>{new Date(at).toLocaleTimeString(locale)}</time> {text[report.pose]} · {report.talking ? t.speaking : t.sources[report.source]} · {t.moves[report.move]}</li>
+                                ))}
+                            </ol>
+                        </details>
+                    )}
                 </section>
                 <section className="panel" aria-labelledby="home-sleep">
                     <h2 id="home-sleep">{t.sleepTitle}</h2>
                     <ol className="sleep-steps">
-                        <li><strong>{t.awake}</strong><span>{t.awakeHint}</span></li>
-                        <li><strong>{t.drowsy}</strong><span>{t.drowsyHint}</span></li>
-                        <li><strong>{t.asleep}</strong><span>{t.asleepHint}</span></li>
+                        <li aria-current={robot?.rest === "awake" || undefined}><strong>{t.awake}</strong><span>{t.awakeHint}</span></li>
+                        <li aria-current={robot?.rest === "resting" || undefined}><strong>{t.drowsy}</strong><span>{t.drowsyHint}</span></li>
+                        <li aria-current={robot?.rest === "asleep" || undefined}><strong>{t.asleep}</strong><span>{t.asleepHint}</span></li>
                     </ol>
-                    <p className="muted small">{t.sleepNote} <span className="tag planned">{t.needsBuild}</span></p>
+                    {!robot && <p className="muted small">{t.sleepNote} <span className="tag planned">{t.needsBuild}</span></p>}
                 </section>
             </div>
             <div className="hub-column">

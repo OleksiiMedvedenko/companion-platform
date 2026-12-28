@@ -47,7 +47,7 @@ export function CharacterPage({ t, text, dialog, online, look, change }: Props) 
                         </label>
                         <p className="muted small">{text.motionHint}</p>
                         <button className="reset" onClick={() => change(defaultLook)}>{t.resetLook}</button>
-                        <p className="muted small">{t.lookNote} <span className="tag planned">{t.needsBuild}</span></p>
+                        <p className="muted small">{t.lookNote}</p>
                     </div>
                 </section>
             </div>

@@ -32,6 +32,7 @@
 .hub-body .tag.planned { margin-left: 4px; background: #4a3b1f; color: #ffd28c; }
 .sleep-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
 .sleep-steps li { padding: 10px; border: 1px solid #2d3b4d; border-radius: 10px; background: #121b26; overflow-wrap: anywhere; }
+.sleep-steps li[aria-current] { border-color: #63d9ff; background: #14303d; }
 .sleep-steps strong, .sleep-steps span { display: block; font-size: 14px; }
 .sleep-steps span, .planned-list span { color: #a9b8cb; font-size: 13px; }
 .facts { display: grid; gap: 6px; margin: 0; }
@@ -84,3 +85,5 @@
 .ready-lines [data-state="bad"] i { background: #5b2430; color: #ffb3bf; }
 .ready-lines p { margin: 2px 0 0; color: #c1d0df; }
 .ready-state { margin-left: 8px; color: #a9b8cb; font-size: 13px; }
+.robot-history ol { display: grid; gap: 4px; margin: 8px 0 0; padding: 0; list-style: none; color: #c1d0df; font-size: 14px; }
+.robot-history time { color: #a9b8cb; }

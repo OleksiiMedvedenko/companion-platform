@@ -33,12 +33,12 @@ export function App() {
     const [look, setLook] = useState(loadLook);
     const [own, setOwn] = useState<OwnResults>({});
     const session = useHostState(true);
-    const device = usePhysicalDevice();
+    const device = usePhysicalDevice(look);
     const tests = useRobotTests();
     const t = messages[locale], hub = hubMessages[locale];
     const online = session.status === "online" && session.state !== null;
     const generation = page === "chat" && online && !session.localHold ? dialogGeneration(session.state) : null;
-    const dialog = useDialog(generation);
+    const dialog = useDialog(generation, device.voice);
     const host: typeof session = {
         ...session,
         submit: (type, zone) => {

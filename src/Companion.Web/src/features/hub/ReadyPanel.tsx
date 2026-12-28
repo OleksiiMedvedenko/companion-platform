@@ -18,7 +18,7 @@ export function ReadyPanel({ t, tests, device, host }: Props) {
     const lines = readyLines({
         pc: host.status, held: host.state !== null && (host.state.isStopped || host.localHold), host: ready,
         robot: status && { connected: status.connected, faces: status.expressionsSupported },
-        capabilities: tests.status?.connected ? tests.status.supported : null, disabled: device.connection === "disabled",
+        capabilities: tests.status?.connected ? tests.status.supported && device.status?.sceneSupported !== false : null, disabled: device.connection === "disabled",
     });
     const started = status?.armed === true && status.dialogExpressions;
     const possible = canStart(lines);

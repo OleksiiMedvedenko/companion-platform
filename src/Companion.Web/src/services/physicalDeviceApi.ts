@@ -1,5 +1,5 @@
-import { isDeviceStatus, isPhysicalAction, isSessionId } from "../contracts/physicalDevice.ts";
-import type { DeviceStatus, PhysicalAction } from "../contracts/physicalDevice.ts";
+import { isDeviceStatus, isPhysicalAction, isSceneAction, isSessionId } from "../contracts/physicalDevice.ts";
+import type { DeviceStatus, PhysicalAction, SceneAction } from "../contracts/physicalDevice.ts";
 
 const base = "/api/physical-device/";
 export class PhysicalUnavailable extends Error {
@@ -21,8 +21,8 @@ export async function getDeviceStatus(signal: AbortSignal): Promise<DeviceStatus
     return body;
 }
 
-export async function sendDeviceAction(action: PhysicalAction, session: string, signal: AbortSignal): Promise<boolean> {
-    if (!isSessionId(session) || !isPhysicalAction(action)) throw new Error("Invalid physical action or session");
+export async function sendDeviceAction(action: PhysicalAction | SceneAction, session: string, signal: AbortSignal): Promise<boolean> {
+    if (!isSessionId(session) || !(isPhysicalAction(action) || isSceneAction(action))) throw new Error("Invalid physical action or session");
     const response = await fetch(base + action, {
         method: "POST", signal, cache: "no-store", redirect: "error",
         headers: { Accept: "application/json", "X-Companion-Studio": "1", "X-Companion-Session": session },

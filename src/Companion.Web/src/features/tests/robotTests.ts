@@ -54,7 +54,7 @@ const plans: Record<TestId, StepId[]> = {
     connection: ["find", "steady"],
     touch: ["wake", "touchOn", "touch", "off"],
     photo: ["wake", "cameraOn", "cameraReady", "capture", "off"],
-    head: ["wake", "headOn", "left", "right", "nod", "center", "off"],
+    head: ["wake", "headOn", "left", "right", "nod", "shake", "center", "off"],
     stop: ["wake", "touchOn", "stop", "verify"],
     alive: ["wake", "aliveOn"],
 };
@@ -416,7 +416,7 @@ export class RobotTests {
     private async testHead(run: Run): Promise<Facts> {
         await this.step(run, "wake", () => this.wake(run));
         await this.turnOn(run, "motion", "headOn");
-        for (const move of ["left", "right", "nod", "center"] as const) {
+        for (const move of ["left", "right", "nod", "shake", "center"] as const) {
             await this.step(run, move, async () => {
                 const id = await this.request(run, `motion/${move}`);
                 await this.until(run, (status) => answered(capabilityOf(status, "motion"), id), limits.move, "headFault");
