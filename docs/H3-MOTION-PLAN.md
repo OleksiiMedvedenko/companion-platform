@@ -294,7 +294,7 @@ The third image (4.6b) replaces the reading with one slow move:
 | 4.6f | Named moves of the contract: left, right, nod, center | PC |
 | 4.8 | Owner idea 2026-12-27: a joystick in Studio to steer the head, with the camera picture next to it. [Design](#joystick-48-design-of-2026-12-28) | |
 | 4.8a | Done 2026-12-28. Design and `HeadSteer.hpp` with tests | PC |
-| 4.8b | Steering inside `HeadDrive` with all protection rules, tested with faults on a fake head | PC |
+| 4.8b | Done 2026-12-28. Steering inside `HeadDrive` with all protection rules, tested with faults on a fake head | PC |
 | 4.8c | Contract, Host and simulator | PC |
 | 4.8d | The stick on the Moves page, tried with the simulator | PC |
 | 4.8e | In the next robot build, together with the robot parts of [IDEAS](IDEAS.md) that the owner picks | Robot, own approval |

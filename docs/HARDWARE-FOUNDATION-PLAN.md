@@ -194,7 +194,7 @@ The pairing certificate is renewed by the start of Companion when less than 2 da
 folders; the first real renewal is expected from 2027-01-01). A robot that keeps its pairing without USB would need a new build and its
 own decision about stored secrets.
 
-Next, in this order: the [joystick](H3-MOTION-PLAN.md#tasks) (4.8b-d on the PC), then stage 5.
+Next, in this order: the [joystick](H3-MOTION-PLAN.md#tasks) (4.8c-d on the PC), then stage 5.
 The owner starts each of them.
 
 ### Next robot build

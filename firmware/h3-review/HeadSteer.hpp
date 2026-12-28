@@ -6,15 +6,17 @@
 namespace koko::h3 {
 class HeadSteer {
 public:
+    static constexpr int fastest = 300;                // tenths of a degree per second
     static constexpr double accel = 1000;              // tenths of a degree per second squared, PROVISIONAL
     static constexpr std::uint32_t holdMs = 500;       // an order is worth this long: a lost PC cannot keep the head moving
     static constexpr std::uint32_t mostStepMs = 100;
-    explicit HeadSteer(HeadLimits limits = idleLimits, int speed = 300) : limits_(limits), speed_(speed) {}
+    explicit HeadSteer(HeadLimits limits = idleLimits, int speed = fastest) : limits_(limits), speed_(speed) {}
 
     void start(std::uint32_t now, HeadPose from) noexcept {
-        axes_[0] = {static_cast<double>(from.yaw), 0, 0};
-        axes_[1] = {static_cast<double>(from.pitch), 0, 0};
-        last_ = ordered_ = now;
+        // An order from before the servos woke up stays, with its own age.
+        axes_[0] = {static_cast<double>(from.yaw), 0, axes_[0].wanted};
+        axes_[1] = {static_cast<double>(from.pitch), 0, axes_[1].wanted};
+        last_ = now;
     }
     // Percent of the full speed, -100 to 100 on each axis.
     void order(std::uint32_t now, int yaw, int pitch) noexcept {

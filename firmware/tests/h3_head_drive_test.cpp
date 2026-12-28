@@ -55,7 +55,8 @@ struct Head final : HeadIo {
 };
 
 struct Bench {
-    Head head; HeadWatchdog dog; HeadDrive control{head, dog};
+    explicit Bench(HeadLimits limits = {}) : control(head, dog, limits) {}
+    Head head; HeadWatchdog dog; HeadDrive control;
     std::uint32_t now = UINT32_MAX - 300; // the counter wraps during the move
     void step(bool allowed = true) {
         head.now = now += 20;
@@ -358,6 +359,49 @@ int main() {
         Bench b; b.head.wake = 3000;
         assert(b.begin({0, 150}));
         assert(b.run() < 1700 && b.control.fault() == HeadFault::silent);
+    }
+    { // Joystick: moves while held, stays where it was let go, then power goes off by itself.
+        HeadPath stick; stick.steer = true;
+        const auto drive = [&](Bench& b, int yaw, int pitch, int ms) {
+            for (int t = 0; t < ms; t += 20) { b.control.steer(b.now, yaw, pitch); b.step(); }
+        };
+        Bench b(HeadLimits{700, -20, 600, 350}); // as on the robot
+        assert(b.control.begin(b.now, stick) && !b.begin({0, 150}));
+        drive(b, 100, 0, 2500);
+        const auto held = b.control.pose();
+        assert(held.yaw > 250 && std::abs(held.pitch - 150) <= 10 && b.head.force());
+        drive(b, 0, 0, 600);
+        const auto rest = b.control.pose();
+        drive(b, 0, 0, 1000);
+        assert(std::abs(b.control.pose().yaw - rest.yaw) <= 4 && b.head.force());
+        drive(b, -50, 100, 600); // a second push needs no new power
+        assert(b.head.powerOns == 1 && b.control.pose().yaw < rest.yaw && b.control.pose().pitch > 180);
+        assert(b.run() < 3300 && b.control.completed());
+        // The end of the range is held without a fault.
+        b.control.begin(b.now, stick);
+        drive(b, 100, -100, 6000);
+        assert(b.control.fault() == HeadFault::none && std::abs(b.control.pose().yaw - 550) <= 10 && std::abs(b.control.pose().pitch - 50) <= 10);
+        b.step(false); // Stop
+        assert(!b.head.powered && !b.control.busy() && b.control.fault() == HeadFault::none);
+        b.control.steer(b.now, 100, 0); // a late order starts nothing
+        for (int i = 0; i < 100; ++i) b.step();
+        assert(b.head.powerOns == 2 && !b.head.powered);
+        // The PC goes silent in the middle: rests, then power off.
+        b.control.begin(b.now, stick);
+        drive(b, -100, 0, 2000);
+        assert(b.run() < 3500 && b.control.completed());
+        // A hand holds the head, or a servo gets hot.
+        b.control.begin(b.now, stick);
+        drive(b, 100, 0, 1500);
+        b.head.axis[0].blocked = true;
+        drive(b, 100, 0, 600);
+        assert(!b.head.powered && b.control.fault() == HeadFault::stall);
+        b.head.axis[0].blocked = false;
+        const bool again = b.control.recover() && b.control.begin(b.now, stick); assert(again);
+        drive(b, -100, 0, 1500);
+        b.head.axis[1].celsius = 55;
+        drive(b, -100, 0, 40);
+        assert(!b.head.powered && b.control.fault() == HeadFault::heat);
     }
     std::puts("head drive");
 }

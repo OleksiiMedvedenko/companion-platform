@@ -1,6 +1,6 @@
 #pragma once
 #include <utility>
-#include "HeadMotion.hpp"
+#include "HeadSteer.hpp"
 #include "HeadWatchdog.hpp"
 #include "ServoReading.hpp"
 
@@ -90,6 +90,7 @@ public:
     static constexpr std::uint16_t goalMs = 40;
     static constexpr int exact = 5, arrived = 40, waitMs = 2500; // tenths of a degree: ends at once, good enough after arriveMs (friction left 2.6 degrees)
 
+    static constexpr std::uint32_t steerRestMs = 2000; // power stays on this long after the last push
     static constexpr int gentleLoad = 300; // of 1000, for about 60 ms. Free moves needed up to 165
 
     HeadDrive(HeadIo& io, HeadWatchdog& watchdog, HeadLimits limits = {}, HeadGuardLimits guard = {}) noexcept
@@ -109,8 +110,10 @@ public:
         path_ = path;
         leg_ = 0;
         pressed_ = 0;
+        steer_ = HeadSteer(idleLimits);
+        if (path.steer) steer_.order(now, 0, 0);
         completed_ = false;
-        speed_ = path.speed > 0 ? path.speed : limits_.speed;
+        speed_ = path.steer ? HeadSteer::fastest : path.speed > 0 ? path.speed : limits_.speed;
         seen_[0] = seen_[1] = {};
         wokeMs_ = 0;
         lag_ = 0;
@@ -120,6 +123,9 @@ public:
         watchdog_.start(now);
         return true;
     }
+
+    // Only for a path that steers. From the task that calls step().
+    void steer(std::uint32_t now, int yaw, int pitch) noexcept { if (state_ != State::off && path_.steer) steer_.order(now, yaw, pitch); }
 
     // Starts a path that waits. Without it power goes off again after waitMs.
     void go() noexcept { path_.wait = false; }
@@ -215,6 +221,7 @@ private:
             const auto twice = [](auto send) { return send() || send(); };
             if (!twice([&] { return io_.goal(servos[i], seen[i].raw, goalMs); }) || !twice([&] { return io_.hold(servos[i]); })) { fail(HeadFault::silent, now); return; }
         }
+        if (path_.steer) { steer_.start(now, measured_); pushedAt_ = now; enter(State::moving, now); return; }
         if (!next(now, measured_)) { completed_ = true; release(now); } // already there
     }
 
@@ -242,7 +249,7 @@ private:
     }
 
     void follow(std::uint32_t now) noexcept {
-        const auto wanted = move_.at(now);
+        const auto wanted = path_.steer ? steer_.step(now) : move_.at(now);
         int seen[2]{measured_.yaw, measured_.pitch}, resisting = 0;
         bool there = !move_.moving();
         const bool waited = now - since_ >= move_.duration() + arriveMs;
@@ -269,10 +276,15 @@ private:
         if (pressed_ >= 3) { release(now); return; }
         measured_ = {seen[0], seen[1]};
         if (outside(measured_)) { fail(HeadFault::range, now); return; }
-        if (!move_.moving() && next(now, target_)) return; // no rest between the legs
-        if (there) { completed_ = true; release(now); return; }
-        if (waited && path_.gentle) { release(now); return; }
-        if (waited) { fail(HeadFault::stall, now); return; }
+        if (path_.steer) {
+            if (!steer_.resting()) pushedAt_ = now;
+            else if (now - pushedAt_ >= steerRestMs) { completed_ = true; release(now); return; }
+        } else {
+            if (!move_.moving() && next(now, target_)) return; // no rest between the legs
+            if (there) { completed_ = true; release(now); return; }
+            if (waited && path_.gentle) { release(now); return; }
+            if (waited) { fail(HeadFault::stall, now); return; }
+        }
         for (int i = 0; i < 2; ++i)
             if (!io_.goal(servos[i], servo_raw(servos[i], part(wanted, i)), goalMs))
                 if (const auto bad = guards_[i].missing(); bad != HeadFault::none) { fail(bad, now); return; }
@@ -304,11 +316,12 @@ private:
     HeadLimits limits_;
     int margin_;
     HeadMove move_;
+    HeadSteer steer_{};
     ServoGuard guards_[2];
     HeadPath path_{};
     HeadPose target_{}, measured_{}, from_{};
     ServoReading seen_[2]{};
-    std::uint32_t since_ = 0, last_ = 0, wokeMs_ = 0, awakeAt_ = 0;
+    std::uint32_t since_ = 0, last_ = 0, wokeMs_ = 0, awakeAt_ = 0, pushedAt_ = 0;
     int lag_ = 0, speed_ = 0, pressed_ = 0, leg_ = 0;
     State state_ = State::off;
     HeadFault fault_ = HeadFault::none;
