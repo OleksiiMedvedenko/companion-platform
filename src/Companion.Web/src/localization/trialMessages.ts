@@ -1,10 +1,10 @@
 import type { Locale } from "./messages.ts";
 
 // The same steps as in scripts/companion_trial_guide.py. A test compares them.
-export const steps = ["connect", "photo", "arm", "tap", "watch", "sleep", "wake", "pet", "stroke", "snap",
+export const steps = ["connect", "photo", "arm", "tap", "watch", "sleep", "wake", "pet", "dress", "talk", "gestures", "stroke", "snap",
     "lively", "fault", "stop", "hold", "done", "early", "accepted", "timeout", "noPort", "lost"] as const;
 export type TrialStep = (typeof steps)[number];
-export const numbered: readonly TrialStep[] = ["arm", "tap", "watch", "sleep", "wake", "pet", "stroke", "snap", "stop", "hold"];
+export const numbered: readonly TrialStep[] = ["arm", "tap", "watch", "sleep", "wake", "pet", "dress", "talk", "gestures", "stroke", "snap", "stop", "hold"];
 
 type TrialMessages = Record<"title" | "hint" | "start" | "end" | "place" | "left" | "waiting" | "failed", string> & { steps: Record<TrialStep, string> };
 export const trialMessages: Record<Locale, TrialMessages> = {
@@ -26,6 +26,9 @@ export const trialMessages: Record<Locale, TrialMessages> = {
             sleep: "Still hands off. Companion gets drowsy, nods a little and falls asleep. This takes about 90 seconds.",
             wake: "Companion sleeps. Stroke the top of the head gently for about 4 seconds: hearts, and the head lifts a little. Then take the hand away.",
             pet: "Wait until the head rests, then stroke it gently for about 4 seconds: hearts, and the head lifts. Then take the hand away.",
+            dress: "Open “Character and look” and choose another face color. The robot must change it within a second.",
+            talk: "Open “Conversation”, turn on the voice and “Show these faces on the robot”, and send: Hi, how are you? The mouth must move with the voice.",
+            gestures: "Open “Checks” and press “Check movement”. Facing the robot, it first turns to your right, then to your left, nods yes, shakes no and looks ahead.",
             stroke: "Wait until the head moves, then put a finger on the top of the head without stroking. It must stop at once. Try again until this step changes.",
             snap: "Open “Moves and camera” and take one photo.",
             lively: "Looking around is off. Open “Moves and camera” and turn on “Lively mode”.",
@@ -58,6 +61,9 @@ export const trialMessages: Record<Locale, TrialMessages> = {
             sleep: "Nadal nie dotykaj. Companion robi się senny, lekko kiwa głową i zasypia. To trwa około 90 sekund.",
             wake: "Companion śpi. Głaszcz delikatnie czubek głowy przez około 4 sekundy: serduszka, a głowa trochę się unosi. Potem zabierz rękę.",
             pet: "Poczekaj, aż głowa znieruchomieje, i głaszcz ją delikatnie przez około 4 sekundy: serduszka, a głowa się unosi. Potem zabierz rękę.",
+            dress: "Otwórz „Charakter i wygląd” i wybierz inny kolor twarzy. Robot musi go zmienić w ciągu sekundy.",
+            talk: "Otwórz „Rozmowa”, włącz głos i „Pokazuj te miny na robocie”, a potem wyślij: Cześć, jak się masz? Usta muszą ruszać się razem z głosem.",
+            gestures: "Otwórz „Testy” i naciśnij „Sprawdź ruchy”. Gdy stoisz przodem do robota, najpierw obróci się w twoją prawą stronę, potem w lewą, kiwnie „tak”, pokręci „nie” i spojrzy prosto.",
             stroke: "Poczekaj, aż głowa się ruszy, i połóż palec na czubku głowy bez głaskania. Musi od razu stanąć. Powtarzaj, aż krok się zmieni.",
             snap: "Otwórz „Ruchy i kamera” i zrób jedno zdjęcie.",
             lively: "Rozglądanie jest wyłączone. Otwórz „Ruchy i kamera” i włącz tryb „żywy”.",
@@ -90,6 +96,9 @@ export const trialMessages: Record<Locale, TrialMessages> = {
             sleep: "Далі не торкайся. Companion стає сонним, трохи киває і засинає. Це триває приблизно 90 секунд.",
             wake: "Companion спить. Ніжно погладь верх голови приблизно 4 секунди: сердечка, і голова трохи підіймається. Потім прибери руку.",
             pet: "Зачекай, поки голова завмре, і ніжно погладь її приблизно 4 секунди: сердечка, і голова підіймається. Потім прибери руку.",
+            dress: "Відкрий «Характер і вигляд» і вибери інший колір обличчя. Робот має змінити його за секунду.",
+            talk: "Відкрий «Розмова», увімкни голос і «Показувати ці емоції на роботі», тоді надішли: Привіт, як справи? Рот має рухатися разом із голосом.",
+            gestures: "Відкрий «Перевірки» і натисни «Перевірити рухи». Якщо ти обличчям до робота, спершу він повернеться у твій правий бік, потім у лівий, кивне «так», похитає «ні» і гляне прямо.",
             stroke: "Зачекай, поки голова почне рухатися, і поклади палець на верх голови, не гладячи. Вона має одразу зупинитися. Повторюй, доки крок не зміниться.",
             snap: "Відкрий «Рухи й камера» і зроби одне фото.",
             lively: "Озирання вимкнене. Відкрий «Рухи й камера» і ввімкни «живий» режим.",

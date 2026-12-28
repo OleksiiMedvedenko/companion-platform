@@ -203,9 +203,14 @@ simulator first. The write itself needs the owner's approval of the exact build.
 | The robot reports its face, sleep and its own moves; both sides start from the same state | S.4b, S.8b |
 | A command of the hub goes first, then the robot returns to its own life | S.9 |
 | Companion names in the firmware; the gateway name only together with the pairing | N.2 |
+| Brighter photos in a dim room: a longer exposure in the camera, and the PC lifts what is still dark | 3.2e |
+| Nod for yes and shake for no, by a button and when a reply begins with a plain yes or no; left, right and center | 4.6f |
+| Face color and style from Studio on the display | S.4b |
+| Head answers a stroke within half a second and pushes back into the hand; small looks at every short wake-up while drowsy | [IDEAS](IDEAS.md) |
 
-Only if the owner wants them in the same package: brighter photos in a dim room (3.2e), nod for yes and shake for no
-(4.6f, paused), face color and style from Studio on the display, and from [IDEAS](IDEAS.md) the faster answer of the head to a stroke.
+State on 2026-12-28: the owner wants all of it in one build, and all of it is written: contract, firmware, Host, simulator,
+Studio and trial steps. Tested on the PC only. Next: the owner's approval of the exact build, then the trial. The trial also
+shows whether "left" is the robot's own left (`ownLeft` in `HubMove.hpp`) and how bright the photos are.
 
 **State on 2026-12-27, evening.** Stages 1–3 are done, except the dark photos (3.2e). Of stage 4 the
 moves by itself, rest and sleep and the lift for petting are on the robot as `e0c3248c`, accepted in 4.7g.

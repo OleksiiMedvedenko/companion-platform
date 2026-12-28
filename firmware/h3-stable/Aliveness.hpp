@@ -1,7 +1,7 @@
 #pragma once
 
 namespace koko::h3 {
-// May KoKo look around by itself? Without the PC yes, with the PC only as the owner allows it.
+// May Companion look around by itself? Without the PC yes, with the PC only as the owner allows it.
 class Aliveness {
 public:
     enum class Mode { alone, paired, still }; // alone: never paired since power on

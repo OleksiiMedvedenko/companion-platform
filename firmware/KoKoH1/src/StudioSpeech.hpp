@@ -114,11 +114,10 @@ void fillSmooth(const Contour& shape,const Contour* hole,Color color,Span span) 
 inline constexpr Contour softHeart{{{0,12},{-6,6},{-19,-1},{-14,-10},{-11,-16},{-3,-15},{0,-8},{3,-15},{11,-16},{14,-10},{19,-1},{6,6},{0,12}}};
 inline constexpr Contour softCheek{{{-13,0},{-13,-4},{-7,-6},{0,-6},{7,-6},{13,-4},{13,0},{13,4},{7,6},{0,6},{-7,6},{-13,4},{-13,0}}};
 
-// The whole face. soft and a null mouth are the same picture as Studio without sound.
+// The face while talking or in the soft style. Otherwise draw() and drawExpressionEffects() do it.
 template<class Emit,class Span>
 void drawFace(const Frame& f,const Mouth& mouth,bool talking,bool soft,Emit emit,Span span) {
     static SpeechShape open;
-    if(!talking&&!soft) {draw(f,emit);drawExpressionEffects(f,emit);return;}
     const bool blush=f.expression==Expression::happy||f.expression==Expression::affection||f.expression==Expression::shy;
     const bool bouncy=!talking&&(f.expression==Expression::happy||f.expression==Expression::affection||f.expression==Expression::surprised);
     const double settle=1+f.breath*.022,bounce=bouncy?std::sin(f.age*20)*std::exp(-f.age*5)*4:0;

@@ -67,7 +67,8 @@ bool talking = false; // the PC speaks now, so the mouth moves
 koko::studio::Speech speech;
 Expression shown = Expression::neutral;
 PoseSource shownBy = PoseSource::own;
-unsigned leans = 0;
+unsigned leans = 0, talks = 0, named = 0; // named: one bit for each kind of move finished
+HeadAction hubAction = HeadAction::none;
 std::optional<h3::HeadPose> wish; // one move for falling asleep or waking up
 constexpr h3::HeadPose asleepPose{0, h3::idleLimits.pitchLow};
 h3::CameraSlot cameraSlot;
@@ -82,21 +83,32 @@ koko::h1::Review ota = koko::h1::Review::blocked;
 
 std::uint64_t now() { return static_cast<std::uint64_t>(esp_timer_get_time()) / 1000; }
 double chance() { return esp_random() / 4294967296.0; }
-bool render(std::uint64_t stamp) {
-    canvas.fillSprite(koko::studio::rgb565(koko::studio::background));
-    auto frame = animation.sampleFrame(stamp);
+void dot(double x, double y, double r, std::uint32_t color) {
+    canvas.fillCircle(static_cast<int>(std::lround(x)), static_cast<int>(std::lround(y)), static_cast<int>(std::lround(r)), koko::studio::rgb565(color));
+}
+// Sampling and painting stay apart, so that their buffers never share the small stack of the main loop.
+[[gnu::noinline]] void sampleFace(koko::studio::Frame& frame, std::uint64_t stamp) {
+    frame = animation.sampleFrame(stamp);
     if (naturalEnd) frame = koko::studio::fadeToNeutral(frame, stamp < naturalEnd ? naturalEnd - stamp : 0);
     if (rest.stage() != h3::Rest::Stage::awake) h3::drowsy_face(frame, drowsy.lids(stamp));
-    const auto emit = [](double x, double y, double r, std::uint32_t color) {
-        canvas.fillCircle(static_cast<int>(std::lround(x)), static_cast<int>(std::lround(y)),
-                          static_cast<int>(std::lround(r)), koko::studio::rgb565(color));
-    };
+}
+[[gnu::noinline]] void paintPlain(const koko::studio::Frame& frame) {
+    koko::studio::draw(frame, dot);
+    koko::studio::drawExpressionEffects(frame, dot);
+}
+[[gnu::noinline]] void paintFace(const koko::studio::Frame& frame, const koko::studio::Mouth& mouth, bool soft) {
+    koko::studio::drawFace(frame, mouth, talking, soft, dot, [](int x, int y, int w, std::uint32_t color) {
+        canvas.drawFastHLine(x, y, w, koko::studio::rgb565(color));
+    });
+}
+bool render(std::uint64_t stamp) {
+    canvas.fillSprite(koko::studio::rgb565(koko::studio::background));
+    static koko::studio::Frame frame;
+    sampleFace(frame, stamp);
     const Look look = pump ? pump->look() : Look{};
     frame.color = look.color;
     const auto& mouth = speech.step(static_cast<double>(stamp), talking, chance);
-    koko::studio::drawFace(frame, mouth, talking, look.soft, emit, [](int x, int y, int w, std::uint32_t color) {
-        canvas.drawFastHLine(x, y, w, koko::studio::rgb565(color));
-    });
+    if (talking || look.soft) paintFace(frame, mouth, look.soft); else paintPlain(frame);
     // Drawn last, so no expression can cover them.
     if (capturing) { // red dot with a white ring, top right
         canvas.fillCircle(296, 24, 18, TFT_WHITE);
@@ -125,18 +137,19 @@ bool submit(Expression pose) {
 }
 // The voice of the PC began, changed its pose or ended.
 void followScene(bool running) {
-    const bool talks = running && pump->talking(now());
+    const bool speaks = running && pump->talking(now());
     const auto pose = pump->talkPose();
-    if (talks && (!talking || pose != shown)) {
+    talks += speaks && !talking;
+    if (speaks && (!talking || pose != shown)) {
         animation.change(pose, now());
         shown = pose;
-    } else if (!talks && talking && !pump->displayRemaining(now())) {
+    } else if (!speaks && talking && !pump->displayRemaining(now())) {
         if (pump->armed()) { animation.change(Expression::neutral, now()); shown = Expression::neutral; }
         else show(Expression::neutral); // Stop never fades
     }
-    if (talks) { naturalEnd = 0; shownBy = PoseSource::hub; }
+    if (speaks) { naturalEnd = 0; shownBy = PoseSource::hub; }
     else if (shown == Expression::neutral) shownBy = PoseSource::own;
-    talking = talks;
+    talking = speaks;
 }
 [[gnu::always_inline]] inline void startMove(const h3::HeadPath& path, MoveState kind) { if (h3::startHeadMove(busGate, path)) moveKind = kind; }
 bool showIndicator(bool on) {
@@ -210,6 +223,8 @@ void report(std::uint64_t at, bool pressed) {
                 i + 1, r.good, r.missing, r.low, r.high, r.first, r.last, r.decivoltsLow, r.decivoltsHigh, r.celsius, r.load, r.current, r.errors);
         }
     }
+    Serial.printf(KOKO_FIRMWARE_LABEL " hub color=%06lx talks=%u named=%02x\n",
+        static_cast<unsigned long>(pump->look().color), talks, named);
     constexpr auto internal = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
     const auto& faults = pump->client().core().faults();
     Serial.printf(KOKO_FIRMWARE_LABEL " caps head=%u camera=%u indicator=%u fault_head=%u fault_camera=%u internal=%u largest=%u lowest=%u media_refused=%u camera_refused=%u stack_loop=%u stack_cam=%u stack_media=%u head_local=%u review_armed=%u review_tap=%u\n",
@@ -307,7 +322,7 @@ void loop() {
     const bool running = lifecycle.state() == State::running;
     Uuid tap{};
     if (running && action == Action::networkTap && eventSeq != UINT32_MAX) tap = nextEvent();
-    // KoKo looks around by itself, also without the PC. Holding the screen or Stop in Studio ends that.
+    // Companion looks around by itself, also without the PC. Holding the screen or Stop in Studio ends that.
     // Any touch or photo ends a move, and the wait for the next one starts again.
     const bool still = raw || lcd.stablePressed() || head.touching() || pump->indicator();
     using Mode = h3::Aliveness::Mode;
@@ -343,11 +358,12 @@ void loop() {
         const bool lift = nod == h3::Drowsy::Nod::lift;
         const auto from = h3::headPose();
         const double side = random() * 2 - 1;
-        if (nod == h3::Drowsy::Nod::stir) // the eyes open for a moment: a small sleepy look
-            startMove(h3::path_to(h3::idleLimits.clamp({from.yaw + static_cast<int>(side * 100) + (side < 0 ? -60 : 60), from.pitch + static_cast<int>(random() * 50)}), 130), MoveState::drowsy);
-        else {
-        const int pitch = (lift ? 130 : 70) + static_cast<int>(random() * 30);
-        startMove(h3::path_to({from.yaw, pitch}, lift ? 200 : from.pitch - pitch > 100 ? 150 : 70), MoveState::drowsy);
+        if (nod == h3::Drowsy::Nod::stir) { // the eyes open for a moment: a small sleepy look
+            const h3::HeadPose near{from.yaw + static_cast<int>(side * 100) + (side < 0 ? -60 : 60), from.pitch + static_cast<int>(random() * 50)};
+            startMove(h3::path_to(h3::idleLimits.clamp(near), 130), MoveState::drowsy);
+        } else {
+            const int pitch = (lift ? 130 : 70) + static_cast<int>(random() * 30);
+            startMove(h3::path_to({from.yaw, pitch}, lift ? 200 : from.pitch - pitch > 100 ? 150 : 70), MoveState::drowsy);
         }
     }
     const bool lively = movable && !wish && rest.stage() == h3::Rest::Stage::awake;
@@ -356,13 +372,15 @@ void loop() {
         startMove(h3::path_to(look, h3::idle_speed(h3::headPose(), look, random())), MoveState::look);
     // The hub: starts as soon as the motors of the last own move are off again. A photo waits for its end.
     if (running && pump->moveWaiting() && !h3::headMoving() && !pump->indicator() && !pump->lockedOut()) {
-        startMove(h3::hub_path(pump->order()), moveState(pump->order().action));
+        hubAction = pump->order().action;
+        startMove(h3::hub_path(pump->order()), moveState(hubAction));
         hubMove = h3::headMoving();
         if (hubMove && !pump->moveStarted(now())) pump->halt(now(), submit);
     }
     h3::serveHeadMove(hubMove ? pump->moveActive() : movable || (leaning && pettable));
     if (hubMove && !h3::headMoving()) {
         hubMove = false;
+        if (h3::headArrived()) named |= 1u << static_cast<unsigned>(hubAction);
         if (!pump->moveEnded(h3::headArrived() ? EndReason::completed : EndReason::hardware)) pump->halt(now(), submit);
     }
     if (!h3::headMoving()) moveKind = MoveState::none;

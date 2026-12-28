@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-28 | One big robot build, tested on the PC only
+
+- Contract: yes and no gestures, `gateway.scene` (color, style, the PC speaks) and `device.state` (what the robot shows and does).
+- Robot: mouth moves while the PC speaks, color and style from Studio, named head moves with priority for the hub.
+- Robot: faster and stronger answer to petting, small looks while drowsy, longer camera exposure in the dark.
+- Host: sends the look to every session, nods or shakes for a plain yes or no, brightens dark photos up to four times.
+- Studio: shows the face, sleep and moves the robot reports, with a short history. Three new trial steps.
+- Rename the firmware tasks to Companion. The Host no longer accepts the first capability revision `64a6246c`.
+
 ## 2026-12-28 | First day of the hub with the real robot
 
 - Guide the trial of a new robot build on the Checks page instead of in PowerShell.

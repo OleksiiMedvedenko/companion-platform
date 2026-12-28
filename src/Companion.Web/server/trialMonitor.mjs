@@ -4,7 +4,7 @@ import { isStudioRequest } from "./physicalDevice.mjs";
 
 const prefix = "/api/trial/";
 const script = fileURLToPath(new URL("../../../scripts/trial-monitor.py", import.meta.url));
-export const trialSteps = ["connect", "photo", "arm", "tap", "watch", "sleep", "wake", "pet", "stroke", "snap", "lively", "fault",
+export const trialSteps = ["connect", "photo", "arm", "tap", "watch", "sleep", "wake", "pet", "dress", "talk", "gestures", "stroke", "snap", "lively", "fault",
     "stop", "hold", "done", "early", "accepted", "timeout", "noPort", "lost"];
 
 export const startMonitor = () => spawn("py", ["-3.12", "-B", script], { stdio: ["pipe", "pipe", "ignore"], windowsHide: true });

@@ -2,7 +2,7 @@
 #include <cstdint>
 
 namespace koko::h3 {
-// Without company KoKo first gets drowsy, then falls asleep. A touch, a photo
+// Without company Companion first gets drowsy, then falls asleep. A touch, a photo
 // or anything shown by the PC wakes it. Decides only, moves and draws nothing.
 class Rest {
 public:

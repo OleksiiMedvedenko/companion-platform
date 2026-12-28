@@ -10,9 +10,10 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import companion_trial_guide as G
 
 
-def report(state, net, review, armed=0, tap=0, ota="PENDING", uptime=60000, luma=90, servo=None, moves=0, lively=0, rest=None, leans=0):
+def report(state, net, review, armed=0, tap=0, ota="PENDING", uptime=60000, luma=90, servo=None, moves=0, lively=0, rest=None, leans=0, hub=None):
     return [f"H3 state={state} ota={ota} net={net} error=0 guard_denies=0 review={review} uptime_ms={uptime} heap=1 psram=1",
             *([f"H3 servo result={servo} moves={moves} lively={lively}" + (f" rest={rest} leans={leans}" if rest is not None else "")] if servo else []),
+            *([f"H3 hub color={hub[0]} talks={hub[1]} named={hub[2]:02x}"] if hub else []),
             f"H3 caps head=0 camera=0 head_local=1 review_armed={armed} review_tap={tap}",
             f"H3 photo frames=20 luma_first=30 luma_last={luma} settle_ms=1500"]
 
@@ -64,6 +65,14 @@ class GuideTest(unittest.TestCase):
         _, said, _ = run([*start, on("idle", 0, 0), on("done", 2), on("stall", 3, 0)])
         self.assertEqual(self.names(said), ["connect", "arm", "tap", "lively", "watch", "fault"])
 
+    def test_the_hub_steps_come_after_petting_and_only_with_time_left(self):
+        on = lambda moves, leans=0, hub=("63d9ff", 0, 0), **more: report(2, "CONNECTED", "WAIT", 1, 1, servo="done", moves=moves, lively=1, luma=0, rest=0, leans=leans, hub=hub, **more)
+        start = [report(2, "TLS", "WAIT", servo="idle", luma=0), on(5, uptime=361000), on(6, 1)]
+        _, said, _ = run([*start, on(7, 1, ("ff9ac6", 0, 0)), on(8, 1, ("63d9ff", 1, 0)), on(13, 1, ("63d9ff", 1, 0x1e)), on(14, 1, ("63d9ff", 1, 0x3e))])
+        self.assertEqual(self.names(said), ["connect", "pet", "dress", "talk", "gestures", "stroke"])
+        _, said, _ = run([*start, on(7, 1, uptime=455000)])
+        self.assertEqual(self.names(said), ["connect", "pet", "dress", "stroke"])
+
     def test_lost_tap_is_asked_for_again(self):
         _, said, _ = run([report(2, "TLS", "WAIT"), report(2, "CONNECTED", "WAIT", 1, 1), report(2, "RETRY", "WAIT"), report(2, "CONNECTED", "WAIT")])
         self.assertEqual(self.names(said), ["connect", "stop", "connect", "arm"])
@@ -78,6 +87,8 @@ class GuideTest(unittest.TestCase):
         self.assertIn('" state=%u ota=%s net=%s error=%d guard_denies=%u review=%s uptime_ms=%llu heap=', main)
         self.assertIn("review_armed=%u review_tap=%u\\n", main)
         self.assertIn('" servo result=%s moves=%u lively=%u rest=%u leans=%u', main)
+        self.assertIn('" hub color=%06lx talks=%u named=%02x', main)
+        self.assertLess(main.index(" hub color="), main.index("review_tap=%u"))
         self.assertLess(main.index(" servo result="), main.index("review_tap=%u"))
         self.assertIn('" photo frames=%u luma_first=%u luma_last=%u settle_ms=%u', main)
         self.assertLess(main.index("setTxTimeoutMs(0)"), main.index("Serial.begin("))

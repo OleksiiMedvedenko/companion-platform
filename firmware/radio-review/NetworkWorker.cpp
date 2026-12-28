@@ -124,7 +124,7 @@ bool start(const koko::radio::Provision* p,bool stable){
        !ws::privateV4(p->ip)||!p->port||p->port>65535||!ws::tokenValid({p->token.data(),p->token.size()})||
        !p->caSize||p->caSize>p->ca.size()||!p->clock.bounds(now(),low,high))return false;
     spent=true;continuous=stable;config=*p;
-    if(xTaskCreate(worker,"koko-net",12288,nullptr,1,nullptr)!=pdPASS){wipe(&config,sizeof config);return false;}
+    if(xTaskCreate(worker,"companion-net",12288,nullptr,1,nullptr)!=pdPASS){wipe(&config,sizeof config);return false;}
     return true;
 }
 }

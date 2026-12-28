@@ -9,7 +9,7 @@ The bar at the top is on every page: real robot or simulator, connection, active
 
 | Page | Holds |
 |---|---|
-| Companion | Face from the PC, sleep steps, activate, greet, emotions while talking, what is allowed now, mood |
+| Companion | Face the robot reports itself and its last changes (from the PC with an older build), sleep steps, activate, greet, emotions while talking, what is allowed now, mood |
 | Conversation | Transcript, text, push-to-talk, languages, humor, PC voice, talking face |
 | Emotions | One list: 7 the robot uses by itself and when, 7 only by a button, 2 planned. Shown only on the PC or also on the robot; voice sample |
 | Moves and camera | Lively mode, one photo; later named moves and the joystick |
@@ -30,8 +30,10 @@ The bar at the top is on every page: real robot or simulator, connection, active
 - "Trial of a new robot build" on the Checks page shows one step at a time with the time left. Studio starts
   `scripts/trial-monitor.py`, which only reads the USB port and ends with Studio. Writing a build stays outside Studio.
 - Nothing starts by itself when a page opens. A check goes on when the page changes; Escape or STOP ends it.
-- What the robot does not report is not shown as fact. Its face, sleep and own moves need S.4b.
-- Style and color change the face in Studio and are kept in the browser. The display of the robot keeps its own.
+- What the robot does not report is not shown as fact. Its face, sleep and own moves come from its own report.
+- Style and color change the face in Studio and are kept in the browser. A robot with the scene contract wears them at
+  once, also when it is not active, until it restarts; Studio sends them again to every new session.
+- While the PC speaks, Studio says so every 1.5 seconds. The robot moves its mouth and stops by itself 4 seconds after the last word from the PC.
 - Emotions live in `features/face/emotionCatalog.ts`. A test compares the list with the Host and the firmware.
 - `#checks/uk-UA` opens a page in a language; the older `#tests` still works.
 

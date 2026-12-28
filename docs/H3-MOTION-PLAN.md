@@ -54,8 +54,8 @@ Task 4.7a reads the real position; the limits are set after that.
 
 Contract since 4.4: `motion` allows named moves for 60 seconds. `idleMotion` is a separate
 permission without commands, up to one hour; the robot chooses the looks itself. Stop and Mute end
-both. The Host also keeps the first capability revision, `64a6246c`, because the robot runs it.
-The image from 4.6 needs the new revision, also in `Prepare-H3-ReadOnly.py`.
+both. A nod or a shake may also use the `idleMotion` permission, because it belongs to a conversation.
+The Host accepts the current candidate and the revision of the image on the robot, `857abe0d`.
 
 ## Protection (4.5)
 
@@ -211,6 +211,16 @@ Owner ideas of 2026-12-27, evening.
   Read `stack_loop` in every trial before accepting; below 1000 is a reason to refuse.
 - Camera build `e0c3248cf15325e4646f4d20e729fda4ceb8c4cd9ecc7e6ed5bef1314e0e03d6`: two equal builds, audit passed,
   install and return rehearsed. The report counts the lifts (`leans`). Accepted in 4.7g, on the robot.
+
+## The hub in charge (4.6f, S.9), written 2026-12-28
+
+- A named move ends a look, a lift or a nod of drowsiness and starts when the motor power is off again.
+- Nod and shake: four legs of 7° (small) or 10-11° (normal) back to the start; near the lower limit the nod goes up.
+  Turn: 15° or 35° from the center to the robot's own side. Every move stays under the 5 s limit of the device.
+- Petting: motor power comes with the hand and the head waits. The stroke starts the lift (12°, back to 7°, 12°).
+  Without a stroke the power goes off after 2.5 s.
+- A finger on the head ends own moves, not named ones. The screen, Stop, load, stall, heat and voltage end all.
+- The drawing code is split so that the main loop keeps its stack: see `sampleFace`, `paintPlain` and `paintFace`.
 
 ## Ideas for later
 

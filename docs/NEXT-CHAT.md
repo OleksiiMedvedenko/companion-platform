@@ -37,16 +37,14 @@ see [STUDIO-HUB](STUDIO-HUB.md), the PC side is renamed to
 Companion, and both work with the real robot (2026-12-28). Start: `scripts/Start-CompanionAll.ps1` in an elevated
 PowerShell; after a cold start of the robot `connect-companion.py --revision H3 --port COM3` in a second one.
 Without the robot: `scripts/Start-CompanionSimulator.ps1`. Then in the
-[main plan](HARDWARE-FOUNDATION-PLAN.md#documents-and-studio): S.8a synchronization, S.9 the hub in charge, S.10 trials
-without PowerShell.
+[main plan](HARDWARE-FOUNDATION-PLAN.md#next-robot-build): the one big robot build that the owner asked for on
+2026-12-28 is written and tested on the PC. It waits for approval of the exact build and a trial from Studio.
 
 Names: the repository says only Companion. A private name lives in the ignored `appsettings.Local.json`.
-Firmware names, `koko-gateway.local`, the firewall rule and the local data folders keep the old name for now (N.2).
+`koko-gateway.local`, the C++ namespaces, the firewall rule and the local data folders keep the old name for now (N.2).
 The pairing certificate is valid until 2027-01-03; renew it before a later trial.
 
-Paused by the owner on 2026-12-27: named moves (4.6f) and everything in [IDEAS](IDEAS.md). Start no new
-build for the robot until the owner says so. For 4.6f: the contract has nod, turn and center but no shake,
-and the firmware checks a motion command without keeping its action.
+Named moves (4.6f) are no longer paused, they are in this build. After the trial go on with the main plan in order.
 
 Request separate approval for an exact flash artifact and each physical trial; the write tools stay
 locked in code. Check `stack_loop` in every trial, see the [motion plan](H3-MOTION-PLAN.md). Work is on the
