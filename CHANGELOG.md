@@ -5,6 +5,7 @@
 - Show the conversation faces on the robot with one switch that also activates it.
 - Load the AI model while Companion starts and keep it for 30 minutes; the first reply no longer times out.
 - Offer "Check everything" on the real robot for the everyday checks.
+- Recognize Russian replies by letters and common words and ask the model once more.
 - Show the sound state of the PC in the bar and name the right start script in the help.
 
 ## 2026-12-27 | Companion Studio as the hub

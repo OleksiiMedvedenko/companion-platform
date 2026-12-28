@@ -205,6 +205,22 @@ public sealed class OllamaAiProvider(IHttpClientFactory clients, OllamaOptions o
         return trimmed.Length >= 30 && !".!?…»”`)]}".Contains(trimmed[^1]);
     }
 
+    // Only words and letters that the other language does not have.
+    private static readonly char[] RussianLetters = ['ы', 'э', 'ё', 'ъ'];
+    private static readonly char[] UkrainianLetters = ['і', 'ї', 'є', 'ґ'];
+    private static readonly HashSet<string> RussianWords = new(StringComparer.Ordinal)
+    {
+        "и", "что", "чтобы", "как", "его", "или", "если", "есть", "нет", "только", "когда", "где", "очень", "она", "они",
+        "оно", "сейчас", "потому", "почему", "который", "которая", "которое", "которые", "это", "этот", "меня", "тебя",
+        "можно", "нужно", "хорошо", "привет", "могу", "ещё", "еще", "уже", "считают", "имеют", "может", "понимаю",
+        "падать", "падает", "дождь", "капли", "облаках", "воздуха", "тяжелыми", "удерживал", "формируя", "собственной"
+    };
+    private static readonly HashSet<string> UkrainianWords = new(StringComparer.Ordinal)
+    {
+        "це", "цей", "тому", "що", "щоб", "як", "чому", "та", "або", "якщо", "немає", "коли", "де", "дуже", "вона", "вони",
+        "зараз", "який", "яка", "мене", "тебе", "можна", "треба", "добре", "можу", "може", "ще", "вже", "дощ", "повітря"
+    };
+
     private static bool HasWrongScript(string text, string locale)
     {
         // Code examples can legitimately use a different writing system.
@@ -217,15 +233,10 @@ public sealed class OllamaAiProvider(IHttpClientFactory clients, OllamaOptions o
             // Russian and Ukrainian share a script. Check prose after removing code.
             var tokens = Regex.Matches(prose.ToLowerInvariant(), @"\p{L}+")
                 .Select(match => match.Value).ToArray();
-            var russian = tokens.Count(word => word is "потому" or "который" or "которая"
-                or "которые" or "это" or "чтобы" or "почему" or "падать" or "падает"
-                or "дождь" or "капли" or "облаках" or "воздуха" or "тяжелыми"
-                or "удерживал" or "формируя" or "собственной" or "понимаю");
-            var ukrainian = tokens.Count(word => word is "це" or "тому" or "що" or "щоб"
-                or "дощ" or "краплі" or "повітря" or "чому" or "відбувається");
-            var russianLetters = prose.IndexOfAny(['ы', 'э', 'ё', 'ъ', 'Ы', 'Э', 'Ё', 'Ъ']) >= 0;
-            if ((russian >= 2 && russian > ukrainian) || (russianLetters && russian >= 1 && russian > ukrainian))
-                return true;
+            var russian = tokens.Count(word => RussianWords.Contains(word) || word.IndexOfAny(RussianLetters) >= 0);
+            var ukrainian = tokens.Count(word => UkrainianWords.Contains(word) || word.IndexOfAny(UkrainianLetters) >= 0);
+            // One Russian name in a short reply is fine, so a single hit counts only in longer prose.
+            if (russian > ukrainian && (russian >= 2 || tokens.Length >= 6)) return true;
         }
         if (words < 3) return false;
         return locale == DialogLocales.Ukrainian
@@ -252,7 +263,7 @@ public sealed class OllamaAiProvider(IHttpClientFactory clients, OllamaOptions o
     {
         var language = request.Locale switch
         {
-            "uk-UA" => "Ukrainian",
+            "uk-UA" => "Ukrainian (never Russian)",
             "pl-PL" => "Polish",
             _ => "English"
         };

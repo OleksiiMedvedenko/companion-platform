@@ -316,5 +316,7 @@ Accepted image `e0c3248c`, nothing written. First use of the new Studio with the
 - Stop from the Conversation page: confirmed by the robot.
 - Conversation: replies in Ukrainian with Speaker_84 on the PC, it calls itself КоКо. The first message failed,
   because the model needed 32 s to load and a reply may take 30 s.
-- The face of the robot did not follow the conversation: Studio showed the robot as not active at that time.
-  The switch was on another page. One switch is on both pages now; not tried with the robot yet.
+- The face of the robot did not follow the conversation at first: it was not active, and the switch was on another page.
+  After activation it smiled during a happy reply. Its mouth does not move with the voice yet (stage 5). A neutral
+  reply leaves the calm face. One switch is on both pages now; not tried with the robot yet.
+- One reply was in Russian instead of Ukrainian. The language check knew too few words; fixed on the PC.

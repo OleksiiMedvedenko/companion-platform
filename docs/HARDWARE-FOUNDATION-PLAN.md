@@ -68,6 +68,10 @@ Confirm the actual audio interface, codec, power budget and SDK support. Test sp
 
 Start half-duplex to avoid the speaker being transcribed by the microphone. Route approved local TTS through a bounded audio path; align mouth movement with actual playback and stop it when playback stops. Check each locale and voice independently. Measure start latency and lip-sync drift. Test no-microphone, no-speaker, busy and interrupted playback cases. Wake words, continuous listening and echo cancellation remain separate decisions.
 
+Owner, 2026-12-28, for this stage: while Companion talks, the mouth of the robot moves with the voice; today it only
+shows a still smile or a calm face. No blush and no wide smile while the mouth moves, on the PC and on the robot. The
+smile and the blush may come before or after the sentence.
+
 ## Stage 6 — integrated physical demonstration and reliability
 
 Run a short owner-supervised sequence: connect and arm explicitly, say “подивись на мене”, transcribe locally, resolve the allowlisted intent, turn within calibrated bounds, show an expression, and speak. Use fresh generation/TTL and ACKs; a missing or ambiguous intent asks for clarification. Camera capture is a separately authorized snapshot. Check a spoken Stop and physical Stop, mute, disconnect during motion/audio, reboot and reconnection. Stop must preempt output and stale commands must never replay.
