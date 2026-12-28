@@ -350,3 +350,12 @@ Image `05c02dc9`, approved by the owner for the write and to stay after a good t
 - The head did not move in this short trial. The same motion code made 32 moves in the trial before.
 - Still to be seen, without a time limit: named moves and their sides, "yes" and "no" in a conversation, mouth and voice,
   soft style, a photo in the dark. Log and image: `KoKo-Temp/keep-05c0`.
+
+### Forty quiet minutes, 2026-12-28
+
+`05c02dc9` alone on the USB cable, without the PC connection. Only its report was read, nobody watched the face.
+
+- Drowsy 15 minutes and asleep 30 minutes after the last touch: 20:00:22 and 20:15:21. First time with the normal times.
+- 47 moves awake, 45 while drowsy, then the head went down and stayed still.
+- No restart, no motor fault, no camera or head sensor fault. Largest miss 4.7°.
+- Internal memory stable at 217 KB free without the PC, `stack_loop` 4232 bytes. Log: `KoKo-Temp/keep-05c0/H3-quiet-watch.log`.
