@@ -1,4 +1,5 @@
 #pragma once
+#include <utility>
 #include "HeadMotion.hpp"
 #include "HeadWatchdog.hpp"
 #include "ServoReading.hpp"
@@ -87,7 +88,7 @@ class HeadDrive {
 public:
     static constexpr std::uint32_t wakeMs = 1500, wakingMs = 200, lateMs = 100, busyMs = 500, arriveMs = 500, offMs = 500;
     static constexpr std::uint16_t goalMs = 40;
-    static constexpr int exact = 5, arrived = 40; // tenths of a degree: ends at once, good enough after arriveMs (friction left 2.6 degrees)
+    static constexpr int exact = 5, arrived = 40, waitMs = 2500; // tenths of a degree: ends at once, good enough after arriveMs (friction left 2.6 degrees)
 
     static constexpr int gentleLoad = 300; // of 1000, for about 60 ms. Free moves needed up to 165
 
@@ -96,18 +97,20 @@ public:
     HeadDrive(const HeadDrive&) = delete;
     HeadDrive& operator=(const HeadDrive&) = delete;
 
-    // One target at a time. Refused while busy or after a fault.
-    // holdPitch keeps the present pitch, so that only yaw moves.
-    // gentle: a hand is on the head. The target counts from where the head is, and any
-    // resistance ends the move without a fault.
-    bool begin(std::uint32_t now, HeadPose target, bool holdPitch = false, int speed = 0, bool gentle = false) noexcept {
-        if (state_ != State::off || fault_ != HeadFault::none || watchdog_.tripped()) return false;
-        target_ = gentle ? target : limits_.clamp(target);
-        gentle_ = gentle;
+    bool begin(std::uint32_t now, HeadPose target, bool keepPitch = false, int speed = 0, bool gentle = false) noexcept {
+        HeadPath path = path_to(target, speed);
+        path.keepPitch = keepPitch;
+        path.gentle = path.relative = gentle;
+        return begin(now, path);
+    }
+    // One path at a time. Refused while busy or after a fault.
+    bool begin(std::uint32_t now, const HeadPath& path) noexcept {
+        if (state_ != State::off || fault_ != HeadFault::none || watchdog_.tripped() || path.count < 1 || path.count > static_cast<int>(path.legs.size())) return false;
+        path_ = path;
+        leg_ = 0;
         pressed_ = 0;
         completed_ = false;
-        holdPitch_ = holdPitch;
-        speed_ = speed > 0 ? speed : limits_.speed;
+        speed_ = path.speed > 0 ? path.speed : limits_.speed;
         seen_[0] = seen_[1] = {};
         wokeMs_ = 0;
         lag_ = 0;
@@ -117,6 +120,9 @@ public:
         watchdog_.start(now);
         return true;
     }
+
+    // Starts a path that waits. Without it power goes off again after waitMs.
+    void go() noexcept { path_.wait = false; }
 
     // allowed: armed, granted, connected and not stopped. Checked before anything else.
     void step(std::uint32_t now, bool allowed) noexcept {
@@ -182,6 +188,10 @@ private:
         ServoFeedback seen[2];
         bool answered = true;
         for (int i = 0; i < 2 && answered; ++i) answered = io_.limp(servos[i]) && io_.ask(servos[i], seen[i]) && seen[i].decivolts;
+        if (path_.wait && awake_) {
+            if (now - since_ >= waitMs) release(now);
+            return;
+        }
         if (!answered) {
             awake_ = false;
             if (now - since_ >= wakeMs) fail(HeadFault::silent, now); // they need about 0.84 s after power on
@@ -197,8 +207,7 @@ private:
         measured_ = {servo_tenths(Servo::yaw, seen[0].raw), servo_tenths(Servo::pitch, seen[1].raw)};
         from_ = measured_;
         wokeMs_ = now - since_;
-        if (gentle_) target_ = limits_.clamp({measured_.yaw + target_.yaw, measured_.pitch + target_.pitch});
-        if (holdPitch_) target_.pitch = measured_.pitch;
+        place();
         if (!limits_.contains(measured_)) { fail(HeadFault::range, now); return; }
         for (int i = 0; i < 2; ++i) {
             guards_[i].reset();
@@ -206,8 +215,30 @@ private:
             const auto twice = [](auto send) { return send() || send(); };
             if (!twice([&] { return io_.goal(servos[i], seen[i].raw, goalMs); }) || !twice([&] { return io_.hold(servos[i]); })) { fail(HeadFault::silent, now); return; }
         }
-        if (move_.start(now, measured_, target_, speed_)) enter(State::moving, now);
-        else { completed_ = true; release(now); } // already there
+        if (!next(now, measured_)) { completed_ = true; release(now); } // already there
+    }
+
+    // Turns the legs into positions of the servos.
+    void place() noexcept {
+        const auto [low, high] = std::pair{idleLimits.pitchLow, idleLimits.pitchHigh};
+        bool room = true;
+        for (const auto& leg : path_.legs) room = room && (leg.pitch >= 0 || measured_.pitch + leg.pitch >= low);
+        for (auto& leg : path_.legs) {
+            if (path_.relative) {
+                leg = {measured_.yaw + leg.yaw, measured_.pitch + (room ? leg.pitch : -leg.pitch)};
+                const int top = measured_.pitch > high ? measured_.pitch : high;
+                if (leg.pitch > top) leg.pitch = top;
+            }
+            if (path_.keepPitch) leg.pitch = measured_.pitch;
+            leg = limits_.clamp(leg);
+        }
+    }
+    bool next(std::uint32_t now, HeadPose from) noexcept {
+        while (leg_ < path_.count) {
+            target_ = path_.legs[static_cast<unsigned>(leg_++)];
+            if (move_.start(now, from, target_, speed_)) { enter(State::moving, now); return true; }
+        }
+        return false;
     }
 
     void follow(std::uint32_t now) noexcept {
@@ -227,19 +258,20 @@ private:
                 const int behind = part(wanted, i) - seen[i];
                 if (behind > lag_ || -behind > lag_) lag_ = behind < 0 ? -behind : behind;
                 bad = guards_[i].check(f, part(wanted, i), seen[i], speed_);
-                if (gentle_ && (f.load >= gentleLoad || -f.load >= gentleLoad)) ++resisting;
+                if (path_.gentle && (f.load >= gentleLoad || -f.load >= gentleLoad)) ++resisting;
                 const int off = part(target_, i) - seen[i];
                 there = there && off <= close && off >= -close;
             }
-            if (gentle_ && (bad == HeadFault::stall || bad == HeadFault::load)) { release(now); return; }
+            if (path_.gentle && (bad == HeadFault::stall || bad == HeadFault::load)) { release(now); return; }
             if (bad != HeadFault::none) { fail(bad, now); return; }
         }
         pressed_ = resisting ? pressed_ + 1 : 0;
         if (pressed_ >= 3) { release(now); return; }
         measured_ = {seen[0], seen[1]};
         if (outside(measured_)) { fail(HeadFault::range, now); return; }
+        if (!move_.moving() && next(now, target_)) return; // no rest between the legs
         if (there) { completed_ = true; release(now); return; }
-        if (waited && gentle_) { release(now); return; }
+        if (waited && path_.gentle) { release(now); return; }
         if (waited) { fail(HeadFault::stall, now); return; }
         for (int i = 0; i < 2; ++i)
             if (!io_.goal(servos[i], servo_raw(servos[i], part(wanted, i)), goalMs))
@@ -273,12 +305,13 @@ private:
     int margin_;
     HeadMove move_;
     ServoGuard guards_[2];
+    HeadPath path_{};
     HeadPose target_{}, measured_{}, from_{};
     ServoReading seen_[2]{};
     std::uint32_t since_ = 0, last_ = 0, wokeMs_ = 0, awakeAt_ = 0;
-    int lag_ = 0, speed_ = 0, pressed_ = 0;
+    int lag_ = 0, speed_ = 0, pressed_ = 0, leg_ = 0;
     State state_ = State::off;
     HeadFault fault_ = HeadFault::none;
-    bool completed_ = false, holdPitch_ = false, awake_ = false, gentle_ = false;
+    bool completed_ = false, awake_ = false;
 };
 }

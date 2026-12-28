@@ -13,7 +13,7 @@ int main() {
     { // One hour: the lids never jump, both open wide at times, one eye peeks while the
       // other sleeps, the head nods only now and then and is up again when the eyes are.
         Drowsy drowsy;
-        unsigned sinks = 0, lifts = 0, shuts = 0, opens = 0, lefts = 0, rights = 0;
+        unsigned stirs = 0, sinks = 0, lifts = 0, shuts = 0, opens = 0, lefts = 0, rights = 0;
         Drowsy::Lids before;
         auto scene = Scene::heavy;
         std::uint64_t lifted = 0;
@@ -23,6 +23,7 @@ int main() {
             assert(lids.left >= 0 && lids.left <= 1 && lids.right >= 0 && lids.right <= 1);
             assert(std::abs(lids.left - before.left) < .1 && std::abs(lids.right - before.right) < .1);
             if (nod == Nod::sink) { ++sinks; assert(sinks == lifts + 1 && drowsy.scene() == Scene::shut); }
+            if (nod == Nod::stir) { ++stirs; assert(sinks == lifts); }
             if (nod == Nod::lift) { ++lifts; assert(lifts == sinks && (lids.left == 1 || lids.right == 1)); lifted = now; }
             if (lifted && now == lifted + 1600) assert(drowsy.scene() == Scene::open && lids.left < .01 && lids.right < .01);
             if (drowsy.scene() != scene) {
@@ -35,6 +36,7 @@ int main() {
             before = lids;
         }
         assert(opens > 60 && lefts > 20 && rights > 20 && shuts > 160);
+        assert(stirs > 20 && stirs < opens);
         assert(sinks > 10 && sinks * 3 < shuts); // not all the time
         // Woken up and tired again later: starts from an open face.
         assert(drowsy.step(3601000, false, random) == Nod::none && drowsy.step(3690000, true, random) == Nod::none && drowsy.lids(3690000).left == 0);
@@ -54,11 +56,14 @@ int main() {
         assert(same(open.mouth, frame.pose.mouth) && same(shut.left, sleepy.left) && same(shut.mouth, sleepy.mouth));
         assert(draw({1, 1}).expression == Expression::neutral);
     }
-    { // One lift for many strokes, a new one after a break, none for a resting finger.
+    { // Power with the hand, one lift for many strokes, a new one after a break, none for a resting finger.
         Petting petting;
-        assert(!petting.step(10000, true, false, true) && !petting.step(10100, true, true, false) && petting.step(10200, true, true, true));
-        assert(!petting.step(10300, true, true, true) && !petting.step(12000, false, false, true) && !petting.step(12500, true, true, true));
-        assert(!petting.step(15600, false, false, true) && petting.step(16000, true, true, true));
+        using Answer = Petting::Answer;
+        assert(petting.step(10000, true, false, false) == Answer::none && petting.step(10050, true, false, true) == Answer::wake);
+        assert(petting.step(10060, true, false, true) == Answer::none && petting.step(10100, true, true, false) == Answer::none);
+        assert(petting.step(10200, true, true, true) == Answer::lift && petting.step(10300, true, true, true) == Answer::none);
+        assert(petting.step(12000, false, false, true) == Answer::none && petting.step(12500, true, true, true) == Answer::none);
+        assert(petting.step(15600, false, false, true) == Answer::none && petting.step(16000, true, true, true) == Answer::lift);
     }
     std::puts("drowsy");
 }

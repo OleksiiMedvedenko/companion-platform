@@ -39,7 +39,7 @@ inline Polygon sample(const Contour& c) {
 }
 inline bool contains(const Polygon& p,double x,double y) {
     bool inside=false;
-    for(unsigned i=0,j=p.size()-1;i<p.size();j=i++) {
+    for(unsigned i=0,j=static_cast<unsigned>(p.size())-1;i<p.size();j=i++) {
         const auto a=p[i],b=p[j];
         if ((a.y>y)!=(b.y>y) && x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x) inside=!inside;
     } return inside;

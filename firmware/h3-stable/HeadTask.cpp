@@ -113,7 +113,8 @@ constexpr unsigned stackBytes = 4096;
 unsigned moves = 0;
 std::atomic<HeadFault> raised{HeadFault::none};
 // moving: the task owns head and report, except for the watchdog.
-std::atomic<bool> moving{false}, permitted{false};
+std::atomic<bool> moving{false}, permitted{false}, waiting{false};
+bool arrived = false;
 std::atomic<std::uint32_t> permittedAt{0};
 HeadReport report;
 
@@ -125,12 +126,15 @@ void run(void*) {
         const auto at = permittedAt.load(), now = milliseconds();
         const bool allowed = permitted && static_cast<std::int32_t>(now - at) <= static_cast<std::int32_t>(staleMs);
         stopped = stopped || !allowed;
+        if (!waiting) drive.go();
         drive.step(now, allowed);
         // At once: a move whose power does not go off never ends.
         if (!told && drive.fault() != HeadFault::none) { told = true; if (const auto fault = head->patience.judge(drive.fault()); fault != HeadFault::none) raised = fault; }
         vTaskDelayUntil(&wake, pdMS_TO_TICKS(20));
     }
-    if (drive.completed()) head->patience.finished();
+    waiting = false;
+    arrived = drive.completed();
+    if (arrived) head->patience.finished();
     auto totals = report.totals;
     totals.add(drive);
     report = {drive.fault() != HeadFault::none ? head_fault_name(drive.fault()) : drive.completed() ? "done" : stopped ? "stopped" : "dropped",
@@ -145,18 +149,20 @@ bool cutHeadPower(SharedBusGate& gate) {
     if (!head) head = new (storage) Head(gate);
     return head->io.power(false) == PowerResult::ok;
 }
-bool startHeadMove(SharedBusGate& gate, HeadPose target, int speed, bool gentle) {
+bool startHeadMove(SharedBusGate& gate, const HeadPath& path) {
     if (moving) return false;
     if (!head) head = new (storage) Head(gate);
     const auto now = milliseconds();
     // After a fault the caller asks again only when the owner recovered it.
-    if (head->drive.busy() || (head->drive.fault() != HeadFault::none && !head->drive.recover()) || !head->drive.begin(now, target, false, speed, gentle)) return false;
+    if (head->drive.busy() || (head->drive.fault() != HeadFault::none && !head->drive.recover()) || !head->drive.begin(now, path)) return false;
     permittedAt = now;
     permitted = moving = true;
-    if (xTaskCreate(run, "koko-head", stackBytes / sizeof(StackType_t), nullptr, 2, nullptr) != pdPASS) {
+    waiting = path.wait;
+    arrived = false;
+    if (xTaskCreate(run, "companion-head", stackBytes / sizeof(StackType_t), nullptr, 2, nullptr) != pdPASS) {
         head->drive.step(now, false); // nothing was switched on
         report.result = "memory";
-        moving = false;
+        moving = waiting = false;
         return false;
     }
     ++moves;
@@ -170,6 +176,9 @@ void serveHeadMove(bool allowed) {
     head->watchdog.serve(now, head->io);
 }
 bool headMoving() { return moving; }
+bool headWaiting() { return moving && waiting; }
+void goHead() { waiting = false; }
+bool headArrived() { return !moving && arrived; }
 unsigned headMoves() { return moves; }
 HeadPose headPose() { return moving ? HeadPose{} : report.to; }
 HeadFault takeHeadFault() { return raised.exchange(HeadFault::none); }

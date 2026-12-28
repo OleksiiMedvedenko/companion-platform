@@ -52,12 +52,22 @@ public:
         probeAllowed.store(true);
         const bool ok = sdk_.init();
         probeAllowed.store(false);
+        if (ok) brighten(); // without it the photo is only darker
         return ok;
     }
     bool deinit() { return sdk_.deinit(); }
     CameraFrame acquire() { return sdk_.acquire(); }
     void release(void* token) { sdk_.release(token); }
 private:
+    // The driver lets the automatic exposure of the GC0308 use at most 480 lines, which leaves
+    // a room in the evening black. Three times as long only slows the frames down, and only in
+    // the dark. The value is a multiple of the 120 lines of its flicker step.
+    static void brighten() {
+        constexpr std::uint8_t values[][2]{{0xfe, 0x00}, {0xe8, 0x05}, {0xe9, 0xa0}, {0xea, 0x05}, {0xeb, 0xa0}, {0xec, 0x20}};
+        auto* sensor = esp_camera_sensor_get();
+        if (!sensor || !sensor->set_reg) return;
+        for (const auto& value : values) if (sensor->set_reg(sensor, value[0], 0xff, value[1]) < 0) return;
+    }
     SdkCameraAdapter sdk_;
 };
 struct Camera {
@@ -91,7 +101,7 @@ bool startCameraTask(CameraSlot& slot, SharedBusGate& gate, std::uint8_t* frame,
     camera_config_t config;
     if (handle || !frame || !describe_camera_config(k151_i2c_port, config)) return false;
     auto* camera = new (storage) Camera(config, gate, slot, frame, size);
-    handle = xTaskCreateStatic(run, "koko-cam", sizeof stack / sizeof *stack, camera, 1, stack, &control);
+    handle = xTaskCreateStatic(run, "companion-cam", sizeof stack / sizeof *stack, camera, 1, stack, &control);
     return handle != nullptr;
 }
 unsigned cameraStackFree() { return handle ? static_cast<unsigned>(uxTaskGetStackHighWaterMark(handle) * sizeof *stack) : 0; }

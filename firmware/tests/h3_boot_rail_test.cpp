@@ -80,7 +80,7 @@ int main() {
     auto result = robot.run();
     assert(result == "hello");
     result = robot.ask(robot.host.welcome(uuid(9000)));
-    assert(result == "fault:headTouch=hardware,camera=hardware,idleMotion=hardware");
+    assert(result == "fault:headTouch=hardware,camera=hardware,motion=hardware,idleMotion=hardware");
     result = robot.ask(robot.host.control(true));
     assert(result == "control");
     unsigned id = 10;

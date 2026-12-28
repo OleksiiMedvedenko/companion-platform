@@ -1,5 +1,6 @@
 // The protected head move against a fake head with faults. Proves the rules, not the hardware.
 #include "../h3-review/HeadDrive.hpp"
+#include "../h3-stable/HubMove.hpp"
 #include <cassert>
 #include <cstdio>
 #include <cstdlib>
@@ -243,6 +244,54 @@ int main() {
         b.run([&](std::uint32_t t) { b.head.axis[1].celsius = t > 1200 ? 55 : 30; });
         assert(b.control.fault() == HeadFault::heat); // a real defect stays one
     }
+    { // Yes and no: visible from every position, inside the five seconds of the contract, back where it began.
+        using koko::device::HeadAction;
+        for (const auto action : {HeadAction::nod, HeadAction::shake}) for (const bool normal : {false, true})
+            for (const HeadPose from : {HeadPose{0, 150}, {550, 50}, {-550, 500}, {300, 90}}) {
+            Head head; HeadWatchdog dog; HeadDrive drive{head, dog, {700, -20, 600, 350}};
+            head.axis[0].raw = servo_raw(Servo::yaw, from.yaw); head.axis[1].raw = servo_raw(Servo::pitch, from.pitch);
+            std::uint32_t now = 0;
+            const bool ok = drive.begin(now, hub_path({action, normal})); assert(ok);
+            int low = 9999, high = -9999, turns = 0, way = 0, before = 0;
+            const int at = action == HeadAction::nod ? 1 : 0;
+            while (drive.busy()) {
+                head.now = now += 20; head.pass(); drive.step(now, true); dog.serve(now, head);
+                const int seen = at ? servo_tenths(Servo::pitch, static_cast<int>(head.axis[1].raw)) : servo_tenths(Servo::yaw, static_cast<int>(head.axis[0].raw));
+                if (low > high) before = seen;
+                low = std::min(low, seen); high = std::max(high, seen);
+                if (std::abs(seen - before) >= 20) { const int next = seen > before ? 1 : -1; turns += next != way; way = next; before = seen; }
+            }
+            const auto end = drive.pose();
+            assert(drive.completed() && head.powerOns == 1 && now < 4900 && turns == 4);
+            assert(std::abs(end.yaw - from.yaw) <= 10 && std::abs(end.pitch - from.pitch) <= 10);
+            assert(high - low >= (at ? 55 : 110) && (!at || low >= 40));
+        }
+        Bench b; // Stop in the middle of a leg
+        const bool ok = b.control.begin(b.now, hub_path({HeadAction::shake, true})); assert(ok);
+        for (int i = 0; i < 110; ++i) b.step();
+        assert(b.head.force()); b.step(false);
+        assert(!b.head.powered && !b.control.busy() && !b.control.completed() && b.control.fault() == HeadFault::none);
+        const auto left = hub_path({HeadAction::left, false}), right = hub_path({HeadAction::right, true}), center = hub_path({HeadAction::center, false});
+        assert(left.legs[0].yaw == 150 * ownLeft && right.legs[0].yaw == -350 * ownLeft && left.keepPitch && center.legs[0] == IdleHead::home && !center.keepPitch);
+    }
+    { // Power comes with the hand, so the lift follows the stroke at once. Without a stroke nothing moves.
+        Head head; HeadWatchdog dog; HeadDrive drive{head, dog, {700, -20, 600, 350}};
+        std::uint32_t now = 0;
+        auto path = petting_path(); path.wait = true;
+        const auto step = [&] { head.now = now += 20; head.pass(); drive.step(now, true); dog.serve(now, head); };
+        bool ok = drive.begin(now, path); assert(ok);
+        while (now < 1600) { step(); assert(drive.busy() && !head.force()); }
+        const double rest = head.axis[1].raw;
+        drive.go(); const auto told = now;
+        while (head.axis[1].raw - rest < 6) step(); // two degrees
+        assert(now - told < 450);
+        while (drive.busy()) step();
+        assert(drive.completed() && std::abs(drive.pose().pitch - drive.from().pitch - 120) <= 10);
+        ok = drive.begin(now, path); assert(ok);
+        const auto begun = now;
+        while (drive.busy()) { step(); assert(!head.force()); }
+        assert(now - begun < 2700 && drive.fault() == HeadFault::none && !drive.completed() && !head.powered);
+    }
     { // Three stalls in a row are a defect, a finished move starts the count again.
         StallPatience patience;
         const auto stall = [&] { return patience.judge(HeadFault::stall); };
@@ -286,7 +335,7 @@ int main() {
         // Turned further away than a look may start from: no torque, and it works again later.
         while (drive.busy()) { head.now = now += 20; head.pass(); drive.step(now, true); }
         head.axis[0].raw = 460 + 260;
-        bool ok = drive.begin(now, {0, 150}); assert(ok);
+        bool ok = drive.begin(now, HeadPose{0, 150}); assert(ok);
         while (drive.busy()) { head.now = now += 20; head.pass(); drive.step(now, true); assert(!head.force()); }
         assert(drive.fault() == HeadFault::range && drive.recover());
     }

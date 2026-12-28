@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 #include <cstdint>
 
 // Plans head moves only. No servo, power or bus access here.
@@ -58,6 +59,21 @@ private:
     std::uint32_t begin_ = 0, duration_ = 0;
     bool moving_ = false;
 };
+
+// One powered session: up to four moves from rest to rest, one after another.
+struct HeadPath {
+    std::array<HeadPose, 4> legs{};
+    int count = 1, speed = 0;
+    bool relative = false;  // the legs count from where the head is
+    bool keepPitch = false; // only yaw moves
+    bool gentle = false;    // a hand is on the head: any resistance ends it without a fault
+    bool wait = false;      // power on now, move when told
+};
+constexpr HeadPath path_to(HeadPose target, int speed) {
+    HeadPath path;
+    path.legs[0] = target; path.speed = speed;
+    return path;
+}
 
 // The range of the looks around, wider than that of the named moves.
 inline constexpr HeadLimits idleLimits{550, 50, 500, 350};

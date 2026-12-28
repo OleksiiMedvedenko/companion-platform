@@ -230,7 +230,7 @@ bool startMediaTask(const radio::Provision& provision, MediaLink& link) {
     if (!memory) return false;
     auto* media = new (memory) Media(provision, link);
     quiesced.store(false);
-    handle = xTaskCreateStatic(run, "koko-media", sizeof stack / sizeof *stack, media, 1, stack, &control);
+    handle = xTaskCreateStatic(run, "companion-media", sizeof stack / sizeof *stack, media, 1, stack, &control);
     if (handle) return true;
     media->tls.wipe();
     quiesced.store(true);

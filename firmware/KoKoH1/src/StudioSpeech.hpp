@@ -83,7 +83,7 @@ void fillSmooth(const Contour& shape,const Contour* hole,Color color,Span span) 
             std::array<float,16> cross;
             unsigned n=0;
             for(unsigned part=0;part<parts;++part)
-                for(unsigned i=0,j=edges[part].size()-1;i<edges[part].size();j=i++) {
+                for(unsigned i=0,j=static_cast<unsigned>(edges[part].size())-1;i<edges[part].size();j=i++) {
                     const auto a=edges[part][i],b=edges[part][j];
                     if((a.y>row)!=(b.y>row)&&n<cross.size())
                         cross[n++]=static_cast<float>((b.x-a.x)*(row-a.y)/(b.y-a.y)+a.x);

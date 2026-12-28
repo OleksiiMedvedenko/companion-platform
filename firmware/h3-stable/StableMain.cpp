@@ -1,4 +1,4 @@
-// H3 STAGE 2 CANDIDATE - NOT APPROVED. H2.13 behavior plus head touch, camera and idle head moves.
+// H3 STAGE 2 CANDIDATE - NOT APPROVED. H2.13 behavior plus head touch, camera, head moves and a face led by the hub.
 #include <Arduino.h>
 #include <M5GFX.h>
 #undef bit // Arduino macro, clashes with koko::device::bit
@@ -9,7 +9,7 @@
 #include <cstring>
 #include <optional>
 #include "KoKoH1/src/StudioAnimation.hpp"
-#include "KoKoH1/src/StudioEffects.hpp"
+#include "KoKoH1/src/StudioSpeech.hpp"
 #include "KoKoH1/src/FaceState.hpp"
 #include "ProvisionPacket.hpp"
 #include "StableLifecycle.hpp"
@@ -18,6 +18,7 @@
 #include "h3-stable/Aliveness.hpp"
 #include "h3-stable/CapabilityPump.hpp"
 #include "h3-stable/Drowsy.hpp"
+#include "h3-stable/HubMove.hpp"
 #include "h3-stable/InternalBus.hpp"
 #include "h3-stable/LocalInputs.hpp"
 #include "h3-stable/LocalReaction.hpp"
@@ -60,6 +61,12 @@ h3::Rest rest;
 h3::Drowsy drowsy;
 h3::Petting petting;
 bool leaning = false; // the one move that goes on under a hand
+bool hubMove = false; // a named move runs. It ends every move of the robot itself
+MoveState moveKind = MoveState::none;
+bool talking = false; // the PC speaks now, so the mouth moves
+koko::studio::Speech speech;
+Expression shown = Expression::neutral;
+PoseSource shownBy = PoseSource::own;
 unsigned leans = 0;
 std::optional<h3::HeadPose> wish; // one move for falling asleep or waking up
 constexpr h3::HeadPose asleepPose{0, h3::idleLimits.pitchLow};
@@ -74,6 +81,7 @@ std::uint64_t naturalEnd = 0, lastRender = 0, lastReport = 0, lastPump = 0, last
 koko::h1::Review ota = koko::h1::Review::blocked;
 
 std::uint64_t now() { return static_cast<std::uint64_t>(esp_timer_get_time()) / 1000; }
+double chance() { return esp_random() / 4294967296.0; }
 bool render(std::uint64_t stamp) {
     canvas.fillSprite(koko::studio::rgb565(koko::studio::background));
     auto frame = animation.sampleFrame(stamp);
@@ -83,8 +91,12 @@ bool render(std::uint64_t stamp) {
         canvas.fillCircle(static_cast<int>(std::lround(x)), static_cast<int>(std::lround(y)),
                           static_cast<int>(std::lround(r)), koko::studio::rgb565(color));
     };
-    koko::studio::draw(frame, emit);
-    koko::studio::drawExpressionEffects(frame, emit);
+    const Look look = pump ? pump->look() : Look{};
+    frame.color = look.color;
+    const auto& mouth = speech.step(static_cast<double>(stamp), talking, chance);
+    koko::studio::drawFace(frame, mouth, talking, look.soft, emit, [](int x, int y, int w, std::uint32_t color) {
+        canvas.drawFastHLine(x, y, w, koko::studio::rgb565(color));
+    });
     // Drawn last, so no expression can cover them.
     if (capturing) { // red dot with a white ring, top right
         canvas.fillCircle(296, 24, 18, TFT_WHITE);
@@ -95,8 +107,10 @@ bool render(std::uint64_t stamp) {
     lastRender = now();
     return shown;
 }
-bool show(Expression pose) {
+bool show(Expression pose, PoseSource by = PoseSource::own) {
     if (!ready) return false;
+    shown = pose;
+    shownBy = pose == Expression::neutral ? PoseSource::own : by;
     const auto stamp = now();
     naturalEnd = 0;
     if (pose == Expression::neutral) animation.cut(pose, stamp);
@@ -104,7 +118,27 @@ bool show(Expression pose) {
     render(stamp);
     return true;
 }
-bool submit(Expression pose) { hostDrew = true; return (pose == Expression::neutral || lifecycle.state() == State::running) && show(pose); }
+bool submit(Expression pose) {
+    hostDrew = true;
+    if (pump && pump->talking(now())) return true; // the scene goes first and has its own pose
+    return (pose == Expression::neutral || lifecycle.state() == State::running) && show(pose, PoseSource::hub);
+}
+// The voice of the PC began, changed its pose or ended.
+void followScene(bool running) {
+    const bool talks = running && pump->talking(now());
+    const auto pose = pump->talkPose();
+    if (talks && (!talking || pose != shown)) {
+        animation.change(pose, now());
+        shown = pose;
+    } else if (!talks && talking && !pump->displayRemaining(now())) {
+        if (pump->armed()) { animation.change(Expression::neutral, now()); shown = Expression::neutral; }
+        else show(Expression::neutral); // Stop never fades
+    }
+    if (talks) { naturalEnd = 0; shownBy = PoseSource::hub; }
+    else if (shown == Expression::neutral) shownBy = PoseSource::own;
+    talking = talks;
+}
+void startMove(const h3::HeadPath& path, MoveState kind) { if (h3::startHeadMove(busGate, path)) moveKind = kind; }
 bool showIndicator(bool on) {
     if (!ready) return false;
     capturing = on;
@@ -281,41 +315,64 @@ void loop() {
                             ota == koko::h1::Review::trial, action == Action::offlineTap, pump->connected(),
                             pump->armed() && pump->idleMotionGranted()}) &&
         !pump->lockedOut() && pump->client().core().faults()[slot(Capability::idleMotion)] == FaultReason::none && koko_radio_denies() == 0;
-    const auto random = [] { return esp_random() / 4294967296.0; };
+    const auto random = chance;
+    const bool hubFirst = hubMove || (running && pump->moveWaiting());
+    if (hubFirst) wish.reset();
     if (still) lastStill = stamp;
     if (!alive) wish.reset();
-    const bool movable = alive && !still;
+    const bool movable = alive && !still && !hubFirst;
     // Waking up: the hand goes away first.
     if (wish && movable && stamp - lastStill >= 800 && !h3::headMoving()) {
-        h3::startHeadMove(busGate, *wish, 150);
+        startMove(h3::path_to(*wish, 150), MoveState::drowsy);
         wish.reset();
     }
-    // Petted: a small slow lift into the hand, at most to the top of the looks. The screen, a photo and Stop still end it.
-    const bool pettable = alive && !raw && !lcd.stablePressed() && !pump->indicator();
+    // Petted: up into the hand, at most to the top of the looks. The screen, a photo and Stop still end it.
+    const bool pettable = alive && !hubFirst && !raw && !lcd.stablePressed() && !pump->indicator();
     leaning = leaning && h3::headMoving();
-    const int room = std::min(70, h3::idleLimits.pitchHigh - h3::headPose().pitch);
-    if (petting.step(stamp, head.touching(), head.stroked(), pettable && !h3::headMoving()) && room >= 20) {
-        leaning = h3::startHeadMove(busGate, {0, room}, 120, true);
-        leans += leaning;
+    const auto petted = petting.step(stamp, head.touching(), head.stroked(), pettable && (!h3::headMoving() || h3::headWaiting()));
+    if (petted == h3::Petting::Answer::lift && h3::headWaiting()) { h3::goHead(); ++leans; }
+    else if (petted != h3::Petting::Answer::none) {
+        auto path = h3::petting_path();
+        path.wait = petted == h3::Petting::Answer::wake;
+        startMove(path, MoveState::pet);
+        leaning = h3::headMoving();
+        leans += leaning && !path.wait;
     }
     const auto nod = drowsy.step(stamp, rest.stage() == h3::Rest::Stage::resting, random);
     if (nod != h3::Drowsy::Nod::none && movable && !h3::headMoving()) {
         const bool lift = nod == h3::Drowsy::Nod::lift;
         const auto from = h3::headPose();
+        const double side = random() * 2 - 1;
+        if (nod == h3::Drowsy::Nod::stir) // the eyes open for a moment: a small sleepy look
+            startMove(h3::path_to(h3::idleLimits.clamp({from.yaw + static_cast<int>(side * 100) + (side < 0 ? -60 : 60), from.pitch + static_cast<int>(random() * 50)}), 130), MoveState::drowsy);
+        else {
         const int pitch = (lift ? 130 : 70) + static_cast<int>(random() * 30);
-        h3::startHeadMove(busGate, {from.yaw, pitch}, lift ? 200 : from.pitch - pitch > 100 ? 150 : 70);
+        startMove(h3::path_to({from.yaw, pitch}, lift ? 200 : from.pitch - pitch > 100 ? 150 : 70), MoveState::drowsy);
+        }
     }
     const bool lively = movable && !wish && rest.stage() == h3::Rest::Stage::awake;
     h3::HeadPose look;
     if (idleHead.step(static_cast<std::uint32_t>(stamp), lively, h3::headMoving(), h3::headPose(), random, look))
-        h3::startHeadMove(busGate, look, h3::idle_speed(h3::headPose(), look, random()));
-    h3::serveHeadMove(movable || (leaning && pettable));
+        startMove(h3::path_to(look, h3::idle_speed(h3::headPose(), look, random())), MoveState::look);
+    // The hub: starts as soon as the motors of the last own move are off again. A photo waits for its end.
+    if (running && pump->moveWaiting() && !h3::headMoving() && !pump->indicator() && !pump->lockedOut()) {
+        startMove(h3::hub_path(pump->order()), moveState(pump->order().action));
+        hubMove = h3::headMoving();
+        if (hubMove && !pump->moveStarted(now())) pump->halt(now(), submit);
+    }
+    h3::serveHeadMove(hubMove ? pump->moveActive() : movable || (leaning && pettable));
+    if (hubMove && !h3::headMoving()) {
+        hubMove = false;
+        if (!pump->moveEnded(h3::headArrived() ? EndReason::completed : EndReason::hardware)) pump->halt(now(), submit);
+    }
+    if (!h3::headMoving()) moveKind = MoveState::none;
     // The memory of the move comes back a little after its end, and the camera needs it.
     if (h3::headMoving()) lastMoving = stamp;
     pump->holdCamera(lastMoving && stamp - lastMoving < 200);
     // A head turned too far by hand is no defect: the next look tries again.
     if (const auto fault = h3::takeHeadFault(); fault != h3::HeadFault::none && fault != h3::HeadFault::range &&
-        !pump->reportFault(Capability::idleMotion, h3::fault_reason(fault), now())) pump->halt(now(), submit);
+        (!pump->reportFault(Capability::idleMotion, h3::fault_reason(fault), now()) ||
+         !pump->reportFault(Capability::motion, h3::fault_reason(fault), now()))) pump->halt(now(), submit);
     h3::HeadTap headTap;
     h3::HeadTouchEvent touch;
     // A stopped robot reads no head sensor. An unsafe rail reading keeps it off too.
@@ -341,23 +398,26 @@ void loop() {
         const auto remaining = pump->displayRemaining(lastPump);
         naturalEnd = remaining ? lastPump + remaining : 0;
     }
+    followScene(running && pump->connected());
     // Before the reaction, so that a touch smiles right after waking up.
     const bool local = lifecycle.state() == State::locked || (lifecycle.state() == State::running && !pump->quiet());
-    const bool shown = hostDrew || pump->displayRemaining(now()) > 0;
-    const bool company = lcd.stablePressed() || head.touching() || pump->indicator() || shown || (alive && !wasAlive);
+    const bool led = hostDrew || talking || pump->displayRemaining(now()) > 0;
+    const bool company = lcd.stablePressed() || head.touching() || pump->indicator() || led || hubFirst || (alive && !wasAlive);
     hostDrew = false;
     wasAlive = alive;
     const auto change = rest.step(now(), local, company, ota == koko::h1::Review::trial ? h3::Rest::trial : h3::Rest::usual);
     if (change == h3::Rest::Change::slept) { show(Expression::sleepy); wish = asleepPose; }
-    if (change == h3::Rest::Change::woke) { if (!shown) show(Expression::neutral); wish = h3::IdleHead::home; }
+    if (change == h3::Rest::Change::woke) { if (!led) show(Expression::neutral); if (!hubFirst) wish = h3::IdleHead::home; }
     h3::LocalReaction::Input input;
     input.allowed = local;
-    input.hostBusy = pump->displayRemaining(now()) > 0;
+    input.hostBusy = talking || pump->displayRemaining(now()) > 0;
     input.lcd = lcd.stablePressed();
     input.head = head.touching();
     input.stroke = head.stroked();
-    reaction.step(now(), input, [](Expression pose) { show(pose); });
+    reaction.step(now(), input, [](Expression pose) { show(pose, PoseSource::touch); });
     if (reaction.until()) naturalEnd = reaction.until();
+    const DeviceState state{0, shown, shownBy, talking, static_cast<RestState>(rest.stage()), moveKind};
+    if (!pump->report(state, now())) pump->halt(now(), submit);
     const auto next = now();
     if (next - lastRender >= 40) render(next);
     if (next - lastReport >= 2000) { lastReport = next; report(next, raw); }

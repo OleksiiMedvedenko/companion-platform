@@ -47,12 +47,15 @@ struct HeadReport {
     HeadTotals totals{};
 };
 bool cutHeadPower(SharedBusGate& gate); // at boot, before any move
-bool startHeadMove(SharedBusGate& gate, HeadPose target, int speed, bool gentle = false);
+bool startHeadMove(SharedBusGate& gate, const HeadPath& path);
+bool headWaiting();              // power is on and the path waits for goHead
+void goHead();
 void serveHeadMove(bool allowed);
 bool headMoving();               // no photo while true
 unsigned headMoves();            // started in this boot
 HeadPose headPose();             // after the last move
 HeadFault takeHeadFault();       // each fault once
+bool headArrived();              // the last move ended at its target
 const HeadReport* headReport();  // the last move, null while moving
 // Numbers only. Separate from the control connection.
 extern radio::Diagnostics mediaDiagnostics;

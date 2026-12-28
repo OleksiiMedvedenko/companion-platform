@@ -7,6 +7,9 @@ namespace koko::h3 {
 // settle. The frame limit only guards against a clock that stands still.
 inline constexpr unsigned provisionalStaleFrames = 2, provisionalSettleFrames = 90;
 inline constexpr std::uint32_t provisionalSettleMs = 1500;
+// A dark room needs longer exposures, and the sensor gets there only step by step.
+inline constexpr std::uint32_t provisionalDarkMs = 3500;
+inline constexpr unsigned provisionalDark = 70;
 
 // How the last photo settled, for the serial report. No picture content.
 struct CameraExposure { std::atomic<unsigned> frames{0}, first{0}, last{0}, settleMs{0}; };
@@ -77,7 +80,7 @@ public:
         const std::uint32_t since = clock();
         unsigned frames = 0, luma = 0;
         for (; frames < provisionalSettleFrames && result == CameraResult::ok && !stop() &&
-               (frames < provisionalStaleFrames || clock() - since < provisionalSettleMs); ++frames) {
+               (frames < provisionalStaleFrames || clock() - since < (luma < provisionalDark ? provisionalDarkMs : provisionalSettleMs)); ++frames) {
             result = session_.discard(&luma);
             if (frames == 0) exposure.first = luma;
         }
