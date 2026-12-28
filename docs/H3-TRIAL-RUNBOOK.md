@@ -23,7 +23,7 @@ stays in OTA1.
 2. Power on. Wait for the H2.13 face. Leave USB connected from now on.
 3. In an elevated PowerShell (the pairing folder is private) start
    `Start-Companion.ps1 -AiProvider fake` and wait for `READY`. If the Host rejects its private
-   configuration, check the certificate date first: it lasts 7 days.
+   configuration, read the pairing line of the start first: the certificate lasts 7 days and is renewed there.
 4. `Prepare-H3-ReadOnly.py --variant no-camera --snapshot --port COM3`. It must report the
    exact H2.13 image. The robot stays in the ROM loader with a dark screen.
 

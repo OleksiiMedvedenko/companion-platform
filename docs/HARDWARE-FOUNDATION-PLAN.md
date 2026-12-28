@@ -190,7 +190,12 @@ The conversation can choose only neutral and happy. The robot does not tell the 
 | V.1 | Done 2026-12-27: the Conversation page shows the voice of each language; the simulator uses the installed voices |
 
 The new Studio was tried with the real robot on 2026-12-28, see the [evidence](H3-PHYSICAL-EVIDENCE.md).
-Next, in this order: renewal of the pairing certificate before 2027-01-03, then S.2, D.2 and D.3, then the joystick (4.8), then stage 5.
+The pairing certificate is renewed by the start of Companion when less than 2 days are left (2026-12-28, tested on temporary
+folders; the first real renewal is expected from 2027-01-01). Open: Studio still says "Ask Claude to renew it", change it to
+"restart Companion" while Companion is closed. A robot that keeps its pairing without USB would need a new build and its
+own decision about stored secrets.
+
+Next, in this order: S.2, D.2 and D.3, then the joystick (4.8), then stage 5.
 The owner starts each of them.
 
 ### Next robot build

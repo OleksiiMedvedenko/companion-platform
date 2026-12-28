@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-28 | Automatic renewal of the pairing
+
+- The start of Companion renews the pairing with the robot when less than 2 days are left and keeps the previous folder.
+  Allowed by the owner. The robot learns the new one over USB, once (`renew-pairing.py`).
+
 ## 2026-12-28 | One big robot build, tested on the PC only
 
 - Contract: yes and no gestures, `gateway.scene` (color, style, the PC speaks) and `device.state` (what the robot shows and does).
