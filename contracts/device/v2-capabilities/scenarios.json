@@ -129,6 +129,22 @@
     {"at": 40, "send": "stop", "expect": ["control"]},
     {"at": 41, "send": "grant", "capability": "idleMotion", "expect": ["rejected:disarmed"]}
   ]},
+  {"name": "a gesture may use the idle motion grant", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "shake", "grant": "g1", "expect": ["rejected:disabled"]},
+    {"at": 20, "send": "grant", "capability": "idleMotion", "id": "g1", "expect": ["applied"]},
+    {"at": 30, "send": "nod", "grant": "g1", "expect": ["applied"]},
+    {"at": 31, "send": "shake", "grant": "g1", "expect": ["rejected:busy"]},
+    {"at": 40, "local": "moveDone", "expect": ["end:completed"]},
+    {"at": 50, "send": "shake", "grant": "g1", "expect": ["applied"]},
+    {"at": 60, "send": "revoke", "capability": "idleMotion", "grant": "g1", "expect": ["applied", "end:canceled:revoked"]},
+    {"at": 70, "send": "nod", "grant": "g1", "expect": ["rejected:disabled"]},
+    {"at": 80, "send": "grant", "capability": "idleMotion", "id": "g2", "expect": ["applied"]},
+    {"at": 81, "send": "center", "grant": "g2", "expect": ["rejected:disabled"]},
+    {"at": 90, "send": "nod", "grant": "g2", "expect": ["applied"]},
+    {"at": 100, "send": "mute", "expect": ["control", "end:canceled:muted"]}
+  ]},
   {"name": "uncalibrated idle motion", "calibrated": false, "steps": [
     {"at": 0, "local": "heartbeat", "expect": []},
     {"at": 5, "send": "arm", "expect": ["control"]},

@@ -2,7 +2,7 @@
 
 --check fails when the header no longer matches the contract. Scenario results
 come from the contract model run with the stage 2 capability set, so a scenario
-that uses named moves or audio expects `unsupported` here.
+that uses audio expects `unsupported` here.
 """
 from copy import deepcopy
 import importlib
@@ -14,9 +14,9 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 model = importlib.import_module("verify-h3-contract")
 HEADER = Path(__file__).with_name("h3_capability_fixtures.hpp")
-COMPILED = ["headTouch", "camera", "idleMotion"]
-REQUESTS = ["grant", "recover", "nod", "turn", "center", "capture", "play", "listen", "revoke", "release"]
-OPS = ["heartbeat", "tick", "touch", "lcdTouch", "mediaOpen", "mediaLost", "mediaDone", "cameraReady", "cameraStopped",
+COMPILED = ["headTouch", "camera", "motion", "idleMotion"]
+REQUESTS = ["grant", "recover", "nod", "shake", "turn", "center", "capture", "play", "listen", "revoke", "release"]
+OPS = ["heartbeat", "tick", "touch", "lcdTouch", "mediaOpen", "mediaLost", "mediaDone", "cameraReady", "cameraStopped", "moveDone",
        "fault", "disconnect", "connect", "reboot", "arm", "stop", "mute", *REQUESTS]
 FIELDS = {"at", "local", "send", "expect", "repeat", "indicator", "capability", "id", "grant", "target", "duration", "set",
           "generation", "bytes"}
@@ -37,7 +37,7 @@ def mutation(before, after):
 
 
 def replay(scenario, frames):
-    """Run the contract model without named moves and audio. Yields one row per step."""
+    """Run the contract model without audio. Yields one row per step."""
     device = model.Device(COMPILED)
     labels, generation, revision, spare = {}, 0, 0, 1000
 
@@ -47,7 +47,7 @@ def replay(scenario, frames):
     for step in scenario["steps"]:
         event, capability = step.get("local"), step.get("capability")
         media = "camera" in device.grants
-        absent = event in ("audio", "moveDone") or event in ("mediaOpen", "mediaLost") and not media or \
+        absent = event == "audio" or event == "moveDone" and "motion" not in device.ops or event in ("mediaOpen", "mediaLost") and not media or \
             event == "mediaDone" and "camera" not in device.ops or event == "fault" and capability not in COMPILED or \
             event in ("cameraReady", "cameraStopped") and not device.camera_on
         if set(step) - FIELDS:
@@ -128,7 +128,7 @@ def render():
               "struct Mutation { std::uint8_t frame; std::uint16_t at, remove; const char* insert; };",
               "inline constexpr Mutation mutations[] = {"]
     for name, path, value in cases["invalid"] + [case for case in cases["mediaBinding"] if case[0] == "mediaWelcome"]:
-        if name not in REQUESTS + ["control", "mediaWelcome"]:
+        if name not in REQUESTS + ["control", "mediaWelcome", "scene", "sceneQuiet"]:
             continue
         broken = deepcopy(frames[name])
         model.assign(broken, path, value)

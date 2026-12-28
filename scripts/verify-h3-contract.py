@@ -26,12 +26,13 @@ MOVES = {"motion", "idleMotion"}
 MEDIA = {"camera": 1, "speaker": 2, "microphone": 3}
 MUTED = {"motion", "idleMotion", "speaker", "microphone"}
 COMMAND = {"device.motion": "motion", "device.capture": "camera", "device.play": "speaker", "device.listen": "microphone"}
-FROM_GATEWAY = {"grant", "recover", "nod", "turn", "center", "capture", "play", "listen", "revoke", "release", "control",
+GESTURES = {"nod", "shake"}
+FROM_GATEWAY = {"scene", "sceneQuiet", "grant", "recover", "nod", "shake", "turn", "center", "capture", "play", "listen", "revoke", "release", "control",
                 "mediaWelcome"}
 MARGIN, LEASE, LEDGER, WINDOW = 10, 6000, 256, 2000
 TOUCH_GAP = 2000
 BYTES_PER_MS, PREBUFFER, BUFFER, UNDERRUN = 32, 16000, 32000, 500
-GUARDS = ["sequence", "session", "lease", "duplicate", "advertised", "faulted", "armed", "generation", "anchor", "ttl",
+GUARDS = ["gestureEnds", "sequence", "session", "lease", "duplicate", "advertised", "faulted", "armed", "generation", "anchor", "ttl",
           "muted", "grant", "grantExpiry", "calibrated", "media", "busy", "draining", "revokeOnStop", "revokeOnGeneration",
           "revokeOnMute", "revokeOnDisconnect", "revokeOnFault", "revokeOnMediaLoss", "grantDeadline", "drainAcrossSessions",
           "pendingFault", "shortClip", "underrun", "overflow", "ledger", "touchLedger", "touchRate"]
@@ -97,9 +98,11 @@ class Device:
 
     def drop(self, capability, reason, pending):
         """Revoke one grant and finish its operation. A start that never happened gets its only ACK."""
-        self.grants.pop(capability, None)
+        grant = self.grants.pop(capability, None)
         if not MEDIA.keys() & self.grants.keys():
             self.media = False
+        if capability == "idleMotion" and grant and self.ops.get("motion", {}).get("grantId") == grant["id"] and self.on("gestureEnds"):
+            capability = "motion"
         if capability not in self.ops:
             return []
         if self.ops[capability]["pending"]:
@@ -231,6 +234,9 @@ class Device:
     def refuse(self, kind, frame, capability, now):
         command, recover = frame["command"], kind == "gateway.recover"
         grant = self.grants.get(capability)
+        idle = self.grants.get("idleMotion")
+        if kind == "device.motion" and command["action"] in GESTURES and idle and idle["id"] == command["grantId"]:
+            grant = idle
         occupied = capability in self.ops or (capability in MEDIA and kind in COMMAND and MEDIA.keys() & self.ops.keys())
         checks = [
             ("advertised", capability not in self.advertised, "unsupported"),
@@ -261,7 +267,7 @@ class Device:
         if kind == "gateway.grant":
             self.grants[capability] = {"id": command["id"], "expires": self.grant_deadline(frame)}
             return [self.ack(command, capability, "applied")]
-        op = {key: command[key] for key in ("id", "correlationId", "outputGeneration")}
+        op = {key: command[key] for key in ("id", "correlationId", "outputGeneration", "grantId")}
         op.update(pending=kind in ("device.play", "device.capture"), deadline=self.sent + frame["remainingMs"] - MARGIN)
         if kind == "device.listen":
             op["limit"] = now + command["maxMs"]
@@ -648,7 +654,7 @@ def verify_schemas(frames, cases):
     def check(frame):
         raw = json.dumps(frame, separators=(",", ":"))
         strict(raw, media if frame["type"].startswith("media.") else control)
-        if frame["type"].startswith(("device.capabilityAck", "device.capabilityEnd", "device.fault", "device.headTouch")):
+        if frame["type"].startswith(("device.capabilityAck", "device.capabilityEnd", "device.fault", "device.headTouch", "device.state")):
             expect(len(raw) <= 512, "firmware send slot")
 
     for name, frame in frames.items():

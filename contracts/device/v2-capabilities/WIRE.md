@@ -6,7 +6,7 @@ Extends the exact v1-expressions-long revision in `BASE.sha256` with head touch,
 
 - Envelopes keep numeric `v: 1`. The exact `contractHash` selects this revision, as in H2.12 and H2.13. `REVISION.sha256` holds a candidate hash for PC tests and separately approved, supervised trial images. It changes with every edit until freeze, after the target measurements in ADR-0027. Every image and Host pair must use the same exact hash. The all-zero hash in fixtures must be rejected by every implementation.
 - H2.9, H2.12 and H2.13 devices keep their hashes, frames and limits. The Host sends no frame from this extension to them. An older Host closes a new device with 1008.
-- `capabilities` lists `lcd`, `lcdTouch`, then the compiled-in subset of `headTouch`, `camera`, `motion`, `idleMotion`, `speaker`, `microphone` in that order. **Advertised means compiled in. It never means enabled, calibrated or healthy.** An image omits what it does not contain. The stage 2 image must not contain or advertise `motion` or `idleMotion`.
+- `capabilities` lists `lcd`, `lcdTouch`, then the compiled-in subset of `headTouch`, `camera`, `motion`, `idleMotion`, `speaker`, `microphone` in that order. **Advertised means compiled in. It never means enabled, calibrated or healthy.** An image omits what it does not contain.
 
 ## Grants
 
@@ -58,9 +58,9 @@ The Host matches session, ID, correlation, generation and capability. Late ACKs 
 
 **Head touch.** One `device.headTouch` per debounced touch, sent on release, with zone 1–3 and `heldMs`. At most one per 2 s, matching the Host touch cooldown. Others are dropped, not queued. A touch held for 10 s is reported once and then ignored until release. Zone order and debounce are TBD from measurement. LCD and head touches share the v1 ledger of 256 per session. The 257th closes the session, as in the current Host. The event may feed the existing reaction policy. It cannot arm, grant or start any capability here.
 
-**Motion.** `nod` with an amount, `turn` left or right with an amount, `center`. Amounts are `small` and `normal`, resolved by a device table. No angle, speed, torque, current, duration or servo ID on the wire. Limits live on the device: **range, speed, current and maximum move time are owner/calibration TBD**. Without an approved table every motion grant is `notCalibrated`. The device enforces its limits and a move timeout even if the Host is silent. No automatic centering after boot, Stop, fault or recovery. `turn` goes to an absolute named yaw target measured from the calibrated center, so repeating it does not move further. Left is the robot's own left. `turn` keeps pitch. `nod` keeps yaw and returns to its starting pitch. `center` moves both axes to the calibrated center.
+**Motion.** `nod` (yes) or `shake` (no) with an amount, `turn` left or right with an amount, `center`. Amounts are `small` and `normal`, resolved by a device table. No angle, speed, torque, current, duration or servo ID on the wire. Limits live on the device: **range, speed, current and maximum move time are owner/calibration TBD**. Without an approved table every motion grant is `notCalibrated`. The device enforces its limits and a move timeout even if the Host is silent. No automatic centering after boot, Stop, fault or recovery. `turn` goes to an absolute named yaw target measured from the calibrated center, so repeating it does not move further. Left is the robot's own left. `turn` keeps pitch. `nod` keeps yaw and returns to its starting pitch, `shake` keeps pitch and returns to its starting yaw. Both are gestures of a conversation, so they may name the current `idleMotion` grant instead of a motion grant. They then end with that grant. `turn` and `center` need the motion grant. `center` moves both axes to the calibrated center.
 
-**Idle motion.** A grant without commands. While it is active the device may make small, slow looks at irregular times that it chooses itself, inside the same approved limits as motion. The Host does not trigger, time or describe them, and the device sends nothing about them. It keeps still during a touch, a capture and audio. A named motion replaces an idle look and is not `busy` because of it. A look that was not possible is dropped, not made up for. When the grant ends, a running look stops where it is, as in Stop. Never enabled by boot, arm, touch or a model.
+**Idle motion.** A grant without commands. While it is active the device may make small, slow looks at irregular times that it chooses itself, inside the same approved limits as motion. The Host does not trigger, time or describe them, and the device only names them in `device.state`. It keeps still during a touch, a capture and audio. A named motion replaces an idle look and is not `busy` because of it. A look that was not possible is dropped, not made up for. When the grant ends, a running look stops where it is, as in Stop. Never enabled by boot, arm, touch or a model.
 
 **Camera.** One snapshot per `device.capture`: QVGA RGB565, rows top to bottom, high byte of each pixel first, exactly 153,600 bytes. Byte order needs a color check on the unit. No streaming, repeat or shutter sound. Each capture is an explicit operator request, never model-selected. Init must finish inside the 2 s ACK window. A grant does not initialize the camera, because capture probably starts at `esp_camera_init`. One operation runs in this order: indicator, init, `applied`, discard stale frames (count TBD), capture and copy, return the frame, deinit, finish the transfer, `completed`.
 
@@ -69,6 +69,19 @@ The Host matches session, ID, correlation, generation and capability. Late ACKs 
 **Microphone.** Same format, explicit push-to-talk, 500–15,000 ms. `device.release` ends it normally. The bound ends it if the release is lost. Speaker and microphone exclude each other. No wake word or continuous listening.
 
 The device draws a visible indicator before camera or microphone starts and keeps it until the sensor has stopped. For the camera, stopped means deinit succeeded and all buffers were returned. It does not prove that the sensor is unpowered. The Host cannot hide it. If it cannot be drawn, the camera latches a `hardware` fault and the request is `rejected` as `faulted`.
+
+## Scene and state
+
+`gateway.scene` is the wanted look, a snapshot like `gateway.control` and not a command: no ID, no ACK, no place in the ledger. `sceneRevision` starts at 1 in each session and rises by one; anything else closes the session. The Host sends it after the first heartbeat echo of a session and on changes, at most every 100 ms, and keeps only the newest one waiting.
+
+- `color` (RGB as a number) and `style` are the appearance of the face. They need no arm, survive Stop and session loss, and are forgotten at reboot.
+- `talking` means that the PC speaks now. The device moves the mouth by itself, keeps the eyes of `pose`, and draws no blush, hearts or wide smile meanwhile. No sound, text or loudness is on the wire. It is ignored without the current arm and generation; a late frame is not an error.
+- Talking ends `holdMs` after the frame arrived. The Host repeats the scene while the voice goes on, so a lost PC cannot leave the mouth moving. `talking: false` ends it at once. So do Stop, a generation change, session loss, lease loss and local hold-to-stop.
+- While talking the scene wins over an expression, its expiry and local reactions. Afterwards the robot returns to its own life.
+
+`device.state` tells what the robot really shows and does: `pose` and who chose it (`own`, `touch`, `hub`), `talking`, `rest`, the present `move` and the last `sceneRevision` it applied, 0 before the first. It is sent after the first heartbeat echo and on changes, at most every 500 ms. Only one waits in the outbox and it is encoded with the newest values. It is information: the Host never arms, grants or commands anything because of it. A `move` of the robot itself is `look`, `pet` or `drowsy`.
+
+The hub goes first: a named motion ends a look, a lean or a nod of drowsiness and starts when motor power is off again, inside its TTL. A named motion, a scene that talks and an expression wake the robot up.
 
 ## Media connection
 
@@ -99,7 +112,7 @@ Disconnect and lease loss do the same locally, without messages. Lease detection
 
 The existing DevicePipe send ring has 4 slots and closes the session on overflow. Heartbeat, control ACK and display ACK enter it directly, at most one of each outstanding. All other frames, including LCD taps, wait in a bounded outbox of 16 and move **one at a time, only when the ring is empty**. Sequence numbers are assigned at that move. Three slots therefore stay free for direct frames.
 
-The Host keeps at most one unanswered request and one unanswered revoke or release per capability. Worst case in the outbox: 12 ACKs, 2 Ends, 1 combined fault and 1 touch, 16 entries. A touch is dropped if one is waiting. Stop during a move and a media operation gives a control ACK, two Ends and possibly a heartbeat: at most three frames in the ring at once. Outbox overflow closes the session.
+The Host keeps at most one unanswered request and one unanswered revoke or release per capability. Worst case in the outbox: 12 ACKs, 2 Ends, 1 combined fault, 1 touch and 1 state, 17 entries. This device compiles in four capabilities, so 8 ACKs are its real limit. A touch is dropped if one is waiting. Stop during a move and a media operation gives a control ACK, two Ends and possibly a heartbeat: at most three frames in the ring at once. Outbox overflow closes the session.
 
 ## Privacy
 

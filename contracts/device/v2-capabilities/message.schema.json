@@ -17,7 +17,9 @@
     { "$ref": "#/$defs/ack" },
     { "$ref": "#/$defs/end" },
     { "$ref": "#/$defs/fault" },
-    { "$ref": "#/$defs/headTouch" }
+    { "$ref": "#/$defs/headTouch" },
+    { "$ref": "#/$defs/scene" },
+    { "$ref": "#/$defs/state" }
   ],
   "$defs": {
     "id": { "$ref": "../v1/message.schema.json#/$defs/id" },
@@ -121,12 +123,12 @@
       "properties": {
         "type": { "const": "device.motion" },
         "grantId": { "$ref": "#/$defs/id" },
-        "action": { "enum": ["nod", "turn", "center"] },
+        "action": { "enum": ["nod", "shake", "turn", "center"] },
         "direction": { "enum": ["left", "right"] },
         "amount": { "enum": ["small", "normal"] }
       },
       "oneOf": [
-        { "properties": { "action": { "const": "nod" }, "direction": false }, "required": ["amount"] },
+        { "properties": { "action": { "enum": ["nod", "shake"] }, "direction": false }, "required": ["amount"] },
         { "properties": { "action": { "const": "turn" } }, "required": ["direction", "amount"] },
         { "properties": { "action": { "const": "center" }, "direction": false, "amount": false } }
       ]
@@ -161,6 +163,48 @@
         "grantId": { "$ref": "#/$defs/id" },
         "format": { "const": "pcm16le16kMono" },
         "maxMs": { "type": "integer", "minimum": 500, "maximum": 15000 }
+      }
+    },
+    "pose": {
+      "enum": ["neutral", "happy", "affection", "sad", "angry", "sleepy", "surprised", "curious", "shy", "wink", "skeptical", "thinking"]
+    },
+    "scene": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["v", "type", "sessionId", "seq", "sceneRevision", "outputGeneration", "color", "style", "talking", "pose", "holdMs"],
+      "properties": {
+        "v": { "const": 1 },
+        "type": { "const": "gateway.scene" },
+        "sessionId": { "$ref": "#/$defs/id" },
+        "seq": { "$ref": "#/$defs/seq" },
+        "sceneRevision": { "$ref": "#/$defs/seq" },
+        "outputGeneration": { "$ref": "#/$defs/safe" },
+        "color": { "type": "integer", "minimum": 0, "maximum": 16777215 },
+        "style": { "enum": ["pixel", "soft"] },
+        "talking": { "type": "boolean" },
+        "pose": { "$ref": "#/$defs/pose" },
+        "holdMs": { "type": "integer", "minimum": 0, "maximum": 5000 }
+      },
+      "if": { "properties": { "talking": { "const": true } } },
+      "then": { "properties": { "holdMs": { "minimum": 500 } } },
+      "else": { "properties": { "holdMs": { "const": 0 }, "pose": { "const": "neutral" } } }
+    },
+    "state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["v", "type", "sessionId", "seq", "sceneRevision", "pose", "source", "talking", "rest", "move", "uptimeMs"],
+      "properties": {
+        "v": { "const": 1 },
+        "type": { "const": "device.state" },
+        "sessionId": { "$ref": "#/$defs/id" },
+        "seq": { "$ref": "#/$defs/seq" },
+        "sceneRevision": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        "pose": { "$ref": "#/$defs/pose" },
+        "source": { "enum": ["own", "touch", "hub"] },
+        "talking": { "type": "boolean" },
+        "rest": { "enum": ["awake", "resting", "asleep"] },
+        "move": { "enum": ["none", "look", "pet", "drowsy", "nod", "shake", "turn", "center"] },
+        "uptimeMs": { "$ref": "#/$defs/safe" }
       }
     },
     "revoke": {

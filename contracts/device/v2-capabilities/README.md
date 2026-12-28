@@ -1,6 +1,6 @@
 # Device capabilities | CANDIDATE
 
-**Not frozen. Not approved for a device.** Stage 2 implements head touch and camera from it, under H3 / AC-010–015 and H4 / AC-021/024. `REVISION.sha256` is a candidate for PC tests and changes with every edit. Run the verifier with `--write-revision` after an edit and update both codecs. Decision record: [ADR-0027](../../../docs/adr/0027-device-capability-contract.md).
+**Not frozen. Not approved for a device.** Stage 2 implements head touch and camera from it, under H3 / AC-010–015 and H4 / AC-021/024. The robot build after it adds named moves, the scene and the state report. `REVISION.sha256` is a candidate for PC tests and changes with every edit. Run the verifier with `--write-revision` after an edit and update both codecs. Decision record: [ADR-0027](../../../docs/adr/0027-device-capability-contract.md).
 
 | File | Content |
 |---|---|
