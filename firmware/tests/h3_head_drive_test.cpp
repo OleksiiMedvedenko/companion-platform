@@ -278,7 +278,9 @@ int main() {
     { // Power comes with the hand, so the lift follows the stroke at once. Without a stroke nothing moves.
         Head head; HeadWatchdog dog; HeadDrive drive{head, dog, {700, -20, 600, 350}};
         std::uint32_t now = 0;
-        auto path = petting_path(); path.wait = true;
+        HeadPath path; // up into the hand, a little down, up again
+        path.legs = {{{0, 120}, {0, 70}, {0, 120}, {0, 0}}};
+        path.count = 3; path.speed = 250; path.relative = path.gentle = path.wait = true;
         const auto step = [&] { head.now = now += 20; head.pass(); drive.step(now, true); dog.serve(now, head); };
         bool ok = drive.begin(now, path); assert(ok);
         while (now < 1600) { step(); assert(drive.busy() && !head.force()); }
@@ -359,6 +361,28 @@ int main() {
         Bench b; b.head.wake = 3000;
         assert(b.begin({0, 150}));
         assert(b.run() < 1700 && b.control.fault() == HeadFault::silent);
+    }
+    { // Purring: the head trembles by about a degree for the given time, then lets go. A firm hand ends it.
+        const HeadLimits start{700, -20, 600, 350};
+        HeadPath path;
+        path.legs[0] = {0, 70}; path.speed = 250; path.relative = path.gentle = true; path.purrMs = 2000;
+        for (const bool pressed : {false, true}) {
+            Bench b(start);
+            const bool ok = b.control.begin(b.now, path); assert(ok);
+            int turns = 0, way = 0; double before = 0; std::uint32_t first = 0, last = 0;
+            const auto begun = b.now;
+            while (b.control.busy()) {
+                b.step(); assert(b.now - begun < 5000);
+                const double at = b.head.axis[1].raw;
+                const int next = at > before + .5 ? 1 : at < before - .5 ? -1 : way;
+                if (next != way && way) { ++turns; last = b.now; if (!first) first = b.now; }
+                way = next; before = at;
+                if (pressed && turns == 6) b.head.axis[1].load = -500;
+            }
+            assert(b.control.fault() == HeadFault::none && b.control.completed() == !pressed);
+            if (pressed) assert(turns < 10);
+            else assert(turns > 40 && last - first > 1800 && last - first < 2100 && std::abs(b.control.pose().pitch - b.control.from().pitch - 70) <= 20);
+        }
     }
     { // Joystick: moves while held, stays where it was let go, then power goes off by itself.
         HeadPath stick; stick.steer = true;

@@ -91,6 +91,8 @@ public:
     static constexpr int exact = 5, arrived = 40, waitMs = 2500; // tenths of a degree: ends at once, good enough after arriveMs (friction left 2.6 degrees)
 
     static constexpr std::uint32_t steerRestMs = 2000; // power stays on this long after the last push
+    static constexpr int purrSize = 10, purrLoad = 450; // tenths of a degree up and down; the tremble itself needs force
+    static constexpr std::uint32_t purrHalfMs = 40;
     static constexpr int gentleLoad = 300; // of 1000, for about 60 ms. Free moves needed up to 165
 
     HeadDrive(HeadIo& io, HeadWatchdog& watchdog, HeadLimits limits = {}, HeadGuardLimits guard = {}) noexcept
@@ -112,7 +114,7 @@ public:
         pressed_ = 0;
         steer_ = HeadSteer(idleLimits);
         if (path.steer) steer_.order(now, 0, 0);
-        completed_ = false;
+        completed_ = purring_ = false;
         speed_ = path.steer ? HeadSteer::fastest : path.speed > 0 ? path.speed : limits_.speed;
         seen_[0] = seen_[1] = {};
         wokeMs_ = 0;
@@ -249,7 +251,8 @@ private:
     }
 
     void follow(std::uint32_t now) noexcept {
-        const auto wanted = path_.steer ? steer_.step(now) : move_.at(now);
+        auto wanted = path_.steer ? steer_.step(now) : move_.at(now);
+        if (purring_) wanted.pitch += (now - purredAt_) / purrHalfMs % 2 ? -purrSize : purrSize;
         int seen[2]{measured_.yaw, measured_.pitch}, resisting = 0;
         bool there = !move_.moving();
         const bool waited = now - since_ >= move_.duration() + arriveMs;
@@ -265,7 +268,7 @@ private:
                 const int behind = part(wanted, i) - seen[i];
                 if (behind > lag_ || -behind > lag_) lag_ = behind < 0 ? -behind : behind;
                 bad = guards_[i].check(f, part(wanted, i), seen[i], speed_);
-                if (path_.gentle && (f.load >= gentleLoad || -f.load >= gentleLoad)) ++resisting;
+                if (path_.gentle && (f.load >= (purring_ ? purrLoad : gentleLoad) || -f.load >= (purring_ ? purrLoad : gentleLoad))) ++resisting;
                 const int off = part(target_, i) - seen[i];
                 there = there && off <= close && off >= -close;
             }
@@ -279,8 +282,11 @@ private:
         if (path_.steer) {
             if (!steer_.resting()) pushedAt_ = now;
             else if (now - pushedAt_ >= steerRestMs) { completed_ = true; release(now); return; }
+        } else if (purring_) {
+            if (now - purredAt_ >= static_cast<std::uint32_t>(path_.purrMs)) { completed_ = true; release(now); return; }
         } else {
             if (!move_.moving() && next(now, target_)) return; // no rest between the legs
+            if (there && path_.purrMs > 0) { purring_ = true; purredAt_ = now; return; }
             if (there) { completed_ = true; release(now); return; }
             if (waited && path_.gentle) { release(now); return; }
             if (waited) { fail(HeadFault::stall, now); return; }
@@ -321,10 +327,10 @@ private:
     HeadPath path_{};
     HeadPose target_{}, measured_{}, from_{};
     ServoReading seen_[2]{};
-    std::uint32_t since_ = 0, last_ = 0, wokeMs_ = 0, awakeAt_ = 0, pushedAt_ = 0;
+    std::uint32_t since_ = 0, last_ = 0, wokeMs_ = 0, awakeAt_ = 0, pushedAt_ = 0, purredAt_ = 0;
     int lag_ = 0, speed_ = 0, pressed_ = 0, leg_ = 0;
     State state_ = State::off;
     HeadFault fault_ = HeadFault::none;
-    bool completed_ = false, awake_ = false;
+    bool completed_ = false, awake_ = false, purring_ = false;
 };
 }

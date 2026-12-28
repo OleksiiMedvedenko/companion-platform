@@ -1,4 +1,4 @@
-// Nodding off before sleep, and the answer to petting.
+// Nodding off before sleep.
 #include "../h3-stable/Drowsy.hpp"
 #include <cassert>
 #include <cmath>
@@ -55,15 +55,6 @@ int main() {
         assert(same(peek.left, frame.pose.left) && same(peek.right, sleepy.right) && !same(peek.right, frame.pose.right));
         assert(same(open.mouth, frame.pose.mouth) && same(shut.left, sleepy.left) && same(shut.mouth, sleepy.mouth));
         assert(draw({1, 1}).expression == Expression::neutral);
-    }
-    { // Power with the hand, one lift for many strokes, a new one after a break, none for a resting finger.
-        Petting petting;
-        using Answer = Petting::Answer;
-        assert(petting.step(10000, true, false, false) == Answer::none && petting.step(10050, true, false, true) == Answer::wake);
-        assert(petting.step(10060, true, false, true) == Answer::none && petting.step(10100, true, true, false) == Answer::none);
-        assert(petting.step(10200, true, true, true) == Answer::lift && petting.step(10300, true, true, true) == Answer::none);
-        assert(petting.step(12000, false, false, true) == Answer::none && petting.step(12500, true, true, true) == Answer::none);
-        assert(petting.step(15600, false, false, true) == Answer::none && petting.step(16000, true, true, true) == Answer::lift);
     }
     std::puts("drowsy");
 }

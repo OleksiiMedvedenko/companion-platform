@@ -83,25 +83,4 @@ inline void drowsy_face(studio::Frame& frame, Drowsy::Lids lids) {
     close(frame.pose.mouth, shut.mouth, (lids.left + lids.right) / 2);
     frame.openness = studio::lerp(frame.openness, 1, std::max(lids.left, lids.right));
 }
-
-// One answer to one petting: the head leans into the hand. The servos need a second to wake
-// up, so they get power when the hand arrives, before the first stroke.
-class Petting {
-public:
-    enum class Answer : std::uint8_t { none, wake, lift };
-    static constexpr std::uint32_t apartMs = 3000; // strokes closer together are one petting
-    // ready: the head may move now, or already waits.
-    constexpr Answer step(std::uint64_t now, bool touching, bool stroked, bool ready) {
-        if (touching) last_ = now;
-        else if (now - last_ >= apartMs) answered_ = woken_ = false;
-        if (!ready || answered_) return Answer::none;
-        if (stroked) { answered_ = true; return Answer::lift; }
-        if (!touching || woken_) return Answer::none;
-        woken_ = true;
-        return Answer::wake;
-    }
-private:
-    std::uint64_t last_ = 0;
-    bool answered_ = false, woken_ = false;
-};
 }

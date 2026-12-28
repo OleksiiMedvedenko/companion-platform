@@ -17,8 +17,9 @@ constexpr HeadPath hub_path(device::HeadOrder order) {
         path.count = 4; path.relative = true;
         break;
     }
-    case HeadAction::shake: {
-        const int d = order.normal ? 100 : 70;
+    case HeadAction::shake: { // quick: a slow no looks like looking around (owner, 2026-12-28)
+        const int d = order.normal ? 90 : 60;
+        path.speed = 550;
         path.legs = {{{-d, 0}, {d, 0}, {-d, 0}, {0, 0}}};
         path.count = 4; path.relative = true;
         break;
@@ -29,14 +30,6 @@ constexpr HeadPath hub_path(device::HeadOrder order) {
         break;
     default: path.legs[0] = IdleHead::home; break;
     }
-    return path;
-}
-// The answer to petting: up into the hand, a little down, up again.
-constexpr HeadPath petting_path() {
-    HeadPath path;
-    path.legs = {{{0, 120}, {0, 70}, {0, 120}, {0, 0}}};
-    path.count = 3; path.speed = 250;
-    path.relative = path.gentle = true;
     return path;
 }
 }
