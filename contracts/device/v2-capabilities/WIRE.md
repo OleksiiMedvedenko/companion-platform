@@ -110,7 +110,7 @@ Disconnect and lease loss do the same locally, without messages. Lease detection
 
 ## Send queue
 
-The existing DevicePipe send ring has 4 slots and closes the session on overflow. Heartbeat, control ACK and display ACK enter it directly, at most one of each outstanding. All other frames, including LCD taps, wait in a bounded outbox of 16 and move **one at a time, only when the ring is empty**. Sequence numbers are assigned at that move. Three slots therefore stay free for direct frames.
+The existing DevicePipe send ring has 4 slots and closes the session on overflow. Heartbeat, control ACK and display ACK enter it directly, at most one of each outstanding. All other frames, including LCD taps, wait in a bounded outbox of 17 and move **one at a time, only when the ring is empty**. Sequence numbers are assigned at that move. Three slots therefore stay free for direct frames.
 
 The Host keeps at most one unanswered request and one unanswered revoke or release per capability. Worst case in the outbox: 12 ACKs, 2 Ends, 1 combined fault, 1 touch and 1 state, 17 entries. This device compiles in four capabilities, so 8 ACKs are its real limit. A touch is dropped if one is waiting. Stop during a move and a media operation gives a control ACK, two Ends and possibly a heartbeat: at most three frames in the ring at once. Outbox overflow closes the session.
 

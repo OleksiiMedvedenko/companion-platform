@@ -14,11 +14,14 @@ internal sealed class OperatorClient : IDisposable
         _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", run.OperatorToken);
     }
 
-    internal async Task<JsonElement?> Overview(CancellationToken token)
+    internal Task<JsonElement?> Overview(CancellationToken token) => Read("capabilities", token);
+    internal Task<JsonElement?> Physical(CancellationToken token) => Read("physical-status", token);
+
+    private async Task<JsonElement?> Read(string path, CancellationToken token)
     {
         try
         {
-            using var json = JsonDocument.Parse(await _http.GetByteArrayAsync("capabilities", token));
+            using var json = JsonDocument.Parse(await _http.GetByteArrayAsync(path, token));
             return json.RootElement.Clone();
         }
         catch (HttpRequestException) { return null; }

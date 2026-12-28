@@ -131,6 +131,37 @@ public sealed class CapabilitySessionTests
     }
 
     [Fact]
+    public void YesAndNoMayUseThePermissionToLookAround()
+    {
+        var idle = Enable(DeviceCapability.IdleMotion);
+        Assert.Equal("off", _session.Request(CapabilityAction.Move, DeviceCapability.Motion, Link(), HeadMove.Left).Reason);
+        var move = StartMove(HeadMove.Shake);
+        var command = Assert.IsType<MotionCommand>(Assert.IsType<CapabilityFrame>(move).Command);
+        Assert.Equal((idle, "shake", "small"), (command.GrantId, command.Action, command.Amount));
+        End(move, "completed", capability: DeviceCapability.Motion);
+        End(StartMove(HeadMove.Nod), "canceled", "grantExpired", capability: DeviceCapability.Motion);
+        Assert.Equal("off", State(DeviceCapability.IdleMotion).State);
+        var motion = Enable(DeviceCapability.Motion);
+        Enable(DeviceCapability.IdleMotion);
+        Assert.Equal(motion, ((MotionCommand)((CapabilityFrame)StartMove(HeadMove.Nod)).Command).GrantId);
+    }
+
+    [Fact]
+    public void AnUnansweredGestureTakesBackThePermissionItUsed()
+    {
+        var idle = Enable(DeviceCapability.IdleMotion);
+        Assert.True(_session.Request(CapabilityAction.Move, DeviceCapability.Motion, Link(), HeadMove.Nod).Accepted);
+        Assert.NotNull(Next());
+        Wait(2000);
+        Assert.False(_session.CheckDeadlines());
+        var revoke = Assert.IsType<RevokeFrame>(Next());
+        Assert.Equal((DeviceCapability.IdleMotion, idle), (revoke.Capability, revoke.GrantId));
+        Assert.Equal("off", _session.Request(CapabilityAction.Move, DeviceCapability.Motion, Link(), HeadMove.Nod).Reason);
+        Ack(revoke, capability: DeviceCapability.IdleMotion);
+        Assert.Equal(("off", "noAck"), (State(DeviceCapability.IdleMotion).State, State(DeviceCapability.Motion).LastResult!.Result));
+    }
+
+    [Fact]
     public void AMoveWithoutEndLeadsToStop()
     {
         Enable(DeviceCapability.Motion);

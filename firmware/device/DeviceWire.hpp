@@ -9,7 +9,7 @@ namespace koko::device {
 #error "The capability revision extends the long expression revision"
 #endif
 // Candidate from contracts/device/v2-capabilities/REVISION.sha256, not frozen.
-inline constexpr char wireRevision[] = "515fd5ad9bf375b73175d99e745d04a5db764086ff7a98ef769f57a7dc2e5063";
+inline constexpr char wireRevision[] = "308e636b9242861c36b567db9bb6d0adbf15793e47b82f07dfe2422887a71e5f";
 #elif defined(KOKO_EXPRESSION_LONG) && KOKO_EXPRESSION_LONG
 inline constexpr char wireRevision[] = "c1acc4a552fc41d3cfe0048d74710f01ef07eaaa3594af8eb76e64153a5fc097";
 #elif KOKO_EXPRESSION_PREVIEW

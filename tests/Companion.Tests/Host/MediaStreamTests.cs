@@ -120,4 +120,19 @@ public sealed class MediaStreamTests
         Assert.Equal([255, 0, 0], bmp[(54 + 959 - 2)..(54 + 960)]);
         Assert.Throws<ArgumentException>(() => SnapshotImage.ToBmp(pixels.AsSpan(2)));
     }
+
+    [Theory]
+    [InlineData(63, 0, 1f)] // bright enough, unchanged
+    [InlineData(42, 0, 1f)]
+    [InlineData(26, 0, 2f)]
+    [InlineData(5, 0, 4f)] // never more than four times
+    [InlineData(26, 700, 2f)] // a small lamp does not decide
+    public void ADarkPhotoIsBrightened(int green, int lamp, float gain)
+    {
+        var pixels = new byte[SnapshotImage.Bytes];
+        for (var at = 0; at < pixels.Length; at += 2)
+            BinaryPrimitives.WriteUInt16BigEndian(pixels.AsSpan(at), (ushort)((at / 2 < lamp ? 63 : green) << 5));
+        Assert.Equal(gain, SnapshotImage.Gain(pixels));
+        Assert.Equal(Math.Min(255, (int)(green * 255 * gain / 63)), SnapshotImage.ToBmp(pixels)[55]);
+    }
 }

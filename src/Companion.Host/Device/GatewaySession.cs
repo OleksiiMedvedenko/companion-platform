@@ -10,7 +10,7 @@ namespace Companion.Host.Device;
 // queues. Only the existing application service can produce a ReactionCommand.
 internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Guid sessionId,
     SimulationService simulation, TimeProvider clock, bool expressionsSupported, bool longExpressions = false,
-    CapabilitySession? capabilities = null)
+    CapabilitySession? capabilities = null, SceneSession? scene = null)
 {
     private static readonly TimeSpan Lease = TimeSpan.FromSeconds(6);
     private static readonly TimeSpan Window = TimeSpan.FromSeconds(2);
@@ -34,6 +34,7 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
     private GatewayExpressionStatus? _lastExpression;
     private bool _dialogExpressions;
     private long _dialogEpoch;
+    private string _talkPose = "neutral"; // of the last reply
     private long? _displayStarted;
     private TimeSpan _displayWindow = Window;
 
@@ -50,10 +51,35 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
     internal GatewayPhysicalStatus PhysicalStatus()
     {
         lock (_gate) { return new(Status(), _lcdReactionsApplied, _connected && expressionsSupported,
-            CanRequestExpression(simulation.GetState()), _connected ? _lastExpression : null, _connected && _dialogExpressions); }
+            CanRequestExpression(simulation.GetState()), _connected ? _lastExpression : null, _connected && _dialogExpressions,
+            _connected && scene is not null, _connected && scene?.Reported is { } r ? new(r.Pose, r.Source, r.Talking, r.Rest, r.Move, r.SceneRevision) : null); }
     }
 
     internal CapabilitySession? Capabilities => capabilities;
+
+    internal bool Wear(FaceLook look)
+    {
+        lock (_gate)
+        {
+            if (!_connected || scene is null) return false;
+            scene.Wear(look);
+            return true;
+        }
+    }
+
+    // The voice of the PC. It belongs to the conversation faces, so their switch allows it.
+    internal bool Talk(bool speaking)
+    {
+        lock (_gate)
+        {
+            if (!_connected || scene is null) return false;
+            if (!speaking) { scene.Quiet(); return true; }
+            var state = simulation.GetState();
+            if (!_dialogExpressions || !_armed || state.IsMuted || state.IsStopped || state.OutputGeneration != _armGeneration) return false;
+            scene.Talk(_talkPose);
+            return true;
+        }
+    }
 
     internal CapabilityReply RequestCapability(CapabilityAction action, DeviceCapability capability, HeadMove move = HeadMove.Center)
     {
@@ -146,6 +172,10 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
             if (!_dialogExpressions || permission.Epoch != _dialogEpoch || pose is null ||
                 simulation.GetState().OutputGeneration != permission.Generation)
                 return false;
+            _talkPose = pose;
+            // A plain yes or no is also said with the head. A refusal only means no gesture.
+            if (scene is not null && DialogGesturePolicy.Select(result) is { } yes)
+                RequestCapability(CapabilityAction.Move, DeviceCapability.Motion, yes ? HeadMove.Nod : HeadMove.Shake);
             var accepted = RequestExpression(pose, result.CorrelationId);
             if (accepted && _expressionRequest is { } request) _expressionRequest = request with { Dialog = true };
             return accepted;
@@ -197,6 +227,7 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
         _armRequested = false; _armed = false; _greetingAt = null; _dialogExpressions = false; _dialogEpoch++;
         CancelExpression("canceled");
         capabilities?.Cancel();
+        scene?.Quiet();
     }
 
     private void CancelExpression(string result)
@@ -220,6 +251,7 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
                 CheckDeadlines(began);
                 await SynchronizeControl(lifetime.Token);
                 await TryCapability(lifetime.Token);
+                await TryScene(lifetime.Token);
                 if (receive.IsCompleted)
                 {
                     var message = await receive;
@@ -352,6 +384,9 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
             case DeviceFault fault when capabilities is not null:
                 capabilities.SetFaults(fault);
                 break;
+            case DeviceState state when scene is not null:
+                lock (_gate) { scene.Reported = state; }
+                break;
             case DeviceControlAck ack:
                 lock (_gate)
                 {
@@ -396,6 +431,19 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
             if (_commands >= 256 || _outSeq == uint.MaxValue)
                 throw new DeviceProtocolException(WebSocketCloseStatus.ProtocolError);
             _outSeq++; _commands++;
+        }
+        await GatewayWire.Send(socket, frame, token);
+    }
+
+    private async Task TryScene(CancellationToken token)
+    {
+        SceneFrame? frame;
+        lock (_gate)
+        {
+            if (scene is null || !_hasHeartbeat || _sent is not { } sent) return;
+            frame = scene.Next(_outSeq + 1, sent.Generation);
+            if (frame is null) return;
+            NextSequence();
         }
         await GatewayWire.Send(socket, frame, token);
     }

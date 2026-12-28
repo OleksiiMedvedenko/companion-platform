@@ -14,8 +14,11 @@ public sealed record GatewayStatus(bool Connected, Guid? SessionId, bool Armed, 
 public enum GatewayStop { None, Pending, Confirmed }
 
 public sealed record GatewayExpressionStatus(string Pose, string Result);
+// The last report of the robot about itself.
+public sealed record GatewayRobotState(string Pose, string Source, bool Talking, string Rest, string Move, uint SceneRevision);
 public sealed record GatewayPhysicalStatus(GatewayStatus Status, long LcdReactionsApplied,
-    bool ExpressionsSupported, bool ExpressionReady, GatewayExpressionStatus? LastExpression, bool DialogExpressions = false);
+    bool ExpressionsSupported, bool ExpressionReady, GatewayExpressionStatus? LastExpression, bool DialogExpressions = false,
+    bool SceneSupported = false, GatewayRobotState? Robot = null);
 
 // The only entry point on the dedicated TLS listener. The regular Host routes
 // are never dispatched here. Local operator credentials are separate.
@@ -25,6 +28,7 @@ public sealed class DeviceGateway(GatewaySettings settings, SimulationService si
     private readonly Guid _hostId = Guid.NewGuid();
     private GatewaySession? _active;
     private bool _accepting, _acceptingMedia;
+    private FaceLook? _look; // chosen in Studio, for this and every later session
 
     internal sealed record DialogPermission(GatewaySession Session, (long Epoch, long Generation) Value);
 
@@ -77,10 +81,13 @@ public sealed class DeviceGateway(GatewaySettings settings, SimulationService si
             await GatewayWire.Send(socket, new { v = 1, type = "gateway.welcome", seq = 1, sessionId = id,
                 hostId = _hostId, deviceId = hello.DeviceId, bootId = hello.BootId, contractHash = hello.ContractHash }, context.RequestAborted);
             var extended = GatewaySettings.HasCapabilities(hello.ContractHash);
-            session = new(socket, ingress, id, simulation, clock, hello.ContractHash != GatewaySettings.WireRevision,
-                extended || hello.ContractHash == GatewaySettings.EffectsWireRevision,
-                extended ? new CapabilitySession(hello, id, clock) : null);
-            lock (_gate) { _active = session; }
+            lock (_gate)
+            {
+                _active = session = new(socket, ingress, id, simulation, clock, hello.ContractHash != GatewaySettings.WireRevision,
+                    extended || hello.ContractHash == GatewaySettings.EffectsWireRevision,
+                    extended ? new CapabilitySession(hello, id, clock) : null,
+                    GatewaySettings.HasScene(hello.ContractHash) ? new SceneSession(id, _look, clock) : null);
+            }
             await session.RunAsync(context.RequestAborted);
         }
         catch (DeviceProtocolException error)
@@ -185,6 +192,8 @@ public sealed class DeviceGateway(GatewaySettings settings, SimulationService si
             context.Request.Headers.ContainsKey("Transfer-Encoding"))
         { context.Response.StatusCode = 400; return; }
         var path = context.Request.Path.Value ?? "";
+        const string lookPrefix = "/device/operator/look/";
+        var look = path.StartsWith(lookPrefix, StringComparison.Ordinal) ? FaceLook.Parse(path[lookPrefix.Length..]) : null;
         const string expressionPrefix = "/device/operator/expression/";
         var pose = path.StartsWith(expressionPrefix, StringComparison.Ordinal) ? path[expressionPrefix.Length..] : null;
         var action = path switch
@@ -194,6 +203,9 @@ public sealed class DeviceGateway(GatewaySettings settings, SimulationService si
             "/device/operator/greet" => "greet",
             "/device/operator/dialog-on" => "dialog-on",
             "/device/operator/dialog-off" => "dialog-off",
+            "/device/operator/talk-on" => "talk-on",
+            "/device/operator/talk-off" => "talk-off",
+            _ when look is not null => "look",
             _ => ExpressionExchange.IsPose(pose) ? "expression" : null
         };
         if (action is null) { context.Response.StatusCode = 404; return; }
@@ -206,7 +218,7 @@ public sealed class DeviceGateway(GatewaySettings settings, SimulationService si
             { context.Response.StatusCode = 400; return; }
             expectedSession = session;
         }
-        if (action is "expression" or "dialog-on" or "dialog-off" && expectedSession is null)
+        if (action is "expression" or "dialog-on" or "dialog-off" or "look" or "talk-on" or "talk-off" && expectedSession is null)
         { context.Response.StatusCode = 400; return; }
         bool accepted;
         lock (_gate)
@@ -219,8 +231,12 @@ public sealed class DeviceGateway(GatewaySettings settings, SimulationService si
                 "expression" => _active?.RequestExpression(pose!) == true,
                 "dialog-on" => _active?.SetDialogExpressions(true) == true,
                 "dialog-off" => _active?.SetDialogExpressions(false) == true,
+                "look" => _active?.Wear(look!) == true,
+                "talk-on" => _active?.Talk(true) == true,
+                "talk-off" => _active?.Talk(false) == true,
                 _ => false
             });
+            if (accepted && look is not null) _look = look;
         }
         context.Response.StatusCode = accepted ? 202 : 409;
         await context.Response.WriteAsJsonAsync(new { accepted }, context.RequestAborted);

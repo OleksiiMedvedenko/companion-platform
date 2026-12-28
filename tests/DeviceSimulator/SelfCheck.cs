@@ -28,6 +28,7 @@ internal sealed class SelfCheck(RunFolder run, SimulatedRobot robot, OperatorCli
         Console.WriteLine("PASS connect, arm, head touch, disable");
 
         await Head(session);
+        await Scene(session);
 
         await Camera(session);
         await Photo(session);
@@ -90,9 +91,9 @@ internal sealed class SelfCheck(RunFolder run, SimulatedRobot robot, OperatorCli
 
     private async Task Head(Guid session)
     {
-        await Refused("motion/nod", session, "off");
+        await Refused("motion/center", session, "off");
         await Enable("motion", session);
-        foreach (var move in new[] { "left", "right", "nod", "center" })
+        foreach (var move in new[] { "left", "right", "nod", "shake", "center" })
         {
             await Accepted("motion/" + move, session);
             await Moved("completed", null);
@@ -100,7 +101,13 @@ internal sealed class SelfCheck(RunFolder run, SimulatedRobot robot, OperatorCli
         await Accepted("capability/motion/disable", session);
         await Reaches("motion", "off");
         await Reaches("idleMotion", "on"); // came with the arm
-        await Refused("motion/nod", session, "off");
+        await Refused("motion/left", session, "off");
+        foreach (var gesture in new[] { "nod", "shake" })
+        {
+            await Accepted("motion/" + gesture, session);
+            await Until(() => Task.FromResult(robot.Gesture == gesture), $"Gesture {gesture}");
+            await Moved("completed", null);
+        }
         await Until(() => Task.FromResult(robot.Looks >= 2), "Companion looks around by itself");
         await Accepted("capability/idleMotion/disable", session);
         await Reaches("idleMotion", "off");
@@ -121,6 +128,33 @@ internal sealed class SelfCheck(RunFolder run, SimulatedRobot robot, OperatorCli
         await Reaches("idleMotion", "on");
         Check(await State("motion") == "off", "Arm brings back the looks, not named moves");
         Console.WriteLine("PASS head moves, looks by itself, Stop during a move");
+    }
+
+    private async Task Scene(Guid session)
+    {
+        await Look("look/soft/FF9AC6", "soft FF9AC6");
+        await Look("look/pixel/63D9FF", "pixel 63D9FF");
+        Check(await operators.Post("talk-on", session, token) is "refused", "The mouth needs the conversation faces");
+        Check(await operators.Post("dialog-on", session, token) is null, "Conversation faces");
+        Check(await operators.Post("talk-on", session, token) is null, "Voice of the PC");
+        await Until(() => Task.FromResult(robot.Face.EndsWith("neutral talking", StringComparison.Ordinal)), "Mouth moves");
+        await Reports(true);
+        Check(await operators.Post("talk-off", session, token) is null, "End of the voice");
+        await Look(null, "pixel 63D9FF");
+        await Reports(false);
+        Check(await operators.Post("talk-on", session, token) is null, "Voice of the PC again");
+        await Reports(true);
+        await Look(null, "pixel 63D9FF"); // nobody repeats it
+        Check(await operators.Post("dialog-off", session, token) is null, "Conversation faces off");
+        Console.WriteLine("PASS look, mouth with the voice, state report");
+
+        async Task Look(string? action, string face)
+        {
+            if (action is not null) Check(await operators.Post(action, session, token) is null, action);
+            await Until(() => Task.FromResult(robot.Face == face), $"Face {face}, got {robot.Face}", 8000);
+        }
+        Task Reports(bool talking) => Until(async () => (await operators.Physical(token))?.GetProperty("robot") is { ValueKind: JsonValueKind.Object } report &&
+            report.GetProperty("talking").GetBoolean() == talking, $"Robot reports talking {talking}");
     }
 
     private Task Moved(string result, string? reason) => Until(async () =>

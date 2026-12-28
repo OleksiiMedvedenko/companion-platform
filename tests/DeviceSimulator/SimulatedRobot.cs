@@ -25,6 +25,9 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log, int idle
     internal int Reactions => Volatile.Read(ref _reactions);
 
     internal int Looks => Volatile.Read(ref _looks);
+    private volatile string _face = "", _gesture = "";
+    internal string Face => _face; // "style RRGGBB pose" and "talking"
+    internal string Gesture => _gesture;
 
     internal void TouchHead(int zone) => _session?.Post(new HeadTouched(zone));
 
@@ -75,7 +78,7 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log, int idle
         internal bool Started { get; set; }
     }
 
-    private sealed record Move(JsonElement Command, long DoneAt);
+    private sealed record Move(JsonElement Command, long DoneAt, string Permission);
 
     // All state is owned by the single event loop. Other tasks only post events.
     private sealed class Session(SimulatedRobot robot, CancellationToken token) : IAsyncDisposable
@@ -95,6 +98,11 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log, int idle
         private Move? _move;
         private long _nextLook;
         private bool _muted = true;
+        private uint _scene;
+        private long _talkUntil, _reportedAt = -10_000;
+        private bool _talking;
+        private string _talkPose = "neutral";
+        private (uint, string, bool, string) _reported;
 
         private long Now => Environment.TickCount64 - _started;
         internal void Post(Event item) => _events.Writer.TryWrite(item);
@@ -178,7 +186,15 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log, int idle
                 _grants.Remove(name);
                 robot.Log($"{name} permission ran out.");
                 if (name == "camera") await Cancel("canceled", "grantExpired");
-                if (name == "motion") await StopMove("grantExpired");
+                if (_move?.Permission == name) await StopMove("grantExpired");
+            }
+            if (_talking && Now >= _talkUntil) { _talking = false; robot.Log("Mouth stops: nothing more from the PC."); }
+            var state = (_scene, _talking ? _talkPose : "neutral", _talking, _move is { } running ? running.Command.GetProperty("action").GetString()! : "none");
+            if (_faultsSent && Now - _reportedAt >= 500 && state != _reported)
+            {
+                (_reported, _reportedAt) = (state, Now);
+                await Send("device.state", new() { ["sceneRevision"] = state.Item1, ["pose"] = state.Item2, ["source"] = _talking ? "hub" : "own",
+                    ["talking"] = _talking, ["rest"] = "awake", ["move"] = state.Item4, ["uptimeMs"] = Now });
             }
             if (_move is { } move && Now >= move.DoneAt)
             {
@@ -216,6 +232,16 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log, int idle
                 case "gateway.control": await Control(frame); break;
                 case "gateway.revoke": await Revoke(frame); break;
                 case "gateway.grant" or "gateway.recover" or "device.capture" or "device.motion": await Request(frame); break;
+                case "gateway.scene":
+                    var revision = frame.GetProperty("sceneRevision").GetUInt32();
+                    if (revision != _scene + 1) throw new IOException("Unexpected scene revision.");
+                    _scene = revision;
+                    var talking = frame.GetProperty("talking").GetBoolean() && _armed && frame.GetProperty("outputGeneration").GetInt64() == _generation;
+                    if (talking != _talking) robot.Log(talking ? "Mouth moves with the voice of the PC." : "Mouth stops.");
+                    (_talking, _talkPose, _talkUntil) = (talking, frame.GetProperty("pose").GetString()!, Now + frame.GetProperty("holdMs").GetInt32());
+                    robot._face = $"{frame.GetProperty("style").GetString()} {frame.GetProperty("color").GetInt32():X6}{(talking ? $" {_talkPose} talking" : "")}";
+                    robot.Log($"Face: {robot._face}.");
+                    break;
                 case "device.reaction" or "device.expression":
                     var command = frame.GetProperty("command");
                     Interlocked.Increment(ref robot._reactions);
@@ -238,6 +264,7 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log, int idle
             if (ends)
             {
                 _grants.Clear();
+                _talking = false;
                 if (stopped is not null) stopped.Canceled = true;
             }
             else if (_muted) { _grants.Remove("motion"); _grants.Remove("idleMotion"); }
@@ -257,7 +284,7 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log, int idle
             if (!match) return;
             robot.Log($"{capability} disabled.");
             if (capability == "camera") await Cancel("canceled", "revoked");
-            if (capability == "motion") await StopMove("revoked");
+            if (_move?.Permission == capability) await StopMove("revoked");
         }
 
         private void PlanLook() => _nextLook = Now + Random.Shared.Next(robot.IdleMinMs, robot.IdleMaxMs);
@@ -282,6 +309,10 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log, int idle
             var faulted = capability == "camera" && robot._cameraFault;
             string? reason = null;
             var result = "rejected";
+            // Yes and no may also name the permission to look around.
+            var permission = capability;
+            if (type == "device.motion" && command.GetProperty("action").GetString() is "nod" or "shake" &&
+                _grants.TryGetValue("idleMotion", out var idle) && idle.Id == command.GetProperty("grantId").GetGuid()) permission = "idleMotion";
             if (!_ids.Add(id)) result = "duplicate";
             else if (_ids.Count > 256) throw new IOException("Command ledger exhausted.");
             else if (capability is not ("headTouch" or "camera" or "motion" or "idleMotion")) reason = "unsupported";
@@ -291,7 +322,7 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log, int idle
             else if (frame.GetProperty("anchorSeq").GetUInt32() != _anchor) reason = "staleAnchor";
             else if (Now >= _anchorAt + remaining - 10) result = "expired";
             else if (_muted && !recover && capability is "motion" or "idleMotion") reason = "muted";
-            else if (type is "device.capture" or "device.motion" && (!_grants.TryGetValue(capability, out var grant) || grant.Id != command.GetProperty("grantId").GetGuid())) reason = "disabled";
+            else if (type is "device.capture" or "device.motion" && (!_grants.TryGetValue(permission, out var grant) || grant.Id != command.GetProperty("grantId").GetGuid())) reason = "disabled";
             else if (type == "device.capture" && _media is null) reason = "mediaUnavailable";
             else if (recover && !faulted) reason = "notFaulted";
             else if (capability == "camera" && (_capture is not null || robot._cameraLocked)) reason = "busy";
@@ -309,7 +340,8 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log, int idle
             {
                 var action = command.GetProperty("action").GetString()!;
                 robot.Log($"Head moves: {(command.TryGetProperty("direction", out var side) ? $"{action} {side.GetString()}" : action)}.");
-                _move = new(command, Now + 800);
+                robot._gesture = action;
+                _move = new(command, Now + 800, permission);
             }
             else if (result == "applied" && recover)
             {

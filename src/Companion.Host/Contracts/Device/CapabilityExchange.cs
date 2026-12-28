@@ -30,7 +30,7 @@ public sealed record CaptureCommand(Guid Id, Guid CorrelationId, DateTimeOffset 
     public string Profile => "qvgaRgb565";
 }
 
-public enum HeadMove { Nod, Left, Right, Center }
+public enum HeadMove { Nod, Shake, Left, Right, Center }
 
 // Named moves only. The device table decides the angle, speed and time.
 public sealed record MotionCommand(Guid Id, Guid CorrelationId, DateTimeOffset IssuedAt, long OutputGeneration,
@@ -39,7 +39,7 @@ public sealed record MotionCommand(Guid Id, Guid CorrelationId, DateTimeOffset I
     public int V => 1;
     public string Type => "device.motion";
     public int TtlMs => CapabilityExchange.TtlMs;
-    public string Action => Move switch { HeadMove.Nod => "nod", HeadMove.Center => "center", _ => "turn" };
+    public string Action => Move switch { HeadMove.Nod => "nod", HeadMove.Shake => "shake", HeadMove.Center => "center", _ => "turn" };
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Direction => Move switch { HeadMove.Left => "left", HeadMove.Right => "right", _ => null };
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -61,6 +61,9 @@ public sealed record RevokeFrame(Guid SessionId, uint Seq, Guid Id, Guid Correla
 public static class CapabilityExchange
 {
     public const int TtlMs = 2000;
+
+    // Yes and no belong to a conversation, so looking around allows them too.
+    public static bool IsGesture(HeadMove move) => move is HeadMove.Nod or HeadMove.Shake;
 
     // Implemented end to end. Everything else is shown but never granted.
     public static bool IsImplemented(DeviceCapability capability) =>

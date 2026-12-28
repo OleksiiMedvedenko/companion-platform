@@ -11,7 +11,7 @@ namespace Companion.Tests.Host;
 public sealed class CapabilityWireTests
 {
     private static readonly string[] Inbound =
-        ["hello", "ackApplied", "ackRejected", "endCompleted", "endCanceled", "endFailed", "fault", "headTouch", "mediaHello"];
+        ["hello", "ackApplied", "ackRejected", "endCompleted", "endCanceled", "endFailed", "fault", "headTouch", "state", "mediaHello"];
 
     [Fact]
     public void HostPinsTheCurrentCandidateRevision()
@@ -75,14 +75,15 @@ public sealed class CapabilityWireTests
     }
 
     [Fact]
-    public void TheRobotsFirstCapabilityRevisionStillWorksWithoutIdleMotion()
+    public void TheRevisionOnTheRobotStillWorksWithoutAScene()
     {
         var frame = CapabilityContract.Frame("hello");
-        frame["contractHash"] = GatewaySettings.FirstCapabilityWireRevision;
-        Assert.False(CapabilityContract.Read(frame, out _));
-        frame["capabilities"] = new JsonArray("lcd", "lcdTouch", "headTouch", "camera");
+        frame["contractHash"] = GatewaySettings.PreviousCapabilityWireRevision;
         Assert.True(CapabilityContract.Read(frame, out _));
-        Assert.True(GatewaySettings.SupportsRevision(GatewaySettings.FirstCapabilityWireRevision));
+        Assert.True(GatewaySettings.SupportsRevision(GatewaySettings.PreviousCapabilityWireRevision));
+        Assert.True(GatewaySettings.HasCapabilities(GatewaySettings.PreviousCapabilityWireRevision));
+        Assert.False(GatewaySettings.HasScene(GatewaySettings.PreviousCapabilityWireRevision));
+        Assert.True(GatewaySettings.HasScene(GatewaySettings.CapabilityWireRevision));
     }
 
     [Fact]
@@ -104,6 +105,8 @@ public sealed class CapabilityWireTests
             ["recover"] = new CapabilityFrame("gateway.recover", id, 4, 2, 2000, new RecoverCommand(id, id, now, 0, DeviceCapability.Camera)),
             ["capture"] = new CapabilityFrame("device.capture", id, 4, 2, 2000, new CaptureCommand(id, id, now, 0, id)),
             ["nod"] = new CapabilityFrame("device.motion", id, 4, 2, 2000, new MotionCommand(id, id, now, 0, id, HeadMove.Nod)),
+            ["shake"] = new CapabilityFrame("device.motion", id, 4, 2, 2000, new MotionCommand(id, id, now, 0, id, HeadMove.Shake)),
+            ["scene"] = new SceneFrame(id, 4, 1, 0, 0x63D9FF, "pixel", true, "happy", 4000),
             ["turn"] = new CapabilityFrame("device.motion", id, 4, 2, 2000, new MotionCommand(id, id, now, 0, id, HeadMove.Left)),
             ["center"] = new CapabilityFrame("device.motion", id, 4, 2, 2000, new MotionCommand(id, id, now, 0, id, HeadMove.Center)),
             ["revoke"] = new RevokeFrame(id, 4, id, id, DeviceCapability.HeadTouch, id)
@@ -114,6 +117,7 @@ public sealed class CapabilityWireTests
             var expected = CapabilityContract.Frame(name);
             Assert.Equal(Names(expected), Names(actual));
             Assert.Equal(expected["type"]!.GetValue<string>(), actual["type"]!.GetValue<string>());
+            if (name == "scene") { foreach (var key in new[] { "color", "style", "talking", "pose", "holdMs" }) Assert.Equal(expected[key]!.ToJsonString(), actual[key]!.ToJsonString()); continue; }
             if (expected["command"] is not JsonObject command) { Assert.Equal("headTouch", actual["capability"]!.GetValue<string>()); continue; }
             Assert.Equal(Names(command), Names(actual["command"]!.AsObject()));
             Assert.Equal(command["type"]!.GetValue<string>(), actual["command"]!["type"]!.GetValue<string>());

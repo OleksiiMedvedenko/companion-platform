@@ -59,8 +59,7 @@ public static partial class DeviceInboundReader
             var hash = Hash(root);
             var advertised = Capabilities(root.GetProperty("capabilities"));
             if (seq != 1 || advertised is null ||
-                (advertised.Length > 0 && !GatewaySettings.HasCapabilities(hash)) ||
-                (hash == GatewaySettings.FirstCapabilityWireRevision && advertised.Contains(DeviceCapability.IdleMotion))) return null;
+                (advertised.Length > 0 && !GatewaySettings.HasCapabilities(hash))) return null;
             return new DeviceHello(Id(root, "deviceId"), Id(root, "bootId"), hash) { Advertised = advertised };
         }
         var session = Id(root, "sessionId");

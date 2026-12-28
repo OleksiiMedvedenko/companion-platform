@@ -11,6 +11,9 @@ public sealed record DeviceFault(uint Seq, Guid SessionId, IReadOnlyDictionary<D
     long UptimeMs) : DeviceInbound(Seq, SessionId);
 public sealed record DeviceHeadTouch(uint Seq, Guid SessionId, Guid EventId, Guid GrantId, int Zone, int HeldMs,
     long UptimeMs) : DeviceInbound(Seq, SessionId);
+// What the robot really shows and does. Information only, nothing is granted or commanded because of it.
+public sealed record DeviceState(uint Seq, Guid SessionId, uint SceneRevision, string Pose, string Source, bool Talking,
+    string Rest, string Move, long UptimeMs) : DeviceInbound(Seq, SessionId);
 public sealed record MediaHello(Guid SessionId, Guid DeviceId, Guid BootId, Guid GrantId, string ContractHash);
 
 public static partial class DeviceInboundReader
@@ -88,6 +91,16 @@ public static partial class DeviceInboundReader
                 Exact(root, "v", "type", "seq", "sessionId", "eventId", "grantId", "zone", "heldMs", "uptimeMs");
                 return new DeviceHeadTouch(seq, session, Id(root, "eventId"), Id(root, "grantId"), (int)Number(root, "zone", 1, 3),
                     (int)Number(root, "heldMs", 0, 10_000), Number(root, "uptimeMs", 0, DisplayExchange.MaxGeneration));
+            case "device.state":
+            {
+                Exact(root, "v", "type", "seq", "sessionId", "sceneRevision", "pose", "source", "talking", "rest", "move", "uptimeMs");
+                var state = new DeviceState(seq, session, (uint)Number(root, "sceneRevision", 0, uint.MaxValue), String(root, "pose"),
+                    String(root, "source"), root.GetProperty("talking").GetBoolean(), String(root, "rest"), String(root, "move"),
+                    Number(root, "uptimeMs", 0, DisplayExchange.MaxGeneration));
+                return ExpressionExchange.IsPose(state.Pose) && state.Source is "own" or "touch" or "hub" &&
+                    state.Rest is "awake" or "resting" or "asleep" &&
+                    state.Move is "none" or "look" or "pet" or "drowsy" or "nod" or "shake" or "turn" or "center" ? state : null;
+            }
             default:
                 return null;
         }

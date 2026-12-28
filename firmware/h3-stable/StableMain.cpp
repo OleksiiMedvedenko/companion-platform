@@ -138,7 +138,7 @@ void followScene(bool running) {
     else if (shown == Expression::neutral) shownBy = PoseSource::own;
     talking = talks;
 }
-void startMove(const h3::HeadPath& path, MoveState kind) { if (h3::startHeadMove(busGate, path)) moveKind = kind; }
+[[gnu::always_inline]] inline void startMove(const h3::HeadPath& path, MoveState kind) { if (h3::startHeadMove(busGate, path)) moveKind = kind; }
 bool showIndicator(bool on) {
     if (!ready) return false;
     capturing = on;

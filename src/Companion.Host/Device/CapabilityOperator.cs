@@ -83,6 +83,7 @@ internal static class CapabilityOperator
             return path[Moves.Length..] switch
             {
                 "nod" => (CapabilityAction.Move, DeviceCapability.Motion, HeadMove.Nod),
+                "shake" => (CapabilityAction.Move, DeviceCapability.Motion, HeadMove.Shake),
                 "left" => (CapabilityAction.Move, DeviceCapability.Motion, HeadMove.Left),
                 "right" => (CapabilityAction.Move, DeviceCapability.Motion, HeadMove.Right),
                 "center" => (CapabilityAction.Move, DeviceCapability.Motion, HeadMove.Center),

@@ -55,7 +55,7 @@ internal sealed class CapabilitySession(DeviceHello hello, Guid sessionId, TimeP
             var slot = _slots[(int)capability];
             // Off stays off until the owner arms again or turns it on.
             if (capability == DeviceCapability.IdleMotion && action == CapabilityAction.Disable) _lookAround = false;
-            if (Refusal(action, slot, link) is { } reason) return new(false, reason, null);
+            if (Refusal(action, slot, link, move) is { } reason) return new(false, reason, null);
             if (capability == DeviceCapability.IdleMotion && action == CapabilityAction.Enable) WantLookAround();
             if (action == CapabilityAction.Disable) return new(true, null, Disable(slot));
             if (action == CapabilityAction.Capture) _snapshot = null;
@@ -88,7 +88,7 @@ internal sealed class CapabilitySession(DeviceHello hello, Guid sessionId, TimeP
         }
     }
 
-    private string? Refusal(CapabilityAction action, Slot slot, CapabilityLink link)
+    private string? Refusal(CapabilityAction action, Slot slot, CapabilityLink link, HeadMove move = HeadMove.Center)
     {
         if (_closed) return "notConnected";
         if (!slot.Advertised) return "notAdvertised";
@@ -104,7 +104,20 @@ internal sealed class CapabilitySession(DeviceHello hello, Guid sessionId, TimeP
         if (slot.Fault is not null) return "faulted";
         if (IsBusy(slot)) return "busy";
         if (action == CapabilityAction.Enable) return slot.Grant is null ? null : "alreadyOn";
-        return slot.Grant is null ? "off" : action == CapabilityAction.Capture && _media is null ? "mediaUnavailable" : null;
+        return Permit(slot, action, move) is null ? "off" : action == CapabilityAction.Capture && _media is null ? "mediaUnavailable" : null;
+    }
+
+    // The permission that an operation names.
+    private Grant? Permit(Slot slot, CapabilityAction action, HeadMove move)
+    {
+        if (slot.Grant is not null || action != CapabilityAction.Move || !CapabilityExchange.IsGesture(move)) return slot.Grant;
+        var idle = _slots[(int)DeviceCapability.IdleMotion];
+        return idle.Revoke is null && !idle.Uncertain ? idle.Grant : null;
+    }
+
+    private void Forget(Guid grantId)
+    {
+        foreach (var slot in _slots) if (slot.Grant?.Id == grantId) slot.Grant = null;
     }
 
     // Reducing activity needs no arm. An unsent request disappears without a frame.
@@ -146,7 +159,7 @@ internal sealed class CapabilitySession(DeviceHello hello, Guid sessionId, TimeP
                 var capture = request.Action == CapabilityAction.Capture;
                 if (!link.Ready || link.Generation != request.Generation ||
                     (request.Action != CapabilityAction.Recover && !link.Armed) ||
-                    (IsOperation(request.Action) && slot.Grant is null) || (capture && _media is null))
+                    (IsOperation(request.Action) && Permit(slot, request.Action, request.Move) is null) || (capture && _media is null))
                 {
                     Finish(slot, request, "canceled", "notReady");
                     continue;
@@ -159,7 +172,7 @@ internal sealed class CapabilitySession(DeviceHello hello, Guid sessionId, TimeP
                 request.SentAt = clock.GetTimestamp();
                 request.AnchorAt = link.AnchorAt;
                 request.Remaining = remaining;
-                if (IsOperation(request.Action)) request.GrantId = slot.Grant!.Id;
+                if (IsOperation(request.Action)) request.GrantId = Permit(slot, request.Action, request.Move)!.Id;
                 if (capture)
                 {
                     request.Stream = new(slot.Capability, SnapshotImage.Bytes, clock);
@@ -209,7 +222,7 @@ internal sealed class CapabilitySession(DeviceHello hello, Guid sessionId, TimeP
             {
                 request.Stream?.End();
                 if (request.Action == CapabilityAction.Recover && ack.Reason == "notFaulted") slot.Fault = null;
-                if (IsOperation(request.Action) && ack.Reason is "disabled" or "muted") slot.Grant = null;
+                if (IsOperation(request.Action) && ack.Reason is "disabled" or "muted") Forget(request.GrantId);
                 Finish(slot, request, ack.Result, ack.Reason);
                 return;
             }
@@ -243,7 +256,7 @@ internal sealed class CapabilitySession(DeviceHello hello, Guid sessionId, TimeP
             operation.Ended = true;
             if (end.Result != "completed")
             {
-                if (end.Reason is "mediaLost" or "revoked" or "grantExpired" or "muted" && slot.Grant?.Id == operation.Request.GrantId) slot.Grant = null;
+                if (end.Reason is "mediaLost" or "revoked" or "grantExpired" or "muted") Forget(operation.Request.GrantId);
                 // The device stopped on its own, so the Host must not stay armed.
                 if (end.Reason is "stop" or "generation") _stopRequired = true;
                 FinishOperation(slot, end.Result, end.Reason);
@@ -499,8 +512,10 @@ internal sealed class CapabilitySession(DeviceHello hello, Guid sessionId, TimeP
     private void MakeUncertain(Slot slot, PendingRequest request, string? reason)
     {
         request.Stream?.End();
-        slot.Uncertain = true;
-        slot.Revoke ??= new(Guid.NewGuid(), Guid.NewGuid(), IsOperation(request.Action) ? request.GrantId : request.Id, false);
+        // A gesture under the permission to look around: that one is taken back.
+        var owner = IsOperation(request.Action) ? _slots.FirstOrDefault(s => s.Grant?.Id == request.GrantId) ?? slot : slot;
+        owner.Uncertain = true;
+        owner.Revoke ??= new(Guid.NewGuid(), Guid.NewGuid(), IsOperation(request.Action) ? request.GrantId : request.Id, false);
         Finish(slot, request, "noAck", reason);
     }
 

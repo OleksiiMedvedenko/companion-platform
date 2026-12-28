@@ -13,14 +13,15 @@ public sealed class GatewaySettings : IDisposable
     public const string WireRevision = "8110565515802933e8861006a314b6aae7e779f6a713ebbd369563618fc3c4bd";
     public const string ExpressionWireRevision = "cf39e9aef47d6abdab571885a8b2126b1f20e37987de3bf91a8d1fca2bcea82f";
     public const string EffectsWireRevision = "c1acc4a552fc41d3cfe0048d74710f01ef07eaaa3594af8eb76e64153a5fc097";
-    // The image on the robot since 2026-12-27. The current candidate only adds idleMotion to it.
+    // The image on the robot since 2026-12-27: no gestures, scene or state report.
     // Remove once no robot runs it.
-    public const string FirstCapabilityWireRevision = "64a6246c2907ceba354bdcf922a5f7f655dd6de32bd03f7b334bba4e4e02de7c";
+    public const string PreviousCapabilityWireRevision = "857abe0d351c571ccc4bf44c4afbe0c8d939a3a52ce0e143a5f01c96a16a4ae6";
     // Candidate of contracts/device/v2-capabilities. Not frozen; changes with every contract edit.
-    public const string CapabilityWireRevision = "857abe0d351c571ccc4bf44c4afbe0c8d939a3a52ce0e143a5f01c96a16a4ae6";
+    public const string CapabilityWireRevision = "308e636b9242861c36b567db9bb6d0adbf15793e47b82f07dfe2422887a71e5f";
     public static bool SupportsRevision(string revision) => revision is WireRevision or ExpressionWireRevision or
-        EffectsWireRevision or FirstCapabilityWireRevision or CapabilityWireRevision;
-    public static bool HasCapabilities(string revision) => revision is FirstCapabilityWireRevision or CapabilityWireRevision;
+        EffectsWireRevision or PreviousCapabilityWireRevision or CapabilityWireRevision;
+    public static bool HasCapabilities(string revision) => revision is PreviousCapabilityWireRevision or CapabilityWireRevision;
+    public static bool HasScene(string revision) => revision is CapabilityWireRevision;
     private readonly byte[] _deviceDigest, _operatorDigest;
     public Guid DeviceId { get; }
     public X509Certificate2 Certificate { get; }
