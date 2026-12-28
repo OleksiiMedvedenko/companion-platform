@@ -34,13 +34,14 @@ test("unknown is shown as waiting and never as fine", () => {
 test("warnings advise but do not block", () => {
     const warnings = [
         [{ host: { ...host, model: "notLoaded" } }, "model", "modelNotLoaded"], [{ host: { ...host, voices: ["uk-UA"] } }, "voices", "voicesMissing"],
-        [{ host: { ...host, pairingDays: 3 } }, "pairing", "pairingSoon"], [{ host: { ...host, pairingDays: 0 } }, "pairing", "pairingOver"],
+        [{ host: { ...host, pairingDays: 1 } }, "pairing", "pairingSoon"], [{ host: { ...host, pairingDays: 0 } }, "pairing", "pairingOver"],
         [{ capabilities: false }, "build", "buildOld"],
     ];
     for (const [input, id, advice] of warnings) {
         assert.equal(states(input)[id], advice);
         assert.equal(canStart(readyLines({ ...good, ...input })), true, advice);
     }
+    assert.equal(states({ host: { ...host, pairingDays: 2 } }).pairing, "ok");
     assert.equal(states({ host: { ...host, pairingDays: null } }).pairing, undefined);
 });
 

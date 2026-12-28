@@ -6,6 +6,7 @@ import { isColor, palette } from "../face/faceModel";
 import { RobotFace } from "../face/RobotFace";
 import { defaultLook } from "./look";
 import type { Look } from "./look";
+import { ThemePicker } from "./ThemePicker";
 
 type Props = {
     t: HubMessages; text: (typeof messages)["en-US"]; dialog: DialogMessages; online: boolean;
@@ -52,6 +53,7 @@ export function CharacterPage({ t, text, dialog, online, look, change }: Props) 
                 </section>
             </div>
             <div className="hub-column">
+                <ThemePicker t={t} />
                 <PersonalityPanel key={online ? "online" : "offline"} t={dialog} online={online} />
                 <section className="panel" aria-labelledby="light-title">
                     <h2 id="light-title">{t.lightTitle}</h2>

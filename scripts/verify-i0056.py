@@ -158,7 +158,7 @@ def browser_checks(playwright):
             expect(page.get_by_text("Physical controls disabled", exact=True)).to_be_visible(timeout=10000)
             for action in ("Arm display", "Greet"):
                 expect(page.get_by_role("button", name=action, exact=True)).to_be_disabled()
-            expect(page.get_by_role("checkbox", name="Show these faces on the robot")).to_be_disabled()
+            expect(page.get_by_role("checkbox", name="Show conversation emotions on the robot")).to_be_disabled()
             open_page(page, "Emotions")
             expect(page.locator(".emotion")).to_have_count(14)
             page.get_by_role("button", name="Also on the robot", exact=True).click()
@@ -212,7 +212,7 @@ def browser_checks(playwright):
             expect(send).to_be_disabled()
             page.get_by_role("button", name="STOP", exact=True).click()
             expect(page.get_by_role("button", name="Resume output", exact=True)).to_be_enabled()
-            expect(page.locator(".dialog-face")).to_be_visible()
+            expect(page.locator(".dialog-side")).to_be_visible()
             page.get_by_role("button", name="Unmute", exact=True).click()
             expect(page.get_by_role("button", name="Mute", exact=True)).to_be_visible()
             expect(send).to_be_disabled()

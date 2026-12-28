@@ -34,30 +34,30 @@
     width: 9px;
     height: 9px;
     margin-right: 7px;
-    border: 2px solid #ffd1a3;
+    border: 2px solid var(--warn);
     border-radius: 50%;
 }
 .link-state[data-connected="true"]::before {
-    border-color: #a6f2c5;
-    background: #a6f2c5;
+    border-color: var(--ok);
+    background: var(--ok);
 }
 .big-stop {
     flex: none;
     min-width: 168px;
     min-height: 60px;
-    border: 2px solid #ffb3ba;
-    background: #c22336;
+    border: 2px solid var(--stop-line);
+    background: var(--stop);
     color: #fff;
     font-size: 22px;
     font-weight: 800;
     letter-spacing: 1px;
 }
 .big-stop:hover {
-    background: #dd3046;
+    background: var(--stop-hover);
 }
 .stop-state {
     grid-column: 1 / -1;
-    color: #d3dde8;
+    color: var(--text-soft);
     font-size: 14px;
 }
 .stop-state[data-state="running"] {
@@ -65,10 +65,10 @@
     font-weight: 700;
 }
 .stop-state[data-state="stopped"] {
-    color: #a6f2c5;
+    color: var(--ok);
 }
 .stop-state[data-state="unconfirmed"] {
-    color: #ffd1a3;
+    color: var(--warn);
     font-weight: 700;
 }
 .test-guide {
@@ -103,19 +103,19 @@
     align-content: start;
     gap: 10px;
     padding: 18px;
-    border: 1px solid #2d3b4d;
+    border: 1px solid var(--line);
     border-radius: 14px;
-    background: #121b26;
+    background: var(--well);
     overflow-wrap: anywhere;
 }
 .test-card[data-outcome="running"] {
-    border-color: #63d9ff;
+    border-color: var(--accent);
 }
 .test-card[data-outcome="passed"] {
-    border-color: #3f8a61;
+    border-color: var(--ok-line);
 }
 .test-card[data-outcome="failed"] {
-    border-color: #b57a45;
+    border-color: var(--warn-line);
 }
 .test-run, .test-summary button {
     min-height: 46px;
@@ -124,8 +124,8 @@
 .touch-call {
     padding: 12px;
     border-radius: 10px;
-    background: #183c50;
-    color: #d5f4ff;
+    background: var(--accent-soft);
+    color: var(--accent-ink);
     font-size: 17px;
     font-weight: 700;
 }
@@ -141,7 +141,7 @@
     display: grid;
     grid-template-columns: 20px 1fr auto;
     gap: 6px;
-    color: #a9b8cb;
+    color: var(--muted);
 }
 .test-steps li::before {
     content: "·";
@@ -150,14 +150,14 @@
 }
 .test-steps li[data-state="done"]::before {
     content: "✓";
-    color: #a6f2c5;
+    color: var(--ok);
 }
 .test-steps li[data-state="failed"]::before {
     content: "✕";
-    color: #ffd1a3;
+    color: var(--warn);
 }
 .test-steps li[data-state="active"] {
-    color: #e8eff7;
+    color: var(--text);
     font-weight: 700;
 }
 .test-steps li[data-state="active"]::before {
@@ -166,7 +166,7 @@
     justify-self: center;
     width: 12px;
     height: 12px;
-    border: 2px solid #63d9ff;
+    border: 2px solid var(--accent);
     border-right-color: transparent;
     border-radius: 50%;
     animation: test-turn 1s linear infinite;
@@ -182,10 +182,10 @@
     font-size: 17px;
 }
 .test-card[data-outcome="passed"] .test-result strong {
-    color: #a6f2c5;
+    color: var(--ok);
 }
 .test-card[data-outcome="failed"] .test-result strong {
-    color: #ffd1a3;
+    color: var(--warn);
 }
 .test-photo {
     margin: 0;
@@ -218,7 +218,7 @@
 }
 .test-later li {
     padding: 5px 12px;
-    border: 1px dashed #43536a;
+    border: 1px dashed var(--line);
     border-radius: 20px;
     font-size: 14px;
 }
@@ -230,7 +230,7 @@
     user-select: text;
 }
 .test-summary pre:focus-visible {
-    outline: 3px solid #8adfff;
+    outline: 3px solid var(--focus);
     outline-offset: 3px;
 }
 .test-summary button {
@@ -263,6 +263,6 @@
 @media (prefers-reduced-motion: reduce) {
     .test-steps li[data-state="active"]::before {
         animation: none;
-        border-right-color: #63d9ff;
+        border-right-color: var(--accent);
     }
 }

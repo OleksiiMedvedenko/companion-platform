@@ -41,7 +41,7 @@ export function readyLines({ pc, held, host, robot, capabilities, disabled }: Re
     if (robot?.connected) lines.push(!robot.faces ? line("build", "bad", "buildOld") : capabilities === null ? line("build", "wait") :
         capabilities ? line("build", "ok") : line("build", "warn", "buildOld"));
     if (host && host.pairingDays !== null) lines.push(host.pairingDays === 0 ? line("pairing", "warn", "pairingOver") :
-        host.pairingDays <= 3 ? line("pairing", "warn", "pairingSoon") : line("pairing", "ok"));
+        host.pairingDays < 2 ? line("pairing", "warn", "pairingSoon") : line("pairing", "ok"));
     return lines;
 }
 

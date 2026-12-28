@@ -4,6 +4,7 @@ import type { RobotReport } from "../contracts/physicalDevice.ts";
 import type { OwnTexts } from "../features/tests/ownChecks.ts";
 import type { Advice, LineId, LineState } from "../features/hub/readiness.ts";
 import type { Locale } from "./messages.ts";
+import type { Theme } from "../features/hub/theme.ts";
 
 type Planned = (typeof planned)[number];
 export type HubMessages = {
@@ -18,6 +19,7 @@ export type HubMessages = {
     movesHint: string; laterTitle: string; later: string[];
     daily: string; dailyHint: string; fresh: string; freshHint: string; rare: string; rareHint: string;
     seen: string; notSeen: string; own: OwnTexts;
+    themeTitle: string; themeNote: string; themes: Record<Theme, string>;
     lookTitle: string; lookNote: string; lightTitle: string; lightNote: string; resetLook: string;
     facesTitle: string; facesHint: string; facesOn: string; facesStarting: string; facesFailed: string; facesGone: string; facesOld: string; facesHeld: string;
     ready: { title: string; start: string; startHint: string; started: string; notYet: string; lines: Record<LineId, string>; states: Record<LineState, string>; advice: Record<Advice, string> };
@@ -50,9 +52,10 @@ const en: HubMessages = {
         drowsy: { title: "Fights sleep", about: "Leave Companion alone for 15 minutes: the eyes close and open, the head nods." },
         sleep: { title: "Sleeps and wakes up", about: "After 30 minutes it sleeps. A stroke wakes it." },
     },
+    themeTitle: "Look of Studio", themeNote: "Only this browser. The robot does not change.", themes: { night: "Night", workshop: "Workshop", forest: "Forest", evening: "Evening" },
     lookTitle: "Look", lookNote: "Changes the face on every page of Studio. A robot with the new build wears it at once.",
     lightTitle: "Light", lightNote: "The colored light of the robot will be set here later, also by mood.", resetLook: "Reset look",
-    facesTitle: "Show these faces on the robot", facesHint: "Also activates the robot: it will look around by itself.", facesOn: "On until Stop or until the connection ends.",
+    facesTitle: "Show conversation emotions on the robot", facesHint: "Also activates the robot: it will look around by itself.", facesOn: "On until Stop or until the connection ends.",
     facesStarting: "Turning on…", facesFailed: "That did not work. Check the bar at the top and try again.", facesGone: "The robot is not connected.",
     facesOld: "This robot build cannot do it.", facesHeld: "Press “Resume output” at the top first.",
     ready: {
@@ -70,8 +73,8 @@ const en: HubMessages = {
             robotOff: "Turn the robot on and wait a minute. After it was fully off, connect it by USB and run connect-companion.py.",
             robotDisabled: "Studio was started without the robot. Run Start-CompanionAll.ps1.",
             buildOld: "This robot build does not know everything Studio can do.",
-            pairingSoon: "Full days left: {days}. Ask Claude to renew it.",
-            pairingOver: "Less than a day left. Ask Claude to renew it now.",
+            pairingSoon: "Full days left: {days}. Restart Companion, it renews the pairing by itself.",
+            pairingOver: "Less than a day left. Restart Companion now, it renews the pairing by itself.",
         },
     },
     simulation: "Practice without the robot", simulationHint: "Simulated events for the pet state on the PC.", technical: "Technical data", technicalHint: "For finding faults.",
@@ -102,9 +105,10 @@ const pl: HubMessages = {
         drowsy: { title: "Walczy ze snem", about: "Zostaw Companion na 15 minut: oczy zamykają się i otwierają, głowa opada." },
         sleep: { title: "Zasypia i budzi się", about: "Po 30 minutach śpi. Głaskanie go budzi." },
     },
+    themeTitle: "Wygląd Studio", themeNote: "Tylko w tej przeglądarce. Robot się nie zmienia.", themes: { night: "Noc", workshop: "Warsztat", forest: "Las", evening: "Wieczór" },
     lookTitle: "Wygląd", lookNote: "Zmienia twarz na wszystkich stronach Studio. Robot z nową wersją przyjmuje go od razu.",
     lightTitle: "Podświetlenie", lightNote: "Tu później ustawisz kolorowe światło robota, także według nastroju.", resetLook: "Przywróć wygląd",
-    facesTitle: "Pokazuj te miny na robocie", facesHint: "Aktywuje też robota: będzie sam się rozglądał.", facesOn: "Włączone do Stop albo do utraty połączenia.",
+    facesTitle: "Pokazuj emocje z rozmowy na robocie", facesHint: "Aktywuje też robota: będzie sam się rozglądał.", facesOn: "Włączone do Stop albo do utraty połączenia.",
     facesStarting: "Włączam…", facesFailed: "Nie udało się. Sprawdź pasek u góry i spróbuj ponownie.", facesGone: "Robot nie jest połączony.",
     facesOld: "Ta wersja robota tego nie potrafi.", facesHeld: "Najpierw naciśnij „Wznów reakcje” u góry.",
     ready: {
@@ -122,8 +126,8 @@ const pl: HubMessages = {
             robotOff: "Włącz robota i poczekaj minutę. Po pełnym wyłączeniu podłącz go przez USB i uruchom connect-companion.py.",
             robotDisabled: "Studio działa bez robota. Uruchom Start-CompanionAll.ps1.",
             buildOld: "Ta wersja robota nie zna wszystkiego, co potrafi Studio.",
-            pairingSoon: "Pełnych dni do końca: {days}. Poproś Claude o odnowienie.",
-            pairingOver: "Został mniej niż dzień. Poproś Claude o odnowienie teraz.",
+            pairingSoon: "Pełnych dni do końca: {days}. Uruchom Companion ponownie, sam odnowi parowanie.",
+            pairingOver: "Został mniej niż dzień. Uruchom Companion ponownie teraz, sam odnowi parowanie.",
         },
     },
     simulation: "Ćwiczenia bez robota", simulationHint: "Symulowane zdarzenia dla stanu zwierzaka na komputerze.", technical: "Dane techniczne", technicalHint: "Do szukania usterek.",
@@ -154,9 +158,10 @@ const uk: HubMessages = {
         drowsy: { title: "Бореться зі сном", about: "Не чіпай Companion 15 хвилин: очі заплющуються й розплющуються, голова клює." },
         sleep: { title: "Засинає і прокидається", about: "Після 30 хвилин спить. Погладжування будить." },
     },
+    themeTitle: "Вигляд Studio", themeNote: "Лише в цьому браузері. Робот не змінюється.", themes: { night: "Ніч", workshop: "Майстерня", forest: "Ліс", evening: "Вечір" },
     lookTitle: "Вигляд", lookNote: "Змінює обличчя на всіх сторінках Studio. Робот із новою збіркою одразу його одягає.",
     lightTitle: "Підсвітка", lightNote: "Тут пізніше буде кольорове світло робота, також під настрій.", resetLook: "Скинути вигляд",
-    facesTitle: "Показувати ці емоції на роботі", facesHint: "Також активує робота: він сам озиратиметься.", facesOn: "Увімкнено до СТОП або до втрати зв’язку.",
+    facesTitle: "Показувати емоції розмови на роботі", facesHint: "Також активує робота: він сам озиратиметься.", facesOn: "Увімкнено до СТОП або до втрати зв’язку.",
     facesStarting: "Вмикаю…", facesFailed: "Не вийшло. Подивися на рядок угорі й спробуй ще раз.", facesGone: "Робот не на зв’язку.",
     facesOld: "Ця збірка робота так не вміє.", facesHeld: "Спершу натисни «Продовжити» вгорі.",
     ready: {
@@ -174,8 +179,8 @@ const uk: HubMessages = {
             robotOff: "Увімкни робота й зачекай хвилину. Якщо він був повністю вимкнений, під’єднай USB і запусти connect-companion.py.",
             robotDisabled: "Studio запущено без робота. Запусти Start-CompanionAll.ps1.",
             buildOld: "Ця збірка робота знає не все, що вміє Studio.",
-            pairingSoon: "Повних днів залишилося: {days}. Попроси Claude оновити.",
-            pairingOver: "Залишилося менше доби. Попроси Claude оновити зараз.",
+            pairingSoon: "Повних днів залишилося: {days}. Перезапусти Companion, він сам оновить пару.",
+            pairingOver: "Залишилося менше доби. Перезапусти Companion зараз, він сам оновить пару.",
         },
     },
     simulation: "Тренування без робота", simulationHint: "Вигадані події для стану Companion на комп’ютері.", technical: "Технічні дані", technicalHint: "Щоб шукати несправності.",
