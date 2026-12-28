@@ -14,9 +14,9 @@ What Companion does, with or without the PC:
 With the PC: expressions, conversation with push-to-talk and PC voices, single photos, Stop.
 
 It holds everything in the [package](HARDWARE-FOUNDATION-PLAN.md#next-robot-build). Its first version `951a6f76`
-could not take photos and was not kept. Not seen on the robot yet: named moves, "yes" and "no", a photo in the dark.
+could not take photos and was not kept. Named moves, the mouth and a brighter photo were accepted on the robot.
 
-Open: a photo in a dim room with the new exposure (3.2e); an expression from
+Open: an expression from
 the PC while drowsy is not seen on the robot yet; the long soak; microphone and speaker of the robot (stage 5).
 
 Checks on the PC: 45 native C++, 170 firmware Python, 356 .NET and 141 Studio tests. The browser check of Studio is to be repeated with the new pages. They do not prove

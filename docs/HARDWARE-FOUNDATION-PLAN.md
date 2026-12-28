@@ -130,7 +130,7 @@ each task separately. One operator works with the physical robot, with the owner
 | 3.2a4 | Done 2026-12-27, accepted. Install the 3.2a2 build: [steps](H3-TRIAL-RUNBOOK.md#update-h3-to-the-local-touch-build-task-32a4) | 3.2a2 |
 | 3.2a3 | Done 2026-12-27: front 3, middle 2, back 1. One labeled check of the front, middle and back zones, and one stroke across all three: it must count as one touch | 3.2a |
 | 3.2c | Done 2026-12-27, on the robot. Hearts appear as soon as the finger leaves the zone where the touch began (two samples in a row). A finger that only rests keeps the smile, also between two zones: owner decision. Moving within one zone does not count. The robot shows its own face for a head touch; the Host only updates the mood. No contract change | 3.2a4 |
-| 3.2e | Later, owner decision 2026-12-27: photos stay dark in a dim room. First take photos of the same scene in daylight and with a lamp on, then compare brightness per frame over about 4 s. Then choose: longer settling, sensor exposure or gain settings, or brightening in Studio, which needs no write | 3.2d |
+| 3.2e | Done 2026-12-28 with `05c02dc9`, accepted by the owner. Before: photos stay dark in a dim room. First take photos of the same scene in daylight and with a lamp on, then compare brightness per frame over about 4 s. Then choose: longer settling, sensor exposure or gain settings, or brightening in Studio, which needs no write | 3.2d |
 | 3.2d | Done 2026-12-27, accepted: [evidence](H3-PHYSICAL-EVIDENCE.md). Install and check 3.2b3 and 3.2c in one build, separate approval. In a dim room compare `luma_first` and `luma_last` on the serial `photo` line | 3.2b3, 3.2c |
 | 3.2b3 | On the robot 2026-12-27, but it helps only a little, see 3.2e. Photos are dark in a dim room. The camera now runs for 1.5 s before the photo instead of 2 frames; Stop still ends it after the current frame. The time is provisional until measured | 3.2b2 |
 | 3.2b2 | Done 2026-12-27, accepted. Install the camera build with non-blocking reports, remembered trial steps and a guided script, separate approval: [steps](H3-TRIAL-RUNBOOK.md#camera-build-with-a-reliable-end-task-32b2) | 3.2b |
@@ -210,7 +210,8 @@ simulator first. The write itself needs the owner's approval of the exact build.
 
 State on 2026-12-28: the owner wants all of it in one build, and all of it is written: contract, firmware, Host, simulator,
 Studio and trial steps. On the robot as `05c02dc9`, accepted. Named moves, their sides
-and the mouth with the voice were seen and accepted by the owner. Still to see: how bright a photo in the dark is.
+the mouth with the voice and a brighter photo in a dim room were seen and accepted by the owner. Still to see: the soft style
+and a nod or a shake with a reply.
 
 **State on 2026-12-27, evening.** Stages 1–3 are done, except the dark photos (3.2e). Of stage 4 the
 moves by itself, rest and sleep and the lift for petting are on the robot as `e0c3248c`, accepted in 4.7g.

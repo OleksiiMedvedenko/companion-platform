@@ -370,3 +370,9 @@ Image `05c02dc9`, approved by the owner for the write and to stay after a good t
 
 - The robot reported one talking phase (`talks=1`) for a reply of the PC. Seen by the owner: the mouth moves, accepted.
   Log: `KoKo-Temp/keep-05c0/H3-talk-check.log`.
+
+### Photos in a dim room, 2026-12-28
+
+- Four photos, none refused. Brightness rose from 19-26 in the first frame to 45, 77, 74 and 58 in the last; the builds before
+  ended at 26 to 30 in a dim room. The camera needed 1.7 to 3.7 s. The light was not measured.
+- Seen by the owner: brighter, accepted. Log: `KoKo-Temp/keep-05c0/H3-photo-check.log`.

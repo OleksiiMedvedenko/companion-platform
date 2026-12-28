@@ -47,4 +47,4 @@ plans. New ideas go here first. Done means seen on the robot or used on the PC; 
 | Later | Starts with the PC by itself, updates over the air | Open |
 | Later | Printed arms, better camera, presence sensor | Experiments after 1.0 |
 | Technical | Faint sound at rest | Open |
-| Technical | Brighter photos in a dim room | On the robot since 2026-12-28, the owner still looks at it |
+| Technical | Brighter photos in a dim room | Done, 2026-12-28 |
