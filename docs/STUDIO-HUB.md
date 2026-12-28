@@ -14,7 +14,7 @@ The bar at the top is on every page: real robot or simulator, connection, active
 | Emotions | One list: 7 the robot uses by itself and when, 7 only by a button, 2 planned. Shown only on the PC or also on the robot; voice sample |
 | Moves and camera | Lively mode, one photo; later named moves and the joystick |
 | Checks | Every day: connection, touch, Stop. New: what the owner sees with their own eyes. Closed: photo and head moves. Summary |
-| Character and look | Ten traits (read only), face style Soft or Dot matrix, color, motion; a place for the light of the robot |
+| Character and look | Ten traits (read only), theme of Studio, face style Soft or Dot matrix, color, motion; a place for the light of the robot |
 | Settings | Page language; closed: simulated events, technical data |
 
 ## Rules
@@ -31,6 +31,8 @@ The bar at the top is on every page: real robot or simulator, connection, active
   `scripts/trial-monitor.py`, which only reads the USB port and ends with Studio. Writing a build stays outside Studio.
 - Nothing starts by itself when a page opens. A check goes on when the page changes; Escape or STOP ends it.
 - What the robot does not report is not shown as fact. Its face, sleep and own moves come from its own report.
+- A theme changes only the values in `styles/themes.css`. No other file names a color, except the dark display of the robot. A new theme sets every
+  value there and gets a name in `features/hub/theme.ts`; the test checks completeness and contrast.
 - Style and color change the face in Studio and are kept in the browser. A robot with the scene contract wears them at
   once, also when it is not active, until it restarts; Studio sends them again to every new session.
 - While the PC speaks, Studio says so every 1.5 seconds. The robot moves its mouth and stops by itself 4 seconds after the last word from the PC.

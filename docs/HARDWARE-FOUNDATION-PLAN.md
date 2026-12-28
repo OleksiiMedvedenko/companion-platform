@@ -171,7 +171,7 @@ The conversation can choose only neutral and happy. The robot does not tell the 
 | D.2 | Old checkpoints of STATUS and ROADMAP move to `history/`, so that both show only what is true now |
 | D.3 | One short document for each topic; the README index lists all of them |
 | S.1 | Done 2026-12-27, approved by the owner: [STUDIO-HUB](STUDIO-HUB.md) |
-| S.2 | Started 2026-12-27, the pages share cards, states and spacing. Open: shared parts for buttons, cards, states, messages and spacing, and named colors in one place. A theme choice becomes possible later |
+| S.2 | Done 2026-12-28, approved by the owner from a picture: named colors in one place, four themes, switches, a clearer Home and Conversation, shared styles for cards and buttons |
 | S.3 | Done 2026-12-27. Move the views into the approved layout, one view per task, without losing a function |
 | S.3b | Done 2026-12-27. One list of emotions for all pages, each marked: used by Companion and when, only by a button, or planned. A test keeps the list equal to the Host and the firmware |
 | S.4 | Done 2026-12-27 for all that the robot reports; face and sleep wait for S.4b. Robot state always visible in the same place: connection, active, Stop, face, awake or asleep, permissions |
@@ -191,11 +191,10 @@ The conversation can choose only neutral and happy. The robot does not tell the 
 
 The new Studio was tried with the real robot on 2026-12-28, see the [evidence](H3-PHYSICAL-EVIDENCE.md).
 The pairing certificate is renewed by the start of Companion when less than 2 days are left (2026-12-28, tested on temporary
-folders; the first real renewal is expected from 2027-01-01). Open: Studio still says "Ask Claude to renew it", change it to
-"restart Companion" while Companion is closed. A robot that keeps its pairing without USB would need a new build and its
+folders; the first real renewal is expected from 2027-01-01). A robot that keeps its pairing without USB would need a new build and its
 own decision about stored secrets.
 
-Next, in this order: S.2, D.2 and D.3, then the joystick (4.8), then stage 5.
+Next, in this order: D.2 and D.3, then the joystick (4.8), then stage 5.
 The owner starts each of them.
 
 ### Next robot build

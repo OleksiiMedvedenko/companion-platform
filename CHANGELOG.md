@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-28 | New look of Studio
+
+- Four themes with their own background: Night, Workshop (light), Forest and Evening. Chosen on "Character and look", kept in the browser.
+- Switches instead of checkboxes; every color has a name in `styles/themes.css`, a test checks the contrast.
+- Home: one large card with the face, emotion, sleep, quick actions and the switch for conversation faces. Conversation: the talk first, settings beside it.
+- The pairing line says to restart Companion, which renews the pairing by itself.
+
 ## 2026-12-28 | Automatic renewal of the pairing
 
 - The start of Companion renews the pairing with the robot when less than 2 days are left and keeps the previous folder.
