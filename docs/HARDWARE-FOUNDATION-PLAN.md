@@ -194,21 +194,25 @@ The pairing certificate is renewed by the start of Companion when less than 2 da
 folders; the first real renewal is expected from 2027-01-01). A robot that keeps its pairing without USB would need a new build and its
 own decision about stored secrets.
 
-Next, in this order: install the build below (4.8e), then stage 5.
+Next, in this order: the package below (B.1 to B.7), then stage 5.
 The owner starts each of them.
 
 ### Next robot build
 
-Wishes of the owner after the look on 2026-12-29. Nothing of it is built yet; the write needs a new approval.
+Owner, 2026-12-29: no separate build for small changes; petting that behaves like a living being, together with a part of
+the main plan. One package, "feelings", written on the PC first. The write needs a new approval of the exact build.
 
-| Wish | Where |
-|---|---|
-| A stronger purr that a finger feels | Robot |
-| Every petting moves the head visibly; shy and the random choice stay, one open eye stays rare | Robot |
-| Annoyed sooner than after 6 to 9 pettings, with a short sarcastic remark by voice | Robot tells the PC, the PC speaks |
-| Sad and crying are two states: crying has its own face, a tear, the head turned away and a button in Studio | Contract, Studio, robot |
-| The mood also falls, and petting the robot lifts it | PC, contract |
-| A live camera picture beside the joystick (4.8f) | First find out if the camera works during a move |
+| Task | Result | Where |
+|---|---|---|
+| B.1 | Petting follows a state, not a counter of the last minutes: pleased, had enough (skeptical, still allows it), annoyed (turns away), offended for a minute or two (hardly answers), then forgives. How much it takes is drawn anew each time, more in a good mood; long holding counts too; rest calms it | Robot |
+| B.2 | Every petting moves the head visibly at once; a stronger tremble that a finger feels, within the protection limits; shy and chance stay, one open eye stays rare | Robot |
+| B.3 | The robot reports a petting and its state; gentle petting lifts the mood on the PC, annoying it lowers the mood, time brings it back to the middle | Contract, Host, simulator, robot |
+| B.4 | Annoyed or offended: a short sarcastic remark by the voice of the PC, never the same twice in a row, not when muted, not too often | Host, Studio |
+| B.5 | Sad and crying are two states. Crying: own face, a tear, the head turns away, its own button in Studio; by itself only in the worst mood | Contract, Studio, robot |
+| B.6 | From the main plan, 4.8f: a live picture beside the joystick. First measure on the PC if memory and time allow the camera during a move; if not, a new photo after each stop of the stick | Robot, Studio |
+| B.7 | Tests, two equal builds, audit, rehearsal; then the owner's approval, a short trial, and the look | PC, robot |
+
+Not in this package: the speaker and the microphone (stage 5). They need their own trial and most of the free memory.
 
 ### Joystick build of 2026-12-28
 
