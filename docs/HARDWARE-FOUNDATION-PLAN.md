@@ -199,19 +199,32 @@ The owner starts each of them.
 
 ### Next robot build
 
-**On the robot since 2026-12-29 and accepted, OTA0 VALID.** The right column is still to be seen by the owner. App SHA256 `254592940f8a10f3eab3e326b8705ee71cf9c03986af8add984671e33af79884`, two equal
+Wishes of the owner after the look on 2026-12-29. Nothing of it is built yet; the write needs a new approval.
+
+| Wish | Where |
+|---|---|
+| A stronger purr that a finger feels | Robot |
+| Every petting moves the head visibly; shy and the random choice stay, one open eye stays rare | Robot |
+| Annoyed sooner than after 6 to 9 pettings, with a short sarcastic remark by voice | Robot tells the PC, the PC speaks |
+| Sad and crying are two states: crying has its own face, a tear, the head turned away and a button in Studio | Contract, Studio, robot |
+| The mood also falls, and petting the robot lifts it | PC, contract |
+| A live camera picture beside the joystick (4.8f) | First find out if the camera works during a move |
+
+### Joystick build of 2026-12-28
+
+**On the robot since 2026-12-29 and accepted, OTA0 VALID.** App SHA256 `254592940f8a10f3eab3e326b8705ee71cf9c03986af8add984671e33af79884`, two equal
 builds, audit passed, install and return rehearsed on copies. The short trial with one photo passed.
 
-| In the package | Checked on the PC | To see on the robot |
+| In the package | Checked on the PC | Seen by the owner on 2026-12-29 |
 |---|---|---|
-| Joystick (4.8c-e) | Native tests, simulator, browser | Direction, speed, stop after letting go, Stop |
-| Quicker shake for no | Native tests | Looks like a no, no fault |
-| Petting: five answers by chance, mood and time; annoyed when petted too often | Native tests | Different answers, the annoyed face after 6 to 9 pettings in a few minutes |
-| Purr under the hand | Fake head | Felt by the finger, no fault, noise |
-| Speech bubble with three dots | Picture from the drawing code | Size and place |
-| Glad face for yes, doubtful for no | Compiled, no own test | During a reply |
-| Sad without a tear, the head hangs | Picture; the move has no own test | Sad from Studio, then back |
-| A short touch does not wake it; the report names the cause | Native tests | A night asleep |
+| Joystick (4.8c-e) | Native tests, simulator, browser | Direction and speed right |
+| Quicker shake for no | Native tests | Good |
+| Petting: five answers by chance, mood and time; annoyed when petted too often | Native tests | Random answers liked, often too little head movement; annoyed came late |
+| Purr under the hand | Fake head | Hardly felt |
+| Speech bubble with three dots | Picture from the drawing code | Good |
+| Glad face for yes, doubtful for no | Compiled, no own test | Good |
+| Sad without a tear, the head hangs | Picture; the move has no own test | Good; a tear should come back as crying |
+| A short touch does not wake it; the report names the cause | Native tests | Still open: a night asleep |
 
 ### Robot build of 2026-12-28
 

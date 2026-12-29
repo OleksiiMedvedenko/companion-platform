@@ -391,4 +391,11 @@ Image `25459294`, approved by the owner for the write. Accepted after a good tri
 - Trial by the owner, done 3 minutes after the start: paired, connected, one photo (10 frames, brightness 24 to 36,
   3.6 s), Stop, hold. One own move, no fault, nothing refused for memory.
 - Internal memory 112 KB free while connected, at least 31.8 KB during the photo. `stack_loop` at least 3952 bytes.
-- Not seen yet: joystick, petting, purr, bubble, faces for yes and no, sad, a night asleep. Log: `KoKo-Temp/keep-2545/H3-guide.log`.
+- Log: `KoKo-Temp/keep-2545/H3-guide.log`.
+
+### Look at the new parts, 2026-12-29
+
+- Joystick: 7 pulls, direction and speed right. Yes, no, their faces and the bubble: good. Sad: the head goes down and comes back.
+- Petting: 17 answers (push 1, nuzzle 2, purr 5, melt 4, joy 3, annoyed 2). The purr was hardly felt; the first 15 in
+  7 minutes brought no annoyed move, because one petting is forgotten every 45 s.
+- 80 moves, no fault, largest miss 6.6°. `stack_loop` at least 3596 bytes. Mood stayed 53. Log: `KoKo-Temp/keep-2545/H3-look.log`.

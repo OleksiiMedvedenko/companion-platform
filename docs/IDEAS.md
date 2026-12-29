@@ -14,23 +14,26 @@ plans. New ideas go here first. Done means seen on the robot or used on the PC; 
 | Life | Head lifts a little while stroked | Done |
 | Life | While it fights sleep (minutes 15 to 30): small moves each time it wakes up for a few seconds, the head nod alone is not enough | On the robot since 2026-12-28, the owner still looks at it |
 | Life | Faster answer to petting: with the hearts the head moves in less than 1 second and clearly pushes back into the hand | On the robot since 2026-12-28, the owner still looks at it |
-| Life | Petting is not predictable: hearts and the lift of the head vary at random, not always the same three moves. The mood and the time since the last petting decide | Built 2026-12-28, waits for the install and a look |
-| Life | More return while stroked, a vibration into the finger | Built 2026-12-28, waits for the install and a look: no vibration motor is documented for this robot, so the head trembles finely, like a purr |
-| Life | Woke up by itself on 2026-12-28 while the owner slept, and stayed awake | Cause unknown. Built 2026-12-28, waits for the install and a look: a touch under 0.7 s no longer wakes it, and the USB report names what woke it |
-| Life | Petted too often: gets annoyed, or answers with a sarcastic, funny remark; the mood decides | Annoyed face and turning away: built 2026-12-28, waits for the install and a look. The remark needs stage 5 |
+| Life | Petting is not predictable: hearts and the lift of the head vary at random, not always the same three moves. The mood and the time since the last petting decide | On the robot since 2026-12-29, accepted by the owner. Next build: every petting also moves the head visibly, the wink stays rare |
+| Life | More return while stroked, a vibration into the finger | On the robot since 2026-12-29 but hardly felt: ±1° every 40 ms is too weak. Next build: stronger. No vibration motor is documented, so the head trembles, like a purr |
+| Life | Woke up by itself on 2026-12-28 while the owner slept, and stayed awake | Cause unknown. On the robot since 2026-12-29, a night still to be seen: a touch under 0.7 s no longer wakes it, and the USB report names what woke it |
+| Life | Petted too often: gets annoyed, or answers with a sarcastic, funny remark; the mood decides | Annoyed face and turning away: on the robot since 2026-12-29, the owner likes the skeptical face. Next build: less patience, and the robot tells the PC, which says a short sarcastic remark |
+| Life | Petting the head of the robot also lifts the mood on the PC; seen 2026-12-29: 17 pettings, mood stayed 53 | Open |
 | Life | Reacts to being shaken and to light | Open |
 | Life | Color lights that fit the mood | Open |
-| Emotions | While it speaks: a very small speech bubble beside the mouth with three changing dots, no words | Built 2026-12-28, waits for the install and a look |
+| Emotions | While it speaks: a very small speech bubble beside the mouth with three changing dots, no words | On the robot since 2026-12-29, accepted by the owner |
 | Emotions | The same speech bubble on the face in Studio | Open |
 | Emotions | The mood of Companion also falls with time or after annoyance; today it only rises | Open, PC |
-| Emotions | Head down when sad | Built 2026-12-28, waits for the install and a look: lowers to 5° and rises slowly |
-| Emotions | A sad face without a tear | Built 2026-12-28, waits for the install and a look: a tear only in a very bad mood |
+| Emotions | Head down when sad | On the robot since 2026-12-29, accepted by the owner: lowers to 5° and rises slowly |
+| Emotions | Sad without a tear | On the robot since 2026-12-29, accepted by the owner |
+| Emotions | Crying as its own state for the worst mood: another face than sad, a tear, the head turns away, its own button in Studio | Next build. Today both share one face and the mood never gets low enough for a tear |
+| Emotions | The language model picks a feeling for a reply from a fixed list; the robot alone decides the move, so a wrong pick is harmless. Today a conversation gives only neutral and happy | Open, after crying |
 | Moves | Nod for yes, shake for no | Done, 2026-12-28 |
-| Moves | A quicker shake for no | Built 2026-12-28, waits for the install and a look |
-| Moves | A matching face on the display during yes and no | Built 2026-12-28, waits for the install and a look |
+| Moves | A quicker shake for no | On the robot since 2026-12-29, accepted by the owner |
+| Moves | A matching face on the display during yes and no | On the robot since 2026-12-29, accepted by the owner |
 | Moves | Moves while talking | Open |
 | Moves | "Look left, right, up, down", spoken degrees | Open |
-| Moves | Joystick in Studio with the camera picture | Joystick with a single photo beside it: built 2026-12-28, waits for the install and a look. A live picture is open |
+| Moves | Joystick in Studio with the camera picture | Joystick with a single photo beside it: on the robot since 2026-12-29, accepted by the owner. A live picture is next |
 | Moves | Turns to a face | Open, AC-044 |
 | Speech | Push to talk and local voices on the PC | Done |
 | Speech | Companion hears and speaks by itself, mouth follows the voice | Open, stage 5 |

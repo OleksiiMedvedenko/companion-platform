@@ -18,8 +18,8 @@ single photos also in a dim room, Stop. The robot reports its face, sleep and mo
 
 The pairing lives in the memory of the robot: after a restart it is paired again over USB. New connections work for 8 hours after a pairing.
 
-**To see on the robot:** the joystick, livelier petting, the speech bubble, faces for yes and no, sad, and a night asleep,
-see [the package](HARDWARE-FOUNDATION-PLAN.md#next-robot-build).
+New since then and accepted: joystick, livelier petting, speech bubble, faces for yes and no, sad with a lowered head.
+**Open:** a night asleep, and the wishes for the [next build](HARDWARE-FOUNDATION-PLAN.md#next-robot-build).
 
 ## PC
 

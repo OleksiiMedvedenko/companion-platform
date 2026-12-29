@@ -39,7 +39,7 @@ PowerShell; after a cold start of the robot `connect-companion.py --revision H3 
 Without the robot: `scripts/Start-CompanionSimulator.ps1`. Then in the
 [main plan](HARDWARE-FOUNDATION-PLAN.md#next-robot-build): the one big robot build that the owner asked for on
 2026-12-28 was accepted, app SHA256 `05c02dc9…1e76`, see the [evidence](H3-PHYSICAL-EVIDENCE.md).
-The owner checked all of it on the robot. Build `25459294` replaced it on 2026-12-29 and is accepted. Next: the owner looks at its new parts one by one, see [the package](HARDWARE-FOUNDATION-PLAN.md#next-robot-build).
+The owner checked all of it on the robot. Build `25459294` replaced it on 2026-12-29 and is accepted. The owner looked at its new parts and accepted them. Next: the wishes for [the next build](HARDWARE-FOUNDATION-PLAN.md#next-robot-build).
 
 Names: the repository says only Companion. A private name lives in the ignored `appsettings.Local.json`.
 `koko-gateway.local`, the C++ namespaces, the firewall rule and the local data folders keep the old name for now (N.2).
