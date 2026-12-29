@@ -11,7 +11,7 @@ public sealed record DialogTurn(string User, string Assistant);
 public sealed record AiDialogRequest(string Text, string Locale, PersonalityProfile Personality, bool AllowHumor,
     IReadOnlyList<DialogTurn>? History = null, int Mood = 50);
 
-public sealed record AiDialogReply(string Text, string Locale, Emotion Emotion);
+public sealed record AiDialogReply(string Text, string Locale, Emotion Emotion, bool Hurt = false);
 
 public interface IAiProvider
 {

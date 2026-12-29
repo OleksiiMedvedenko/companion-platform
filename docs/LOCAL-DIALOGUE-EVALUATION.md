@@ -292,6 +292,24 @@ Rejected: Gemma 4 12B (26 to 27 of 29 without full thinking, foreign letters ins
 Still weak: jokes the model invents itself, overused lines about its own processor, small grammar slips, one practical trap question.
 Not measured: speed together with the voice and speech recognition, and the opinion of the owner.
 
+## 2026-12-30 no stored answers
+
+The owner saw the stored jokes and word lists as hardcoding. They are gone, with the science notes and the follow-up pattern.
+Every answer now starts with a private `thought` in English whose length the model chooses.
+
+| Version | Set 1 | Set 2 | [Set 3](../scripts/dialogue-evaluation/heldout-cases-3.json) | Median |
+|---|---|---|---|---|
+| 2026-12-29, lists and stored jokes | 29/29 | 17/18 | 10/13 | 1.9 s |
+| 2026-12-30, the model decides | 27/29 | 18/18 | 13/16 | 3.1 s |
+
+One run each. Set 3 was new for both, but the old column is the Python copy of the prompt and lacks the three questions about an earlier reply.
+Two of its patterns were widened after correct answers failed them.
+In a blind reading by Claude of 15 replies per version, an early form of the new prompt got 17 of 30 points for wit and the old one 9.
+A joke on request takes 4 to 12 s and is uneven. The hurt judgement agreed with 38 of 39 lines written by another session.
+
+- Full thinking is worse here: 10 to 43 s, and for jokes it ran out of 1500 tokens without an answer.
+- The model does not reliably know some Ukrainian names: it gives a wrong author for "Тіні забутих предків" in most runs.
+
 ```powershell
 $env:COMPANION_EVAL_GPU_LAYERS = '18'
 dotnet "$data\dialog-eval-build\DialogueEvaluation.dll" http://127.0.0.1:11435 gemma4:26b-a4b-it-qat .\scripts\dialogue-evaluation\heldout-cases.json baseline

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-30 | The model decides for itself
+
+- Removed the stored jokes, the stored science notes and the word lists that chose when to think. The model decides how much to think and invents its own jokes.
+- The model reports `Hurt` when the user insults or rejects the companion.
+- A third set of questions, `heldout-cases-3.json`.
+
 ## 2026-12-29 | A smarter companion
 
 - The conversation model is `gemma4:26b-a4b-it-qat`; `-Model qwen3.5:9b` is the way back.

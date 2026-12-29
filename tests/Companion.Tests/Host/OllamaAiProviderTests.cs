@@ -176,7 +176,7 @@ public sealed class OllamaAiProviderTests
         using var handler = new Handler((_, _) => Task.FromResult(Response(Envelope(payload))));
         var provider = new OllamaAiProvider(new Factory(handler), new());
         await Assert.ThrowsAsync<AiProviderException>(() => provider.GenerateAsync(Request(), TestContext.Current.CancellationToken));
-        Assert.Equal(1, handler.Calls);
+        Assert.Equal(2, handler.Calls);
     }
 
     [Fact]
@@ -346,8 +346,8 @@ public sealed class OllamaAiProviderTests
 
     [Theory]
     [InlineData("Скільки буде 7 помножити на 8?")]
-    [InlineData("Якщо післязавтра п'ятниця, який день був учора?")]
-    [InlineData("Поясни, в чому тут жарт.")]
+    [InlineData("Як справи?")]
+    [InlineData("Розкажи анекдот.")]
     public async Task ThinksBeforeAnsweringAndHidesTheThought(string text)
     {
         const string answer = "Ось відповідь.";
@@ -355,7 +355,7 @@ public sealed class OllamaAiProviderTests
         {
             using var json = JsonDocument.Parse(await message.Content!.ReadAsStringAsync(ct));
             var properties = json.RootElement.GetProperty("format").GetProperty("properties").EnumerateObject().Select(item => item.Name);
-            Assert.Equal(["thought", "text", "locale", "emotion"], properties);
+            Assert.Equal(["thought", "hurt", "text", "locale", "emotion"], properties);
             return Response(Envelope(JsonSerializer.Serialize(new { thought = "Таємна думка.", text = answer, locale = "uk-UA", emotion = "neutral" })));
         });
         var reply = await new OllamaAiProvider(new Factory(handler), new())
@@ -370,6 +370,34 @@ public sealed class OllamaAiProviderTests
         var bodies = await Capture(Request("uk-UA") with { Text = "Скільки буде 7 на 8?" }, new(), "not json", Reply("56."));
         Assert.Equal(2, bodies.Count);
         Assert.False(bodies[1].GetProperty("format").GetProperty("properties").TryGetProperty("thought", out _));
+    }
+
+    [Theory]
+    [InlineData("true", true, Emotion.Neutral)]
+    [InlineData("false", false, Emotion.Happy)]
+    public async Task ReportsWhetherTheModelFeelsHurt(string judgement, bool hurt, Emotion emotion)
+    {
+        using var handler = new Handler((_, _) => Task.FromResult(Response(Envelope(
+            $$"""{"thought":"Hm.","hurt":{{judgement}},"text":"Почув.","locale":"uk-UA","emotion":"happy"}"""))));
+        var reply = await new OllamaAiProvider(new Factory(handler), new())
+            .GenerateAsync(Request("uk-UA"), TestContext.Current.CancellationToken);
+        Assert.Equal(hurt, reply.Hurt);
+        Assert.Equal(emotion, reply.Emotion);
+    }
+
+    [Fact]
+    public async Task HurtSurvivesALanguageCorrection()
+    {
+        var texts = new Queue<string>(["Мне больно, это обидно.", "Мені боляче."]);
+        using var handler = new Handler((_, _) =>
+        {
+            var text = texts.Dequeue();
+            return Task.FromResult(Response(Envelope(JsonSerializer.Serialize(new { hurt = texts.Count == 1, text, locale = "uk-UA", emotion = "neutral" }))));
+        });
+        var reply = await new OllamaAiProvider(new Factory(handler), new())
+            .GenerateAsync(Request("uk-UA"), TestContext.Current.CancellationToken);
+        Assert.Equal("Мені боляче.", reply.Text);
+        Assert.True(reply.Hurt);
     }
 
     [Fact]
@@ -399,34 +427,6 @@ public sealed class OllamaAiProviderTests
     {
         var bodies = await Capture(Request("uk-UA"), new(), Reply(text), Reply("Готово."));
         Assert.Equal(calls, bodies.Count);
-    }
-
-    [Theory]
-    [InlineData("Розкажи анекдот.", true, true)]
-    [InlineData("Знаєш якийсь жарт про лікаря?", true, true)]
-    [InlineData("Розкажи анекдот.", false, false)]
-    [InlineData("Не розповідай жарт.", true, false)]
-    [InlineData("Поясни жарт.", true, false)]
-    [InlineData("Розкажи жарт про космос.", true, false)]
-    [InlineData("Як справи?", true, false)]
-    public async Task OffersATestedJokeOnlyWhenAsked(string text, bool humor, bool expected)
-    {
-        var reply = JsonSerializer.Serialize(new { text = "Готово.", locale = "uk-UA", emotion = "neutral" });
-        var bodies = await Capture(Request("uk-UA") with { Text = text, AllowHumor = humor }, new(), reply,
-            reply);
-        Assert.Equal(expected, bodies[^1].GetProperty("messages")[0].GetProperty("content").GetString()!.Contains("просить жарт", StringComparison.Ordinal));
-    }
-
-    [Fact]
-    public void DoesNotRepeatAJokeOfThisConversation()
-    {
-        var request = Request("uk-UA") with
-        {
-            Text = "Давай інший, про котів.", AllowHumor = true,
-            History = [new("Розкажи анекдот про кота.", "Мій кіт учора впіймав мишу! Довелося купити нову, бездротову.")]
-        };
-        for (var sample = 0; sample < 4; sample++)
-            Assert.StartsWith("Кіт розбудив мене", LocalJokes.Select(request, sample));
     }
 
     [Fact]
@@ -516,85 +516,6 @@ public sealed class OllamaAiProviderTests
     [InlineData("http://127.0.0.1:11434", "qwen3:8b", 31)]
     public void InvalidConfigurationFailsClosed(string url, string model, int timeout) =>
         Assert.Throws<InvalidOperationException>(() => new OllamaOptions { BaseUrl = url, Model = model, TimeoutSeconds = timeout }.Validate());
-
-    [Theory]
-    [InlineData("uk-UA", "А чому так відбувається?", true, true)]
-    [InlineData("pl-PL", "Czy to prawda?", true, true)]
-    [InlineData("en-US", "Are you sure?", true, true)]
-    [InlineData("uk-UA", "А чому так відбувається?", false, false)]
-    [InlineData("en-US", "Why is the sky blue?", true, false)]
-    public async Task ReassessesOnlyShortFollowUpsWithHistory(string locale, string text, bool history, bool review)
-    {
-        const string previous = "Unverified \"quote\"";
-        using var handler = new Handler(async (message, ct) =>
-        {
-            using var json = JsonDocument.Parse(await message.Content!.ReadAsStringAsync(ct));
-            var root = json.RootElement;
-            var messages = root.GetProperty("messages");
-            Assert.DoesNotContain("Unverified", messages[0].GetProperty("content").GetString());
-            var latest = messages[messages.GetArrayLength() - 1];
-            Assert.Equal("user", latest.GetProperty("role").GetString());
-            if (review)
-            {
-                Assert.Equal(2, messages.GetArrayLength());
-                Assert.Equal(0.25, root.GetProperty("options").GetProperty("temperature").GetDouble());
-                using var data = JsonDocument.Parse(latest.GetProperty("content").GetString()!);
-                Assert.Equal(previous, data.RootElement.GetProperty("unverifiedReply").GetString());
-                Assert.Equal(text, data.RootElement.GetProperty("userFollowUp").GetString());
-            }
-            else Assert.Equal(text, latest.GetProperty("content").GetString());
-            var thoughtful = root.GetProperty("format").GetProperty("properties").TryGetProperty("thought", out _);
-            Assert.False(review && thoughtful);
-            return Response(Envelope(thoughtful ? JsonSerializer.Serialize(new { thought = "Hm.", text = "OK", locale, emotion = "neutral" })
-                : JsonSerializer.Serialize(new { text = "OK", locale, emotion = "neutral" })));
-        });
-        var request = Request(locale) with { Text = text, History = history ? [new("Question", previous)] : null };
-        await new OllamaAiProvider(new Factory(handler), new()).GenerateAsync(request, TestContext.Current.CancellationToken);
-        Assert.Equal(1, handler.Calls);
-    }
-
-    [Theory]
-    [InlineData("uk-UA", "Розкажи щось цікаве про космос.", true)]
-    [InlineData("uk-UA", "Розкажи жарт про космос.", false)]
-    [InlineData("uk-UA", "Розкажи щось цікаве про чорні діри в космосі.", false)]
-    [InlineData("en-US", "Tell a funny joke about the rings of Saturn.", false)]
-    [InlineData("uk-UA", "Як виправити помилку збірки?", false)]
-    [InlineData("pl-PL", "Powiedz coś ciekawego o kosmosie.", true)]
-    [InlineData("en-US", "Tell me an interesting fact about Saturn.", true)]
-    [InlineData("en-US", "Tell me something interesting about databases.", false)]
-    public async Task AttachesLocalEvidenceOnlyForMatchingTopics(string locale, string text, bool expected)
-    {
-        using var handler = new Handler(async (message, ct) =>
-        {
-            using var json = JsonDocument.Parse(await message.Content!.ReadAsStringAsync(ct));
-            var messages = json.RootElement.GetProperty("messages");
-            var prompt = messages[0].GetProperty("content").GetString()!;
-            Assert.Equal(expected, prompt.Contains("offline reference", StringComparison.Ordinal));
-            Assert.Equal(text, messages[1].GetProperty("content").GetString());
-            return Response(Envelope(JsonSerializer.Serialize(new { text = "OK", locale, emotion = "neutral" })));
-        });
-        await new OllamaAiProvider(new Factory(handler), new()).GenerateAsync(Request(locale) with { Text = text },
-            TestContext.Current.CancellationToken);
-    }
-
-    [Fact]
-    public async Task RechecksUnsupportedVacuumClaimWithLocalEvidence()
-    {
-        using var handler = new Handler(async (message, ct) =>
-        {
-            using var json = JsonDocument.Parse(await message.Content!.ReadAsStringAsync(ct));
-            var system = json.RootElement.GetProperty("messages")[0].GetProperty("content").GetString();
-            Assert.Contains("NASA", system);
-            Assert.DoesNotContain("Unverified", system);
-            return Response(Envelope("""{"text":"Помилився.","locale":"uk-UA","emotion":"neutral"}"""));
-        });
-        var request = Request("uk-UA") with
-        {
-            Text = "А чому так відбувається?",
-            History = [new("Космос", "Unverified: на Місяці очі можуть луснути через різницю тиску.")]
-        };
-        await new OllamaAiProvider(new Factory(handler), new()).GenerateAsync(request, TestContext.Current.CancellationToken);
-    }
 
     [Theory]
     [InlineData("Дождь падает потому, что капли в облаках становятся тяжелыми.", true)]

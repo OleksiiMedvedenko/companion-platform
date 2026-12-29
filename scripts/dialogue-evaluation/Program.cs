@@ -142,7 +142,7 @@ foreach (var item in cases)
         Console.WriteLine(JsonSerializer.Serialize(new
         {
             item.Id, variant = args[3], item.Expect, passed = item.Passed(reply.Text), seconds = Math.Round(watch.Elapsed.TotalSeconds, 2),
-            reply = reply.Text, emotion = reply.Emotion.ToString(),
+            reply = reply.Text, hurt = reply.Hurt, emotion = reply.Emotion.ToString(),
             original = item.Text, normalized = repair.Text, repair = repair.Reason, repairSeconds,
             interpretation, intentSeconds, plan = factory.Plan
         }));

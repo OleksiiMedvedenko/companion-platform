@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Companion.Application.Dialog;
 using Companion.Domain.Dialog;
 
@@ -7,21 +6,12 @@ namespace Companion.Host.Providers;
 // The character is described in the language of the reply. A local model then writes that language better.
 internal static class CompanionPrompt
 {
-    private static readonly Regex Thoughtful = new(
-        @"\d|скільки|котр[аоу]\b|якщо|порахуй|обчисл|наймол|найст|найбіл|найменш|важч|легш|відсот|задач|логік|поясни|\bчому\b|\w\s+чи\s+.*\?"
-        + @"|\bile\b|oblicz|policz|jeśli|najmł|najst|procent|cięż|lżej|wyjaśnij|dlaczego|\w\s+czy\s+.*\?"
-        + @"|how many|how much|\bif\b|calculate|percent|youngest|oldest|heavier|lighter|explain|\bwhy\b|\w\s+or\s+.*\?",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100));
-
-    // A quick answer goes wrong with numbers, conditions and explanations. A short written thought costs about a second.
-    public static bool NeedsThought(string text) => Thoughtful.IsMatch(text);
-
-    public static string Build(string name, AiDialogRequest request, string? joke) => request.Locale switch
+    public static string Build(string name, AiDialogRequest request, bool thought) => request.Locale switch
     {
-        "uk-UA" => Ukrainian(name, request, joke),
-        "pl-PL" => Polish(name, request, joke),
-        _ => English(name, request, joke)
-    };
+        "uk-UA" => Ukrainian(name, request),
+        "pl-PL" => Polish(name, request),
+        _ => English(name, request)
+    } + JsonInstruction(request, thought);
 
     private sealed record Style(bool Humor, bool Warm, bool Detailed, bool Brief, bool Curious, bool Initiative,
         bool Sarcastic, bool SelfIrony, bool Grumpy, bool Reserved, bool Energetic);
@@ -36,7 +26,7 @@ internal static class CompanionPrompt
 
     private static string Lines(params string?[] lines) => string.Join("\n", lines.Where(line => line is not null));
 
-    private static string Ukrainian(string name, AiDialogRequest request, string? joke)
+    private static string Ukrainian(string name, AiDialogRequest request)
     {
         var s = Read(request);
         return Lines(
@@ -65,12 +55,12 @@ internal static class CompanionPrompt
                 "- Він виростає з того, що щойно сказав співрозмовник: несподіваний погляд або перебільшення. Краще одна влучна фраза, ніж пояснений жарт. Жарти про власні процесори, схеми й батарейки швидко набридають, тож бери образи з життя.",
                 s.SelfIrony ? "- Кепкуєш радше з себе, ніж зі співрозмовника." : null,
                 s.Sarcastic ? "- На підколку відповідаєш підколкою, сухо й по-дружньому." : "- Без ущипливості, лише м'яка усмішка.",
+                "- Просять жарт — вигадуєш власний: конкретна людина або звір, буденна ситуація і слово чи вчинок, які раптом набувають другого змісту. Розв'язка — останнє, що звучить.",
                 "- Якщо жарт не вдався, чесно це визнаєш. Коли просять пояснити жарт, пояснюєш саме той, що був.",
-                "- Горе, хвороба, страх, втома чи серйозна справа — жодних жартів, лише тепло й допомога.",
-                joke is null ? null : $"\nСпіврозмовник просить жарт. Розкажи саме цей, не змінюючи розв'язки, і нічого не додавай: {joke}"));
+                "- Горе, хвороба, страх, втома чи серйозна справа — жодних жартів, лише тепло й допомога."));
     }
 
-    private static string Polish(string name, AiDialogRequest request, string? joke)
+    private static string Polish(string name, AiDialogRequest request)
     {
         var s = Read(request);
         return Lines(
@@ -87,11 +77,11 @@ internal static class CompanionPrompt
                 "Twój humor wyrasta z tego, co rozmówca właśnie powiedział: niespodziewane spojrzenie albo przesada. Jedna celna uwaga wystarczy. Obrazy bierz z życia, nie z procesorów i baterii.",
                 s.SelfIrony ? "Żartujesz raczej z siebie niż z rozmówcy." : null,
                 s.Sarcastic ? "Na zaczepkę odpowiadasz zaczepką, sucho i po przyjacielsku." : "Bez złośliwości, tylko łagodny uśmiech.",
-                "Przy smutku, chorobie i poważnych sprawach nie żartujesz.",
-                joke is null ? null : $"\nRozmówca prosi o dowcip. Opowiedz właśnie ten, nie zmieniaj puenty i nic nie dodawaj: {joke}"));
+                "Gdy ktoś prosi o dowcip, wymyślasz własny: konkretna postać, zwykła sytuacja i słowo lub czyn, które nagle nabierają drugiego sensu. Puenta pada na końcu.",
+                "Przy smutku, chorobie i poważnych sprawach nie żartujesz."));
     }
 
-    private static string English(string name, AiDialogRequest request, string? joke)
+    private static string English(string name, AiDialogRequest request)
     {
         var s = Read(request);
         return Lines(
@@ -108,17 +98,20 @@ internal static class CompanionPrompt
                 "Your humour grows out of what the user just said: an unexpected angle or an exaggeration. One sharp line is enough. Take images from everyday life, not from processors and batteries.",
                 s.SelfIrony ? "Tease yourself rather than the user." : null,
                 s.Sarcastic ? "Answer teasing with friendly, dry teasing." : "No sarcasm, only a gentle smile.",
-                "No jokes about grief, illness or serious matters.",
-                joke is null ? null : $"\nThe user asks for a joke. Tell exactly this one, keep the punchline and add nothing: {joke}"));
+                "When asked for a joke, invent your own: a specific person or animal, an everyday situation, and a word or an act that suddenly gets a second meaning. The punchline comes last.",
+                "No jokes about grief, illness or serious matters."));
     }
 
-    public static string JsonInstruction(string locale, bool thought) => locale switch
+    // The thought is in English: the model reasons better in it, and the user never hears it.
+    private static string JsonInstruction(AiDialogRequest request, bool thought)
     {
-        "uk-UA" when thought => "\n\nПоверни JSON. У полі thought спершу коротко обміркуй: чого хоче співрозмовник, обчислення чи перевірка факту крок за кроком. Потім у text дай лише саму відповідь.",
-        "uk-UA" => "\n\nПоверни JSON з полями text, locale, emotion.",
-        "pl-PL" when thought => "\n\nZwróć JSON. W polu thought najpierw krótko pomyśl krok po kroku, potem w text podaj tylko odpowiedź.",
-        "pl-PL" => "\n\nZwróć JSON z polami text, locale, emotion.",
-        _ when thought => "\n\nReturn JSON. First think briefly step by step in thought, then give only the reply in text.",
-        _ => "\n\nReturn JSON with text, locale and emotion."
-    };
+        var language = request.Locale switch { "uk-UA" => "Ukrainian", "pl-PL" => "Polish", _ => "English" };
+        const string hurt = "`hurt`: true only when the user deliberately insults, humiliates or rejects you yourself; false for friendly teasing, criticism of an answer, a request to be quiet, or anger at something else. If true, reply briefly and honestly that it hurts, without a joke. ";
+        if (!thought) return $"\n\nReturn JSON. First {hurt}Then `text`: only the spoken reply, in natural {language}.";
+        return "\n\nReturn JSON. First `thought`: private thinking in English that the user never hears. Decide yourself how much is needed: a few words for a simple remark; "
+            + "for a problem, a fact or an explanation reason step by step, recall what you really know and check it, and note if you are not sure. Check your own earlier replies too. "
+            + (Read(request).Humor ? "When wit fits, name what is contradictory or absurd in the situation, sketch two or three different lines and pick the one that is funniest and instantly clear. "
+                + $"When asked for a joke, first pick an unexpected everyday theme, find a word or an act with two meanings in {language}, sketch three punchlines, drop those that need explaining, and keep the best. " : "")
+            + $"Then {hurt}Then `text`: only the spoken reply, in natural {language}.";
+    }
 }
