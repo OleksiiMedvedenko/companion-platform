@@ -140,7 +140,16 @@ internal sealed class CapabilityProbe(Uri wire, Uri local, HttpClient http, Func
         var touch = Guid.NewGuid();
         await device.Send("device.headTouch", new() { ["eventId"] = touch, ["grantId"] = grant, ["zone"] = 2, ["heldMs"] = 180, ["uptimeMs"] = device.Uptime + 1 });
         await device.Silent(300, "The robot keeps its own face for a head touch");
-        Check((await Json("/api/state")).GetProperty("mood").GetInt32() == mood + 4, "A head touch still lifts the mood");
+        Check(await Mood() == mood, "The touch event alone leaves the mood to the robot's own report");
+        await Report(7, "pleased");
+        await device.Silent(700, "A report asks for nothing");
+        Check(await Mood() == mood, "The first report only tells where the count stands");
+        await Report(8, "pleased");
+        await device.Silent(700, "A petting asks for nothing");
+        Check(await Mood() == mood + 4, "Nice petting lifts the mood");
+        await Report(9, "annoyed");
+        await device.Silent(300, "An annoyed robot asks for nothing");
+        Check(await Mood() == mood - 1, "Too much petting lowers it");
         await device.Send("device.headTouch", new() { ["eventId"] = touch, ["grantId"] = grant, ["zone"] = 3, ["heldMs"] = 1, ["uptimeMs"] = device.Uptime + 1 });
         await device.Send("device.headTouch", new() { ["eventId"] = Guid.NewGuid(), ["grantId"] = Guid.NewGuid(), ["zone"] = 3, ["heldMs"] = 1, ["uptimeMs"] = device.Uptime + 1 });
         await device.Silent(300, "Head touch enables nothing");
@@ -150,6 +159,10 @@ internal sealed class CapabilityProbe(Uri wire, Uri local, HttpClient http, Func
         Check((await Json("/device/operator/status")).GetProperty("touchCount").GetInt64() == 1, "LCD counter unchanged by head touch");
         await device.SendBinary();
         await device.Closed(WebSocketCloseStatus.InvalidMessageType, "Binary on control");
+
+        async Task<int> Mood() => (await Json("/api/state")).GetProperty("mood").GetInt32();
+        Task Report(uint pets, string feeling) => device.Send("device.state", new() { ["sceneRevision"] = 0, ["pose"] = "neutral", ["source"] = "own",
+            ["talking"] = false, ["rest"] = "awake", ["move"] = "none", ["feeling"] = feeling, ["pets"] = pets, ["uptimeMs"] = device.Uptime + 1 });
     }
 
     private async Task MediaAndStop()

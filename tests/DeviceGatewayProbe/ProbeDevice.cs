@@ -72,13 +72,18 @@ internal sealed class ProbeDevice : IAsyncDisposable
     private Task Write(JsonNode frame) =>
         _control.SendAsync(JsonSerializer.SerializeToUtf8Bytes(frame), WebSocketMessageType.Text, true, _lifetime.Token);
 
-    // The next frame that is not a heartbeat echo.
+    // A heartbeat echo, or a scene that only tells the mood: no voice, no joystick.
+    private static bool Quiet(JsonElement frame) => Type(frame) == "gateway.heartbeat" || (Type(frame) == "gateway.scene" &&
+        !frame.GetProperty("talking").GetBoolean() && frame.GetProperty("stickYaw").GetInt32() == 100 &&
+        frame.GetProperty("stickPitch").GetInt32() == 100);
+
+    // The next frame that asks for something.
     internal async Task<JsonElement> Receive()
     {
         while (true)
         {
             var frame = await ReceiveAny(_control, _lifetime.Token) ?? throw new InvalidOperationException($"Unexpected close {_control.CloseStatus}");
-            if (Type(frame) != "gateway.heartbeat") return frame;
+            if (!Quiet(frame)) return frame;
         }
     }
 
@@ -86,7 +91,7 @@ internal sealed class ProbeDevice : IAsyncDisposable
     {
         // Canceling a receive would abort the socket, so an unfinished one is kept for the next caller.
         await Task.Delay(milliseconds, _lifetime.Token);
-        while (await ReceiveBefore() is { } frame) CapabilityProbe.Check(Type(frame) == "gateway.heartbeat", $"{name}: {Type(frame)}");
+        while (await ReceiveBefore() is { } frame) CapabilityProbe.Check(Quiet(frame), $"{name}: {Type(frame)}");
     }
 
     private Task<JsonElement?>? _early;
@@ -121,7 +126,7 @@ internal sealed class ProbeDevice : IAsyncDisposable
         try
         {
             while (await ReceiveAny(_control, _lifetime.Token) is { } frame)
-                CapabilityProbe.Check(Type(frame) == "gateway.heartbeat", $"{name}: unexpected {Type(frame)}");
+                CapabilityProbe.Check(Quiet(frame), $"{name}: unexpected {Type(frame)}");
         }
         // The Host aborts right after its close frame, so the reset can overtake the frame.
         catch (WebSocketException error) when (error.WebSocketErrorCode == WebSocketError.ConnectionClosedPrematurely) { return; }

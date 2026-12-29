@@ -55,7 +55,7 @@ Task 4.7a reads the real position; the limits are set after that.
 Contract since 4.4: `motion` allows named moves for 60 seconds. `idleMotion` is a separate
 permission without commands, up to one hour; the robot chooses the looks itself. Stop and Mute end
 both. A nod or a shake may also use the `idleMotion` permission, because it belongs to a conversation.
-The Host accepts the current candidate and the revision of the image on the robot, `308e636b`, which has no joystick and no mood.
+The Host accepts the current candidate and the revision of the image on the robot, `0687927d`, which reports no feelings and does not know the crying face (it gets the sad one).
 
 ## Protection (4.5)
 
@@ -250,7 +250,7 @@ Motion ideas of 2026-12-27; the full list is in [IDEAS](IDEAS.md). Plan only, ea
 | Spoken degrees, such as "20 degrees to the left" | A new command with an angle. The robot keeps its own limits and says when the angle is too large |
 | Head lowers when sad | Below the present 5° limit, so it needs checked lower limits. Rises again slowly |
 | Quiet between moves | The owner hears a faint sound while the head rests. Motor power reads off then. Perhaps the speaker amplifier, which M5GFX releases from reset at start: hold it in reset (AW9523 P0_2 low) and listen |
-| A sad face without a tear | The sad face exists in Studio and on the robot, but always with a tear. Needs a variant without it, tear only for strong sadness |
+| A sad face without a tear | Done: sad has no tear, crying is a face of its own (next build) |
 
 ## Tasks
 

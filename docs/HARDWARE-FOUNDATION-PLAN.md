@@ -202,6 +202,11 @@ The owner starts each of them.
 Owner, 2026-12-29: no separate build for small changes; petting that behaves like a living being, together with a part of
 the main plan. One package, "feelings", written on the PC first. The write needs a new approval of the exact build.
 
+**State on 2026-12-29: B.1 to B.6 are done on the PC, build `f11d78d4` is ready and rehearsed, not on the robot.**
+B.4 has fixed lines in three languages, spoken by the voice of the PC; the language model is not asked.
+B.6 became a photo after each stop of the stick, off by default. The camera cannot work during a move: a photo occupies
+the bus that switches the motor power off, and the memory of a move and of the camera do not fit together with the link.
+
 | Task | Result | Where |
 |---|---|---|
 | B.1 | Petting follows a state, not a counter of the last minutes: pleased, had enough (skeptical, still allows it), annoyed (turns away), offended for a minute or two (hardly answers), then forgives. How much it takes is drawn anew each time, more in a good mood; long holding counts too; rest calms it | Robot |

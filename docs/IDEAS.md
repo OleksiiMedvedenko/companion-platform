@@ -26,7 +26,7 @@ plans. New ideas go here first. Done means seen on the robot or used on the PC; 
 | Emotions | The mood of Companion also falls with time or after annoyance; today it only rises | Open, PC |
 | Emotions | Head down when sad | On the robot since 2026-12-29, accepted by the owner: lowers to 5° and rises slowly |
 | Emotions | Sad without a tear | On the robot since 2026-12-29, accepted by the owner |
-| Emotions | Crying as its own state for the worst mood: another face than sad, a tear, the head turns away, its own button in Studio | Next build. Today both share one face and the mood never gets low enough for a tear |
+| Emotions | Crying as its own state for the worst mood: another face than sad, a tear, the head turns away, its own button in Studio | Written, in the build `f11d78d4` that waits for approval |
 | Emotions | The language model picks a feeling for a reply from a fixed list; the robot alone decides the move, so a wrong pick is harmless. Today a conversation gives only neutral and happy | Open, after crying |
 | Moves | Nod for yes, shake for no | Done, 2026-12-28 |
 | Moves | A quicker shake for no | On the robot since 2026-12-29, accepted by the owner |

@@ -383,11 +383,12 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log, int idle
 
         private async Task Touch(int zone)
         {
-            if (!_grants.TryGetValue("headTouch", out var grant)) { robot.Log("Head touch ignored: enable head touch first."); return; }
             if (Now - _touchedAt < 2000) { robot.Log("Head touch ignored: at most one every two seconds."); return; }
             _touchedAt = Now;
+            // Like the robot: petting counts without any permission, only the event needs one.
             (_pets, _petted) = (_pets + 1, _petted + 1);
             robot.Log($"Head touched, zone {zone}: {Feeling}.");
+            if (!_grants.TryGetValue("headTouch", out var grant)) { return; }
             await Send("device.headTouch", new() { ["eventId"] = Guid.NewGuid(), ["grantId"] = grant.Id, ["zone"] = zone, ["heldMs"] = 180, ["uptimeMs"] = Now });
         }
 

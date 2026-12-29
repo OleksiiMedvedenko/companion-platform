@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-29 | Feelings, on the PC, not on the robot yet
+
+- Contract: `device.state` reports how petting feels (`pleased`, `enough`, `annoyed`, `offended`) and a count of pettings; new face `crying`. The Host still accepts the robot of today.
+- Robot: petting follows a state with chance and mood, takes offence and forgives; every petting moves the head; a stronger purr; crying has its own face, a tear, and turns away.
+- Host: nice petting lifts the mood, too much lowers it, time brings it back to the middle.
+- Studio: a sarcastic remark by the voice of the PC after too much petting, with a switch; a photo after each stop of the joystick, with a switch.
+
 ## 2026-12-28 | Joystick and a livelier robot, installed 2026-12-29
 
 - Contract: `gateway.scene` carries the mood and a held joystick, `device.state` knows `steer`. The Host still accepts the robot of today.

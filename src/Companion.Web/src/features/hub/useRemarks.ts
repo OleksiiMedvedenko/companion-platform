@@ -14,6 +14,14 @@ export function useRemarks(on: boolean, busy: boolean, status: DeviceStatus | nu
         return () => { voice.stop(); player.current = null; };
     }, [onVoice]);
     const allowed = on && !busy && status !== null && status.connected && status.armed && !status.muted && status.dialogExpressions;
+    // The Ukrainian voice needs some 10 s to wake up. "Enough" comes before "annoyed", so it is ready in time.
+    const soon = allowed && locale === "uk-UA" && status.robot !== null && status.robot.feeling !== "pleased";
+    useEffect(() => {
+        if (!soon) return;
+        const waking = new AbortController();
+        void fetch("/api/voice/uk-UA/prepare", { method: "POST", cache: "no-store", signal: waking.signal }).catch(() => undefined);
+        return () => waking.abort();
+    }, [soon]);
     useEffect(() => {
         if (!allowed) player.current?.stop();
         if (!status) return; // not known at this moment
