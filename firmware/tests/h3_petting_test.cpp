@@ -31,48 +31,69 @@ int main() {
         PetTaste taste;
         assert(pet(taste, 50, 100000) == PetReply::joy && taste.fond() == Pose::affection);
         std::set<PetReply> seen;
-        std::set<Pose> faces;
+        std::multiset<Pose> faces;
         auto before = PetReply::joy;
-        for (int i = 0; i < 200; ++i) {
+        for (int i = 0; i < 400; ++i) {
             const auto reply = pet(taste, 50, 100000);
-            assert(reply != before && reply != PetReply::annoyed && taste.greet() == Pose::happy);
+            assert(reply != before && reply < PetReply::annoyed && taste.greet() == Pose::happy && taste.feeling() == PetFeeling::pleased);
             seen.insert(before = reply); faces.insert(taste.fond());
         }
-        assert(seen.size() == 5 && faces.size() == 3);
+        assert(seen.size() == 5 && faces.count(Pose::affection) > 200 && faces.count(Pose::shy) > 40);
+        assert(faces.count(Pose::wink) > 4 && faces.count(Pose::wink) < 40);
         if (before == PetReply::joy) (void)pet(taste, 50, 100000);
         now += 700000;
         assert(pet(taste, 0, 5000) == PetReply::joy); // missed
     }
-    const auto until = [&](int mood) { // pettings without a break until it is enough
+    // Petted without mercy: pleased, enough, annoyed, offended, and later friends again.
+    const auto story = [&](int mood, std::uint32_t pause) {
         PetTaste taste;
-        int count = 1;
-        while (pet(taste, mood, 4000) != PetReply::annoyed) assert(++count < 20);
-        assert(taste.greet() == Pose::skeptical && (taste.fond() == Pose::skeptical || taste.fond() == Pose::angry));
-        assert(pet(taste, mood, 4000) == PetReply::annoyed && pet(taste, mood, 4000) == PetReply::annoyed);
-        now += 400000; // left alone for a while
-        assert(pet(taste, mood, 4000) != PetReply::annoyed);
-        return count;
-    };
-    const int bad = until(0), good = until(100);
-    assert(bad >= 4 && bad <= 6 && good > bad + 2);
-    { // Many strokes with one hand are one petting, a resting finger is none.
-        PetTaste taste;
-        for (int i = 0; i < 6000; ++i, now += 10) taste.step(now, true, i % 50 > 20, 50, random);
-        for (int i = 0; i < 1000; ++i, now += 10) taste.step(now, false, false, 50, random);
-        for (int n = 0; n < 12; ++n) {
-            for (int i = 0; i < 100; ++i, now += 10) taste.step(now, true, false, 50, random);
-            for (int i = 0; i < 400; ++i, now += 10) taste.step(now, false, false, 50, random);
+        int count = 0, annoyed = 0;
+        auto feeling = PetFeeling::pleased;
+        while (taste.feeling() != PetFeeling::offended) {
+            const bool cross = taste.feeling() == PetFeeling::annoyed;
+            const auto reply = pet(taste, mood, pause);
+            assert(++count < 40 && (!cross || reply == PetReply::annoyed));
+            assert(taste.feeling() >= feeling || pause > 20000);
+            feeling = taste.feeling();
+            if (!annoyed && reply == PetReply::annoyed) annoyed = count;
         }
-        assert(!taste.annoyed());
+        assert(annoyed && annoyed < count);
+        assert(pet(taste, mood, 4000) == PetReply::ignore && taste.greet() == Pose::skeptical);
+        for (const auto end = now + PetTaste::sulkMax; now < end; now += 100) taste.step(now, false, false, mood, random);
+        assert(taste.feeling() == PetFeeling::pleased);
+        const auto made = pet(taste, mood, 4000);
+        assert((made == PetReply::nuzzle || made == PetReply::melt) && taste.fond() == Pose::shy);
+        return annoyed;
+    };
+    std::set<int> fast;
+    double bad = 0, good = 0;
+    for (int i = 0; i < 100; ++i) {
+        bad += story(0, 4000); good += story(100, 4000);
+        const int normal = story(50, 4000), slow = story(50, 27000); // the pace of the owner on 2026-12-29
+        assert(normal >= 5 && normal <= 9 && slow >= 5 && slow <= 14);
+        fast.insert(normal);
+    }
+    assert(fast.size() >= 3 && good > bad + 100);
+    { // A hand that never leaves gets tiring too, a finger for a moment does not.
+        PetTaste taste;
+        for (int i = 0; i < 9000; ++i, now += 10) taste.step(now, true, i % 50 > 20, 50, random);
+        assert(taste.feeling() >= PetFeeling::annoyed);
+        PetTaste calm;
+        for (int n = 0; n < 40; ++n) {
+            for (int i = 0; i < 100; ++i, now += 10) calm.step(now, true, false, 50, random);
+            for (int i = 0; i < 400; ++i, now += 10) calm.step(now, false, false, 50, random);
+        }
+        assert(calm.feeling() == PetFeeling::pleased);
     }
     { // Every path is small, gentle and starts from where the head is.
         PetTaste taste;
         for (int i = 0; i < 300; ++i) {
             (void)pet(taste, i % 101, i % 3 ? 4000 : 60000);
             const auto path = taste.path(random);
-            assert(path.relative && path.gentle && !path.wait && path.count >= 1 && path.count <= 4 && path.speed <= 350 && path.purrMs <= 3500);
+            assert(path.relative && path.gentle && !path.wait && path.count >= 1 && path.count <= 4 && path.speed <= 350 && path.purrMs <= 4000);
+            assert(path.legs[0].yaw * path.legs[0].yaw + path.legs[0].pitch * path.legs[0].pitch > 70 * 70); // seen at once
             for (int leg = 0; leg < path.count; ++leg)
-                assert(path.legs[leg].yaw >= -180 && path.legs[leg].yaw <= 180 && path.legs[leg].pitch >= 0 && path.legs[leg].pitch <= 160);
+                assert(path.legs[leg].yaw >= -180 && path.legs[leg].yaw <= 180 && path.legs[leg].pitch >= 0 && path.legs[leg].pitch <= 170);
         }
     }
     std::puts("petting");

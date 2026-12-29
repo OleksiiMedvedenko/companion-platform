@@ -91,8 +91,10 @@ public:
     static constexpr int exact = 5, arrived = 40, waitMs = 2500; // tenths of a degree: ends at once, good enough after arriveMs (friction left 2.6 degrees)
 
     static constexpr std::uint32_t steerRestMs = 2000; // power stays on this long after the last push
-    static constexpr int purrSize = 10, purrLoad = 450; // tenths of a degree up and down; the tremble itself needs force
-    static constexpr std::uint32_t purrHalfMs = 40;
+    // Tenths of a degree each way; the tremble itself needs force. It comes in waves, which a finger
+    // feels better than an even one. PROVISIONAL: one degree every 40 ms was hardly felt.
+    static constexpr int purrSize = 25, purrSide = 15, purrLoad = 450;
+    static constexpr std::uint32_t purrHalfMs = 60, purrWaveMs = 900, purrPauseMs = 180;
     static constexpr int gentleLoad = 300; // of 1000, for about 60 ms. Free moves needed up to 165
 
     HeadDrive(HeadIo& io, HeadWatchdog& watchdog, HeadLimits limits = {}, HeadGuardLimits guard = {}) noexcept
@@ -252,7 +254,11 @@ private:
 
     void follow(std::uint32_t now) noexcept {
         auto wanted = path_.steer ? steer_.step(now) : move_.at(now);
-        if (purring_) wanted.pitch += (now - purredAt_) / purrHalfMs % 2 ? -purrSize : purrSize;
+        if (const auto passed = now - purredAt_; purring_ && passed % purrWaveMs < purrWaveMs - purrPauseMs) {
+            const int way = passed / purrHalfMs % 2 ? -1 : 1;
+            wanted.pitch += way * purrSize;
+            wanted.yaw += way * purrSide;
+        }
         int seen[2]{measured_.yaw, measured_.pitch}, resisting = 0;
         bool there = !move_.moving();
         const bool waited = now - since_ >= move_.duration() + arriveMs;

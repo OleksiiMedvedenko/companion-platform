@@ -78,7 +78,7 @@ bool talking = false; // the PC speaks now, so the mouth moves
 koko::studio::Speech speech;
 Expression shown = Expression::neutral;
 PoseSource shownBy = PoseSource::own;
-unsigned steers = 0, pets[6]{}; // pets: how each kind of petting was answered
+unsigned steers = 0, pets[8]{}; // pets: how each kind of petting was answered
 unsigned leans = 0, talks = 0, named = 0; // named: one bit for each kind of move finished
 HeadAction hubAction = HeadAction::none;
 std::optional<h3::HeadPose> wish; // one move for falling asleep or waking up
@@ -252,8 +252,9 @@ void report(std::uint64_t at, bool pressed) {
                 i + 1, r.good, r.missing, r.low, r.high, r.first, r.last, r.decivoltsLow, r.decivoltsHigh, r.celsius, r.load, r.current, r.errors);
         }
     }
-    Serial.printf(KOKO_FIRMWARE_LABEL " hub color=%06lx talks=%u named=%02x steers=%u mood=%d pets=%u/%u/%u/%u/%u/%u\n",
-        static_cast<unsigned long>(pump->look().color), talks, named, steers, pump->mood(), pets[0], pets[1], pets[2], pets[3], pets[4], pets[5]);
+    Serial.printf(KOKO_FIRMWARE_LABEL " hub color=%06lx talks=%u named=%02x steers=%u mood=%d pets=%u/%u/%u/%u/%u/%u/%u/%u feel=%u\n",
+        static_cast<unsigned long>(pump->look().color), talks, named, steers, pump->mood(), pets[0], pets[1], pets[2], pets[3], pets[4], pets[5], pets[6], pets[7],
+        static_cast<unsigned>(taste.feeling()));
     Serial.printf(KOKO_FIRMWARE_LABEL " wakes=%u by=%c at=%lu touches=%u", wakes, wokeBy, static_cast<unsigned long>(wokeAt), touchLog.count());
     for (unsigned i = 0; i < touchLog.count() && i + 1 < h3::TouchLog::size; ++i) {
         const auto& touch = touchLog.last(i);

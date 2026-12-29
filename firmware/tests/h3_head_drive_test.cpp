@@ -362,7 +362,7 @@ int main() {
         assert(b.begin({0, 150}));
         assert(b.run() < 1700 && b.control.fault() == HeadFault::silent);
     }
-    { // Purring: the head trembles by about a degree for the given time, then lets go. A firm hand ends it.
+    { // Purring: the head trembles in waves for the given time, then lets go. A firm hand ends it.
         const HeadLimits start{700, -20, 600, 350};
         HeadPath path;
         path.legs[0] = {0, 70}; path.speed = 250; path.relative = path.gentle = true; path.purrMs = 2000;
@@ -381,7 +381,7 @@ int main() {
             }
             assert(b.control.fault() == HeadFault::none && b.control.completed() == !pressed);
             if (pressed) assert(turns < 10);
-            else assert(turns > 40 && last - first > 1800 && last - first < 2100 && std::abs(b.control.pose().pitch - b.control.from().pitch - 70) <= 20);
+            else assert(turns > 20 && last - first > 1500 && last - first < 2100 && std::abs(b.control.pose().pitch - b.control.from().pitch - 70) <= 30);
         }
     }
     { // Joystick: moves while held, stays where it was let go, then power goes off by itself.
