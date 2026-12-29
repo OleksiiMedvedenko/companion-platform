@@ -202,7 +202,7 @@ The owner starts each of them.
 Owner, 2026-12-29: no separate build for small changes; petting that behaves like a living being, together with a part of
 the main plan. One package, "feelings", written on the PC first. The write needs a new approval of the exact build.
 
-**State on 2026-12-29: B.1 to B.6 are done on the PC, build `caedb587` is ready and rehearsed, not on the robot.**
+**State on 2026-12-29: B.1 to B.6 are done on the PC, build `150eb7bb` is ready and rehearsed, not on the robot.**
 B.4 is off by default, the owner wants it later. The language model writes each remark ahead of time (`/api/remark`), the voice of the PC speaks it. Fixed lines in three languages replace a late or unusable one.
 B.6 became a photo after each stop of the stick, off by default. A live picture during a move is
 possible: the stock firmware does it (`hal_ws_avatar.cpp`, a frame every 350 ms, 700 ms in a call) with the camera on all the time. The shared
