@@ -203,7 +203,7 @@ Owner, 2026-12-29: no separate build for small changes; petting that behaves lik
 the main plan. One package, "feelings", written on the PC first. The write needs a new approval of the exact build.
 
 **State on 2026-12-29: B.1 to B.6 are done on the PC, build `caedb587` is ready and rehearsed, not on the robot.**
-B.4: the language model writes each remark ahead of time (`/api/remark`), the voice of the PC speaks it. Fixed lines in three languages replace a late or unusable one.
+B.4 is off by default, the owner wants it later. The language model writes each remark ahead of time (`/api/remark`), the voice of the PC speaks it. Fixed lines in three languages replace a late or unusable one.
 B.6 became a photo after each stop of the stick, off by default. A live picture during a move is
 possible: the stock firmware does it (`hal_ws_avatar.cpp`, a frame every 350 ms, 700 ms in a call) with the camera on all the time. The shared
 bus is busy only while the camera starts or stops; that a photo and a move exclude each other is our own choice.
@@ -219,6 +219,13 @@ Next step of its own: camera on before the move, frames as JPEG, and first the i
 | B.5 | Sad and crying are two states. Crying: own face, a tear, the head turns away, its own button in Studio; by itself only in the worst mood | Contract, Studio, robot |
 | B.6 | From the main plan, 4.8f: a live picture beside the joystick. First measure on the PC if memory and time allow the camera during a move; if not, a new photo after each stop of the stick | Robot, Studio |
 | B.7 | Tests, two equal builds, audit, rehearsal; then the owner's approval, a short trial, and the look | PC, robot |
+
+After this build, in this order; the owner starts each:
+
+1. A live picture beside the joystick, also during a move. First measure the internal memory of the camera and a move together on the robot.
+2. Kind words shorten an offence: typed or said to the PC first.
+3. Stage 5: microphone and speaker of the robot. Then the sarcastic remark may be switched on for good.
+4. The language model picks a feeling for a reply from a fixed list. Moves while talking and color lights that fit the mood.
 
 Not in this package: the speaker and the microphone (stage 5). They need their own trial and most of the free memory.
 
