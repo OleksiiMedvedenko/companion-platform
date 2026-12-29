@@ -262,7 +262,7 @@ Zoria remains untested. Source: https://huggingface.co/zoria-lm/Zoria-GGUF.
 Two new sets, 40 and 28 questions: [first](../scripts/dialogue-evaluation/heldout-cases.json) and
 [second](../scripts/dialogue-evaluation/heldout-cases-2.json). Patterns check 29 and 18 of them; humor was read by Claude, not by the owner.
 The old row is the request of the old Host sent directly to Ollama, without its language retry. The new row is the real Host adapter.
-The contextual worker and Studio were not part of either.
+The contextual worker and Studio were not part of these two rows.
 
 | Version | Set 1 | Set 2 | Median answer |
 |---|---|---|---|
@@ -270,7 +270,11 @@ The contextual worker and Studio were not part of either.
 | After: Gemma 4 26B, new prompt, short thought | 29/29 | 17/18 | 1.9 s |
 
 Set 1 was used while tuning. Set 2 was run after that; its first run gave 14/18, then one general rule was added
-(a choice "A or B" also gets a thought) and three unclear questions were rewritten. So 17/18 is not a fully independent result, and each number is one run.
+(a choice "A or B" also gets a thought) and three unclear questions were rewritten. So 17/18 is not a fully independent result. A repeat after the last change of the
+prompt gave 29/29 and 17/18 again, with a different miss (an age task); the old version was run once.
+
+The real Host with the contextual worker also answered six turns on loopback, without the robot, Studio or voice: 1.6 to 3.9 s,
+and 6.5 to 7.6 s for the first two. Asked for something interesting, it can still give a vague reply.
 
 What caused the old problems:
 
