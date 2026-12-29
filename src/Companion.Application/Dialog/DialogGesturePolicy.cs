@@ -1,3 +1,5 @@
+using Companion.Domain.Behavior;
+
 namespace Companion.Application.Dialog;
 
 // A reply that begins with a plain yes or no. "Nie śpię" and "No matter" are sentences, not answers,
@@ -8,6 +10,7 @@ public static class DialogGesturePolicy
     public static bool? Select(DialogResult result)
     {
         if (result is not { Outcome: DialogOutcome.Completed, Text: { } text }) return null;
+        if (result.Emotion is Emotion.Angry or Emotion.Offended or Emotion.Crying) return null; // the face says it
         var words = result.Language.Locale switch
         {
             "uk-UA" => (Yes: "так", No: "ні"),

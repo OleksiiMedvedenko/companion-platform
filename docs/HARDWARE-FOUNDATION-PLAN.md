@@ -212,11 +212,11 @@ Next step of its own: camera on before the move, frames as JPEG, and first the i
 
 | Task | Result | Where |
 |---|---|---|
-| B.1 | Petting follows a state, not a counter of the last minutes: pleased, had enough (skeptical, still allows it), annoyed (turns away), offended for a minute or two (hardly answers), then forgives. How much it takes is drawn anew each time, more in a good mood; long holding counts too; rest calms it | Robot |
+| B.1 | Petting follows a state, not a counter of the last minutes: pleased, had enough (skeptical, still allows it), annoyed (turns away), offended for 20 to 60 seconds (hardly answers, first angry, then only hurt), then forgives. How much it takes is drawn anew each time, more in a good mood; long holding counts too; rest calms it | Robot |
 | B.2 | Every petting moves the head visibly at once; a stronger tremble that a finger feels, within the protection limits; shy and chance stay, one open eye stays rare | Robot |
 | B.3 | The robot reports a petting and its state; gentle petting lifts the mood on the PC, annoying it lowers the mood, time brings it back to the middle | Contract, Host, simulator, robot |
 | B.4 | Annoyed or offended: a short sarcastic remark by the voice of the PC, never the same twice in a row, not when muted, not too often | Host, Studio |
-| B.5 | Sad and crying are two states. Crying: own face, a tear, the head turns away, its own button in Studio; by itself only in the worst mood | Contract, Studio, robot |
+| B.5 | Sad and crying are two states. Crying: own face, a tear, the head turns away, its own button in Studio; never from petting, only from hurtful words in a conversation, more often in a bad mood. The model says whether the words were hurtful, the PC picks angry, offended or crying (owner, 2026-12-30) | Contract, Studio, robot |
 | B.6 | From the main plan, 4.8f: a live picture beside the joystick. First measure on the PC if memory and time allow the camera during a move; if not, a new photo after each stop of the stick | Robot, Studio |
 | B.7 | Tests, two equal builds, audit, rehearsal; then the owner's approval, a short trial, and the look | PC, robot |
 

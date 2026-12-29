@@ -10,6 +10,9 @@ public sealed class DialogExpressionPolicyTests
     [Theory]
     [InlineData(Emotion.Neutral, "neutral")]
     [InlineData(Emotion.Happy, "happy")]
+    [InlineData(Emotion.Angry, "angry")]
+    [InlineData(Emotion.Offended, "offended")]
+    [InlineData(Emotion.Crying, "crying")]
     [InlineData((Emotion)999, null)]
     public void MapsOnlyKnownCompletedEmotions(Emotion emotion, string? expected)
     {

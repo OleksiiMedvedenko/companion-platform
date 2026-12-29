@@ -11,6 +11,9 @@ public static class DialogExpressionPolicy
         {
             Emotion.Neutral => "neutral",
             Emotion.Happy => "happy",
+            Emotion.Angry => "angry",
+            Emotion.Offended => "offended",
+            Emotion.Crying => "crying",
             _ => null
         } : null;
 }

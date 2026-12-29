@@ -183,10 +183,12 @@ void followGesture() {
 // Offended by petting: the face stays so until it forgives. Everything else goes first.
 void followSulk(bool on, bool allowed) {
     if (on) {
-        if (shown != Expression::neutral || talking || gesture) return;
-        shown = h3::PetTaste::sulk(pump->mood());
+        const auto face = taste.sulk(now());
+        const bool cools = shownBy == PoseSource::own && shown == Expression::angry && face != shown;
+        if ((shown != Expression::neutral && !cools) || talking || gesture) return;
+        shown = face;
         animation.change(shown, now());
-    } else if (shownBy == PoseSource::own && (shown == Expression::offended || shown == Expression::crying)) {
+    } else if (shownBy == PoseSource::own && (shown == Expression::offended || shown == Expression::angry)) {
         if (!allowed) { show(Expression::neutral); return; } // Stop never fades
         animation.change(Expression::neutral, now());
         shown = Expression::neutral;
@@ -521,7 +523,7 @@ void loop() {
     input.fond = taste.fond();
     const bool sulks = local && taste.feeling() == h3::PetFeeling::offended && rest.stage() == h3::Rest::Stage::awake;
     reaction.step(now(), input, [sulks](Expression pose) {
-        if (pose == Expression::neutral && sulks) show(h3::PetTaste::sulk(pump->mood()));
+        if (pose == Expression::neutral && sulks) show(taste.sulk(now()));
         else show(pose, PoseSource::touch);
     });
     if (reaction.until()) naturalEnd = sulks ? 0 : reaction.until(); // no way back to a calm face yet

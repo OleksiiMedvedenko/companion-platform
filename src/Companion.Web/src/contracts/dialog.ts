@@ -22,6 +22,8 @@ export type DialogRequest = Omit<DialogSettings, "useContext"> & {
     lastReliableLocale: Locale | null;
     history?: { user: string; assistant: string }[];
 };
+export const replyFaces = ["neutral", "happy", "angry", "offended", "crying"] as const;
+export type ReplyFace = (typeof replyFaces)[number];
 export type AiProvider = "fake" | "ollama";
 export type DialogResponse = {
     v: 1;
@@ -30,7 +32,7 @@ export type DialogResponse = {
     privacyMode: "guest";
     language: { locale: Locale; source: LanguageSource; lastReliableLocale: Locale | null };
 } & (
-    | { outcome: "completed" | "fallback"; text: string; emotion: "neutral" | "happy" }
+    | { outcome: "completed" | "fallback"; text: string; emotion: ReplyFace }
     | { outcome: "suppressed" | "busy"; text: null; emotion: null }
 );
 export type Personality = { defaultLocale: Locale } & Record<Trait, number>;
@@ -64,7 +66,7 @@ export function isDialogResponse(value: unknown, request: DialogRequest): value 
     if (language.source === "previous" && language.locale !== request.lastReliableLocale) return false;
     if (language.source === "default" && request.lastReliableLocale !== null) return false;
     if (value.outcome === "completed" || value.outcome === "fallback") {
-        return validText(value.text) && (value.emotion === "neutral" || value.emotion === "happy");
+        return validText(value.text) && replyFaces.some((face) => face === value.emotion);
     }
     return (value.outcome === "suppressed" || value.outcome === "busy") && value.text === null && value.emotion === null;
 }

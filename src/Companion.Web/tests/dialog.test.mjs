@@ -28,6 +28,7 @@ test("dialog contract rejects invalid identity, provider and payload", () => {
     for (const patch of [{ v: 2 }, { correlationId: "wrong" }, { provider: "cloud" }, { privacyMode: "owner" }, { text: " " }, { emotion: "sad" }, { outcome: "busy" }, { text: "x".repeat(601) }]) {
         assert.equal(isDialogResponse(reply(request, patch), request), false);
     }
+    for (const emotion of ["angry", "offended", "crying"]) assert.ok(isDialogResponse(reply(request, { emotion }), request));
     assert.ok(isDialogResponse(reply(request, { outcome: "busy", text: null, emotion: null }), request));
     assert.equal(validText(" "), false);
     assert.equal(validText("x".repeat(600)), true);

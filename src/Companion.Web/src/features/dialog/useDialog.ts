@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getPetState } from "../../services/companionApi";
 import { sendDialog } from "../../services/dialogApi";
-import type { DialogSettings } from "../../contracts/dialog";
+import type { DialogSettings, ReplyFace } from "../../contracts/dialog";
 import type { Locale } from "../../localization/messages";
 import { DialogSession, initialDialog } from "./dialogSession";
 import { getSpeaker, PiperVoice, silent } from "./piperVoice";
@@ -14,8 +14,8 @@ export function useDialog(generation: number | null, onVoice: (speaking: boolean
     const [voices, setVoices] = useState<PiperVoiceInfo[]>([]);
     const [choice, setChoice] = useState(silent);
     const [status, setStatus] = useState<VoiceStatus>("idle");
-    const [emotion, setEmotion] = useState<"neutral" | "happy" | null>(null);
-    const [preview, setPreview] = useState<"neutral" | "happy" | null>(null);
+    const [emotion, setEmotion] = useState<ReplyFace | null>(null);
+    const [preview, setPreview] = useState<ReplyFace | null>(null);
     const previewTimer = useRef<number | undefined>(undefined);
     const player = useRef<PiperVoice | null>(null);
     const session = useRef<DialogSession | null>(null);

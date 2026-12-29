@@ -21,6 +21,13 @@ public sealed class BehaviorReducer
         PetEventKind.LcdTap => ApplyTouch(state, now, 3, 2, FaceAnimation.Greeting),
         PetEventKind.Petted => Feel(state, now, 4, Emotion.Happy),
         PetEventKind.Pestered => Feel(state, now, -5, Emotion.Neutral),
+        PetEventKind.Hurt => new(state with
+        {
+            Mood = Math.Max(state.Mood - 15, 0),
+            Emotion = Emotion.Neutral,
+            LastInteractionAt = now,
+            Revision = checked(state.Revision + 1)
+        }, null),
         PetEventKind.DesktopLogin => ApplyLogin(state, now),
         PetEventKind.Mute => SetMute(state, true),
         PetEventKind.Unmute => SetMute(state, false),

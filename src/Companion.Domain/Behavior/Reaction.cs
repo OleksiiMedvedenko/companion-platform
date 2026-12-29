@@ -3,7 +3,11 @@ namespace Companion.Domain.Behavior;
 public enum Emotion
 {
     Neutral,
-    Happy
+    Happy,
+    // Only a reply to hurtful words has these.
+    Angry,
+    Offended,
+    Crying
 }
 
 public enum FaceAnimation

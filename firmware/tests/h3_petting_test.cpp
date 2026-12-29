@@ -66,9 +66,17 @@ int main() {
         assert(annoyed && annoyed < count);
         const auto pets = taste.count();
         assert(pets >= static_cast<std::uint32_t>(count));
-        assert(pet(taste, mood, 4000) == PetReply::ignore && taste.greet() == Pose::offended);
-        assert(taste.count() == pets + 1 && (taste.fond() == Pose::crying) == (mood <= PetTaste::tearful));
-        for (const auto end = now + PetTaste::sulkMax; now < end; now += 100) taste.step(now, false, false, mood, random);
+        assert(pet(taste, mood, 4000) == PetReply::ignore && (taste.greet() == Pose::offended || pause > 4000)); // a short sulk may end meanwhile
+        assert(taste.count() == pets + 1 && (taste.fond() == Pose::angry || taste.fond() == Pose::skeptical || taste.fond() == Pose::offended));
+        // Angry first, then only offended, a minute at most, never in tears.
+        std::uint64_t angry = 0, hurt = 0;
+        for (const auto end = now + PetTaste::sulkMax; now < end; now += 100) {
+            taste.step(now, false, false, mood, random);
+            if (taste.feeling() != PetFeeling::offended) continue;
+            assert(taste.sulk(now) == Pose::offended || (taste.sulk(now) == Pose::angry && !hurt));
+            (taste.sulk(now) == Pose::angry ? angry : hurt) += 100;
+        }
+        assert(angry + hurt <= PetTaste::sulkMax && (pause > 4000 || (hurt && angry + hurt >= PetTaste::sulkMin - 10500)));
         assert(taste.feeling() == PetFeeling::pleased);
         const auto made = pet(taste, mood, 4000);
         assert((made == PetReply::nuzzle || made == PetReply::melt) && (taste.fond() == Pose::shy || taste.fond() == Pose::affection));

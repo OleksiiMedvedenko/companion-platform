@@ -5,7 +5,7 @@ using Companion.Domain.Dialog;
 namespace Companion.Application.Dialog;
 
 public sealed class DialogService(IAiProvider provider, LanguageRouter router,
-    PersonalityProfile personality, SimulationService simulation, DialogDeadline? deadline = null) : IDisposable
+    PersonalityProfile personality, SimulationService simulation, DialogDeadline? deadline = null, Random? random = null) : IDisposable
 {
     public const int MaximumInputLength = 600;
     public const int MaximumReplyLength = 600;
@@ -69,11 +69,18 @@ public sealed class DialogService(IAiProvider provider, LanguageRouter router,
                 return Result(DialogOutcome.Fallback, fallback, Emotion.Neutral);
             }
 
-            return Result(DialogOutcome.Completed, reply.Text, reply.Emotion);
+            return Result(DialogOutcome.Completed, reply.Text, reply.Hurt ? Hurt() : reply.Emotion);
         }
         finally
         {
             _turn.Release();
+        }
+
+        Emotion Hurt()
+        {
+            var face = HurtPolicy.Select(simulation.GetState().Mood, random ?? Random.Shared);
+            simulation.Process(new(Guid.NewGuid(), input.CorrelationId, DateTimeOffset.UtcNow, PetEventKind.Hurt), CancellationToken.None);
+            return face;
         }
 
         DialogResult Result(DialogOutcome outcome, string? text = null, Emotion? emotion = null) =>

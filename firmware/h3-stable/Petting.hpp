@@ -48,8 +48,7 @@ public:
     static constexpr std::uint32_t calmMs = 90000;    // one petting is forgotten
     static constexpr std::uint32_t missedMs = 600000; // so long without petting: joy
     static constexpr std::uint32_t holdMs = 4000;     // a longer hold gets tiring
-    static constexpr int tearful = 20;                // hurt again in such a mood: cries
-    static constexpr std::uint32_t sulkMin = 60000, sulkMax = 150000;
+    static constexpr std::uint32_t sulkMin = 20000, sulkMax = 60000;
     template<class Random>
     void step(std::uint64_t now, bool touching, bool stroked, int mood, Random random) {
         const double passed = begun_ ? static_cast<double>(now - seen_) : 0;
@@ -92,8 +91,8 @@ public:
     // For a stroke, and for a finger that only rests.
     studio::Expression fond() const { return fond_; }
     studio::Expression greet() const { return feeling_ == PetFeeling::offended ? studio::Expression::offended : annoyed() || reply_ == PetReply::tolerate ? studio::Expression::skeptical : studio::Expression::happy; }
-    // The face between the strokes, until it forgives.
-    static constexpr studio::Expression sulk(int mood) { return mood <= tearful ? studio::Expression::crying : studio::Expression::offended; }
+    // The face between the strokes: angry, then only offended, until it forgives. Petting never makes it cry.
+    studio::Expression sulk(std::uint64_t now) const { return now < crossUntil_ ? studio::Expression::angry : studio::Expression::offended; }
     // Different every time. Relative to where the head is, gentle under the hand. A fond answer
     // has at least one clear nod, how many is chance.
     template<class Random>
@@ -138,7 +137,9 @@ private:
         feeling_ = level < limit_ ? PetFeeling::pleased : level < limit_ + spread_ ? PetFeeling::enough : PetFeeling::annoyed;
         if (level_ < limit_ + 2 * spread_ + 1) return;
         feeling_ = PetFeeling::offended;
-        sulkUntil_ = now + sulkMin + static_cast<std::uint32_t>(random() * (sulkMax - sulkMin));
+        const auto sulks = sulkMin + static_cast<std::uint32_t>(random() * (sulkMax - sulkMin));
+        sulkUntil_ = now + sulks;
+        crossUntil_ = now + static_cast<std::uint32_t>(sulks * (.3 + random() * .5));
     }
     template<class Random>
     void choose(std::uint64_t now, int mood, Random random) {
@@ -148,10 +149,10 @@ private:
         case PetFeeling::offended: {
             const double other = random();
             reply_ = PetReply::ignore;
-            fond_ = mood <= tearful ? Expression::crying : other < .25 ? Expression::angry : other < .5 ? Expression::skeptical : Expression::offended;
+            fond_ = other < .55 ? Expression::angry : other < .7 ? Expression::skeptical : Expression::offended;
             return;
         }
-        case PetFeeling::annoyed: reply_ = PetReply::annoyed; fond_ = random() < .35 ? Expression::angry : Expression::skeptical; return;
+        case PetFeeling::annoyed: reply_ = PetReply::annoyed; fond_ = random() < .6 ? Expression::angry : Expression::skeptical; return;
         case PetFeeling::enough:
             if (random() < .75) { reply_ = PetReply::tolerate; fond_ = Expression::skeptical; return; }
             break; // still likes it once more
@@ -175,7 +176,7 @@ private:
             : other < .2 ? Expression::wink : other < .6 ? Expression::shy : Expression::happy;
         fond_ = face == fond_ ? Expression::affection : face;
     }
-    std::uint64_t last_ = 0, petted_ = 0, seen_ = 0, since_ = 0, sulkUntil_ = 0;
+    std::uint64_t last_ = 0, petted_ = 0, seen_ = 0, since_ = 0, sulkUntil_ = 0, crossUntil_ = 0;
     std::uint32_t count_ = 0;
     double level_ = 0, limit_ = 4, spread_ = 1.5;
     bool begun_ = false, open_ = false, counted_ = false, ever_ = false, sorry_ = false, fresh_ = true;

@@ -38,6 +38,34 @@ public sealed class DialogServiceTests
         Assert.Equal(Emotion.Happy, result.Emotion);
     }
 
+    [Fact]
+    public async Task HurtfulWordsSpoilTheMoodAndEndInTears()
+    {
+        var simulation = Simulation();
+        var provider = new StubProvider((request, _) =>
+            Task.FromResult(new AiDialogReply("That hurts.", request.Locale, Emotion.Happy, true)));
+        using var service = new DialogService(provider, new(), new(), simulation, random: new Random(4));
+        var faces = new List<Emotion>();
+        for (var i = 0; i < 40; i++)
+            faces.Add((await service.ReplyAsync(Input(), TestContext.Current.CancellationToken)).Emotion!.Value);
+        Assert.Equal(0, simulation.GetState().Mood);
+        Assert.DoesNotContain(faces, face => face is Emotion.Happy or Emotion.Neutral);
+        Assert.InRange(faces.Count(face => face == Emotion.Crying), 28, 39);
+    }
+
+    [Theory]
+    [InlineData(80, 0, 0)]
+    [InlineData(50, 120, 280)]
+    [InlineData(20, 700, 900)]
+    public void TheMoodDecidesAboutTears(int mood, int least, int most)
+    {
+        var random = new Random(7);
+        var faces = Enumerable.Range(0, 1000).Select(_ => HurtPolicy.Select(mood, random)).ToList();
+        Assert.InRange(faces.Count(face => face == Emotion.Crying), least, most);
+        Assert.Contains(Emotion.Angry, faces);
+        Assert.Contains(Emotion.Offended, faces);
+    }
+
     [Theory]
     [InlineData(null, false)]
     [InlineData("pl-PL", true)]

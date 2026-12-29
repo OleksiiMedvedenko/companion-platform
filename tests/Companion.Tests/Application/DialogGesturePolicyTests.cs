@@ -31,6 +31,10 @@ public sealed class DialogGesturePolicyTests
         Assert.Null(DialogGesturePolicy.Select(Result("en-US", "Yes.") with { Text = null }));
     }
 
+    [Fact]
+    public void AHurtReplyHasNoGesture() =>
+        Assert.Null(DialogGesturePolicy.Select(Result("en-US", "No.") with { Emotion = Emotion.Crying }));
+
     private static DialogResult Result(string locale, string text) =>
         new(Guid.NewGuid(), DialogOutcome.Completed, "fake", new(locale, LanguageSource.Explicit, null), text, Emotion.Neutral);
 }

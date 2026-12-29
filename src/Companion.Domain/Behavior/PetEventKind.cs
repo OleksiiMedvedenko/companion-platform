@@ -13,5 +13,7 @@ public enum PetEventKind
     HeadTap = 9,
     // Reported by the robot, which knows how the petting felt.
     Petted = 10,
-    Pestered = 11
+    Pestered = 11,
+    // Hurtful words in a conversation.
+    Hurt = 12
 }
