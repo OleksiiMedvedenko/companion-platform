@@ -17,7 +17,7 @@ plans. New ideas go here first. Done means seen on the robot or used on the PC; 
 | Life | Petting is not predictable: hearts and the lift of the head vary at random, not always the same three moves. The mood and the time since the last petting decide | On the robot since 2026-12-29, accepted by the owner. Next build: every petting also moves the head visibly, the wink stays rare |
 | Life | More return while stroked, a vibration into the finger | On the robot since 2026-12-29 but hardly felt: ±1° every 40 ms is too weak. Next build: stronger. No vibration motor is documented, so the head trembles, like a purr |
 | Life | Woke up by itself on 2026-12-28 while the owner slept, and stayed awake | Cause unknown. On the robot since 2026-12-29, a night still to be seen: a touch under 0.7 s no longer wakes it, and the USB report names what woke it |
-| Life | Petted too often: gets annoyed, or answers with a sarcastic, funny remark; the mood decides | Annoyed face and turning away: on the robot since 2026-12-29, the owner likes the skeptical face. Next build: less patience, and the robot tells the PC, which says a short sarcastic remark |
+| Life | Petted too often: gets annoyed, or answers with a sarcastic, funny remark; the mood decides | Annoyed face and turning away: on the robot since 2026-12-29, the owner likes the skeptical face. Next build: less patience, and the robot tells the PC, which says a short sarcastic remark. The local model writes it, the voice of the PC speaks it, a switch in Studio turns it off. By the speaker of the robot after stage 5 |
 | Life | Petting the head of the robot also lifts the mood on the PC; seen 2026-12-29: 17 pettings, mood stayed 53 | Open |
 | Life | Reacts to being shaken and to light | Open |
 | Life | Color lights that fit the mood | Open |
@@ -27,7 +27,7 @@ plans. New ideas go here first. Done means seen on the robot or used on the PC; 
 | Emotions | Head down when sad | On the robot since 2026-12-29, accepted by the owner: lowers to 5° and rises slowly |
 | Emotions | Sad without a tear | On the robot since 2026-12-29, accepted by the owner |
 | Emotions | Crying as its own state for the worst mood: another face than sad, a tear, the head turns away, its own button in Studio | Written, in the build `caedb587` that waits for approval |
-| Emotions | Offended: kind words from the owner, such as an apology, shorten it. The PC judges the words, the robot forgives sooner. How long it takes is already random, 1 to 2.5 minutes | Open, after the build `caedb587` |
+| Emotions | Offended: kind words from the owner, such as an apology, shorten it. The PC judges the words, the robot forgives sooner. First typed in Studio or said to the PC, by the microphone of the robot after stage 5. How long it takes is already random, 1 to 2.5 minutes | Open, after the build `caedb587` |
 | Emotions | The language model picks a feeling for a reply from a fixed list; the robot alone decides the move, so a wrong pick is harmless. Today a conversation gives only neutral and happy | Open, after crying |
 | Moves | Nod for yes, shake for no | Done, 2026-12-28 |
 | Moves | A quicker shake for no | On the robot since 2026-12-29, accepted by the owner |
