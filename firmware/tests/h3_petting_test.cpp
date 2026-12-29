@@ -59,14 +59,14 @@ int main() {
             const bool cross = taste.feeling() == PetFeeling::annoyed;
             const auto reply = pet(taste, mood, pause);
             assert(++count < 40 && (!cross || reply == PetReply::annoyed));
-            assert(taste.feeling() >= feeling || pause > 20000);
+            assert(taste.feeling() >= feeling);
             feeling = taste.feeling();
             if (!annoyed && reply == PetReply::annoyed) annoyed = count;
         }
         assert(annoyed && annoyed < count);
         const auto pets = taste.count();
         assert(pets >= static_cast<std::uint32_t>(count));
-        assert(pet(taste, mood, 4000) == PetReply::ignore && (taste.greet() == Pose::offended || pause > 4000)); // a short sulk may end meanwhile
+        assert(pet(taste, mood, 4000) == PetReply::ignore && taste.greet() == Pose::offended);
         assert(taste.count() == pets + 1 && (taste.fond() == Pose::angry || taste.fond() == Pose::skeptical || taste.fond() == Pose::offended));
         // Angry first, then only offended, a minute at most, never in tears.
         std::uint64_t angry = 0, hurt = 0;
@@ -76,7 +76,7 @@ int main() {
             assert(taste.sulk(now) == Pose::offended || (taste.sulk(now) == Pose::angry && !hurt));
             (taste.sulk(now) == Pose::angry ? angry : hurt) += 100;
         }
-        assert(angry + hurt <= PetTaste::sulkMax && (pause > 4000 || (hurt && angry + hurt >= PetTaste::sulkMin - 10500)));
+        assert(angry + hurt <= PetTaste::sulkMax && hurt && angry + hurt >= PetTaste::sulkMin - 10500);
         assert(taste.feeling() == PetFeeling::pleased);
         const auto made = pet(taste, mood, 4000);
         assert((made == PetReply::nuzzle || made == PetReply::melt) && (taste.fond() == Pose::shy || taste.fond() == Pose::affection));
@@ -86,7 +86,10 @@ int main() {
     double bad = 0, good = 0;
     for (int i = 0; i < 100; ++i) {
         bad += story(0, 4000); good += story(100, 4000);
-        const int normal = story(50, 4000), slow = story(50, 27000); // the pace of the owner on 2026-12-29
+        const int normal = story(50, 4000);
+        PetTaste rare; // the pace of the owner on 2026-12-29; a short sulk may pass between two strokes
+        int slow = 1;
+        while (pet(rare, 50, 27000) < PetReply::annoyed) assert(++slow < 40);
         assert(normal >= 5 && normal <= 9 && slow >= 5 && slow <= 14);
         fast.insert(normal);
     }
