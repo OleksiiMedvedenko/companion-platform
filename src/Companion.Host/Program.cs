@@ -114,6 +114,7 @@ if (app.Environment.IsDevelopment())
 {
     app.MapSimulationEndpoints();
     app.MapDialogEndpoints();
+    app.MapRemarkEndpoints();
     app.MapTranscriptionEndpoints();
     app.MapGet("/api/voice", (LocalSpeechVoice voice, CompanionName name, HttpContext context) =>
     {

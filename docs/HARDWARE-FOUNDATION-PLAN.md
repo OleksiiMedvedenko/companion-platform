@@ -203,7 +203,7 @@ Owner, 2026-12-29: no separate build for small changes; petting that behaves lik
 the main plan. One package, "feelings", written on the PC first. The write needs a new approval of the exact build.
 
 **State on 2026-12-29: B.1 to B.6 are done on the PC, build `f11d78d4` is ready and rehearsed, not on the robot.**
-B.4 has fixed lines in three languages, spoken by the voice of the PC; the language model is not asked.
+B.4: the language model writes each remark ahead of time (`/api/remark`), the voice of the PC speaks it. Fixed lines in three languages replace a late or unusable one.
 B.6 became a photo after each stop of the stick, off by default. The camera cannot work during a move: a photo occupies
 the bus that switches the motor power off, and the memory of a move and of the camera do not fit together with the link.
 

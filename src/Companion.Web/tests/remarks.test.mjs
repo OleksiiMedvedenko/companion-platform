@@ -32,6 +32,21 @@ test("remarks do not repeat at once and do not come every time", () => {
     assert.equal(new Set(lines).size, remarks["pl-PL"].annoyed.length);
 });
 
+test("a line of the model is asked ahead, said once, and replaces the fixed one", () => {
+    const grumbler = new Grumbler(() => .9);
+    assert.equal(grumbler.wants({ feeling: "pleased", pets: 0 }, "uk-UA"), null);
+    assert.deepEqual(grumbler.wants({ feeling: "enough", pets: 1 }, "uk-UA"), { feeling: "annoyed", said: [] });
+    grumbler.keep("annoyed", "uk-UA", "Нова фраза.");
+    assert.equal(grumbler.wants({ feeling: "enough", pets: 1 }, "uk-UA"), null);
+    assert.equal(grumbler.wants({ feeling: "annoyed", pets: 1 }, "uk-UA").feeling, "offended");
+    grumbler.follow(report(1, "enough"), true, "uk-UA", 0);
+    assert.equal(grumbler.follow(report(2, "annoyed"), true, "uk-UA", 1000), "Нова фраза.");
+    assert.deepEqual(grumbler.wants({ feeling: "enough", pets: 1 }, "uk-UA"), { feeling: "annoyed", said: ["Нова фраза."] });
+    assert.ok(remarks["uk-UA"].annoyed.includes(grumbler.follow(report(3, "annoyed"), true, "uk-UA", 2000 + quietMs)));
+    grumbler.keep("annoyed", "pl-PL", "Nowe.");
+    assert.notEqual(grumbler.follow(report(4, "annoyed"), true, "uk-UA", 3000 + 2 * quietMs), "Nowe.");
+});
+
 test("every language has short lines of its own", () => {
     for (const lines of Object.values(remarks)) for (const line of [...lines.annoyed, ...lines.offended]) assert.ok(line.length <= 70);
     assert.ok(!/[ыэъё]/i.test(JSON.stringify(remarks)));

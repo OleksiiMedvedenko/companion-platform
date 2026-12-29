@@ -1,8 +1,9 @@
 import type { RobotReport } from "../../contracts/physicalDevice.ts";
 import type { Locale } from "../../localization/messages.ts";
 
-type Lines = Record<"annoyed" | "offended", readonly string[]>;
-// Said by the voice of the PC when the robot had too much petting. Short, no names, no gender.
+export type Grudge = "annoyed" | "offended";
+type Lines = Record<Grudge, readonly string[]>;
+// The language model writes the remarks. These are for the times when it is late, off or wrong.
 export const remarks: Record<Locale, Lines> = {
     "uk-UA": {
         annoyed: ["Досить, я вже блищу.", "Ще трохи, і протреш мене до дірки.", "Я не лампа, бажань не виконую.", "Цікаво, а чайник ти теж так гладиш?",
@@ -27,7 +28,8 @@ export class Grumbler {
     private pets: number | null = null;
     private saidAt = -Infinity;
     private feeling: RobotReport["feeling"] = "pleased";
-    private last = "";
+    private said: string[] = [];
+    private readonly stock = new Map<string, string>(); // written ahead, one for each language and feeling
     private readonly random: () => number;
 
     constructor(random: () => number = Math.random) { this.random = random; }
@@ -41,11 +43,31 @@ export class Grumbler {
         const { feeling } = report;
         if (!allowed || !petted || (feeling !== "annoyed" && feeling !== "offended") || now - this.saidAt < quietMs) return null;
         if (!worse && this.random() < .5) return null; // the first time always
-        const lines = remarks[locale][feeling].filter((line) => line !== this.last);
-        this.last = lines[Math.min(lines.length - 1, Math.floor(this.random() * lines.length))]!;
+        const lines = remarks[locale][feeling].filter((line) => line !== this.said.at(-1));
+        const line = this.stock.get(locale + feeling) ?? lines[Math.min(lines.length - 1, Math.floor(this.random() * lines.length))]!;
+        this.stock.delete(locale + feeling);
+        this.said = [...this.said, line].slice(-5);
         this.saidAt = now;
-        return this.last;
+        return line;
     }
+
+    // What the model should write now. From the first petting on, because it needs a few seconds.
+    wants({ feeling, pets }: Pick<RobotReport, "feeling" | "pets">, locale: Locale): { feeling: Grudge; said: string[] } | null {
+        const soon: Grudge[] = pets === 0 ? [] : feeling === "offended" ? ["offended"] : feeling === "annoyed" ? ["annoyed", "offended"] : ["annoyed"];
+        const missing = soon.find((item) => !this.stock.has(locale + item));
+        return missing ? { feeling: missing, said: this.said } : null;
+    }
+
+    keep(feeling: Grudge, locale: Locale, line: string): void { this.stock.set(locale + feeling, line); }
+}
+
+export async function writeRemark(locale: Locale, feeling: Grudge, said: string[], signal: AbortSignal): Promise<string | null> {
+    const response = await fetch("/api/remark", {
+        method: "POST", cache: "no-store", signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ locale, feeling, said }),
+    });
+    if (response.status !== 200) return null;
+    const body: unknown = await response.json();
+    return typeof body === "object" && body !== null && "text" in body && typeof body.text === "string" && body.text.length <= 110 ? body.text : null;
 }
 
 const key = "companion.remarks";
