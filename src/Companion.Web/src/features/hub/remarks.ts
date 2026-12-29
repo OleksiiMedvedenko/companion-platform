@@ -71,8 +71,9 @@ export async function writeRemark(locale: Locale, feeling: Grudge, said: string[
 }
 
 const key = "companion.remarks";
+// Off until the owner wants it: speech is a later stage.
 export function loadRemarks(): boolean {
-    try { return window.localStorage.getItem(key) !== "off"; } catch { return true; }
+    try { return window.localStorage.getItem(key) === "on"; } catch { return false; }
 }
 export function saveRemarks(on: boolean): void {
     try { window.localStorage.setItem(key, on ? "on" : "off"); } catch { /* Storage may be blocked. */ }
