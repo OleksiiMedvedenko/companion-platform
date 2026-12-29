@@ -7,7 +7,7 @@ import { physicalMessages } from "../../localization/physicalMessages";
 import type { usePhysicalDevice } from "../device/usePhysicalDevice";
 import type { Look } from "../hub/look";
 import type { Page } from "../hub/pages";
-import { emotions, isSendable, planned } from "./emotionCatalog";
+import { emotions, isSendable } from "./emotionCatalog";
 import type { Emotion } from "./emotionCatalog";
 import { FaceThumb } from "./FaceThumb";
 import { RobotFace } from "./RobotFace";
@@ -112,12 +112,6 @@ export function EmotionsPage({ t, locale, look, device, open }: Props) {
             <div className="hub-column">
                 {group("self")}
                 {group("button")}
-                <section className="panel" aria-labelledby="emotions-planned">
-                    <h2 id="emotions-planned">{t.plannedTitle} <span className="tag">{planned.length}</span></h2>
-                    <ul className="planned-list">
-                        {planned.map((id) => <li key={id}><strong>{t.planned[id].title}</strong><span>{t.planned[id].about}</span></li>)}
-                    </ul>
-                </section>
             </div>
         </div>
     );

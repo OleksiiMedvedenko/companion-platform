@@ -26,7 +26,7 @@ export function HomePage({ t, locale, look, tests, device, host, open }: Props) 
     const blocked = !state || state.isStopped || host.localHold;
     const expression = blocked ? "neutral" : reactionExpression(host.active);
     const robot = status?.robot ?? null;
-    const doing = robot && [robot.talking ? t.speaking : t.sources[robot.source], t.moves[robot.move]].join(" · ");
+    const doing = robot && [robot.talking ? t.speaking : t.sources[robot.source], t.moves[robot.move], ...(robot.feeling === "pleased" ? [] : [t.feelings[robot.feeling]])].join(" · ");
     const allowed = (name: "idleMotion" | "headTouch" | "camera") => {
         const item = tests.status?.connected ? capabilityOf(tests.status, name) : undefined;
         return !item ? t.unknown : !item.advertised || !item.implemented ? t.unsupported : item.state === "on" ? t.on : t.off;

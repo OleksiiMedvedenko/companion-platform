@@ -9,9 +9,11 @@ export function isSceneAction(value: unknown): value is SceneAction {
 const sources = ["own", "touch", "hub"] as const;
 const rests = ["awake", "resting", "asleep"] as const;
 const moves = ["none", "look", "pet", "drowsy", "nod", "shake", "turn", "center", "steer"] as const;
+const feelings = ["pleased", "enough", "annoyed", "offended"] as const;
 // What the robot itself says it shows and does.
 export type RobotReport = {
     pose: Expression; source: (typeof sources)[number]; talking: boolean; rest: (typeof rests)[number]; move: (typeof moves)[number];
+    feeling: (typeof feelings)[number]; pets: number; // how petting feels, and how often it was petted since power on
 };
 export type ExpressionResult = "awaitingAck" | DisplayAck | "canceled";
 export type ExpressionStatus = { pose: Expression; result: ExpressionResult };
@@ -61,8 +63,9 @@ function integer(value: unknown, maximum: number): value is number {
 function isRobotReport(value: unknown): value is RobotReport {
     if (!value || typeof value !== "object" || Array.isArray(value)) return false;
     const r = value as Record<string, unknown>;
-    return Object.keys(r).length === 5 && isExpression(r.pose) && typeof r.talking === "boolean" &&
-        sources.some((item) => item === r.source) && rests.some((item) => item === r.rest) && moves.some((item) => item === r.move);
+    return Object.keys(r).length === 7 && isExpression(r.pose) && typeof r.talking === "boolean" &&
+        sources.some((item) => item === r.source) && rests.some((item) => item === r.rest) && moves.some((item) => item === r.move) &&
+        feelings.some((item) => item === r.feeling) && integer(r.pets, 4294967295);
 }
 
 export function isDeviceStatus(value: unknown): value is DeviceStatus {

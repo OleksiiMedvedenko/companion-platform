@@ -11,6 +11,7 @@ export const expressions = [
     "wink",
     "skeptical",
     "thinking",
+    "crying",
 ] as const;
 export type Expression = (typeof expressions)[number];
 export type FaceStyle = "soft" | "pixel";
@@ -292,6 +293,11 @@ export const poses: Record<Expression, FacePose> = {
         scale(calm, 0.85, 0.92),
         scale(calm, 0.85, 0.92),
         oval(6, 6),
+    ),
+    crying: pose(
+        scale(sadEye, 1.02, 0.56),
+        scale(mirror(sadEye), 1.02, 0.56),
+        scale(bigSmile, 0.8, -0.85),
     ),
 };
 

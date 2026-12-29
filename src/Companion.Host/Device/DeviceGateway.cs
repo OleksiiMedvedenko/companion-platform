@@ -15,7 +15,7 @@ public enum GatewayStop { None, Pending, Confirmed }
 
 public sealed record GatewayExpressionStatus(string Pose, string Result);
 // The last report of the robot about itself.
-public sealed record GatewayRobotState(string Pose, string Source, bool Talking, string Rest, string Move, uint SceneRevision);
+public sealed record GatewayRobotState(string Pose, string Source, bool Talking, string Rest, string Move, uint SceneRevision, string Feeling, uint Pets);
 public sealed record GatewayPhysicalStatus(GatewayStatus Status, long LcdReactionsApplied,
     bool ExpressionsSupported, bool ExpressionReady, GatewayExpressionStatus? LastExpression, bool DialogExpressions = false,
     bool SceneSupported = false, GatewayRobotState? Robot = null, bool StickSupported = false);
@@ -86,7 +86,7 @@ public sealed class DeviceGateway(GatewaySettings settings, SimulationService si
                 _active = session = new(socket, ingress, id, simulation, clock, hello.ContractHash != GatewaySettings.WireRevision,
                     extended || hello.ContractHash == GatewaySettings.EffectsWireRevision,
                     extended ? new CapabilitySession(hello, id, clock) : null,
-                    extended ? new SceneSession(id, _look, clock, GatewaySettings.HasStick(hello.ContractHash)) : null);
+                    extended ? new SceneSession(id, _look, clock, extended, GatewaySettings.HasFeelings(hello.ContractHash)) : null);
             }
             await session.RunAsync(context.RequestAborted);
         }

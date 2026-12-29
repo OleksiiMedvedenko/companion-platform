@@ -37,6 +37,7 @@ public:
     static constexpr std::uint32_t calmMs = 90000;    // one petting is forgotten
     static constexpr std::uint32_t missedMs = 600000; // so long without petting: joy
     static constexpr std::uint32_t holdMs = 4000;     // a longer hold gets tiring
+    static constexpr int tearful = 20;                // hurt again in such a mood: cries
     static constexpr std::uint32_t sulkMin = 60000, sulkMax = 150000;
     template<class Random>
     void step(std::uint64_t now, bool touching, bool stroked, int mood, Random random) {
@@ -64,11 +65,13 @@ public:
             petted_ = now;
             ever_ = true;
             ++level_;
+            ++count_;
         }
         judge(now, random);
     }
     PetReply reply() const { return reply_; }
     PetFeeling feeling() const { return feeling_; }
+    std::uint32_t count() const { return count_; }
     bool annoyed() const { return reply_ == PetReply::annoyed || reply_ == PetReply::ignore; }
     // For a stroke, and for a finger that only rests.
     studio::Expression fond() const { return fond_; }
@@ -116,7 +119,7 @@ private:
         using studio::Expression;
         const auto before = reply_;
         switch (feeling_) {
-        case PetFeeling::offended: reply_ = PetReply::ignore; fond_ = random() < .3 ? Expression::angry : Expression::skeptical; return;
+        case PetFeeling::offended: reply_ = PetReply::ignore; fond_ = mood <= tearful ? Expression::crying : random() < .3 ? Expression::angry : Expression::skeptical; return;
         case PetFeeling::annoyed: reply_ = PetReply::annoyed; fond_ = random() < .35 ? Expression::angry : Expression::skeptical; return;
         case PetFeeling::enough:
             if (random() < .75) { reply_ = PetReply::tolerate; fond_ = Expression::skeptical; return; }
@@ -140,6 +143,7 @@ private:
         fond_ = hearts ? Expression::affection : reply_ == PetReply::push && random() < .5 ? Expression::wink : Expression::shy;
     }
     std::uint64_t last_ = 0, petted_ = 0, seen_ = 0, since_ = 0, sulkUntil_ = 0;
+    std::uint32_t count_ = 0;
     double level_ = 0, limit_ = 4, spread_ = 1.5;
     bool begun_ = false, open_ = false, counted_ = false, ever_ = false, sorry_ = false;
     PetReply reply_ = PetReply::push;

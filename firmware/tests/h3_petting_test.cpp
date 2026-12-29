@@ -58,7 +58,10 @@ int main() {
             if (!annoyed && reply == PetReply::annoyed) annoyed = count;
         }
         assert(annoyed && annoyed < count);
+        const auto pets = taste.count();
+        assert(pets >= static_cast<std::uint32_t>(count));
         assert(pet(taste, mood, 4000) == PetReply::ignore && taste.greet() == Pose::skeptical);
+        assert(taste.count() == pets + 1 && (taste.fond() == Pose::crying) == (mood <= PetTaste::tearful));
         for (const auto end = now + PetTaste::sulkMax; now < end; now += 100) taste.step(now, false, false, mood, random);
         assert(taste.feeling() == PetFeeling::pleased);
         const auto made = pet(taste, mood, 4000);

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { emotions, isSendable, planned } from "../src/features/face/emotionCatalog.ts";
+import { emotions, isSendable } from "../src/features/face/emotionCatalog.ts";
 import { defaultColor, expressions } from "../src/features/face/faceModel.ts";
 import { drowsyModes } from "../src/features/face/drowsyModel.ts";
 import { defaultLook, parseLook } from "../src/features/hub/look.ts";
@@ -26,7 +26,6 @@ test("Studio, the Host and the robot know the same emotions, each listed once", 
     assert.deepEqual(quoted(poses[0]).sort(), [...expressions].sort());
     const robot = readFileSync(new URL("firmware/device/ExpressionWire.hpp", root), "utf8");
     assert.deepEqual([...robot.matchAll(/\{"([a-z]+)", studio::Expression::/g)].map((match) => match[1]).sort(), [...expressions].sort());
-    assert.ok(planned.every((item) => !listed.includes(item)));
 });
 
 test("every page has a link and a name in every language", () => {

@@ -14,7 +14,9 @@ import { Nav } from "../features/hub/Nav";
 import { pageHash, parseHash, preferredLocale } from "../features/hub/pages";
 import type { Page } from "../features/hub/pages";
 import { RobotBar } from "../features/hub/RobotBar";
+import { loadRemarks, saveRemarks } from "../features/hub/remarks";
 import { SettingsPage } from "../features/hub/SettingsPage";
+import { useRemarks } from "../features/hub/useRemarks";
 import { ChecksPage } from "../features/tests/ChecksPage";
 import type { OwnResults } from "../features/tests/ownChecks";
 import { useRobotTests } from "../features/tests/useRobotTests";
@@ -31,6 +33,7 @@ export function App() {
     const [locale, setLocale] = useState<Locale>(opened?.locale ?? preferredLocale(navigator.languages));
     const [page, setPage] = useState<Page>(opened?.page ?? "home");
     const [look, setLook] = useState(loadLook);
+    const [remarks, setRemarks] = useState(loadRemarks);
     const [own, setOwn] = useState<OwnResults>({});
     const session = useHostState(true);
     const device = usePhysicalDevice(look);
@@ -39,10 +42,12 @@ export function App() {
     const online = session.status === "online" && session.state !== null;
     const generation = page === "chat" && online && !session.localHold ? dialogGeneration(session.state) : null;
     const dialog = useDialog(generation, device.voice);
+    const hushRemarks = useRemarks(remarks && !session.localHold, dialog.pending || dialog.status === "speaking" || tests.snapshot.running !== null,
+        device.status, locale, device.voice);
     const host: typeof session = {
         ...session,
         submit: (type, zone) => {
-            if (type.startsWith("control.")) dialog.cancel();
+            if (type.startsWith("control.")) { dialog.cancel(); hushRemarks(); }
             return session.submit(type, zone);
         },
     };
@@ -52,6 +57,7 @@ export function App() {
         tests.stop();
         if (device.pending) void device.submit("stop");
         dialog.cancel();
+        hushRemarks();
         void session.submit("control.stop");
     };
     const clearDialog = dialog.clear;
@@ -99,7 +105,8 @@ export function App() {
                     {page === "emotions" && <EmotionsPage t={hub} locale={locale} look={look} device={device} open={open} />}
                     {page === "moves" && <MovesPage t={hub} locale={locale} tests={tests.snapshot} run={tests.run} device={device} />}
                     {page === "checks" && <ChecksPage locale={locale} tests={tests.snapshot} run={tests.run} runDaily={tests.runDaily} own={own} setOwn={setOwn} />}
-                    {page === "character" && <CharacterPage t={hub} text={t} dialog={dialogMessages[locale]} online={online} look={look} change={change} />}
+                    {page === "character" && <CharacterPage t={hub} text={t} dialog={dialogMessages[locale]} online={online} look={look} change={change}
+                        remarks={remarks} setRemarks={(on) => { setRemarks(on); saveRemarks(on); }} />}
                     {page === "settings" && <SettingsPage t={hub} locale={locale} setLocale={setLocale} look={look} device={device} host={host} />}
                 </main>
             </div>

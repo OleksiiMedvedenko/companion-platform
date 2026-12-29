@@ -4,24 +4,39 @@ import type { HubMessages } from "../../localization/hubMessages";
 import type { usePhysicalDevice } from "../device/usePhysicalDevice";
 import { keyPush, toRobot } from "./stick";
 import type { Stick } from "./stick";
+import { blocker } from "../tests/robotTests";
+import type { TestId, TestsSnapshot } from "../tests/robotTests";
 
-type Props = { t: HubMessages; device: ReturnType<typeof usePhysicalDevice> };
+type Props = { t: HubMessages; device: ReturnType<typeof usePhysicalDevice>; tests: TestsSnapshot; run: (id: TestId) => void };
 const middle: Stick = { x: 0, y: 0 };
+// The head must be at rest: the robot takes no photo while its motors have power.
+const settleMs = 600;
 
-export function Joystick({ t, device }: Props) {
+export function Joystick({ t, device, tests, run }: Props) {
     const { status, steer } = device;
     const [stick, setStick] = useState(middle);
     const [facing, setFacing] = useState(true);
+    const [view, setView] = useState(false);
+    const [turned, setTurned] = useState(false);
     const keys = useRef(new Set<string>());
     const problem = !status?.connected ? t.stickOffline : !status.stickSupported ? t.stickOld : !status.armed || status.muted ? t.stickOff : null;
     const move = (next: Stick) => {
         const held = next.x !== 0 || next.y !== 0;
         setStick(next);
         steer(held && !problem ? toRobot(next, facing) : null);
+        if (held && !problem) setTurned(true);
     };
     const release = () => { keys.current.clear(); setStick(middle); steer(null); };
     useEffect(() => () => steer(null), [steer]);
     useEffect(() => { if (problem) { keys.current.clear(); setStick(middle); steer(null); } }, [problem, steer]);
+
+    const still = view && turned && stick.x === 0 && stick.y === 0 && !problem && status?.robot?.move === "none" &&
+        tests.running === null && blocker(tests, "photo") === null;
+    useEffect(() => {
+        if (!still) return;
+        const timer = window.setTimeout(() => { setTurned(false); run("photo"); }, settleMs);
+        return () => window.clearTimeout(timer);
+    }, [still, run]);
 
     const follow = (event: PointerEvent<HTMLDivElement>) => {
         const box = event.currentTarget.getBoundingClientRect();
@@ -52,6 +67,11 @@ export function Joystick({ t, device }: Props) {
                 <input type="checkbox" checked={facing} onChange={(event) => { release(); setFacing(event.target.checked); }} />
                 {t.stickFacing}
             </label>
+            <label className="toggle">
+                <input type="checkbox" checked={view} onChange={(event) => { setTurned(false); setView(event.target.checked); }} />
+                {t.stickView}
+            </label>
+            {view && <p className="muted small">{t.stickViewHint}</p>}
             <p role="status" className="muted small">{problem ?? (status?.robot?.move === "steer" ? t.moves.steer : "")}</p>
         </article>
     );

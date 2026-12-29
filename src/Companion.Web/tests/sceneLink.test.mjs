@@ -7,7 +7,7 @@ import { SceneLink } from "../src/features/device/sceneLink.ts";
 
 const first = "11111111-2222-4333-8444-555555555555";
 const second = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
-const report = { pose: "happy", source: "hub", talking: true, rest: "awake", move: "nod" };
+const report = { pose: "happy", source: "hub", talking: true, rest: "awake", move: "nod", feeling: "enough", pets: 3 };
 const status = { connected: true, sessionId: first, armed: true, muted: false, touchCount: 0, lcdReactionsApplied: 0,
     freeHeap: 150000, freePsram: 8200000, lastDisplayAck: null, expressionsSupported: true, expressionReady: true,
     lastExpression: null, dialogExpressions: true, sceneSupported: true, stickSupported: true, robot: report };
@@ -89,7 +89,7 @@ test("only exact scene actions and exact robot reports pass", () => {
     assert.ok(["talk-on", "talk-off", "look/soft/00FF9A"].every(isSceneAction));
     assert.ok(!["look/soft/00ff9a", "look/round/00FF9A", "look/soft/00FF9A/1", "talk", null].some(isSceneAction));
     assert.equal(isDeviceStatus(status), true);
-    for (const robot of [{ ...report, move: "dance" }, { ...report, pose: "x" }, { ...report, extra: 1 }, {}, undefined])
+    for (const robot of [{ ...report, move: "dance" }, { ...report, pose: "x" }, { ...report, extra: 1 }, { ...report, feeling: "bored" }, { ...report, pets: -1 }, {}, undefined])
         assert.equal(isDeviceStatus({ ...status, robot }), false);
     assert.equal(isDeviceStatus({ ...status, sceneSupported: false }), false);
 });

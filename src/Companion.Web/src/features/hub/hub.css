@@ -36,7 +36,7 @@
 .sleep-steps li[aria-current] { border-color: var(--accent); }
 .sleep-steps li[aria-current] strong { color: var(--accent-ink); }
 .sleep-steps strong, .sleep-steps span { display: block; font-size: 14px; }
-.sleep-steps span, .planned-list span { color: var(--muted); font-size: 13px; }
+.sleep-steps span { color: var(--muted); font-size: 13px; }
 .facts { display: grid; gap: 6px; margin: 0; }
 .facts div { display: flex; justify-content: space-between; gap: 14px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .facts div:last-child { border-bottom: 0; }
@@ -48,9 +48,6 @@
 .emotion { display: grid; align-content: start; gap: 4px; padding: 8px; text-align: center; overflow-wrap: anywhere; }
 .emotion span { color: var(--muted); font-size: 12px; line-height: 1.35; }
 .face-thumb { width: 100%; height: auto; border-radius: 8px; background: #050911; }
-.planned-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.planned-list li { padding: 10px 12px; border: 1px dashed var(--line); border-radius: 10px; }
-.planned-list span { display: block; }
 .hub-body summary { cursor: pointer; font-size: 19px; font-weight: 650; }
 .hub-body details > * + * { margin-top: 12px; }
 .hub-body .locale { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

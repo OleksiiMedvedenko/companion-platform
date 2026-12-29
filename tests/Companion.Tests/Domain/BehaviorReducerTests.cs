@@ -9,6 +9,21 @@ public sealed class BehaviorReducerTests
     private readonly DateTimeOffset _now = new(2026, 12, 13, 12, 0, 0, TimeSpan.Zero);
 
     [Fact]
+    public void PettingReportedByTheRobotMovesTheMoodWithoutAReaction()
+    {
+        var nice = _reducer.Apply(new(), PetEventKind.Petted, _now);
+        var bad = _reducer.Apply(nice.State, PetEventKind.Pestered, _now);
+        Assert.Equal((54, 49), (nice.State.Mood, bad.State.Mood));
+        Assert.True(nice.Reaction is null && bad.Reaction is null);
+        for (var n = 0; n < 30; n++) bad = _reducer.Apply(bad.State, PetEventKind.Pestered, _now);
+        Assert.Equal(0, bad.State.Mood);
+        Assert.Equal(7, BehaviorReducer.Settle(bad.State, 7).Mood);
+        Assert.Equal(50, BehaviorReducer.Settle(bad.State, 1000).Mood);
+        Assert.Equal(50, BehaviorReducer.Settle(nice.State, 1000).Mood);
+        Assert.Same(bad.State, BehaviorReducer.Settle(bad.State, 0));
+    }
+
+    [Fact]
     public void InitialStateIsGuestAndSimulated()
     {
         var state = new PetState();

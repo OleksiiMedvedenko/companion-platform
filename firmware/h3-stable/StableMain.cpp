@@ -71,7 +71,7 @@ char wokeBy = '-'; // H head, L screen, C camera or pairing, P the PC, O allowed
 bool leaning = false; // the one move that goes on under a hand
 bool hubMove = false; // a named move runs. It ends every move of the robot itself
 bool steered = false; // the joystick of Studio leads the head
-bool lowered = false; // the head hangs a little while the face is sad
+Expression lowered = Expression::neutral; // sad: the head hangs a little; crying: it also turns away
 std::optional<Expression> gesture; // the face of a running yes or no
 MoveState moveKind = MoveState::none;
 bool talking = false; // the PC speaks now, so the mouth moves
@@ -121,7 +121,6 @@ bool render(std::uint64_t stamp) {
     sampleFace(frame, stamp);
     const Look look = pump ? pump->look() : Look{};
     frame.color = look.color;
-    frame.tear = !pump || pump->mood() <= 25; // really sad only in a bad mood
     const auto& mouth = speech.step(static_cast<double>(stamp), talking, chance);
     if (talking || look.soft || mouth.bubble > 0) paintFace(frame, mouth, look.soft); else paintPlain(frame);
     // Drawn last, so no expression can cover them.
@@ -379,10 +378,13 @@ void loop() {
         startMove(h3::path_to(*wish, 150), MoveState::drowsy);
         wish.reset();
     }
-    // Sad: the head hangs, and comes up again slowly afterwards.
-    if (const bool sad = shown == Expression::sad; sad != lowered && alive && !hubFirst) {
-        lowered = sad;
-        wish = sad ? h3::HeadPose{h3::headPose().yaw, h3::idleLimits.pitchLow} : h3::IdleHead::home;
+    // Sad: the head hangs, crying turns it away too. It comes up again slowly afterwards.
+    const auto low = shownBy == PoseSource::hub && (shown == Expression::sad || shown == Expression::crying) ? shown : Expression::neutral;
+    if (low != lowered && alive && !hubFirst) {
+        lowered = low;
+        const int yaw = h3::headPose().yaw, away = yaw > 0 ? -300 : 300;
+        wish = low == Expression::neutral ? h3::IdleHead::home
+            : h3::idleLimits.clamp({low == Expression::crying ? away : yaw, h3::idleLimits.pitchLow});
     }
     // Petted: into the hand, every time a little different. The screen, a photo and Stop still end it.
     const bool felt = realTouch.felt(asleep()), stroked = felt && head.stroked();
@@ -412,7 +414,7 @@ void loop() {
             startMove(h3::path_to({from.yaw, pitch}, lift ? 200 : from.pitch - pitch > 100 ? 150 : 70), MoveState::drowsy);
         }
     }
-    const bool lively = movable && !wish && !lowered && rest.stage() == h3::Rest::Stage::awake;
+    const bool lively = movable && !wish && lowered == Expression::neutral && rest.stage() == h3::Rest::Stage::awake;
     h3::HeadPose look;
     if (idleHead.step(static_cast<std::uint32_t>(stamp), lively, h3::headMoving(), h3::headPose(), random, look))
         startMove(h3::path_to(look, h3::idle_speed(h3::headPose(), look, random())), MoveState::look);
@@ -500,7 +502,8 @@ void loop() {
     input.fond = taste.fond();
     reaction.step(now(), input, [](Expression pose) { show(pose, PoseSource::touch); });
     if (reaction.until()) naturalEnd = reaction.until();
-    const DeviceState state{0, shown, shownBy, talking, static_cast<RestState>(rest.stage()), moveKind};
+    const DeviceState state{0, shown, shownBy, talking, static_cast<RestState>(rest.stage()), moveKind,
+                            static_cast<Feeling>(taste.feeling()), taste.count()};
     if (!pump->report(state, now())) pump->halt(now(), submit);
     const auto next = now();
     if (next - lastRender >= 40) render(next);

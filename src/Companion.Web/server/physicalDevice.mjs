@@ -5,7 +5,7 @@ import { capabilityActions, isSnapshot, projectCapabilities, projectReceipt, req
 
 const origin = "http://127.0.0.1:5173";
 const prefix = "/api/physical-device/";
-const poses = ["neutral", "happy", "affection", "sad", "angry", "sleepy", "surprised", "curious", "shy", "wink", "skeptical", "thinking"];
+const poses = ["neutral", "happy", "affection", "sad", "angry", "sleepy", "surprised", "curious", "shy", "wink", "skeptical", "thinking", "crying"];
 const snapshotPath = "camera/snapshot";
 const reads = new Map([["status", "physical-status"], ["capabilities", "capabilities"]]);
 const capabilityRequests = new Set(capabilityActions);
@@ -18,7 +18,7 @@ const stick = /^stick\/(\d|[1-9]\d|1\d\d|200)\/(\d|[1-9]\d|1\d\d|200)$/;
 const isScene = (action) => action === "talk-on" || action === "talk-off" || look.test(action) || stick.test(action);
 const isAction = (action) => actions.has(action) || isScene(action);
 const reported = { source: ["own", "touch", "hub"], rest: ["awake", "resting", "asleep"],
-    move: ["none", "look", "pet", "drowsy", "nod", "shake", "turn", "center", "steer"] };
+    move: ["none", "look", "pet", "drowsy", "nod", "shake", "turn", "center", "steer"], feeling: ["pleased", "enough", "annoyed", "offended"] };
 const expressionResults = new Set(["awaitingAck", "applied", "rejected", "expired", "duplicate", "canceled"]);
 
 export function loadOperator(path) {
@@ -81,10 +81,11 @@ export function requestOperator(token, action, session) {
 // The robot's own report, or null while it has not reported.
 function projectRobot(robot) {
     if (robot === null) return null;
-    const { pose, source, talking, rest, move } = robot;
+    const { pose, source, talking, rest, move, feeling, pets } = robot;
     if (!poses.includes(pose) || !reported.source.includes(source) || typeof talking !== "boolean" ||
-        !reported.rest.includes(rest) || !reported.move.includes(move)) throw new Error("Invalid robot report");
-    return { pose, source, talking, rest, move };
+        !reported.rest.includes(rest) || !reported.move.includes(move) || !reported.feeling.includes(feeling) ||
+        !Number.isInteger(pets) || pets < 0) throw new Error("Invalid robot report");
+    return { pose, source, talking, rest, move, feeling, pets };
 }
 
 function reply(res, status, body) {

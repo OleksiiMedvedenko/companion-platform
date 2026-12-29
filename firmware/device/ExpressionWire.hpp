@@ -10,7 +10,7 @@ struct ExpressionEntry {
     studio::Expression pose;
 };
 
-inline constexpr std::array<ExpressionEntry,12> expressionEntries{{
+inline constexpr std::array<ExpressionEntry,13> expressionEntries{{
     {"neutral", studio::Expression::neutral},
     {"happy", studio::Expression::happy},
     {"affection", studio::Expression::affection},
@@ -23,6 +23,7 @@ inline constexpr std::array<ExpressionEntry,12> expressionEntries{{
     {"wink", studio::Expression::wink},
     {"skeptical", studio::Expression::skeptical},
     {"thinking", studio::Expression::thinking},
+    {"crying", studio::Expression::crying},
 }};
 
 inline bool allowedPose(studio::Expression pose) {

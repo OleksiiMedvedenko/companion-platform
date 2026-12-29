@@ -29,6 +29,8 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log, int idle
     internal string Face => _face; // "style RRGGBB pose" and "talking"
     internal string Gesture => _gesture;
 
+    private volatile int _mood = 50;
+    internal int Mood => _mood; // as the Host told it
     internal void TouchHead(int zone) => _session?.Post(new HeadTouched(zone));
 
     private bool Use(params SimulatedFault[] faults)
@@ -105,7 +107,11 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log, int idle
         private (int Yaw, int Pitch) _stick;
         private long _stickUntil;
         private bool Steering => Now < _stickUntil && _armed && !_muted && _grants.ContainsKey("motion") && _move is null;
-        private (uint, string, bool, string) _reported;
+        private (uint, string, bool, string, string, uint) _reported;
+        private uint _pets;
+        private double _petted; // fades, like on the robot
+        private long _petFadedAt;
+        private string Feeling => _petted < 4 ? "pleased" : _petted < 5.5 ? "enough" : _petted < 8 ? "annoyed" : "offended";
 
         private long Now => Environment.TickCount64 - _started;
         internal void Post(Event item) => _events.Writer.TryWrite(item);
@@ -192,12 +198,14 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log, int idle
                 if (_move?.Permission == name) await StopMove("grantExpired");
             }
             if (_talking && Now >= _talkUntil) { _talking = false; robot.Log("Mouth stops: nothing more from the PC."); }
-            var state = (_scene, _talking ? _talkPose : "neutral", _talking, _move is { } running ? running.Command.GetProperty("action").GetString()! : Steering ? "steer" : "none");
+            _petted = Math.Max(0, _petted - (Now - _petFadedAt) / 90_000.0);
+            _petFadedAt = Now;
+            var state = (_scene, _talking ? _talkPose : "neutral", _talking, _move is { } running ? running.Command.GetProperty("action").GetString()! : Steering ? "steer" : "none", Feeling, _pets);
             if (_faultsSent && Now - _reportedAt >= 500 && state != _reported)
             {
                 (_reported, _reportedAt) = (state, Now);
                 await Send("device.state", new() { ["sceneRevision"] = state.Item1, ["pose"] = state.Item2, ["source"] = _talking ? "hub" : "own",
-                    ["talking"] = _talking, ["rest"] = "awake", ["move"] = state.Item4, ["uptimeMs"] = Now });
+                    ["talking"] = _talking, ["rest"] = "awake", ["move"] = state.Item4, ["feeling"] = state.Item5, ["pets"] = state.Item6, ["uptimeMs"] = Now });
             }
             if (_move is { } move && Now >= move.DoneAt)
             {
@@ -245,6 +253,7 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log, int idle
                     var push = (frame.GetProperty("stickYaw").GetInt32() - 100, frame.GetProperty("stickPitch").GetInt32() - 100);
                     if (push != _stick) robot.Log($"Joystick {push.Item1:+0;-0;0} / {push.Item2:+0;-0;0}, mood {frame.GetProperty("mood").GetInt32()}.");
                     _stick = push;
+                    robot._mood = frame.GetProperty("mood").GetInt32();
                     _stickUntil = push != (0, 0) && _armed && frame.GetProperty("outputGeneration").GetInt64() == _generation ? Now + 500 : 0;
                     var before = robot._face;
                     robot._face = $"{frame.GetProperty("style").GetString()} {frame.GetProperty("color").GetInt32():X6}{(talking ? $" {_talkPose} talking" : "")}";
@@ -377,7 +386,8 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log, int idle
             if (!_grants.TryGetValue("headTouch", out var grant)) { robot.Log("Head touch ignored: enable head touch first."); return; }
             if (Now - _touchedAt < 2000) { robot.Log("Head touch ignored: at most one every two seconds."); return; }
             _touchedAt = Now;
-            robot.Log($"Head touched, zone {zone}.");
+            (_pets, _petted) = (_pets + 1, _petted + 1);
+            robot.Log($"Head touched, zone {zone}: {Feeling}.");
             await Send("device.headTouch", new() { ["eventId"] = Guid.NewGuid(), ["grantId"] = grant.Id, ["zone"] = zone, ["heldMs"] = 180, ["uptimeMs"] = Now });
         }
 

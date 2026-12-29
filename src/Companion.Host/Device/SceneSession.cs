@@ -3,7 +3,7 @@ using Companion.Host.Contracts.Device;
 namespace Companion.Host.Device;
 
 // The scene of one session. The caller holds the session lock. Only the newest scene waits.
-internal sealed class SceneSession(Guid sessionId, FaceLook? look, TimeProvider clock, bool sticks = false)
+internal sealed class SceneSession(Guid sessionId, FaceLook? look, TimeProvider clock, bool sticks = false, bool feels = false)
 {
     // Studio repeats talk-on every 1.5 s. The mouth stops by itself when the PC is gone.
     internal static readonly TimeSpan Hold = TimeSpan.FromSeconds(4);
@@ -23,6 +23,8 @@ internal sealed class SceneSession(Guid sessionId, FaceLook? look, TimeProvider 
     internal DeviceState? Reported { get; set; }
 
     internal bool Sticks => sticks;
+    // The robot tells how petting feels to it and knows the crying face.
+    internal bool Feels => feels;
 
     internal void Push(StickPush push)
     {

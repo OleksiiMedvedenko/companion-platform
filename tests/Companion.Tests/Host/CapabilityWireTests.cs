@@ -75,15 +75,21 @@ public sealed class CapabilityWireTests
     }
 
     [Fact]
-    public void TheRevisionOnTheRobotStillWorksWithoutAJoystick()
+    public void TheRevisionOnTheRobotStillWorksWithoutFeelings()
     {
         var frame = CapabilityContract.Frame("hello");
         frame["contractHash"] = GatewaySettings.PreviousCapabilityWireRevision;
         Assert.True(CapabilityContract.Read(frame, out _));
         Assert.True(GatewaySettings.SupportsRevision(GatewaySettings.PreviousCapabilityWireRevision));
         Assert.True(GatewaySettings.HasCapabilities(GatewaySettings.PreviousCapabilityWireRevision));
-        Assert.False(GatewaySettings.HasStick(GatewaySettings.PreviousCapabilityWireRevision));
-        Assert.True(GatewaySettings.HasStick(GatewaySettings.CapabilityWireRevision));
+        Assert.False(GatewaySettings.HasFeelings(GatewaySettings.PreviousCapabilityWireRevision));
+        Assert.True(GatewaySettings.HasFeelings(GatewaySettings.CapabilityWireRevision));
+        var report = CapabilityContract.Frame("state");
+        Assert.True(CapabilityContract.Read(report, out var felt) && felt is DeviceState { Feeling: "enough", Pets: 3 });
+        report.Remove("feeling");
+        Assert.False(CapabilityContract.Read(report, out _));
+        report.Remove("pets");
+        Assert.True(CapabilityContract.Read(report, out var plain) && plain is DeviceState { Feeling: "pleased", Pets: 0 });
         var old = JsonSerializer.SerializeToNode(new SceneFrame(Guid.NewGuid(), 4, 1, 0, 0, "pixel", false, "neutral", 0), new JsonSerializerOptions(JsonSerializerDefaults.Web))!.AsObject();
         Assert.Equal(11, old.Count);
         Assert.False(old.ContainsKey("mood") || old.ContainsKey("stickYaw"));

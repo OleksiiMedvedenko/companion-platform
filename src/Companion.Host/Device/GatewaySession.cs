@@ -52,7 +52,7 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
     {
         lock (_gate) { return new(Status(), _lcdReactionsApplied, _connected && expressionsSupported,
             CanRequestExpression(simulation.GetState()), _connected ? _lastExpression : null, _connected && _dialogExpressions,
-            _connected && scene is not null, _connected && scene?.Reported is { } r ? new(r.Pose, r.Source, r.Talking, r.Rest, r.Move, r.SceneRevision) : null,
+            _connected && scene is not null, _connected && scene?.Reported is { } r ? new(r.Pose, r.Source, r.Talking, r.Rest, r.Move, r.SceneRevision, r.Feeling, r.Pets) : null,
             _connected && scene is { Sticks: true }); }
     }
 
@@ -203,6 +203,7 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
         {
             var state = simulation.GetState();
             if (!ExpressionExchange.IsPose(pose) || !CanRequestExpression(state)) return false;
+            if (pose == "crying" && scene is not { Feels: true }) pose = "sad";
             _expressionRequest = new(new ExpressionCommand(Guid.NewGuid(), correlationId ?? Guid.NewGuid(), clock.GetUtcNow(), state.OutputGeneration, pose) { TtlMs = longExpressions ? 5000 : 2000 },
                 clock.GetTimestamp());
             _lastExpression = new(pose, "awaitingAck");
@@ -400,7 +401,15 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
                 capabilities.SetFaults(fault);
                 break;
             case DeviceState state when scene is not null:
-                lock (_gate) { scene.Reported = state; }
+                lock (_gate)
+                {
+                    var known = scene.Reported?.Pets ?? state.Pets;
+                    scene.Reported = state;
+                    // Nice petting lifts the mood, too much of it lowers it. A Stop leaves the mood alone.
+                    var kind = state.Feeling is "pleased" or "enough" ? PetEventKind.Petted : PetEventKind.Pestered;
+                    for (var count = Math.Min(state.Pets > known ? state.Pets - known : 0, 3); count > 0; count--)
+                        simulation.Process(new(Guid.NewGuid(), Guid.NewGuid(), clock.GetUtcNow(), kind), token);
+                }
                 break;
             case DeviceControlAck ack:
                 lock (_gate)
@@ -512,6 +521,7 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
             _touchIds.Add(eventId);
             if (head is null) _touchCount++;
             else if (!capabilities!.Touch(head)) return;
+            else if (scene is { Feels: true }) return; // its report says how it felt
 
             // A touch belongs to the current heartbeat interval, not a future
             // arm or a previous session. Count suppressed taps as telemetry.

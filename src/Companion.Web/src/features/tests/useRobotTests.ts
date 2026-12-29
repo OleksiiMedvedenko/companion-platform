@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { armRobot, readCapabilities, readPhoto, requestCapability, stopOnLeave, stopRobot } from "../../services/capabilityApi";
 import { browserClock, dailyIds, initialTests, RobotTests } from "./robotTests";
 import type { TestId } from "./robotTests";
@@ -25,9 +25,10 @@ export function useRobotTests() {
             tests.dispose();
         };
     }, []);
+    const run = useCallback((id: TestId) => void current.current?.run(id), []);
     return {
         snapshot,
-        run: (id: TestId) => void current.current?.run(id),
+        run,
         runDaily: () => void current.current?.runAll(dailyIds),
         stop: () => void current.current?.stop(),
     };

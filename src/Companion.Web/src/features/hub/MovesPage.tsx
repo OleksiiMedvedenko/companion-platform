@@ -12,7 +12,7 @@ export function MovesPage({ t, locale, tests, run, device }: Props) {
         <section className="panel robot-tests">
             <p className="muted">{t.movesHint}</p>
             <div className="test-grid">
-                <Joystick t={t} device={device} />
+                <Joystick t={t} device={device} tests={tests} run={run} />
                 {(["photo", "alive"] as const).map((id) => <TestCardView key={id} id={id} snapshot={tests} locale={locale} run={run} />)}
             </div>
             <div className="test-later">

@@ -148,7 +148,7 @@ inline int outbound() {
     assert(faultFrame(out, s, UINT32_MAX, faults, most));
     assert(capabilityAckFrame(out, s, UINT32_MAX, c, k, Capability::microphone, most, AckResult::rejected, Refusal::mediaUnavailable));
     assert(capabilityEndFrame(out, s, UINT32_MAX, c, k, Capability::microphone, most, EndReason::grantExpired, 960000));
-    const DeviceState state{1, koko::studio::Expression::happy, PoseSource::hub, true, RestState::awake, MoveState::nod};
+    const DeviceState state{1, koko::studio::Expression::happy, PoseSource::hub, true, RestState::awake, MoveState::nod, Feeling::enough, 3};
     assert(stateFrame(out, s, 4, state, 120) && same("state") && !stateFrame(out, Uuid{}, 4, state, 120) && !stateFrame(out, s, 4, state, most + 1));
     assert(headTouchFrame(out, s, 4, c, g, 2, 180, 120) && same("headTouch"));
     assert(!headTouchFrame(out, s, 4, c, g, 0, 180, 120) && !headTouchFrame(out, s, 4, c, g, 4, 180, 120));

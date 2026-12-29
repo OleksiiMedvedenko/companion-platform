@@ -166,7 +166,7 @@
       }
     },
     "pose": {
-      "enum": ["neutral", "happy", "affection", "sad", "angry", "sleepy", "surprised", "curious", "shy", "wink", "skeptical", "thinking"]
+      "enum": ["neutral", "happy", "affection", "sad", "angry", "sleepy", "surprised", "curious", "shy", "wink", "skeptical", "thinking", "crying"]
     },
     "scene": {
       "type": "object",
@@ -195,7 +195,7 @@
     "state": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["v", "type", "sessionId", "seq", "sceneRevision", "pose", "source", "talking", "rest", "move", "uptimeMs"],
+      "required": ["v", "type", "sessionId", "seq", "sceneRevision", "pose", "source", "talking", "rest", "move", "feeling", "pets", "uptimeMs"],
       "properties": {
         "v": { "const": 1 },
         "type": { "const": "device.state" },
@@ -207,6 +207,8 @@
         "talking": { "type": "boolean" },
         "rest": { "enum": ["awake", "resting", "asleep"] },
         "move": { "enum": ["none", "look", "pet", "drowsy", "nod", "shake", "turn", "center", "steer"] },
+        "feeling": { "enum": ["pleased", "enough", "annoyed", "offended"] },
+        "pets": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
         "uptimeMs": { "$ref": "#/$defs/safe" }
       }
     },

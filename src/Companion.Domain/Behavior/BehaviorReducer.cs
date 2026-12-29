@@ -19,6 +19,8 @@ public sealed class BehaviorReducer
         PetEventKind.HeadTouch => ApplyTouch(state, now, 8, 5, FaceAnimation.Blush),
         PetEventKind.HeadTap => ApplyTouch(state, now, 4, 3, FaceAnimation.Greeting),
         PetEventKind.LcdTap => ApplyTouch(state, now, 3, 2, FaceAnimation.Greeting),
+        PetEventKind.Petted => Feel(state, now, 4, Emotion.Happy),
+        PetEventKind.Pestered => Feel(state, now, -5, Emotion.Neutral),
         PetEventKind.DesktopLogin => ApplyLogin(state, now),
         PetEventKind.Mute => SetMute(state, true),
         PetEventKind.Unmute => SetMute(state, false),
@@ -65,6 +67,25 @@ public sealed class BehaviorReducer
 
         return new(updated, new(Emotion.Happy, animation));
     }
+
+    // The robot already answered by itself, so there is no reaction.
+    private static BehaviorTransition Feel(PetState state, DateTimeOffset now, int mood, Emotion emotion) => new(state with
+    {
+        Mood = Math.Clamp(state.Mood + mood, 0, 100),
+        Boredom = Math.Clamp(state.Boredom - 3, 0, 100),
+        Emotion = emotion,
+        LastTouchAt = now,
+        LastInteractionAt = now,
+        Revision = checked(state.Revision + 1)
+    }, null);
+
+    // Time heals: one point every few minutes, back to the middle.
+    public static readonly TimeSpan MoodStep = TimeSpan.FromMinutes(3);
+    public static PetState Settle(PetState state, long steps) => state.Mood == 50 || steps <= 0 ? state : state with
+    {
+        Mood = state.Mood > 50 ? (int)Math.Max(50, state.Mood - steps) : (int)Math.Min(50, state.Mood + steps),
+        Revision = checked(state.Revision + 1)
+    };
 
     private static BehaviorTransition ApplyLogin(PetState state, DateTimeOffset now)
     {

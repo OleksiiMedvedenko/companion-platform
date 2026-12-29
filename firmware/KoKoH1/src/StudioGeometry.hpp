@@ -8,7 +8,7 @@ namespace koko::studio {
 struct Point { double x, y; };
 using Contour = std::array<Point, 13>;
 struct Pose { Contour left, right, mouth; };
-enum class Expression : unsigned { neutral, happy, affection, sad, angry, sleepy, surprised, curious, shy, wink, skeptical, thinking };
+enum class Expression : unsigned { neutral, happy, affection, sad, angry, sleepy, surprised, curious, shy, wink, skeptical, thinking, crying };
 inline constexpr int width = 320, height = 240, pitch = 6;
 inline constexpr double radius = 2.25;
 inline constexpr std::uint32_t background = 0x050911, defaultColor = 0x63D9FF, pink = 0xff99c6;

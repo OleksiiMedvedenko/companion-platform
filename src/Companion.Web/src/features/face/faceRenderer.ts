@@ -268,7 +268,7 @@ function effects(ctx: Context, frame: FaceFrame, color: string, style: FaceStyle
             ctx.restore();
         }
     }
-    if (expression === "sad") {
+    if (expression === "crying") {
         const tear = sampleTear(time, gaze.x, gaze.y, moving);
         const water = tint(color, "#c6efff", 0.35);
         if (tear.size > 0) {

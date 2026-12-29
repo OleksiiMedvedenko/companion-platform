@@ -12,13 +12,26 @@ public sealed class SimulationService(BehaviorReducer reducer, TimeProvider cloc
     private readonly Queue<Guid> _order = new(ReplayCapacity);
     private PetState _state = new();
     private long _dialogGeneration;
+    private DateTimeOffset? _settledAt;
 
     public PetState GetState()
     {
         lock (_gate)
         {
+            Settle();
             return _state;
         }
+    }
+
+    // Called with _gate held.
+    private void Settle()
+    {
+        var now = clock.GetUtcNow();
+        if (_settledAt is not { } last || _state.Mood == 50 || now < last) { _settledAt = now; return; }
+        var steps = (now - last).Ticks / BehaviorReducer.MoodStep.Ticks;
+        if (steps == 0) return;
+        _state = BehaviorReducer.Settle(_state, steps);
+        _settledAt = last + BehaviorReducer.MoodStep * steps;
     }
 
     public (bool Allowed, long Generation) GetDialogPermission()
@@ -41,6 +54,7 @@ public sealed class SimulationService(BehaviorReducer reducer, TimeProvider cloc
         lock (_gate)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            Settle();
 
             if (_seen.TryGetValue(input.Id, out var previous))
             {

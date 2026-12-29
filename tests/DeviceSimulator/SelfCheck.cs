@@ -20,6 +20,7 @@ internal sealed class SelfCheck(RunFolder run, SimulatedRobot robot, OperatorCli
         robot.TouchHead(2);
         await Until(async () => (await Overview()).GetProperty("headTouch").GetProperty("count").GetInt64() == 1, "Head touch counted");
         Check((await Overview()).GetProperty("headTouch").GetProperty("lastZone").GetInt32() == 2, "Head touch zone");
+        await Until(() => Task.FromResult(robot.Mood == 54), "The petting reported by the robot lifts the mood");
         Check(await State("camera") == "off", "Touch enables nothing");
         await Task.Delay(500, token);
         Check(robot.Reactions == reactions, "The robot keeps its own face for a head touch");

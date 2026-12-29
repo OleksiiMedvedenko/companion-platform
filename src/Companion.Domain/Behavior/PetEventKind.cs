@@ -10,5 +10,8 @@ public enum PetEventKind
     Resume = 6,
     IdleCheck = 7,
     LcdTap = 8,
-    HeadTap = 9
+    HeadTap = 9,
+    // Reported by the robot, which knows how the petting felt.
+    Petted = 10,
+    Pestered = 11
 }

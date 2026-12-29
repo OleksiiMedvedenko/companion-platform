@@ -67,6 +67,7 @@ const en = {
     wink: "Wink",
     skeptical: "Skeptical",
     thinking: "Thinking",
+    crying: "Crying",
     drowsy: "Fighting sleep",
     peek: "One eye open",
 };
@@ -139,6 +140,7 @@ const pl: Messages = {
     wink: "Oczko",
     skeptical: "Sceptycyzm",
     thinking: "Zamyślenie",
+    crying: "Płacz",
     drowsy: "Walka ze snem",
     peek: "Jednym okiem",
 };
@@ -210,6 +212,7 @@ const uk: Messages = {
     wink: "Підморгування",
     skeptical: "Скепсис",
     thinking: "Задумливість",
+    crying: "Плач",
     drowsy: "Боротьба зі сном",
     peek: "Одним оком",
 };

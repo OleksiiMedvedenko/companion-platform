@@ -11,9 +11,10 @@ import { ThemePicker } from "./ThemePicker";
 type Props = {
     t: HubMessages; text: (typeof messages)["en-US"]; dialog: DialogMessages; online: boolean;
     look: Look; change: (look: Look) => void;
+    remarks: boolean; setRemarks: (on: boolean) => void;
 };
 
-export function CharacterPage({ t, text, dialog, online, look, change }: Props) {
+export function CharacterPage({ t, text, dialog, online, look, change, remarks, setRemarks }: Props) {
     return (
         <div className="hub-columns">
             <div className="hub-column">
@@ -55,6 +56,14 @@ export function CharacterPage({ t, text, dialog, online, look, change }: Props) 
             <div className="hub-column">
                 <ThemePicker t={t} />
                 <PersonalityPanel key={online ? "online" : "offline"} t={dialog} online={online} />
+                <section className="panel" aria-labelledby="remarks-title">
+                    <h2 id="remarks-title">{t.remarksTitle}</h2>
+                    <label className="toggle">
+                        <input type="checkbox" checked={remarks} onChange={(event) => setRemarks(event.target.checked)} />
+                        {t.remarksOn}
+                    </label>
+                    <p className="muted small">{t.remarksHint}</p>
+                </section>
                 <section className="panel" aria-labelledby="light-title">
                     <h2 id="light-title">{t.lightTitle}</h2>
                     <p className="muted">{t.lightNote} <span className="tag planned">{t.plannedTitle}</span></p>

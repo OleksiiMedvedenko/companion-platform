@@ -47,6 +47,7 @@ struct HeadOrder {
 enum class PoseSource : std::uint8_t { own, touch, hub };
 enum class RestState : std::uint8_t { awake, resting, asleep };
 enum class MoveState : std::uint8_t { none, look, pet, drowsy, nod, shake, turn, center, steer };
+enum class Feeling : std::uint8_t { pleased, enough, annoyed, offended };
 struct DeviceState {
     std::uint32_t sceneRevision = 0;
     studio::Expression pose = studio::Expression::neutral;
@@ -54,8 +55,11 @@ struct DeviceState {
     bool talking = false;
     RestState rest = RestState::awake;
     MoveState move = MoveState::none;
+    Feeling feeling = Feeling::pleased;
+    std::uint32_t pets = 0;
     bool operator==(const DeviceState& o) const {
-        return sceneRevision == o.sceneRevision && pose == o.pose && source == o.source && talking == o.talking && rest == o.rest && move == o.move;
+        return sceneRevision == o.sceneRevision && pose == o.pose && source == o.source && talking == o.talking && rest == o.rest && move == o.move &&
+            feeling == o.feeling && pets == o.pets;
     }
 };
 constexpr MoveState moveState(HeadAction action) {
@@ -234,14 +238,15 @@ inline bool stateFrame(WireOutput& out, Uuid session, std::uint32_t seq, const D
     constexpr const char* sources[]{"own", "touch", "hub"};
     constexpr const char* rests[]{"awake", "resting", "asleep"};
     constexpr const char* moves[]{"none", "look", "pet", "drowsy", "nod", "shake", "turn", "center", "steer"};
+    constexpr const char* feelings[]{"pleased", "enough", "annoyed", "offended"};
     out.clear();
     if (!seq || session == Uuid{} || uptime > DisplayWindow::maxGeneration) return false;
     for (const auto& entry : expressionEntries) {
         if (entry.pose != state.pose) continue;
-        return out.format("{\"v\":1,\"type\":\"device.state\",\"sessionId\":\"%s\",\"seq\":%lu,\"sceneRevision\":%lu,\"pose\":\"%s\",\"source\":\"%s\",\"talking\":%s,\"rest\":\"%s\",\"move\":\"%s\",\"uptimeMs\":%llu}",
+        return out.format("{\"v\":1,\"type\":\"device.state\",\"sessionId\":\"%s\",\"seq\":%lu,\"sceneRevision\":%lu,\"pose\":\"%s\",\"source\":\"%s\",\"talking\":%s,\"rest\":\"%s\",\"move\":\"%s\",\"feeling\":\"%s\",\"pets\":%lu,\"uptimeMs\":%llu}",
             uuidText(session).data(), static_cast<unsigned long>(seq), static_cast<unsigned long>(state.sceneRevision), std::string_view(entry.name).data(),
             sources[static_cast<std::size_t>(state.source)], state.talking ? "true" : "false", rests[static_cast<std::size_t>(state.rest)],
-            moves[static_cast<std::size_t>(state.move)], static_cast<unsigned long long>(uptime));
+            moves[static_cast<std::size_t>(state.move)], feelings[static_cast<std::size_t>(state.feeling)], static_cast<unsigned long>(state.pets), static_cast<unsigned long long>(uptime));
     }
     return false;
 }
