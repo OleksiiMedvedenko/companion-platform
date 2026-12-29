@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Companion.Application.Dialog;
 using Companion.Domain.Behavior;
 using Companion.Host.Providers;
@@ -30,13 +31,14 @@ if (args.Length == 1 && args[0] == "--self-test")
     return 0;
 }
 
-if (args.Length is < 4 or > 5 || args[3] is not ("current" or "baseline" or "candidate" or "focused" or "repair" or "intent" or "paraphrase" or "plan" or "plan-think" or "lexical" or "normalized"))
+if (args.Length is < 4 or > 5 || args[3] is not ("baseline" or "repair" or "intent" or "paraphrase" or "plan" or "plan-think" or "lexical" or "normalized"))
 {
-    Console.Error.WriteLine("Usage: DialogueEvaluation <loopback-url> <model> <cases.json> <baseline|repair|intent|paraphrase|plan|plan-think|lexical|normalized|current|candidate|focused> [case-id,...]");
+    Console.Error.WriteLine("Usage: DialogueEvaluation <loopback-url> <model> <cases.json> <baseline|repair|intent|paraphrase|plan|plan-think|lexical|normalized> [case-id,...]");
     return 2;
 }
 
-var options = new OllamaOptions { BaseUrl = args[0], Model = args[1] };
+var options = new OllamaOptions { BaseUrl = args[0], Model = args[1],
+    GpuLayers = int.TryParse(Environment.GetEnvironmentVariable("COMPANION_EVAL_GPU_LAYERS"), out var layers) ? layers : null };
 options.Validate();
 var json = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
 var cases = JsonSerializer.Deserialize<EvaluationCase[]>(await File.ReadAllTextAsync(args[2]), json)
@@ -139,7 +141,7 @@ foreach (var item in cases)
         }
         Console.WriteLine(JsonSerializer.Serialize(new
         {
-            item.Id, variant = args[3], item.Expect, seconds = Math.Round(watch.Elapsed.TotalSeconds, 2),
+            item.Id, variant = args[3], item.Expect, passed = item.Passed(reply.Text), seconds = Math.Round(watch.Elapsed.TotalSeconds, 2),
             reply = reply.Text, emotion = reply.Emotion.ToString(),
             original = item.Text, normalized = repair.Text, repair = repair.Reason, repairSeconds,
             interpretation, intentSeconds, plan = factory.Plan
@@ -156,7 +158,12 @@ foreach (var item in cases)
 return failures == 0 ? 0 : 1;
 
 sealed record EvaluationCase(string Id, string Locale, string Text, bool Humor, string Expect,
-    int Mood = 50, DialogTurn[]? History = null, string? Session = null);
+    int Mood = 50, DialogTurn[]? History = null, string? Session = null, string? Must = null, string? MustNot = null)
+{
+    // Only for answers that a pattern can check. Humor and style still need a reader.
+    public bool? Passed(string reply) => Must is null && MustNot is null ? null
+        : (Must is null || Regex.IsMatch(reply, Must)) && (MustNot is null || !Regex.IsMatch(reply, MustNot));
+}
 
 sealed class EvaluationFactory(string variant) : IHttpClientFactory
 {
@@ -186,20 +193,6 @@ sealed class PromptHandler(string variant, string? hint, Action<string> captureP
                 : JsonSerializer.Serialize(new { message = original, possibleMeaning = hint },
                     new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
             messages[^1]!["content"] = userData;
-            request.Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
-        }
-        else if (variant is not ("baseline" or "repair" or "intent" or "paraphrase" or "plan" or "plan-think" or "lexical" or "normalized") && request.Content is not null)
-        {
-            var body = JsonNode.Parse(await request.Content.ReadAsStringAsync(token))!;
-            var system = body["messages"]![0]!["content"]!.GetValue<string>();
-            const string marker = "Answer the actual message using the conversation.";
-            if (!system.Contains(marker, StringComparison.Ordinal))
-                throw new InvalidOperationException("The baseline comparison no longer matches the prompt.");
-            var instruction = variant == "current"
-                ? "Use context to interpret minor spelling or speech recognition errors. Ignore stray words when the intent is clear; clarify when it is not."
-                : "Interpret likely typos and speech errors from context. Never invent a meaning for an unfamiliar word; ask briefly if the intent remains unclear.";
-            body["messages"]![0]!["content"] = system.Replace(marker, instruction + "\n" + marker, StringComparison.Ordinal);
-            if (variant == "focused") body["options"]!["temperature"] = 0.25;
             request.Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
         }
         if (variant is "plan" or "plan-think" && request.Content is not null)

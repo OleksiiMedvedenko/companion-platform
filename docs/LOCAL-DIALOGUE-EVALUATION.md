@@ -256,3 +256,43 @@ leaderboard results awaiting independent confirmation, using FP8 rather than
 the Q4 GGUF. The Q4 download from Hugging Face was stopped after an estimated
 download time exceeding two hours; the isolated partial files were removed.
 Zoria remains untested. Source: https://huggingface.co/zoria-lm/Zoria-GGUF.
+
+## 2026-12-29 new model, prompt and a short thought
+
+Two new sets, 40 and 28 questions: [first](../scripts/dialogue-evaluation/heldout-cases.json) and
+[second](../scripts/dialogue-evaluation/heldout-cases-2.json). Patterns check 29 and 18 of them; humor was read by Claude, not by the owner.
+The old row is the request of the old Host sent directly to Ollama, without its language retry. The new row is the real Host adapter.
+The contextual worker and Studio were not part of these two rows.
+
+| Version | Set 1 | Set 2 | Median answer |
+|---|---|---|---|
+| Before: Qwen 3.5 9B, English rules | 24/29 | 11/18 | 1.0 s |
+| After: Gemma 4 26B, new prompt, short thought | 29/29 | 17/18 | 1.9 s |
+
+Set 1 was used while tuning. Set 2 was run after that; its first run gave 14/18, then one general rule was added
+(a choice "A or B" also gets a thought) and three unclear questions were rewritten. So 17/18 is not a fully independent result. A repeat after the last change of the
+prompt gave 29/29 and 17/18 again, with a different miss (an age task); the old version was run once.
+
+The real Host with the contextual worker also answered six turns on loopback, without the robot, Studio or voice: 1.6 to 3.9 s,
+and 6.5 to 7.6 s for the first two. Asked for something interesting, it can still give a vague reply.
+
+What caused the old problems:
+
+- The model. It condoled with "Вітаю вас з втратою", called "приймати участь" correct and mixed formal and informal address.
+- The prompt. Fifteen English rules, many of them negative. The same Gemma 12B read far more naturally with a character in Ukrainian;
+  Qwen did not improve (22/29), so a prompt alone was not enough.
+- No room to think. With thinking off, small tasks failed; full thinking took 10 to 20 s. A `thought` field written before `text`
+  in the same JSON gave 22 of 22 on the reasoning questions in about 3 s.
+- Graphics memory. Ollama filled the card and the 26B model took 4 to 15 s. With 18 layers on the card it takes 1.5 to 2 s.
+
+The known Ollama fault that ignores `format` with `think=false` does not occur here with 0.40.26; checked with both models.
+
+Rejected: Gemma 4 12B (26 to 27 of 29 without full thinking, foreign letters inside words, Russian words); removed. Qwen 3.5 9B stays as the way back.
+
+Still weak: jokes the model invents itself, overused lines about its own processor, small grammar slips, one practical trap question.
+Not measured: speed together with the voice and speech recognition, and the opinion of the owner.
+
+```powershell
+$env:COMPANION_EVAL_GPU_LAYERS = '18'
+dotnet "$data\dialog-eval-build\DialogueEvaluation.dll" http://127.0.0.1:11435 gemma4:26b-a4b-it-qat .\scripts\dialogue-evaluation\heldout-cases.json baseline
+```

@@ -8,8 +8,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Start-Companio
 ```
 
 This starts a private Ollama server on 127.0.0.1:11435 with cloud disabled
-and models on D:, then Host and Studio. The default is qwen3.5:9b. Use
-`-Model gemma3:12b` or `-Model aya-expanse:8b` to select another installed model.
+and models on D:, then Host and Studio. The default is gemma4:26b-a4b-it-qat (16 GB,
+18 layers on the graphics card, the rest in RAM). `-Model qwen3.5:9b` starts the previous, smaller one.
 The ordinary Ollama service on 11434 is left alone. An occupied Companion port
 causes startup to stop without terminating the existing listener.
 

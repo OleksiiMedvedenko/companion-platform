@@ -16,14 +16,14 @@ param(`$AiProvider, `$LocalModel, [switch]`$NoContextualText, [switch]`$Contextu
 "@
     [IO.File]::WriteAllText($stub, $stubSource)
     $default = & $entry
-    if ($default.Provider -ne 'ollama' -or $default.Model -ne 'qwen3.5:9b' -or $default.Connect) {
+    if ($default.Provider -ne 'ollama' -or $default.Model -ne 'gemma4:26b-a4b-it-qat' -or $default.Connect) {
         throw 'Default launch options failed.'
     }
     if ($default.Disabled -or $default.Required) { throw 'Unexpected context override.' }
     if (!(& $entry -NoContextualText).Disabled) { throw 'Disable option lost.' }
     if (!(& $entry -ContextualText).Required) { throw 'Required option lost.' }
-    $paired = & $entry -Model 'gemma3:12b' -Connect -Port COM4
-    if ($paired.Model -ne 'gemma3:12b' -or !$paired.Connect -or $paired.Firmware -ne 'H213' -or $paired.Port -ne 'COM4') {
+    $paired = & $entry -Model 'qwen3.5:9b' -Connect -Port COM4
+    if ($paired.Model -ne 'qwen3.5:9b' -or !$paired.Connect -or $paired.Firmware -ne 'H213' -or $paired.Port -ne 'COM4') {
         throw 'Pairing options failed.'
     }
     $rejected = $false
