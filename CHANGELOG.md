@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-28 | Joystick and a livelier robot, built but not installed
+## 2026-12-28 | Joystick and a livelier robot, installed 2026-12-29
 
 - Contract: `gateway.scene` carries the mood and a held joystick, `device.state` knows `steer`. The Host still accepts the robot of today.
 - Studio: a joystick on "Moves and camera" for mouse, touch and arrow keys. Letting go, Stop, or a lost PC stops the head.

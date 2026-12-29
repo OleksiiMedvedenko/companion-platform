@@ -297,5 +297,5 @@ The third image (4.6b) replaces the reading with one slow move:
 | 4.8b | Done 2026-12-28. Steering inside `HeadDrive` with all protection rules, tested with faults on a fake head | PC |
 | 4.8c | Done 2026-12-28. Contract, Host and simulator | PC |
 | 4.8d | Done 2026-12-28. The stick on the Moves page, tried with the simulator | PC |
-| 4.8e | Built 2026-12-28, waits for the install, see [the package](HARDWARE-FOUNDATION-PLAN.md#next-robot-build) | Robot, own approval |
+| 4.8e | On the robot since 2026-12-29, the stick itself not tried there yet, see [the package](HARDWARE-FOUNDATION-PLAN.md#next-robot-build) | Robot, own approval |
 | 4.8f | A live picture beside the stick: first find out if the camera can work during a move | PC, then robot |

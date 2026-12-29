@@ -382,3 +382,13 @@ Image `05c02dc9`, approved by the owner for the write and to stay after a good t
 - Soft style and another color on the display: seen by the owner, accepted.
 - A reply with a plain yes and one with a plain no: the report shows one move with each of the two talking phases. The owner says
   it works. Log: `KoKo-Temp/keep-05c0/H3-gesture-check.log`.
+
+## Joystick build, 2026-12-29
+
+Image `25459294`, approved by the owner for the write. Accepted after a good trial, OTA0 VALID; H2.13 stays in OTA1.
+
+- Written over `05c02dc9` after the return to H2.13; all 16 MiB verified after each of the three writes.
+- Trial by the owner, done 3 minutes after the start: paired, connected, one photo (10 frames, brightness 24 to 36,
+  3.6 s), Stop, hold. One own move, no fault, nothing refused for memory.
+- Internal memory 112 KB free while connected, at least 31.8 KB during the photo. `stack_loop` at least 3952 bytes.
+- Not seen yet: joystick, petting, purr, bubble, faces for yes and no, sad, a night asleep. Log: `KoKo-Temp/keep-2545/H3-guide.log`.

@@ -199,8 +199,8 @@ The owner starts each of them.
 
 ### Next robot build
 
-**Built on 2026-12-28, not on the robot.** App SHA256 `254592940f8a10f3eab3e326b8705ee71cf9c03986af8add984671e33af79884`, two equal
-builds, audit passed, install and return rehearsed on copies. The write needs the owner's approval of exactly this build.
+**On the robot since 2026-12-29 and accepted, OTA0 VALID.** The right column is still to be seen by the owner. App SHA256 `254592940f8a10f3eab3e326b8705ee71cf9c03986af8add984671e33af79884`, two equal
+builds, audit passed, install and return rehearsed on copies. The short trial with one photo passed.
 
 | In the package | Checked on the PC | To see on the robot |
 |---|---|---|

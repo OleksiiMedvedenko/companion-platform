@@ -1,10 +1,10 @@
 # Engineering status
 
-Only what is true now, 2026-12-28. Older checkpoints: [history](history/STATUS-through-2026-12-27.md).
+Only what is true now, 2026-12-29. Older checkpoints: [history](history/STATUS-through-2026-12-27.md).
 
 ## Robot
 
-**H3 camera build `05c02dc9` in OTA0, VALID, since 2026-12-28.** H2.13 in OTA1 is the fallback.
+**H3 camera build `25459294` in OTA0, VALID, since 2026-12-29.** H2.13 in OTA1 is the fallback.
 Factory firmware is only in the backups. Evidence for each trial: [H3-PHYSICAL-EVIDENCE](H3-PHYSICAL-EVIDENCE.md).
 
 What Companion does, with or without the PC:
@@ -14,11 +14,11 @@ What Companion does, with or without the PC:
 - smiles at a touch, shows hearts for a stroke and lifts its head into the hand.
 
 With the PC: expressions, color and style of the face, a mouth that moves with the voice, yes and no by head, named moves,
-single photos also in a dim room, Stop. The robot reports its face, sleep and moves. Everything was accepted by the owner.
+single photos also in a dim room, Stop. The robot reports its face, sleep and moves. The owner accepted all of this with the build before, `05c02dc9`.
 
 The pairing lives in the memory of the robot: after a restart it is paired again over USB. New connections work for 8 hours after a pairing.
 
-**Waiting:** build `25459294` with the joystick, livelier petting, a speech bubble and a safer sleep is ready but not installed,
+**To see on the robot:** the joystick, livelier petting, the speech bubble, faces for yes and no, sad, and a night asleep,
 see [the package](HARDWARE-FOUNDATION-PLAN.md#next-robot-build).
 
 ## PC
