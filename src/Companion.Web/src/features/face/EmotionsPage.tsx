@@ -54,6 +54,7 @@ export function EmotionsPage({ t, locale, look, device, open }: Props) {
                         disabled={!ready(item)} onClick={() => choose(item)}>
                         <FaceThumb emotion={item} color={look.color} style={look.style} />
                         <strong>{text[item]}</strong>
+                        <em data-mark={id}>{t.marks[id]}</em>
                         <span>{toRobot && !isSendable(item) ? t.ownOnly : t.when[item]}</span>
                     </button>
                 ))}

@@ -68,6 +68,7 @@ const en = {
     skeptical: "Skeptical",
     thinking: "Thinking",
     crying: "Crying",
+    offended: "Offended",
     drowsy: "Fighting sleep",
     peek: "One eye open",
 };
@@ -141,6 +142,7 @@ const pl: Messages = {
     skeptical: "Sceptycyzm",
     thinking: "Zamyślenie",
     crying: "Płacz",
+    offended: "Obraza",
     drowsy: "Walka ze snem",
     peek: "Jednym okiem",
 };
@@ -213,6 +215,7 @@ const uk: Messages = {
     skeptical: "Скепсис",
     thinking: "Задумливість",
     crying: "Плач",
+    offended: "Образа",
     drowsy: "Боротьба зі сном",
     peek: "Одним оком",
 };

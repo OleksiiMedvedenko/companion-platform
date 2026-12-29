@@ -21,7 +21,7 @@ public sealed record ExpressionFrame(Guid SessionId, uint Seq, uint AnchorSeq, i
 public static class ExpressionExchange
 {
     public static bool IsPose(string? pose) => pose is "neutral" or "happy" or "affection" or "sad" or
-        "angry" or "sleepy" or "surprised" or "curious" or "shy" or "wink" or "skeptical" or "thinking" or "crying";
+        "angry" or "sleepy" or "surprised" or "curious" or "shy" or "wink" or "skeptical" or "thinking" or "crying" or "offended";
 
     public static ExpressionFrame? Prepare(ExpressionCommand command, PetState state, DateTimeOffset now,
         TimeSpan elapsed, Guid sessionId, uint seq, uint anchorSeq, bool supported, bool armed)

@@ -204,8 +204,11 @@ the main plan. One package, "feelings", written on the PC first. The write needs
 
 **State on 2026-12-29: B.1 to B.6 are done on the PC, build `f11d78d4` is ready and rehearsed, not on the robot.**
 B.4: the language model writes each remark ahead of time (`/api/remark`), the voice of the PC speaks it. Fixed lines in three languages replace a late or unusable one.
-B.6 became a photo after each stop of the stick, off by default. The camera cannot work during a move: a photo occupies
-the bus that switches the motor power off, and the memory of a move and of the camera do not fit together with the link.
+B.6 became a photo after each stop of the stick, off by default. A live picture during a move is
+possible: the stock firmware does it (`hal_ws_avatar.cpp`, a frame every 350 ms, 700 ms in a call) with the camera on all the time. The shared
+bus is busy only while the camera starts or stops; that a photo and a move exclude each other is our own choice.
+Added the same evening: a nod with every fond face, a face drawn anew for each stroke, and the face `offended` until it forgives.
+Next step of its own: camera on before the move, frames as JPEG, and first the internal memory of both together measured on the robot.
 
 | Task | Result | Where |
 |---|---|---|

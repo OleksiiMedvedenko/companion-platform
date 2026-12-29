@@ -12,6 +12,7 @@ export const expressions = [
     "skeptical",
     "thinking",
     "crying",
+    "offended",
 ] as const;
 export type Expression = (typeof expressions)[number];
 export type FaceStyle = "soft" | "pixel";
@@ -269,6 +270,7 @@ const pose = (left: Contour, right: Contour, mouth: Contour): FacePose => ({
     right,
     mouth,
 });
+const aside = (shape: Contour, x: number, y: number): Contour => shape.map(([a, b]) => [a + x, b + y]);
 export const poses: Record<Expression, FacePose> = {
     neutral: pose(calm, calm, smallSmile),
     happy: pose(smileEye, smileEye, bigSmile),
@@ -298,6 +300,12 @@ export const poses: Record<Expression, FacePose> = {
         scale(sadEye, 1.02, 0.56),
         scale(mirror(sadEye), 1.02, 0.56),
         scale(bigSmile, 0.8, -0.85),
+    ),
+    // Half closed, looking past you.
+    offended: pose(
+        aside(scale(angryEye, 0.98, 0.56), 20, 6),
+        aside(scale(mirror(angryEye), 0.9, 0.5), 20, 6),
+        aside(scale(frown, 1.05, 0.95), 12, 2),
     ),
 };
 

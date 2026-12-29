@@ -69,6 +69,7 @@ unsigned wakes = 0;
 std::uint32_t wokeAt = 0;
 char wokeBy = '-'; // H head, L screen, C camera or pairing, P the PC, O allowed again
 bool leaning = false; // the one move that goes on under a hand
+bool answering = false; // it answers a stroke, not only waits for one
 bool hubMove = false; // a named move runs. It ends every move of the robot itself
 bool steered = false; // the joystick of Studio leads the head
 Expression lowered = Expression::neutral; // sad: the head hangs a little; crying: it also turns away
@@ -177,6 +178,18 @@ void followGesture() {
         gesture.reset();
         if (mine && pump->armed()) { animation.change(Expression::neutral, now()); shown = Expression::neutral; }
         else if (mine) show(Expression::neutral);
+    }
+}
+// Offended by petting: the face stays so until it forgives. Everything else goes first.
+void followSulk(bool on, bool allowed) {
+    if (on) {
+        if (shown != Expression::neutral || talking || gesture) return;
+        shown = h3::PetTaste::sulk(pump->mood());
+        animation.change(shown, now());
+    } else if (shownBy == PoseSource::own && (shown == Expression::offended || shown == Expression::crying)) {
+        if (!allowed) { show(Expression::neutral); return; } // Stop never fades
+        animation.change(Expression::neutral, now());
+        shown = Expression::neutral;
     }
 }
 [[gnu::always_inline]] inline void startMove(const h3::HeadPath& path, MoveState kind) { if (h3::startHeadMove(busGate, path)) moveKind = kind; }
@@ -391,15 +404,21 @@ void loop() {
     taste.step(stamp, felt, stroked, pump->mood(), random);
     const bool pettable = alive && !hubFirst && !raw && !lcd.stablePressed() && !pump->indicator();
     leaning = leaning && h3::headMoving();
-    const auto petted = petting.step(stamp, felt, stroked, pettable && (!h3::headMoving() || h3::headWaiting()));
+    if (answering && !h3::headMoving()) {
+        answering = false;
+        if (!h3::headArrived()) petting.missed();
+    }
+    const auto petted = petting.step(stamp, felt, stroked, alive, pettable && (!h3::headMoving() || h3::headWaiting()));
     if (petted == h3::Petting::Answer::lift) ++pets[static_cast<unsigned>(taste.reply())];
-    if (petted == h3::Petting::Answer::lift && h3::headWaiting()) { h3::goHead(); ++leans; }
+    if (petted == h3::Petting::Answer::lift && h3::headWaiting()) { h3::goHead(); ++leans; answering = true; }
     else if (petted != h3::Petting::Answer::none) {
         auto path = taste.path(random);
         path.wait = petted == h3::Petting::Answer::wake;
         startMove(path, MoveState::pet);
         leaning = h3::headMoving();
         leans += leaning && !path.wait;
+        answering = leaning && !path.wait;
+        if (!leaning && !path.wait) petting.missed();
     }
     const auto nod = drowsy.step(stamp, rest.stage() == h3::Rest::Stage::resting, random);
     if (nod != h3::Drowsy::Nod::none && movable && !h3::headMoving()) {
@@ -414,7 +433,7 @@ void loop() {
             startMove(h3::path_to({from.yaw, pitch}, lift ? 200 : from.pitch - pitch > 100 ? 150 : 70), MoveState::drowsy);
         }
     }
-    const bool lively = movable && !wish && lowered == Expression::neutral && rest.stage() == h3::Rest::Stage::awake;
+    const bool lively = movable && !wish && lowered == Expression::neutral && taste.feeling() != h3::PetFeeling::offended && rest.stage() == h3::Rest::Stage::awake;
     h3::HeadPose look;
     if (idleHead.step(static_cast<std::uint32_t>(stamp), lively, h3::headMoving(), h3::headPose(), random, look))
         startMove(h3::path_to(look, h3::idle_speed(h3::headPose(), look, random())), MoveState::look);
@@ -500,8 +519,13 @@ void loop() {
     input.stroke = input.head && head.stroked();
     input.greet = taste.greet();
     input.fond = taste.fond();
-    reaction.step(now(), input, [](Expression pose) { show(pose, PoseSource::touch); });
-    if (reaction.until()) naturalEnd = reaction.until();
+    const bool sulks = local && taste.feeling() == h3::PetFeeling::offended && rest.stage() == h3::Rest::Stage::awake;
+    reaction.step(now(), input, [sulks](Expression pose) {
+        if (pose == Expression::neutral && sulks) show(h3::PetTaste::sulk(pump->mood()));
+        else show(pose, PoseSource::touch);
+    });
+    if (reaction.until()) naturalEnd = sulks ? 0 : reaction.until(); // no way back to a calm face yet
+    followSulk(sulks && !input.hostBusy, local);
     const DeviceState state{0, shown, shownBy, talking, static_cast<RestState>(rest.stage()), moveKind,
                             static_cast<Feeling>(taste.feeling()), taste.count()};
     if (!pump->report(state, now())) pump->halt(now(), submit);

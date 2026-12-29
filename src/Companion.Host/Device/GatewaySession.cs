@@ -203,7 +203,7 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
         {
             var state = simulation.GetState();
             if (!ExpressionExchange.IsPose(pose) || !CanRequestExpression(state)) return false;
-            if (pose == "crying" && scene is not { Feels: true }) pose = "sad";
+            if (scene is not { Feels: true }) pose = pose switch { "crying" => "sad", "offended" => "skeptical", _ => pose };
             _expressionRequest = new(new ExpressionCommand(Guid.NewGuid(), correlationId ?? Guid.NewGuid(), clock.GetUtcNow(), state.OutputGeneration, pose) { TtlMs = longExpressions ? 5000 : 2000 },
                 clock.GetTimestamp());
             _lastExpression = new(pose, "awaitingAck");

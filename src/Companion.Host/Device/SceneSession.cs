@@ -23,7 +23,7 @@ internal sealed class SceneSession(Guid sessionId, FaceLook? look, TimeProvider 
     internal DeviceState? Reported { get; set; }
 
     internal bool Sticks => sticks;
-    // The robot tells how petting feels to it and knows the crying face.
+    // The robot tells how petting feels to it and knows the crying and the offended face.
     internal bool Feels => feels;
 
     internal void Push(StickPush push)

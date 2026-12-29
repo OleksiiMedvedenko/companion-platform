@@ -3,7 +3,7 @@
 #include <array>
 #include <cstdint>
 struct PoseFixture { unsigned count; std::uint32_t hash; };
-inline constexpr std::array<PoseFixture, 13> fixtures{{
+inline constexpr std::array<PoseFixture, 14> fixtures{{
     {207, 3097032143u}, // neutral
     {98, 2415145331u}, // happy
     {107, 698713029u}, // affection
@@ -17,4 +17,5 @@ inline constexpr std::array<PoseFixture, 13> fixtures{{
     {158, 2552334209u}, // skeptical
     {162, 1235334515u}, // thinking
     {114, 2042141809u}, // crying
+    {76, 985607197u}, // offended
 }};

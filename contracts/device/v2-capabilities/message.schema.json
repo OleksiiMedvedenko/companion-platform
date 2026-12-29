@@ -166,7 +166,7 @@
       }
     },
     "pose": {
-      "enum": ["neutral", "happy", "affection", "sad", "angry", "sleepy", "surprised", "curious", "shy", "wink", "skeptical", "thinking", "crying"]
+      "enum": ["neutral", "happy", "affection", "sad", "angry", "sleepy", "surprised", "curious", "shy", "wink", "skeptical", "thinking", "crying", "offended"]
     },
     "scene": {
       "type": "object",

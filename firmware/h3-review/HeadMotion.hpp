@@ -62,7 +62,7 @@ private:
 
 // One powered session: up to four moves from rest to rest, one after another.
 struct HeadPath {
-    std::array<HeadPose, 4> legs{};
+    std::array<HeadPose, 6> legs{};
     int count = 1, speed = 0;
     bool relative = false;  // the legs count from where the head is
     bool keepPitch = false; // only yaw moves

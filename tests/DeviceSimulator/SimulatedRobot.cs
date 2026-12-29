@@ -200,7 +200,7 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log, int idle
             if (_talking && Now >= _talkUntil) { _talking = false; robot.Log("Mouth stops: nothing more from the PC."); }
             _petted = Math.Max(0, _petted - (Now - _petFadedAt) / 90_000.0);
             _petFadedAt = Now;
-            var state = (_scene, _talking ? _talkPose : "neutral", _talking, _move is { } running ? running.Command.GetProperty("action").GetString()! : Steering ? "steer" : "none", Feeling, _pets);
+            var state = (_scene, _talking ? _talkPose : Feeling == "offended" ? "offended" : "neutral", _talking, _move is { } running ? running.Command.GetProperty("action").GetString()! : Steering ? "steer" : "none", Feeling, _pets);
             if (_faultsSent && Now - _reportedAt >= 500 && state != _reported)
             {
                 (_reported, _reportedAt) = (state, Now);

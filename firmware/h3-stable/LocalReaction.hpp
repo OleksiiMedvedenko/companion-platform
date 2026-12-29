@@ -31,9 +31,8 @@ public:
         const bool touched = (in.lcd || in.head) && !waitRelease_;
         if (touched) {
             if (!active_) stroked_ = false;
-            const bool fresh = in.head && in.stroke && !stroked_;
-            stroked_ = stroked_ || fresh;
-            const auto pose = fresh ? in.fond : stroked_ ? pose_ : in.head ? in.greet : Expression::happy;
+            stroked_ = stroked_ || (in.head && in.stroke);
+            const auto pose = in.head && in.stroke ? in.fond : stroked_ ? pose_ : in.head ? in.greet : Expression::happy;
             until_ = now + lingerMs;
             if (!active_ || pose != pose_) { active_ = true; pose_ = pose; show(pose); }
         } else if (active_ && now >= until_) {

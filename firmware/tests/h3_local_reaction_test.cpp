@@ -34,12 +34,12 @@ int main() {
         r.run(5000); r.in.head = r.in.stroke = false; r.run(500); r.in.head = true; r.run(200); r.in.head = false; r.run(1600);
         assert((r.shown == Poses{Pose::happy, Pose::affection, Pose::neutral}));
     }
-    { // Another day another face: the first stroke decides, and an annoyed one does not smile.
+    { // Another day another face: a feeling that changes under the hand shows at once, and an annoyed one does not smile.
         Rig r; r.in.fond = Pose::shy; r.in.head = true; r.run(200); r.in.stroke = true; r.run(100); r.in.fond = Pose::affection; r.run(500);
-        assert((r.shown == Poses{Pose::happy, Pose::shy}));
+        assert((r.shown == Poses{Pose::happy, Pose::shy, Pose::affection}));
         r.in.head = r.in.stroke = false; r.run(1600); r.in.greet = Pose::skeptical; r.in.fond = Pose::angry; r.in.head = true; r.run(100);
         r.in.stroke = true; r.run(100);
-        assert((r.shown == Poses{Pose::happy, Pose::shy, Pose::neutral, Pose::skeptical, Pose::angry}));
+        assert((r.shown == Poses{Pose::happy, Pose::shy, Pose::affection, Pose::neutral, Pose::skeptical, Pose::angry}));
     }
     { // A resting finger keeps the smile, however long.
         Rig r; r.in.head = true; r.run(9000); assert(r.shown == Poses{Pose::happy});

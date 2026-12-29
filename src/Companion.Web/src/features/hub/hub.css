@@ -46,6 +46,8 @@
 .meter-line meter { grid-column: 1 / -1; }
 .emotion-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(152px, 1fr)); gap: 10px; }
 .emotion { display: grid; align-content: start; gap: 4px; padding: 8px; text-align: center; overflow-wrap: anywhere; }
+.emotion em { justify-self: center; padding: 1px 8px; border: 1px solid currentColor; border-radius: 999px; font-size: 11px; font-style: normal; color: var(--muted); }
+.emotion em[data-mark="self"] { color: var(--ok); }
 .emotion span { color: var(--muted); font-size: 12px; line-height: 1.35; }
 .face-thumb { width: 100%; height: auto; border-radius: 8px; background: #050911; }
 .hub-body summary { cursor: pointer; font-size: 19px; font-weight: 650; }

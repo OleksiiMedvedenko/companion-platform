@@ -17,7 +17,7 @@ public sealed class GatewaySettings : IDisposable
     // Remove once no robot runs it.
     public const string PreviousCapabilityWireRevision = "0687927d04739ad56853739118f9a5921eece8cd3889f8f3c8db45a5878e7761";
     // Candidate of contracts/device/v2-capabilities. Not frozen; changes with every contract edit.
-    public const string CapabilityWireRevision = "edea420ce7a6de18246cd44b427cb33a6542c191c2f70090b132373f88f5a9ca";
+    public const string CapabilityWireRevision = "36278fc32d8ad6e42e5941260d617e6aa7a13d791980a0ae8056c57f06175789";
     public static bool SupportsRevision(string revision) => revision is WireRevision or ExpressionWireRevision or
         EffectsWireRevision or PreviousCapabilityWireRevision or CapabilityWireRevision;
     public static bool HasCapabilities(string revision) => revision is PreviousCapabilityWireRevision or CapabilityWireRevision;

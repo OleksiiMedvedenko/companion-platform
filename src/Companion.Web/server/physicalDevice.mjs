@@ -5,7 +5,7 @@ import { capabilityActions, isSnapshot, projectCapabilities, projectReceipt, req
 
 const origin = "http://127.0.0.1:5173";
 const prefix = "/api/physical-device/";
-const poses = ["neutral", "happy", "affection", "sad", "angry", "sleepy", "surprised", "curious", "shy", "wink", "skeptical", "thinking", "crying"];
+const poses = ["neutral", "happy", "affection", "sad", "angry", "sleepy", "surprised", "curious", "shy", "wink", "skeptical", "thinking", "crying", "offended"];
 const snapshotPath = "camera/snapshot";
 const reads = new Map([["status", "physical-status"], ["capabilities", "capabilities"]]);
 const capabilityRequests = new Set(capabilityActions);

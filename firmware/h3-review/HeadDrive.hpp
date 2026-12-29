@@ -232,8 +232,10 @@ private:
     // Turns the legs into positions of the servos.
     void place() noexcept {
         const auto [low, high] = std::pair{idleLimits.pitchLow, idleLimits.pitchHigh};
-        bool room = true;
-        for (const auto& leg : path_.legs) room = room && (leg.pitch >= 0 || measured_.pitch + leg.pitch >= low);
+        int up = 0, down = 0;
+        for (const auto& leg : path_.legs) { if (leg.pitch > up) up = leg.pitch; if (leg.pitch < down) down = leg.pitch; }
+        // No room that way, for example after a few nods upwards: the other way round, never no move.
+        const bool room = (!up || measured_.pitch + up <= high) && (!down || measured_.pitch + down >= low);
         for (auto& leg : path_.legs) {
             if (path_.relative) {
                 leg = {measured_.yaw + leg.yaw, measured_.pitch + (room ? leg.pitch : -leg.pitch)};

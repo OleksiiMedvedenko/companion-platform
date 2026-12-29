@@ -25,7 +25,7 @@ VARIANTS = {
     "no-camera": ("H3-stage2-no-camera", "44d219c9ef0edbf8781b08f63f16476f66d189671effd89e8ffc0d3e8a53db7d"),
     "camera": ("H3-stage2", "f11d78d47a6ac3875ddc3595386c64f3ca3811db8d581a4d5b4ee63b8bb9f679"),
 }
-REVISION = "edea420ce7a6de18246cd44b427cb33a6542c191c2f70090b132373f88f5a9ca"
+REVISION = "36278fc32d8ad6e42e5941260d617e6aa7a13d791980a0ae8056c57f06175789"
 READ_PHRASE = "READ KOKO BEFORE H3"
 PREFIX = "h3-before-"
 

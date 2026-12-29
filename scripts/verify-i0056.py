@@ -160,7 +160,7 @@ def browser_checks(playwright):
                 expect(page.get_by_role("button", name=action, exact=True)).to_be_disabled()
             expect(page.get_by_role("checkbox", name="Show conversation emotions on the robot")).to_be_disabled()
             open_page(page, "Emotions")
-            expect(page.locator(".emotion")).to_have_count(15)
+            expect(page.locator(".emotion")).to_have_count(16)
             page.get_by_role("button", name="Also on the robot", exact=True).click()
             expect(page.locator(".emotion:enabled")).to_have_count(0)
             page.get_by_role("button", name="Only on the PC", exact=True).click()

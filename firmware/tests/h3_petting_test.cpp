@@ -9,14 +9,20 @@ using Pose = koko::studio::Expression;
 int main() {
     std::uint32_t seed = 11;
     const auto random = [&] { seed = seed * 1664525 + 1013904223; return seed / 4294967296.0; };
-    { // Power with the hand, one lift for many strokes, a new one after a break, none for a resting finger.
+    { // Power with the hand, one answer for each stroke, owed while the head is busy, none for a resting finger.
         Petting petting;
         using Answer = Petting::Answer;
-        assert(petting.step(10000, true, false, false) == Answer::none && petting.step(10050, true, false, true) == Answer::wake);
-        assert(petting.step(10060, true, false, true) == Answer::none && petting.step(10100, true, true, false) == Answer::none);
-        assert(petting.step(10200, true, true, true) == Answer::lift && petting.step(10300, true, true, true) == Answer::none);
-        assert(petting.step(12000, false, false, true) == Answer::none && petting.step(12500, true, true, true) == Answer::none);
-        assert(petting.step(15600, false, false, true) == Answer::none && petting.step(16000, true, true, true) == Answer::lift);
+        const auto step = [&](std::uint64_t at, bool touch, bool stroke, bool ready, bool allowed = true) { return petting.step(at, touch, stroke, allowed, ready); };
+        assert(step(10000, true, false, false) == Answer::none && step(10050, true, false, true) == Answer::wake);
+        assert(step(10060, true, false, true) == Answer::none && step(10100, true, true, false) == Answer::none);
+        assert(step(10200, true, true, true) == Answer::lift && step(10300, true, true, true) == Answer::none);
+        assert(step(12000, false, false, true) == Answer::none && step(12500, true, true, false) == Answer::none);
+        assert(step(12600, false, false, false) == Answer::none && step(14000, false, false, true) == Answer::lift && step(14100, false, false, true) == Answer::none);
+        petting.missed(); // cut by the hand: again without it, but only once
+        assert(step(14200, true, false, true) == Answer::none && step(14300, false, false, true) == Answer::lift);
+        petting.missed(); assert(step(14400, false, false, true) == Answer::none);
+        assert(step(20000, true, true, false) == Answer::none && step(20100, false, false, false, false) == Answer::none && step(20200, false, false, true) == Answer::none);
+        assert(step(30000, true, true, false) == Answer::none && step(35100, false, false, true) == Answer::none);
     }
     std::uint64_t now = 1000;
     // Hand on, stroke, hand off, pause.
@@ -29,7 +35,7 @@ int main() {
     };
     { // Now and then: joy first, everything comes up, never twice the same, never annoyed.
         PetTaste taste;
-        assert(pet(taste, 50, 100000) == PetReply::joy && taste.fond() == Pose::affection);
+        assert(pet(taste, 50, 100000) == PetReply::joy);
         std::set<PetReply> seen;
         std::multiset<Pose> faces;
         auto before = PetReply::joy;
@@ -38,7 +44,7 @@ int main() {
             assert(reply != before && reply < PetReply::annoyed && taste.greet() == Pose::happy && taste.feeling() == PetFeeling::pleased);
             seen.insert(before = reply); faces.insert(taste.fond());
         }
-        assert(seen.size() == 5 && faces.count(Pose::affection) > 200 && faces.count(Pose::shy) > 40);
+        assert(seen.size() == 5 && faces.count(Pose::affection) > 200 && faces.count(Pose::shy) > 25 && faces.count(Pose::happy) > 20);
         assert(faces.count(Pose::wink) > 4 && faces.count(Pose::wink) < 40);
         if (before == PetReply::joy) (void)pet(taste, 50, 100000);
         now += 700000;
@@ -60,12 +66,12 @@ int main() {
         assert(annoyed && annoyed < count);
         const auto pets = taste.count();
         assert(pets >= static_cast<std::uint32_t>(count));
-        assert(pet(taste, mood, 4000) == PetReply::ignore && taste.greet() == Pose::skeptical);
+        assert(pet(taste, mood, 4000) == PetReply::ignore && taste.greet() == Pose::offended);
         assert(taste.count() == pets + 1 && (taste.fond() == Pose::crying) == (mood <= PetTaste::tearful));
         for (const auto end = now + PetTaste::sulkMax; now < end; now += 100) taste.step(now, false, false, mood, random);
         assert(taste.feeling() == PetFeeling::pleased);
         const auto made = pet(taste, mood, 4000);
-        assert((made == PetReply::nuzzle || made == PetReply::melt) && taste.fond() == Pose::shy);
+        assert((made == PetReply::nuzzle || made == PetReply::melt) && (taste.fond() == Pose::shy || taste.fond() == Pose::affection));
         return annoyed;
     };
     std::set<int> fast;
@@ -81,6 +87,21 @@ int main() {
         PetTaste taste;
         for (int i = 0; i < 9000; ++i, now += 10) taste.step(now, true, i % 50 > 20, 50, random);
         assert(taste.feeling() >= PetFeeling::annoyed);
+        PetTaste quick; // short strokes every second and a half
+        int strokes = 0;
+        while (quick.feeling() < PetFeeling::annoyed) { (void)pet(quick, 50, 500); assert(++strokes < 20); }
+        assert(strokes >= 5 && quick.reply() >= PetReply::annoyed);
+        PetTaste free; // quick strokes in one petting: hearts mostly, no other face twice in a row, no fixed order
+        std::set<Pose> after;
+        auto last = Pose::neutral;
+        for (int i = 0; i < 400; ++i) {
+            (void)pet(free, 60, i % 4 ? 600 : 100000);
+            if (free.reply() >= PetReply::annoyed) { last = Pose::neutral; continue; }
+            assert(free.fond() == Pose::affection || free.fond() != last);
+            if (last == Pose::affection) after.insert(free.fond());
+            last = free.fond();
+        }
+        assert(after.size() == 4);
         PetTaste calm;
         for (int n = 0; n < 40; ++n) {
             for (int i = 0; i < 100; ++i, now += 10) calm.step(now, true, false, 50, random);
@@ -93,8 +114,9 @@ int main() {
         for (int i = 0; i < 300; ++i) {
             (void)pet(taste, i % 101, i % 3 ? 4000 : 60000);
             const auto path = taste.path(random);
-            assert(path.relative && path.gentle && !path.wait && path.count >= 1 && path.count <= 4 && path.speed <= 350 && path.purrMs <= 4000);
+            assert(path.relative && path.gentle && !path.wait && path.count >= 1 && path.count <= 6 && path.speed <= 350 && path.purrMs <= 4000);
             assert(path.legs[0].yaw * path.legs[0].yaw + path.legs[0].pitch * path.legs[0].pitch > 70 * 70); // seen at once
+            if (taste.reply() < PetReply::annoyed) assert(path.legs[0].pitch >= 95 && path.count >= 2 && path.legs[1].pitch <= 40); // a nod
             for (int leg = 0; leg < path.count; ++leg)
                 assert(path.legs[leg].yaw >= -180 && path.legs[leg].yaw <= 180 && path.legs[leg].pitch >= 0 && path.legs[leg].pitch <= 170);
         }
