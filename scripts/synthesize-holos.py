@@ -11,6 +11,67 @@ import re
 REVISION = "5d40fbaa99e55ebd3359a161bc86728ffdbd5c5f"
 
 
+ONES = "нуль один два три чотири п'ять шість сім вісім дев'ять десять одинадцять дванадцять тринадцять чотирнадцять п'ятнадцять шістнадцять сімнадцять вісімнадцять дев'ятнадцять".split()
+TENS = "двадцять тридцять сорок п'ятдесят шістдесят сімдесят вісімдесят дев'яносто".split()
+HUNDREDS = "сто двісті триста чотириста п'ятсот шістсот сімсот вісімсот дев'ятсот".split()
+# Genitive ordinals for dates and years: "24 серпня", "1991 року".
+ORDINALS = dict(zip(ONES[1:20] + TENS + HUNDREDS, (
+    "першого другого третього четвертого п'ятого шостого сьомого восьмого дев'ятого десятого одинадцятого дванадцятого "
+    "тринадцятого чотирнадцятого п'ятнадцятого шістнадцятого сімнадцятого вісімнадцятого дев'ятнадцятого "
+    "двадцятого тридцятого сорокового п'ятдесятого шістдесятого сімдесятого вісімдесятого дев'яностого "
+    "сотого двохсотого трьохсотого чотирьохсотого п'ятисотого шестисотого семисотого восьмисотого дев'ятисотого").split()))
+MONTHS = "січня|лютого|березня|квітня|травня|червня|липня|серпня|вересня|жовтня|листопада|грудня"
+
+
+def number_words(number, feminine=False):
+    words = []
+    for size, one, few, many in ((10 ** 9, "мільярд", "мільярди", "мільярдів"),
+                                 (10 ** 6, "мільйон", "мільйони", "мільйонів"), (1000, "тисяча", "тисячі", "тисяч")):
+        count, number = divmod(number, size)
+        if count:
+            if count > 1:
+                words += number_words(count, size == 1000)
+            tail = 0 if 10 < count % 100 < 20 else count % 10
+            words.append(one if tail == 1 else few if 2 <= tail <= 4 else many)
+    if number >= 100:
+        words.append(HUNDREDS[number // 100 - 1])
+        number %= 100
+    if number >= 20:
+        words.append(TENS[number // 10 - 2])
+        number %= 10
+    if number or not words:
+        words.append({1: "одна", 2: "дві"}.get(number, ONES[number]) if feminine else ONES[number])
+    return words
+
+
+def spoken_numbers(text):
+    """The voice skips digits, so write them as words."""
+    def say(match, ordinal=False, ending=None):
+        if len(match[1]) > 12:
+            return " ".join(ONES[int(digit)] for digit in match[1])
+        words = number_words(int(match[1]))
+        if ordinal and int(match[1]) == 2000:
+            words = ["двотисячного"]
+        elif ordinal and words[-1] in ORDINALS:
+            words[-1] = ORDINALS[words[-1]]
+        if ordinal:
+            if ending:
+                words[-1] = words[-1].removesuffix("ого").removesuffix("ього") + ending
+        return " ".join(words)
+
+    text = re.sub(r"(?<=\d)[ \u00a0\u202f](?=\d{3}(?!\d))", "", text)
+    text = re.sub(r"(?i)(?<=\bо )([1-9]|1\d|2[0-3]):(?=\d{2}\b)", lambda m: say(m, True, "ій") + " ", text)
+    text = re.sub(r"(?<=ій )(\d{2})\b", lambda m: "" if m[1] == "00" else ("нуль " if m[1][0] == "0" else "") + " ".join(number_words(int(m[1]), True)), text)
+    text = re.sub(r"\b(\d{1,2}):(\d{2})\b", lambda m: " ".join(
+        number_words(int(m[1]), True) + (["нуль"] if m[2][0] == "0" and m[2] != "00" else [])
+        + (number_words(int(m[2]), True) if m[2] != "00" else ["рівно"])), text)
+    text = re.sub(rf"\b(\d+)(?= (?:року|{MONTHS})\b)", lambda m: say(m, True), text)
+    text = re.sub(r"\b(\d+)(?= році\b)", lambda m: say(m, True, "ому"), text)
+    text = re.sub(r"(\d+)[.,](\d+)", lambda m: f"{' '.join(number_words(int(m[1])))} кома {' '.join(ONES[int(d)] for d in m[2]) if m[2][0] == '0' or len(m[2]) > 3 else ' '.join(number_words(int(m[2])))}", text)
+    text = re.sub(r"(\d) ?%", r"\1 відсотків", text)
+    return re.sub(r"(\d+)", say, text)
+
+
 def speech_parts(text, limit=150):
     text = text.strip()
     while len(text) > limit:
@@ -70,7 +131,7 @@ def main():
                 buffer = io.BytesIO()
                 with sf.SoundFile(buffer, mode="w", samplerate=model.sample_rate, channels=1,
                                   format="WAV", subtype="PCM_16") as output:
-                    for part in speech_parts(text):
+                    for part in speech_parts(spoken_numbers(text)):
                         phonemes = ipa(stress(part))
                         if not phonemes.strip():
                             continue

@@ -1,17 +1,36 @@
 """Exercise the local Holos worker protocol without saving recordings."""
 import base64
+import importlib.util
 import json
 from pathlib import Path
 import subprocess
 import sys
 
 
+def check_numbers(worker):
+    spec = importlib.util.spec_from_file_location("holos_worker", worker)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    for text, expected in {
+        "Буде 36.": "Буде тридцять шість.",
+        "24 серпня 1991 року": "двадцять четвертого серпня тисяча дев'ятсот дев'яносто першого року",
+        "у 2000 році": "у двотисячному році",
+        "Виходь о 8:05.": "Виходь о восьмій нуль п'ять.",
+        "о 9:00, рахунок 2:1": "о дев'ятій , рахунок два:один",
+        "21 000 км": "двадцять одна тисяча км",
+        "15% від 3,14": "п'ятнадцять відсотків від три кома чотирнадцять",
+        "Без чисел.": "Без чисел.",
+    }.items():
+        assert module.spoken_numbers(text) == expected, (text, module.spoken_numbers(text))
+
+
 def main():
     data = Path(sys.argv[1]).resolve()
     worker = Path(__file__).with_name("synthesize-holos.py")
+    check_numbers(worker)
     python = data / "holos-runtime312" / "Scripts" / "python.exe"
     long_text = ("Перевір журнал збірки та звір версії бібліотек. " * 13)[:600]
-    requests = [{"text": "Привіт! Я на зв’язку."}, {"text": "Збірка готова."}, {"text": long_text}, {"text": ""}, {"text": long_text + "а"}]
+    requests = [{"text": "Привіт! Я на зв’язку."}, {"text": "Збірка 47 готова о 8:05."}, {"text": long_text}, {"text": ""}, {"text": long_text + "а"}]
     result = subprocess.run([str(python), "-I", "-B", str(worker), str(data)],
                             input="".join(json.dumps(item) + "\n" for item in requests).encode("ascii"),
                             capture_output=True, timeout=60, check=True)
