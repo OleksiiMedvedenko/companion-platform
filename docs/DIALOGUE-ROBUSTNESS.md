@@ -54,8 +54,7 @@ dotnet build .\scripts\dialogue-evaluation\DialogueEvaluation.csproj -c Release 
 dotnet "$data\dialog-eval-build\DialogueEvaluation.dll" http://127.0.0.1:11435 qwen3.5:9b .\scripts\dialogue-evaluation\cases.json baseline
 ```
 
-Variants are `baseline`, `current` (initial context instruction), `candidate`
-(uncertainty instruction) and `focused` (candidate with temperature 0.25). An
+The rejected variants `current`, `candidate` and `focused` were removed on 2026-12-29 with the old prompt. An
 optional comma-separated case ID list limits a run. Output is JSON Lines on stdout.
 The harness stops after three consecutive provider failures. Store any output on
 D:. The `Expect` field is a human review criterion, not an automated pass verdict.

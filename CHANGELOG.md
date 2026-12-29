@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-29 | A smarter companion
+
+- The conversation model is `gemma4:26b-a4b-it-qat`; `-Model qwen3.5:9b` is the way back.
+- The character is written in the language of the reply, not as a list of English rules.
+- Questions with numbers, conditions, choices or explanations get a short hidden thought before the answer.
+- A joke on request comes from a small tested set; a word of two alphabets is written again.
+- Two new sets of questions with automatic checks in `scripts/dialogue-evaluation`.
+
 ## 2026-12-28 | Joystick and a livelier robot, installed 2026-12-29
 
 - Contract: `gateway.scene` carries the mood and a held joystick, `device.state` knows `steer`. The Host still accepts the robot of today.

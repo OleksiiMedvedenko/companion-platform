@@ -1,7 +1,7 @@
 param(
     [ValidateSet('fake', 'ollama')]
     [string]$AiProvider = 'ollama',
-    [ValidateSet('qwen3.5:9b', 'gemma3:12b', 'aya-expanse:8b')]
+    [ValidateSet('gemma4:26b-a4b-it-qat', 'qwen3.5:9b')]
     [string]$LocalModel,
     [switch]$PiperVoice,
     [string]$PiperConfig,
@@ -47,7 +47,7 @@ $warmClient = $null
 $children = New-Object 'System.Collections.Generic.List[System.Diagnostics.Process]'
 $keys = @('COMPANION_DEVICE_GATEWAY_CONFIG', 'COMPANION_STUDIO_OPERATOR_CONFIG', 'COMPANION_HOLOS_DATA', 'COMPANION_STT_DATA', 'COMPANION_CONTEXT_DATA', 'COMPANION_PIPER_PYTHON', 'COMPANION_PIPER_MODEL_UK', 'COMPANION_PIPER_MODEL_PL', 'COMPANION_PIPER_MODEL_EN', 'COMPANION_PIPER_NAME_UK', 'COMPANION_PIPER_NAME_PL', 'COMPANION_PIPER_NAME_EN',
     'COMPANION_PIPER_SPEED_UK', 'COMPANION_PIPER_SPEED_PL', 'COMPANION_PIPER_SPEED_EN', 'COMPANION_PIPER_SPEAKER_UK', 'COMPANION_PIPER_SPEAKER_PL', 'COMPANION_PIPER_SPEAKER_EN', 'ASPNETCORE_ENVIRONMENT', 'DOTNET_ENVIRONMENT', 'Ai__Provider',
-    'Ai__Ollama__BaseUrl', 'Ai__Ollama__Model', 'OLLAMA_HOST', 'OLLAMA_MODELS', 'OLLAMA_NO_CLOUD', 'TEMP', 'TMP')
+    'Ai__Ollama__BaseUrl', 'Ai__Ollama__Model', 'Ai__Ollama__GpuLayers', 'OLLAMA_HOST', 'OLLAMA_MODELS', 'OLLAMA_NO_CLOUD', 'TEMP', 'TMP')
 $original = @{}
 foreach ($key in $keys) { $original[$key] = [Environment]::GetEnvironmentVariable($key, 'Process') }
 
@@ -86,12 +86,18 @@ try {
         if (-not $modelReady) { throw 'Selected local model was not found on D:.' }
         $env:Ai__Ollama__BaseUrl = 'http://127.0.0.1:11435'
         $env:Ai__Ollama__Model = $LocalModel
+        # This model is larger than the 12 GB of the graphics card. A fixed share is faster than a full card and leaves room for the voice.
+        $modelOptions = @{ num_ctx = 4096 }
+        if ($LocalModel -eq 'gemma4:26b-a4b-it-qat') {
+            $env:Ai__Ollama__GpuLayers = '18'
+            $modelOptions.num_gpu = 18
+        }
         Write-Host "Local model found: $LocalModel (D: storage, cloud disabled)."
-        # Loading takes about half a minute, longer than one reply may take. Start it now, with the context size of the Host.
+        # Loading takes about half a minute, longer than one reply may take. Start it now, with the options of the Host, or it loads twice.
         Add-Type -AssemblyName System.Net.Http
         $warmClient = New-Object System.Net.Http.HttpClient
         $warmClient.Timeout = [TimeSpan]::FromMinutes(3)
-        $warmBody = @{ model = $LocalModel; keep_alive = '30m'; options = @{ num_ctx = 4096 } } | ConvertTo-Json
+        $warmBody = @{ model = $LocalModel; keep_alive = '30m'; options = $modelOptions } | ConvertTo-Json
         $warmContent = New-Object System.Net.Http.StringContent($warmBody, [Text.Encoding]::UTF8, 'application/json')
         $warming = $warmClient.PostAsync('http://127.0.0.1:11435/api/generate', $warmContent)
     }

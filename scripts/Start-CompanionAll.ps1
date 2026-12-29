@@ -1,6 +1,6 @@
 param(
-    [ValidateSet('qwen3.5:9b', 'gemma3:12b', 'aya-expanse:8b')]
-    [string]$Model = 'qwen3.5:9b',
+    [ValidateSet('gemma4:26b-a4b-it-qat', 'qwen3.5:9b')]
+    [string]$Model = 'gemma4:26b-a4b-it-qat',
     [switch]$ContextualText,
     [switch]$NoContextualText,
     [switch]$Connect,
