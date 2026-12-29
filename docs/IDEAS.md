@@ -27,6 +27,7 @@ plans. New ideas go here first. Done means seen on the robot or used on the PC; 
 | Emotions | Head down when sad | On the robot since 2026-12-29, accepted by the owner: lowers to 5° and rises slowly |
 | Emotions | Sad without a tear | On the robot since 2026-12-29, accepted by the owner |
 | Emotions | Crying as its own state for the worst mood: another face than sad, a tear, the head turns away, its own button in Studio | Written, in the build `caedb587` that waits for approval |
+| Emotions | Offended: kind words from the owner, such as an apology, shorten it. The PC judges the words, the robot forgives sooner. How long it takes is already random, 1 to 2.5 minutes | Open, after the build `caedb587` |
 | Emotions | The language model picks a feeling for a reply from a fixed list; the robot alone decides the move, so a wrong pick is harmless. Today a conversation gives only neutral and happy | Open, after crying |
 | Moves | Nod for yes, shake for no | Done, 2026-12-28 |
 | Moves | A quicker shake for no | On the robot since 2026-12-29, accepted by the owner |
