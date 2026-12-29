@@ -43,7 +43,7 @@ One topic has one document. `scripts/check-doc-links.py` checks that this list i
 | Document | Topic |
 |---|---|
 | [AI-ARCHITECTURE](AI-ARCHITECTURE.md), [A1-LOCAL-AI](A1-LOCAL-AI.md) | Design, local models |
-| [DIALOGUE-CONTEXT](DIALOGUE-CONTEXT.md), [LOCAL-FACTS](LOCAL-FACTS.md) | What the model gets with a message; checked facts |
+| [DIALOGUE-CONTEXT](DIALOGUE-CONTEXT.md) | What the model gets with a message |
 | [A2-DIALOGUE-EXPRESSIONS](A2-DIALOGUE-EXPRESSIONS.md) | Emotions of a reply on the robot |
 | [CONTEXTUAL-TEXT](CONTEXTUAL-TEXT.md), [DIALOGUE-ROBUSTNESS](DIALOGUE-ROBUSTNESS.md) | Repair of typed and recognized text |
 | [LOCAL-DIALOGUE-EVALUATION](LOCAL-DIALOGUE-EVALUATION.md), [ai/](ai/) | Evaluations and priorities for stage 7 |

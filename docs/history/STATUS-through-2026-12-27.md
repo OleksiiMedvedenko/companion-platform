@@ -255,7 +255,7 @@ interpretation with explicit false-correction checks.
 The Windows Ollama launchers enable correction when the D: installation
 is present. Use `-NoContextualText` to compare. Original drafts stay visible.
 The published Host includes the contextual worker and Holos script.
-See [contextual text](../CONTEXTUAL-TEXT.md) and [local fact notes](../LOCAL-FACTS.md).
+See [contextual text](../CONTEXTUAL-TEXT.md) and [local fact notes](LOCAL-FACTS.md).
 
 - 223 .NET tests, 81 Studio tests, lint, typecheck and Vite build passed.
   The launcher option test and explicit data-present check passed.

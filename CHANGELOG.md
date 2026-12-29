@@ -7,6 +7,12 @@
 - Host: nice petting lifts the mood, too much lowers it, time brings it back to the middle. Hurtful words in a conversation lower the mood by 15; the face is angry, offended or crying, by chance and mood: never crying in a good mood, mostly in a bad one.
 - Studio: a sarcastic remark after too much petting, written by the local model and spoken by the PC, with a switch, off by default; a photo after each stop of the joystick, with a switch; the Emotions page marks which faces Companion shows by itself and which only a button shows.
 
+## 2026-12-30 | The model decides for itself
+
+- Removed the stored jokes, the stored science notes and the word lists that chose when to think. The model decides how much to think and invents its own jokes.
+- The model reports `Hurt` when the user insults or rejects the companion.
+- A third set of questions, `heldout-cases-3.json`.
+
 ## 2026-12-29 | A smarter companion
 
 - The conversation model is `gemma4:26b-a4b-it-qat`; `-Model qwen3.5:9b` is the way back.

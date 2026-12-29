@@ -61,7 +61,7 @@ set. A fresh independent evaluation and model factuality remain open.
 
 ## Current contextual text review
 
-See [CONTEXTUAL-TEXT](../CONTEXTUAL-TEXT.md) and ADR-0026. The Ollama launchers enable contextual text by default. Review spoken UK/PL/EN phrases, unknown terms and long audio playback after restart. See [local facts](../LOCAL-FACTS.md). No hardware changes were made.
+See [CONTEXTUAL-TEXT](../CONTEXTUAL-TEXT.md) and ADR-0026. The Ollama launchers enable contextual text by default. Review spoken UK/PL/EN phrases, unknown terms and long audio playback after restart. See [local facts](LOCAL-FACTS.md). No hardware changes were made.
 
 Use this handoff after the H2.13 checkpoint commits and push. The repository is authoritative; do not replay archived commands or ingest the long chat. Start by reading AGENTS.md, docs/STATUS.md and docs/ROADMAP.md; inspect git status/log and the relevant code before proposing changes. If this file is supplied independently, confirm the checkpoint and fresh VALID telemetry actually completed; do not infer acceptance from a candidate build.
 

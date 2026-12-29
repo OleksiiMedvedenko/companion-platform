@@ -45,7 +45,6 @@ letters can trigger a dictionary and frequency lookup. If both lack the
 term and the user has not already mentioned it in the supplied history,
 the adapter asks for context locally. It does not declare the term fictional.
 Rare valid words may need clarification. This path requires a ready worker.
-See [local fact notes](LOCAL-FACTS.md) for the separate science reference check.
 
 ## Install and run
 

@@ -1,5 +1,7 @@
 # Local fact notes for dialogue
 
+Removed from the Host on 2026-12-30. The model now recalls and checks facts itself.
+
 The development Ollama adapter can add a short local reference to a matching
 science question. The text is paraphrased from the following sources.
 No user query is sent to these sites and no live fact checking occurs.
