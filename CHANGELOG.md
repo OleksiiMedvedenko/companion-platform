@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-30 | Faster replies
+
+- Speech recognition runs on the graphics card with a larger model: 0.5 s instead of 5.6 s and fewer wrong words. Short phrases such as "Добре" are no longer rejected.
+- The same Gemma model runs through llama.cpp, thinks shorter and is warmed up at start. See ADR-0029.
+- The offline Wikipedia picks articles by the words of the question.
+- Without the new files on D: everything works as before.
+
 ## 2026-12-30 | The model decides for itself
 
 - Removed the stored jokes, the stored science notes and the word lists that chose when to think. The model decides how much to think and invents its own jokes.

@@ -7,6 +7,9 @@ public sealed record OllamaOptions
     public int TimeoutSeconds { get; init; } = 30;
     // How many layers of the model go to the GPU. Without it Ollama fills the memory that the voice also needs.
     public int? GpuLayers { get; init; }
+    // The same model file served by llama.cpp, which splits it better between the GPU and the processor.
+    public bool LlamaServer { get; init; }
+    public string? ApiKey { get; init; }
 
     public Uri Validate()
     {

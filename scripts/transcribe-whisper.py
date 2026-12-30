@@ -23,13 +23,20 @@ def select_language(probabilities):
     return code if score >= 0.25 and score >= overall * 0.8 and score >= runner_up * 1.3 else None
 
 
-def select_slavic_language(scores):
-    """Compare Ukrainian and Polish decoding scores for short utterances."""
+def select_slavic_language(scores, probabilities=()):
+    """Compare Ukrainian and Polish decoding scores. For a tie, ask how the voice sounded."""
     ranked = sorted(((code, score) for code, score in scores.items()
                      if code in ("uk", "pl") and score is not None), key=lambda item: item[1], reverse=True)
-    if len(ranked) != 2 or ranked[0][1] - ranked[1][1] < 0.15:
+    if len(ranked) != 2:
         return None
-    return ranked[0][0]
+    if ranked[0][1] - ranked[1][1] >= 0.15:
+        return ranked[0][0]
+    # Short Ukrainian words are often heard as Russian. That is never an output language, but it speaks against Polish.
+    heard = dict(probabilities or ())
+    eastern, polish = sum(heard.get(code, 0) for code in ("uk", "ru", "be")), heard.get("pl", 0)
+    if eastern >= 0.25 and eastern >= polish * 3:
+        return "uk"
+    return "pl" if polish >= 0.25 and polish >= eastern * 3 else None
 
 
 def decode_candidate(model, audio, language, options):
@@ -67,7 +74,8 @@ def transcribe(model, np, line):
     if language == "auto":
         if info.language in ("uk", "pl", "ru", "be"):
             candidates = {code: decode_candidate(model, audio, code, options) for code in ("uk", "pl")}
-            language = select_slavic_language({code: value[1] for code, value in candidates.items()})
+            language = select_slavic_language({code: value[1] for code, value in candidates.items()},
+                                              info.all_language_probs)
             if language is None:
                 return {"error": "language_uncertain"}
             segments = candidates[language][0]
@@ -88,11 +96,24 @@ def main():
     root = Path(sys.argv[1]).resolve()
     os.environ["HF_HUB_OFFLINE"] = "1"
     os.environ["TEMP"] = os.environ["TMP"] = str(root / "test-tmp")
+    turbo = root / "stt-gpu" / "turbo"
+    libraries = sorted(Path(sys.prefix).glob("Lib/site-packages/nvidia/*/bin"))
+    for folder in libraries:
+        os.add_dll_directory(str(folder))
+        os.environ["PATH"] = f"{folder};{os.environ['PATH']}"
     import numpy as np
     from faster_whisper import WhisperModel
 
-    model = WhisperModel(str(root / "whisper-small"), device="cpu", compute_type="int8",
-                         cpu_threads=4, local_files_only=True)
+    model = None
+    if libraries and (turbo / "model.bin").is_file():
+        try:
+            model = WhisperModel(str(turbo), device="cuda", compute_type="int8_float16", local_files_only=True)
+            list(model.transcribe(np.zeros(16000, dtype=np.float32), language="uk")[0])
+        except Exception:
+            model = None
+    if model is None:
+        model = WhisperModel(str(root / "whisper-small"), device="cpu", compute_type="int8",
+                             cpu_threads=4, local_files_only=True)
     print("READY", flush=True)
     for line in sys.stdin.buffer:
         try:

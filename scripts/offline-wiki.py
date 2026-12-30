@@ -23,15 +23,33 @@ def article(archive, path):
     return entry.title, re.sub(r" ([.,;:)»])", r"\1", text).strip()
 
 
-def find(archive, query, count=3):
+def stems(text):
+    """Word beginnings. Ukrainian words change their endings."""
+    return {word[:5] for word in re.findall(r"[^\W\d_]{4,}", text.lower())}
+
+
+def names(question):
+    """Quoted titles, whole and without the case ending."""
+    for name in re.findall(r"[«„“\"]([^«»„“”\"]{3,60})[»“”\"]", question):
+        yield from (name, name[:-1], name[:-2]) if len(name) > 5 else (name,)
+
+
+def find(archive, query, question="", count=3):
     # Titles first, then the full text.
-    paths = list(SuggestionSearcher(archive).suggest(query).get_results(0, 6))
+    paths = []
+    for title in (query, *names(question)):
+        paths += list(SuggestionSearcher(archive).suggest(title).get_results(0, 6))
     if archive.has_fulltext_index:
-        paths += list(Searcher(archive).search(Query().set_query(query)).get_results(0, 4))
+        paths += list(Searcher(archive).search(Query().set_query(query)).get_results(0, 12))
+    # One title often belongs to a book, a film and a band. The words of the question tell them apart.
+    wanted, ranked = stems(question), []
+    for order, path in enumerate(dict.fromkeys(getattr(path, "path", path) for path in paths)):
+        title, text = article(archive, path)
+        if not title.startswith(SKIP) and not path.startswith("_") and text:
+            ranked.append((-len(wanted & stems(f"{title} {text[:700]}")), order, title, text))
     notes, seen = [], set()
-    for path in paths:
-        title, text = article(archive, getattr(path, "path", path))
-        if title.startswith(SKIP) or not text or text[:80] in seen:
+    for _, _, title, text in sorted(ranked):
+        if text[:80] in seen:
             continue
         seen.add(text[:80])
         notes.append(f"{title}: {text[:700]}")
@@ -46,10 +64,11 @@ def main():
     print("READY", flush=True)
     for line in sys.stdin:
         try:
-            query = json.loads(line)["query"]
+            request = json.loads(line)
+            query, question = request["query"], str(request.get("question", ""))[:600]
             if not isinstance(query, str) or not 0 < len(query.strip()) <= 80:
                 raise ValueError("Invalid query")
-            response = {"notes": find(archive, query.strip())}
+            response = {"notes": find(archive, query.strip(), question)}
         except Exception:
             response = {"error": True}
         print(json.dumps(response, ensure_ascii=True), flush=True)

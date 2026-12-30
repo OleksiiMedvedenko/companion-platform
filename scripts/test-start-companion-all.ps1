@@ -39,6 +39,7 @@ param(`$AiProvider, `$LocalModel, [switch]`$NoContextualText, [switch]`$Contextu
         Set-CompanionContextEnvironment -Data $scratch -AiProvider ollama -Disabled
         if ($env:COMPANION_CONTEXT_DATA) { throw 'Disabled context was enabled.' }
     } finally { $env:COMPANION_CONTEXT_DATA = $priorData }
+    if (Get-CompanionLlama -Data $dir -Model 'gemma4:26b-a4b-it-qat') { throw 'Missing llama.cpp was enabled.' }
     $priorWiki = $env:COMPANION_WIKI_DATA
     try {
         Set-CompanionWikiEnvironment -Data $dir -AiProvider ollama

@@ -20,6 +20,12 @@ public sealed class ModelReadiness(OllamaOptions? options, HttpMessageHandler? h
         try
         {
             var address = options.Validate();
+            if (options.LlamaServer)
+            {
+                using var health = await _client.GetAsync(new Uri(address, "health"), cancellationToken);
+                return health.IsSuccessStatusCode ? Ready
+                    : health.StatusCode == System.Net.HttpStatusCode.ServiceUnavailable ? NotLoaded : Offline;
+            }
             if (await ListsModel(new Uri(address, "api/ps"), options.Model, cancellationToken)) return Ready;
             return await ListsModel(new Uri(address, "api/tags"), options.Model, cancellationToken) ? NotLoaded : Missing;
         }

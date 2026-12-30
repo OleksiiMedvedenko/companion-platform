@@ -140,7 +140,6 @@ public sealed class OllamaAiProviderTests
                 messages[0].GetProperty("content").GetString());
             var format = root.GetProperty("format");
             Assert.False(format.GetProperty("additionalProperties").GetBoolean());
-            Assert.Equal(locale, format.GetProperty("properties").GetProperty("locale").GetProperty("enum")[0].GetString());
             return Response(Envelope(JsonSerializer.Serialize(new { text, locale, emotion = "happy" })));
         });
         var provider = new OllamaAiProvider(new Factory(handler), new());
@@ -355,7 +354,7 @@ public sealed class OllamaAiProviderTests
         {
             using var json = JsonDocument.Parse(await message.Content!.ReadAsStringAsync(ct));
             var properties = json.RootElement.GetProperty("format").GetProperty("properties").EnumerateObject().Select(item => item.Name);
-            Assert.Equal(["thought", "hurt", "text", "locale", "emotion"], properties);
+            Assert.Equal(["thought", "hurt", "text", "emotion"], properties);
             return Response(Envelope(JsonSerializer.Serialize(new { thought = "Таємна думка.", text = answer, locale = "uk-UA", emotion = "neutral" })));
         });
         var reply = await new OllamaAiProvider(new Factory(handler), new())
@@ -385,11 +384,32 @@ public sealed class OllamaAiProviderTests
         Assert.Equal(emotion, reply.Emotion);
     }
 
+    [Theory]
+    [InlineData("""{"choices":[{"finish_reason":"stop","message":{"role":"assistant","content":"{\"thought\":\"Hm.\",\"hurt\":false,\"text\":\"Привіт.\",\"emotion\":\"happy\"}"}}]}""", true)]
+    [InlineData("""{"choices":[{"finish_reason":"length","message":{"role":"assistant","content":"{}"}}]}""", false)]
+    [InlineData("""{"choices":[]}""", false)]
+    [InlineData("""{"done":true,"message":{"role":"assistant","content":"{}"}}""", false)]
+    public async Task TalksToLlamaServer(string envelope, bool valid)
+    {
+        using var handler = new Handler(async (message, ct) =>
+        {
+            Assert.Equal("http://127.0.0.1:11434/v1/chat/completions", message.RequestUri?.AbsoluteUri);
+            Assert.Equal("Bearer secret", message.Headers.Authorization?.ToString());
+            using var json = JsonDocument.Parse(await message.Content!.ReadAsStringAsync(ct));
+            Assert.True(json.RootElement.GetProperty("response_format").GetProperty("json_schema").GetProperty("schema").TryGetProperty("properties", out _));
+            return Response(envelope);
+        });
+        var provider = new OllamaAiProvider(new Factory(handler), new() { LlamaServer = true, ApiKey = "secret" });
+        var reply = provider.GenerateAsync(Request("uk-UA"), TestContext.Current.CancellationToken);
+        if (valid) Assert.Equal("Привіт.", (await reply).Text);
+        else await Assert.ThrowsAsync<AiProviderException>(() => reply);
+    }
+
     private sealed class StubEncyclopedia(IReadOnlyList<string>? notes) : IEncyclopedia
     {
         public List<string> Queries { get; } = [];
         public bool Available => true;
-        public Task<IReadOnlyList<string>?> FindAsync(string query, CancellationToken cancellationToken)
+        public Task<IReadOnlyList<string>?> FindAsync(string query, string question, CancellationToken cancellationToken)
         {
             Queries.Add(query);
             return Task.FromResult(notes);

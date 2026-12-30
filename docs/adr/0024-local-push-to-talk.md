@@ -1,6 +1,7 @@
 # ADR-0024 — Local PC push-to-talk
 
 Status: Implemented for development Studio, 2026-12-19. Owner microphone review pending.
+The model and the rule for close scores changed in [ADR-0029](0029-faster-replies.md).
 
 Use explicit hold-to-talk in Studio for Ukrainian, Polish and English. Capture
 mono PCM in the browser, resample to 16 kHz, and submit at most 15 seconds to the
