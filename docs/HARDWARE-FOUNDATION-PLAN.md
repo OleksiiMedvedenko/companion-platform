@@ -202,7 +202,23 @@ The owner starts each of them.
 Owner, 2026-12-29: no separate build for small changes; petting that behaves like a living being, together with a part of
 the main plan. One package, "feelings", written on the PC first. The write needs a new approval of the exact build.
 
-**B.1 to B.6 are done. Build `150eb7bb` is on the robot since 2026-12-30, accepted, OTA0 VALID. The look at its new parts with the owner is open.**
+**B.1 to B.6 are done. Build `150eb7bb` is on the robot since 2026-12-30, accepted, OTA0 VALID. The owner looked at the petting on 2026-12-30, see below; the other parts are still to be seen.**
+
+**Next build, "a move for each feeling", asked for by the owner on 2026-12-30 after that look:**
+
+| Face | Move | Vibration |
+|---|---|---|
+| Hearts | One or two nods | Fine, during the move |
+| Shy | A little down and up, once or twice | Fine, during the move |
+| One open eye, smile | At most one small lift, 6 times in 10 | Weakest, always |
+| Angry | A slight turn | The rough shake of the build before |
+| Skeptical | A slight turn | None |
+| Offended | Fully left or right, sometimes a little up, until it forgives, then back to the middle | None |
+
+The stock firmware has no vibration of its own: under the hand it moves by 15 to 40 degrees with a new goal every 20 ms, each to be
+reached in 20 ms. The fine vibration copies that sharpness: ±0.8 to ±1.8 degrees every 40 ms, a little different each time; the USB
+report shows the last size as `buzz`, so the owner can choose.
+
 B.4 is off by default, the owner wants it later. The language model writes each remark ahead of time (`/api/remark`), the voice of the PC speaks it. Fixed lines in three languages replace a late or unusable one.
 B.6 became a photo after each stop of the stick, off by default. A live picture during a move is
 possible: the stock firmware does it (`hal_ws_avatar.cpp`, a frame every 350 ms, 700 ms in a call) with the camera on all the time. The shared

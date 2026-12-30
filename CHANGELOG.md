@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-30 | A move for each feeling, not on the robot yet
+
+- Robot: the face decides the move while petted. Hearts: one or two nods. Shy: the head goes down a little and up again, once or twice. One open eye and a smile: at most one small lift, not always. All of these with a fine vibration during the move, none after it. Angry: a slight turn and a short shake. Skeptical: a slight turn. Offended: the head turns fully to one side, stays there, and comes back to the middle when it forgives.
+- Robot: the first two or three strokes after a break always bring hearts, and it takes two more strokes to annoy it.
+
 ## 2026-12-30 | Feelings, on the robot
 
 - Contract: `device.state` reports how petting feels (`pleased`, `enough`, `annoyed`, `offended`) and a count of pettings; new face `crying`. The Host still accepts the robot of today.
