@@ -399,3 +399,13 @@ Image `25459294`, approved by the owner for the write. Accepted after a good tri
 - Petting: 17 answers (push 1, nuzzle 2, purr 5, melt 4, joy 3, annoyed 2). The purr was hardly felt; the first 15 in
   7 minutes brought no annoyed move, because one petting is forgotten every 45 s.
 - 80 moves, no fault, largest miss 6.6°. `stack_loop` at least 3596 bytes. Mood stayed 53. Log: `KoKo-Temp/keep-2545/H3-look.log`.
+
+## Feelings build, 2026-12-30
+
+Image `150eb7bb`, approved by the owner for the write and for keeping it. Accepted after a good trial, OTA0 VALID; H2.13 stays in OTA1.
+
+- Written over `25459294` after the return to H2.13; all 16 MiB verified after each of the three writes.
+- The write waited until the head was at rest: a robot that was never paired since its start looks around by itself. A touch of 2 s on
+  the display opens the pairing window and stops that.
+- Trial by the owner, done 6 minutes after the start: connected, activated, display tap, one photo, Stop, hold. No fault, no guard denial.
+- In the check of Studio the head was not touched in time; the look at the new parts follows.

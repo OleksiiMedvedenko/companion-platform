@@ -202,7 +202,7 @@ The owner starts each of them.
 Owner, 2026-12-29: no separate build for small changes; petting that behaves like a living being, together with a part of
 the main plan. One package, "feelings", written on the PC first. The write needs a new approval of the exact build.
 
-**State on 2026-12-29: B.1 to B.6 are done on the PC, build `150eb7bb` is ready and rehearsed, not on the robot.**
+**B.1 to B.6 are done. Build `150eb7bb` is on the robot since 2026-12-30, accepted, OTA0 VALID. The look at its new parts with the owner is open.**
 B.4 is off by default, the owner wants it later. The language model writes each remark ahead of time (`/api/remark`), the voice of the PC speaks it. Fixed lines in three languages replace a late or unusable one.
 B.6 became a photo after each stop of the stick, off by default. A live picture during a move is
 possible: the stock firmware does it (`hal_ws_avatar.cpp`, a frame every 350 ms, 700 ms in a call) with the camera on all the time. The shared
@@ -231,7 +231,7 @@ Not in this package: the speaker and the microphone (stage 5). They need their o
 
 ### Joystick build of 2026-12-28
 
-**On the robot since 2026-12-29 and accepted, OTA0 VALID.** App SHA256 `254592940f8a10f3eab3e326b8705ee71cf9c03986af8add984671e33af79884`, two equal
+**On the robot from 2026-12-29 to 2026-12-30, accepted.** App SHA256 `254592940f8a10f3eab3e326b8705ee71cf9c03986af8add984671e33af79884`, two equal
 builds, audit passed, install and return rehearsed on copies. The short trial with one photo passed.
 
 | In the package | Checked on the PC | Seen by the owner on 2026-12-29 |

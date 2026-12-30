@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-29 | Feelings, on the PC, not on the robot yet
+## 2026-12-30 | Feelings, on the robot
 
 - Contract: `device.state` reports how petting feels (`pleased`, `enough`, `annoyed`, `offended`) and a count of pettings; new face `crying`. The Host still accepts the robot of today.
 - Robot: petting follows a state with chance and mood, takes offence and forgives; every stroke with a fond face gets at least one nod, how many is chance, also with the head already up, after a quick second stroke or when the hand cut it short; quick strokes annoy sooner; every stroke draws its own face, hearts mostly, shy, a smile and a wink never twice in a row; a stronger purr; too much petting makes it angry, then only offended, 20 to 60 seconds, never in tears, and it does not look around meanwhile. New face `offended`. Crying has its own face, a tear, and turns away.
