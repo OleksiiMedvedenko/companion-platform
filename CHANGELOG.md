@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-30 | A move for each feeling, not on the robot yet
+## 2026-12-30 | A move for each feeling, on the robot
 
 - Robot: the face decides the move while petted. Hearts: one or two nods. Shy: the head goes down a little and up again, once or twice. One open eye: at most one small lift, not always. Smile: no move. All of these with a fine vibration during the move, none after it. Angry: a slight turn and a short shake. Skeptical: a slight turn. Offended: the head turns fully to one side, stays there, and comes back to the middle when it forgives.
 - Robot: the first two or three strokes after a break always bring hearts, and it takes two more strokes to annoy it.

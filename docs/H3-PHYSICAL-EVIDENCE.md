@@ -409,3 +409,19 @@ Image `150eb7bb`, approved by the owner for the write and for keeping it. Accept
   the display opens the pairing window and stops that.
 - Trial by the owner, done 6 minutes after the start: connected, activated, display tap, one photo, Stop, hold. No fault, no guard denial.
 - In the check of Studio the head was not touched in time; the look at the new parts follows.
+
+### Look at the petting, 2026-12-30
+
+- 17 answered strokes in 4 minutes: fond, enough, annoyed, offended and forgiven twice. Moves without a fault.
+- The owner: already nice, the pace is right. The tremble at the end feels like shaking, not like a vibration; it fits anger.
+  Wishes: more hearts first, and one own move for each face. They became the next build. Log: `KoKo-Temp/keep-150e/H3-look.log`.
+
+## A move for each feeling, 2026-12-30
+
+Image `cce34747`, approved by the owner for the write and for keeping it. Accepted after a good trial, OTA0 VALID; H2.13 stays in OTA1.
+
+- Written over `150eb7bb` after the return to H2.13; all 16 MiB verified after each of the three writes.
+- Trial by the owner, done 4 minutes after the start: connected, activated, display tap, one photo (15 frames, brightness 20 to 59,
+  3.7 s), Stop, hold. No fault, no guard denial, nothing refused for memory.
+- Internal memory 112 KB free while connected, at least 37 KB during the photo. `stack_loop` at least 3920 bytes.
+- Logs: `KoKo-Temp/keep-cce3/write.log`, `accept.log`. The look at the feelings follows.

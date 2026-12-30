@@ -4,7 +4,7 @@ Only what is true now, 2026-12-29. Older checkpoints: [history](history/STATUS-t
 
 ## Robot
 
-**H3 feelings build `150eb7bb` in OTA0, VALID, since 2026-12-30.** H2.13 in OTA1 is the fallback.
+**H3 feelings build `cce34747` in OTA0, VALID, since 2026-12-30.** H2.13 in OTA1 is the fallback.
 Factory firmware is only in the backups. Evidence for each trial: [H3-PHYSICAL-EVIDENCE](H3-PHYSICAL-EVIDENCE.md).
 
 What Companion does, with or without the PC:

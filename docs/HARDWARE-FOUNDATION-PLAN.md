@@ -202,9 +202,9 @@ The owner starts each of them.
 Owner, 2026-12-29: no separate build for small changes; petting that behaves like a living being, together with a part of
 the main plan. One package, "feelings", written on the PC first. The write needs a new approval of the exact build.
 
-**B.1 to B.6 are done. Build `150eb7bb` is on the robot since 2026-12-30, accepted, OTA0 VALID. The owner looked at the petting on 2026-12-30, see below; the other parts are still to be seen.**
+**B.1 to B.6 are done. Build `150eb7bb` was on the robot on 2026-12-30, accepted. The owner looked at the petting on 2026-12-30, see below; the other parts are still to be seen.**
 
-**Next build, "a move for each feeling", asked for by the owner on 2026-12-30 after that look:** each face has its own move and vibration, two more strokes bring hearts, no shaking at the end. All of it: [FEELINGS](FEELINGS.md).
+**Build `cce34747`, "a move for each feeling", asked for by the owner after that look, is on the robot since the same evening, accepted, OTA0 VALID. The look at it is open:** each face has its own move and vibration, two more strokes bring hearts, no shaking at the end. All of it: [FEELINGS](FEELINGS.md).
 
 The stock firmware has no vibration of its own: under the hand it moves by 15 to 40 degrees with a new goal every 20 ms, each to be
 reached in 20 ms. The fine vibration copies that sharpness: ±0.8 to ±1.8 degrees every 40 ms, a little different each time; the USB
