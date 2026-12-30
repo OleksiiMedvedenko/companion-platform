@@ -245,7 +245,7 @@ Written 2026-12-30, tested on the PC, not yet on the robot.
 - The camera and the motors share a bus only while the camera starts and stops. So the start waits until motor power is off, and then
   the head may move. A photo and a move still exclude each other.
 - The camera task turns a frame into a JPEG picture (320 x 240, quality 60, at most 64 KB), at most one every 120 ms. The next one waits until the last one is sent, so a slow network gives fewer pictures, not older ones.
-- The camera mark on the robot's screen stays on the whole time.
+- The red dot on the robot's screen stays on the whole time.
 - The Host keeps only the newest picture, in memory. Studio reads it one by one; without a reader for 5 s the view ends.
 - To measure in the trial: internal memory with the camera, a move and the encoder together, and the time of the encoder (USB report `view pictures=`).
 

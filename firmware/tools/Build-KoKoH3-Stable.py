@@ -206,6 +206,25 @@ def symbol_ends(nm: str) -> dict[int, int]:
     return ends
 
 
+def cross_references(mapping: str, names) -> dict[str, set[str]]:
+    """Objects that define or name each symbol, from the linker's cross reference table. Local symbols are not in it."""
+    result, current = {}, None
+    for line in mapping.partition("\nCross Reference Table\n")[2].splitlines():
+        if match := re.match(r"(\S+)(?:\s+(\S.*))?$", line):
+            current = result.setdefault(match[1], set()) if match[1] in names else None
+            if current is not None and match[2]:
+                current.add(match[2].strip().replace("\\", "/"))
+        elif current is not None and line.strip():
+            current.add(line.strip().replace("\\", "/"))
+    return result
+
+
+def object_at(mapping: str, address: int) -> str | None:
+    """The linked object that an address came from."""
+    found = {m[3].strip().replace("\\", "/") for m in link.MAP_INPUT.finditer(mapping) if 0 < int(m[1], 16) <= address < int(m[1], 16) + int(m[2], 16)}
+    return found.pop() if len(found) == 1 else None
+
+
 def audit_calls(text: str, symbols: dict[str, int], sections, mapping: str, camera: bool, ends: dict[int, int] | None = None) -> tuple[list[str], list[str]]:
     code, project = link.Disassembly(text), link.project_ranges(mapping)
     targets = {name: address for name, address in symbols.items()
@@ -249,6 +268,12 @@ def audit_calls(text: str, symbols: dict[str, int], sections, mapping: str, came
         extra = sorted(pc for pc in raw_calls.get(target, set()) - decoded
                        if code.interior.get(pc) in garbled and pc > code.broken.get(code.interior.get(pc), 0)
                        and not past(code.interior.get(pc), pc))
+        # A prebuilt object that never names the symbol has no relocation to it, so its bytes only look like a call.
+        if extra and not name.startswith("__wrap_") and "__wrap_" + name not in symbols and (users := cross_references(mapping, {name}).get(name)):
+            alike = [pc for pc in extra if not is_project(pc) and (source := object_at(mapping, pc)) and source not in users]
+            if alike:
+                lines.append(f"{name}: coincidental bytes in objects that never name it: " + ", ".join(map(hex, alike)))
+            extra = [pc for pc in extra if pc not in alike]
         literals = {pc for _, pc, op in found if op == "l32r"}
         lines.append(f"{name}: " + ("; ".join(f"{label(owner)} @{pc:08x} {op}" for owner, pc, op in found) or "no direct reference"))
         if extra:

@@ -56,14 +56,14 @@ class Image:
         text = f"{self.symbols[target]:x} <{target}>"
         self.bodies[owner].insert(-1, f"l32r\ta8, 42000020 <_stext> ({text})" if op == "l32r" else f"{op}\t{text}")
 
-    def audit(self, camera=True, ends=None):
+    def audit(self, camera=True, ends=None, cref=""):
         text = "Disassembly of section .flash.text:\n"
         for name, body in self.bodies.items():
             start = self.symbols[name]
             text += f"\n{start:08x} <{name}>:\n"
             text += "".join(f"{start + 3 * index:x}:\t004136        \t{op}\n" for index, op in enumerate(body))
         mapping = "".join(f" .text.f\n                0x{self.symbols[name]:x}       0x100 K:\\T\\build\\sketch\\src\\a.cpp.o\n"
-                          for name in PROJECT)
+                          for name in PROJECT) + cref
         sections = [(".flash.text", BASE, bytes(self.code), True), (".flash.rodata", TABLE, bytes(self.data), False)]
         lines, failures = build.audit_calls(text + self.extra, self.symbols, sections, mapping, camera, ends)
         return lines, build.audit_names(self.symbols, camera) + failures
@@ -129,6 +129,23 @@ class StableAuditTests(unittest.TestCase):
         self.assertEqual(len(failures(["entry\ta1, 32", ".byte\t0x60", "retw.n"])), 1)
         self.assertEqual(failures([".byte\t0x60", "or\ta1, a1, a1", "retw.n"], 3), [])
         self.assertEqual(len(failures([".byte\t0x60", "or\ta1, a1, a1", "retw.n"])), 1)
+
+    def test_call_bytes_in_a_prebuilt_object_count_when_it_names_the_function(self):
+        library, user = "K:/lib\\libc.a(a.o)", "K:/lib\\driver.a(b.o)"
+        def failures(users, name="i2c_master_receive", project=False):
+            self.image = image = Image()
+            owner = build.SETUP if project else "stray"
+            image.bodies[owner] = ["entry\ta1, 32", ".byte\t0x60", "retw.n"]
+            pc, target = image.symbols[owner] + 4, image.symbols[name]
+            image.code[pc - BASE:pc - BASE + 3] = (((target - (pc & ~3) - 4) // 4 & 0x3ffff) << 6 | 0x25).to_bytes(3, "little")
+            place = "" if project else f" .text.s\n                0x{image.symbols[owner]:x}       0x100 {library}\n"
+            table = "\nCross Reference Table\n\nSymbol    File\n" + (f"{name}    {user}\n" + "".join(f"          {one}\n" for one in users) if users is not None else "")
+            return [item for item in image.audit(cref=place + table)[1] if "unattributed" in item]
+        self.assertEqual(failures([]), [])
+        self.assertEqual(len(failures([library])), 1)
+        self.assertEqual(len(failures(None)), 1)  # not in the table: nothing is known
+        self.assertEqual(len(failures([], project=True)), 1)
+        self.assertEqual(len(failures([], name="koko_radio_stop")), 1)
 
     def test_only_literal_loads_and_call0_after_the_function_end_are_ignored(self):
         self.assertEqual(build.symbol_ends("42001000 0000001f T f\n42001000 00000003 W g\n42002000 T asm\n"), {0x42001000: 0x4200101f})
