@@ -144,8 +144,9 @@ int main() {
             assert(up <= 175 && down >= -75 && side <= 110);
             if (reply <= PetReply::joy) { assert(up >= 100 && path.count >= 2 && !down); if (reply == PetReply::hearts) hearts.insert(path.count); }
             else if (reply == PetReply::shy) { assert(down <= -45 && !up); shy.insert(path.count); }
-            else if (reply == PetReply::wink || reply == PetReply::smile) { assert(up <= 70 && !down && !side); wink.insert(up > 0 ? path.count : 0); }
-            else assert(side >= 60);
+            else if (reply == PetReply::smile) assert(!up && !down && !side && path.buzz >= 12);
+            else if (reply == PetReply::wink) { assert(up <= 70 && !down && !side); wink.insert(up > 0 ? path.count : 0); }
+            else assert(side >= 60 && !up && !down && path.count == 1);
         }
         assert((hearts == std::set<int>{2, 4}) && (shy == std::set<int>{2, 4}) && (wink == std::set<int>{0, 2}));
         std::set<bool> left, high;

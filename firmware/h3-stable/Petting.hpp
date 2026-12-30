@@ -120,9 +120,9 @@ public:
         case PetReply::hearts: nods(1, 2, 40, 130); buzz(12, 800); break;
         case PetReply::joy: nods(2, 2, 50, 145); path.speed = 330; buzz(14, 800); break;
         case PetReply::shy: nods(1, 2, 25, -60); path.speed = 160; path.bow = true; buzz(12, 800); break;
-        case PetReply::wink:
-        case PetReply::smile: if (random() < .6) { nods(1, 1, 0, 55); path.speed = 200; } buzz(8, 700); break;
-        case PetReply::aside: path.legs[0] = {side * about(90), about(30)}; path.legs[1] = {side * about(50), about(10)}; path.count = 2; path.speed = 200; break;
+        case PetReply::wink: if (random() < .6) { nods(1, 1, 0, 55); path.speed = 200; } buzz(8, 700); break;
+        case PetReply::smile: buzz(12, 800); break;
+        case PetReply::aside: path.legs[0] = {side * about(90), 0}; path.speed = 200; break;
         case PetReply::angry: path.legs[0] = {side * about(80), 0}; path.speed = 300; path.shakeMs = 500 + static_cast<int>(random() * 400); break;
         case PetReply::ignore: path.count = 0; break;
         }
