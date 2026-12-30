@@ -4,7 +4,7 @@
 
 - Contract: `device.state` reports how petting feels (`pleased`, `enough`, `annoyed`, `offended`) and a count of pettings; new face `crying`. The Host still accepts the robot of today.
 - Robot: petting follows a state with chance and mood, takes offence and forgives; every stroke with a fond face gets at least one nod, how many is chance, also with the head already up, after a quick second stroke or when the hand cut it short; quick strokes annoy sooner; every stroke draws its own face, hearts mostly, shy, a smile and a wink never twice in a row; a stronger purr; too much petting makes it angry, then only offended, 20 to 60 seconds, never in tears, and it does not look around meanwhile. New face `offended`. Crying has its own face, a tear, and turns away.
-- Host: nice petting lifts the mood, too much lowers it, time brings it back to the middle. Hurtful words in a conversation lower the mood by 15; the face is angry, offended or crying, by chance and mood: never crying in a good mood, mostly in a bad one.
+- Host: nice petting lifts the mood, too much lowers it, a good mood fades slowly, a bad one is over within a minute, after several insults within three, by chance. Hurtful words in a conversation lower the mood by 15; the face is angry, offended or crying, by chance and mood: never crying in a good mood, mostly in a bad one.
 - Studio: a sarcastic remark after too much petting, written by the local model and spoken by the PC, with a switch, off by default; a photo after each stop of the joystick, with a switch; the Emotions page marks which faces Companion shows by itself and which only a button shows.
 
 ## 2026-12-30 | The model decides for itself

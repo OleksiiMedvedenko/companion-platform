@@ -116,5 +116,44 @@ public sealed class SimulationServiceTests
         Assert.Equal(EventOutcome.Applied, service.Process(input, TestContext.Current.CancellationToken).Outcome);
     }
 
+    [Theory]
+    [InlineData(PetEventKind.Hurt, 1, 20, 61)]
+    [InlineData(PetEventKind.Hurt, 2, 60, 181)]
+    [InlineData(PetEventKind.Hurt, 9, 60, 181)]
+    [InlineData(PetEventKind.Pestered, 3, 20, 61)]
+    [InlineData(PetEventKind.Pestered, 20, 60, 181)]
+    public void ABadMoodIsSoonOverAndNeverLastsTheSame(PetEventKind kind, int times, int least, int most)
+    {
+        var lasted = new HashSet<int>();
+        for (var seed = 0; seed < 40; seed++)
+        {
+            var service = new SimulationService(new(), _clock, new Random(seed));
+            for (var i = 0; i < times; i++)
+            {
+                service.Process(new(Guid.NewGuid(), Guid.NewGuid(), _clock.GetUtcNow(), kind), TestContext.Current.CancellationToken);
+                _clock.Advance(TimeSpan.FromSeconds(1));
+            }
+            var seconds = 1;
+            for (var mood = service.GetState().Mood; mood < 50; seconds++)
+            {
+                _clock.Advance(TimeSpan.FromSeconds(1));
+                Assert.InRange(service.GetState().Mood, mood, 50);
+                mood = service.GetState().Mood;
+            }
+            Assert.InRange(seconds, least, most);
+            lasted.Add(seconds);
+        }
+        Assert.True(lasted.Count > 10);
+    }
+
+    [Fact]
+    public void AGoodMoodStillFadesSlowly()
+    {
+        var service = new SimulationService(new(), _clock);
+        service.Process(new(Guid.NewGuid(), Guid.NewGuid(), _clock.GetUtcNow(), PetEventKind.Petted), TestContext.Current.CancellationToken);
+        _clock.Advance(TimeSpan.FromMinutes(6));
+        Assert.Equal(52, service.GetState().Mood);
+    }
+
     private SimulationEvent CreateTouch() => new(Guid.NewGuid(), Guid.NewGuid(), _clock.GetUtcNow(), PetEventKind.HeadTouch, 1);
 }

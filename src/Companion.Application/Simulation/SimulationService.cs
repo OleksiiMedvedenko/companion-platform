@@ -13,6 +13,7 @@ public sealed class SimulationService(BehaviorReducer reducer, TimeProvider cloc
     private PetState _state = new();
     private long _dialogGeneration;
     private DateTimeOffset? _settledAt;
+    private DateTimeOffset _forgivenAt;
 
     public PetState GetState()
     {
@@ -28,6 +29,15 @@ public sealed class SimulationService(BehaviorReducer reducer, TimeProvider cloc
     {
         var now = clock.GetUtcNow();
         if (_settledAt is not { } last || _state.Mood == 50 || now < last) { _settledAt = now; return; }
+        if (_state.Mood < 50)
+        {
+            var points = now >= _forgivenAt ? 50
+                : (long)((50 - _state.Mood) * ((now - last) / (_forgivenAt - last)));
+            if (points == 0) return;
+            _state = BehaviorReducer.Settle(_state, points);
+            _settledAt = now;
+            return;
+        }
         var steps = (now - last).Ticks / BehaviorReducer.MoodStep.Ticks;
         if (steps == 0) return;
         _state = BehaviorReducer.Settle(_state, steps);
@@ -82,6 +92,11 @@ public sealed class SimulationService(BehaviorReducer reducer, TimeProvider cloc
             if (_state.IsMuted != transition.State.IsMuted || _state.IsStopped != transition.State.IsStopped)
             {
                 _dialogGeneration = checked(_dialogGeneration + 1);
+            }
+            if (input.Kind is PetEventKind.Hurt or PetEventKind.Pestered && transition.State.Mood < 50)
+            {
+                _forgivenAt = now + BehaviorReducer.Grudge(transition.State.Mood, _random.NextDouble());
+                _settledAt = now;
             }
             _state = transition.State;
 

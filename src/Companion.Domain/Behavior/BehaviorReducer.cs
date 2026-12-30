@@ -86,7 +86,11 @@ public sealed class BehaviorReducer
         Revision = checked(state.Revision + 1)
     }, null);
 
-    // Time heals: one point every few minutes, back to the middle.
+    // A bad mood is over within a minute, after several insults within three. By chance, counted from the last one.
+    public static TimeSpan Grudge(int mood, double sample) =>
+        TimeSpan.FromSeconds(mood > 25 ? 20 + 40 * sample : 60 + 120 * sample);
+
+    // A good mood fades one point every few minutes.
     public static readonly TimeSpan MoodStep = TimeSpan.FromMinutes(3);
     public static PetState Settle(PetState state, long steps) => state.Mood == 50 || steps <= 0 ? state : state with
     {
