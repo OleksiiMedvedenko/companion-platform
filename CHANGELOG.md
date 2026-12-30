@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-30 | Honest, better at listening and at Ukrainian
+
+- When the offline Wikipedia finds nothing, the companion says so instead of guessing. The article with the exact title comes first, and the words of the question are searched too.
+- With llama.cpp the model stops writing as soon as it decides to search: a fact takes 3.2 s instead of 4 s.
+- Automatic speech recognition uses a wider search on the graphics card. It heard "мій кактус" instead of "ми яктус", without extra time.
+- Before a Ukrainian reply is spoken, the spelling worker looks for words that no dictionary knows ("вопреки", "сорри"). Such a reply is rewritten once.
+- Humour: first a human reaction, wit only when it fits, no jokes about processors.
+- New questions: `heldout-cases-4.json`.
+
 ## 2026-12-30 | A move for each feeling, on the robot
 
 - Robot: the face decides the move while petted. Hearts: one or two nods. Shy: the head goes down a little and up again, once or twice. One open eye: at most one small lift, not always. Smile: no move. All of these with a fine vibration during the move, none after it. Angry: a slight turn and a short shake. Skeptical: a slight turn. Offended: the head turns fully to one side, stays there, and comes back to the middle when it forgives.

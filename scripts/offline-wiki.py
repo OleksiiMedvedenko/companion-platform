@@ -37,18 +37,26 @@ def names(question):
 def find(archive, query, question="", count=3):
     # Titles first, then the full text.
     paths = []
+    exact = None
+    if archive.has_entry_by_title(query):
+        exact = archive.get_entry_by_title(query).path
+        paths.append(exact)
     for title in (query, *names(question)):
         paths += list(SuggestionSearcher(archive).suggest(title).get_results(0, 6))
     if archive.has_fulltext_index:
         paths += list(Searcher(archive).search(Query().set_query(query)).get_results(0, 12))
+        # The words of the question, without the short ones such as "who" and "which".
+        words = " ".join(re.findall(r"[^\W\d_]{5,}", question))
+        if words:
+            paths += list(Searcher(archive).search(Query().set_query(words)).get_results(0, 6))
     # One title often belongs to a book, a film and a band. The words of the question tell them apart.
     wanted, ranked = stems(question), []
     for order, path in enumerate(dict.fromkeys(getattr(path, "path", path) for path in paths)):
         title, text = article(archive, path)
         if not title.startswith(SKIP) and not path.startswith("_") and text:
-            ranked.append((-len(wanted & stems(f"{title} {text[:700]}")), order, title, text))
+            ranked.append((path != exact, -len(wanted & stems(f"{title} {text[:700]}")), order, title, text))
     notes, seen = [], set()
-    for _, _, title, text in sorted(ranked):
+    for *_, title, text in sorted(ranked):
         if text[:80] in seen:
             continue
         seen.add(text[:80])

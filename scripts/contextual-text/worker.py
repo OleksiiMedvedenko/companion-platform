@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -18,11 +19,22 @@ from normalize_ranked import normalize
 LOCALES = {"uk-UA": "uk_UA", "pl-PL": "pl_PL", "en-US": "en_US"}
 
 
+def unknown_words(text: str, locale: str, dictionary) -> list[str]:
+    """Words that no dictionary knows. Names, short words and words with a hyphen are left alone."""
+    words = re.findall(r"(?<![\w'’-])[^\W\d_]+(?:['’][^\W\d_]+)*(?![\w'’-])", text)
+    return list(dict.fromkeys(
+        word for word in words
+        if len(word) >= 4 and word[0].islower() and frequency(word.replace("’", "'"), LANGUAGES[locale]) < 2.5
+        and not dictionary.lookup(word.replace("’", "'"))))[:5]
+
+
 def process(message: dict, model, tokenizer, dictionaries: dict) -> dict:
     text, locale = message.get("text"), message.get("locale")
     history = message.get("history") or []
     if not isinstance(text, str) or not 1 <= len(text) <= 600 or locale not in LOCALES:
         raise ValueError("invalid input")
+    if message.get("check") is True:
+        return {"unknownWords": unknown_words(text, locale, dictionaries[locale])}
     if not isinstance(history, list) or len(history) > 3 or any(
         not isinstance(turn, dict) or any(not isinstance(turn.get(k), str) or len(turn[k]) > 600
                                          for k in ("user", "assistant")) for turn in history

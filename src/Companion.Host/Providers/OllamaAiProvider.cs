@@ -85,12 +85,32 @@ public sealed class OllamaAiProvider(IHttpClientFactory clients, OllamaOptions o
             var incomplete = LooksIncomplete(reply.Text);
             // One more try for a word of two alphabets. A second one is better than silence.
             if (!wrongLanguage && !incomplete && correction == 0 && MixesAlphabets(reply.Text)) wrongLanguage = true;
-            if (!wrongLanguage && !incomplete) return reply;
+            if (!wrongLanguage && !incomplete) return await WithKnownWordsAsync(reply);
             if (correction == (wrongLanguage ? 2 : 1))
                 throw new AiProviderException("Local AI returned an incomplete or mismatched reply.");
             var hurt = reply.Hurt;
             reply = await QuickAsync(wrongLanguage, incomplete);
             reply = reply with { Hurt = reply.Hurt || hurt };
+        }
+
+        // An invented or foreign word gets one more try. The version with fewer such words is spoken.
+        async Task<AiDialogReply> WithKnownWordsAsync(AiDialogReply candidate)
+        {
+            if (context is not IWordCheck check || request.Locale != DialogLocales.Ukrainian) return candidate;
+            var unknown = await UnknownAsync(candidate.Text);
+            if (unknown.Length == 0) return candidate;
+            try
+            {
+                var better = (await GenerateOnceAsync(request, false, cancellationToken, false, possibleReadings, selectedReading,
+                    thought: false, notes: notes, rewrite: (candidate.Text, unknown))).Reply;
+                return !HasWrongScript(better.Text, request.Locale) && !MixesAlphabets(better.Text) && !LooksIncomplete(better.Text)
+                    && (await UnknownAsync(better.Text)).Length < unknown.Length
+                    ? candidate with { Text = better.Text } : candidate;
+            }
+            catch (Exception error) when (error is UnusableReplyException or AiProviderException) { return candidate; }
+
+            async Task<string[]> UnknownAsync(string text) => (await check.FindUnknownAsync(text, request.Locale, cancellationToken))
+                .Where(word => !request.Text.Contains(word, StringComparison.OrdinalIgnoreCase)).ToArray();
         }
 
         async Task<AiDialogReply> QuickAsync(bool wrongLanguage, bool incomplete)
@@ -122,7 +142,7 @@ public sealed class OllamaAiProvider(IHttpClientFactory clients, OllamaOptions o
     private async Task<(AiDialogReply Reply, string? Article)> GenerateOnceAsync(AiDialogRequest request, bool correctLanguage,
         CancellationToken cancellationToken, bool correctIncomplete = false,
         IReadOnlyList<string>? possibleReadings = null, bool selectedReading = false, bool thought = true,
-        bool lookup = false, IReadOnlyList<string>? notes = null)
+        bool lookup = false, IReadOnlyList<string>? notes = null, (string Text, string[] Words)? rewrite = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (!DialogLocales.IsSupported(request.Locale) || !request.Personality.IsValid())
@@ -137,7 +157,20 @@ public sealed class OllamaAiProvider(IHttpClientFactory clients, OllamaOptions o
         properties["hurt"] = new { type = "boolean" };
         properties["text"] = new { type = "string", minLength = 1, maxLength = DialogService.MaximumReplyLength };
         properties["emotion"] = new { type = "string", @enum = new[] { "neutral", "happy" } };
-        var schema = new { type = "object", additionalProperties = false, required = properties.Keys.ToArray(), properties };
+        object Shape(Dictionary<string, object> fields) =>
+            new { type = "object", additionalProperties = false, required = fields.Keys.ToArray(), properties = fields };
+        var schema = Shape(properties);
+        // A reply before the search would be thrown away. With llama.cpp the model stops after the title of the article.
+        var shortSearch = thought && lookup && options.LlamaServer;
+        if (shortSearch)
+        {
+            var search = new Dictionary<string, object>
+            {
+                ["thought"] = properties["thought"], ["lookup"] = new { type = "string", minLength = 2, maxLength = 80 }
+            };
+            properties["lookup"] = new { type = "string", @enum = new[] { "" } };
+            schema = new { anyOf = new[] { Shape(properties), Shape(search) } };
+        }
         var messages = new List<object>
         {
             new { role = "system", content = CompanionPrompt.Build(_name, request, thought, lookup, notes) + (possibleReadings is null ? "" :
@@ -158,12 +191,21 @@ public sealed class OllamaAiProvider(IHttpClientFactory clients, OllamaOptions o
                 suggestionStatus = "uncertain"
             }, QuotedHistoryJson);
         messages.Add(new { role = "user", content = contentText });
+        if (rewrite is { } draft)
+        {
+            messages.Add(new { role = "assistant", content = draft.Text });
+            messages.Add(new { role = "user", content = $"[Editor, not the user] These words do not exist in Ukrainian: {string.Join(", ", draft.Words)}. "
+                + "Return the same reply with ordinary Ukrainian words in their place. Change nothing else." });
+        }
         var content = await SendAsync(messages, schema,
             notes is not null ? 0.3 : request.AllowHumor ? 0.7 : 0.4, thought ? 550 : 256, cancellationToken);
         try
         {
             using var payload = JsonDocument.Parse(content);
             var value = payload.RootElement;
+            if (shortSearch && value.ValueKind == JsonValueKind.Object && !value.TryGetProperty("text", out _)
+                && TryString(value, "lookup", out var search) && search.Trim() is { Length: > 1 and <= 80 } title)
+                return (new(title, request.Locale, Emotion.Neutral), title);
             if (value.ValueKind != JsonValueKind.Object || value.EnumerateObject().Any(item => !properties.ContainsKey(item.Name)
                     && !(item.Name == "locale" && item.Value.ValueKind == JsonValueKind.String && item.Value.GetString() == request.Locale))
                 || value.EnumerateObject().GroupBy(item => item.Name).Any(group => group.Count() > 1)
@@ -175,7 +217,7 @@ public sealed class OllamaAiProvider(IHttpClientFactory clients, OllamaOptions o
             }
 
             var hurt = value.TryGetProperty("hurt", out var judgement) && judgement.ValueKind == JsonValueKind.True;
-            var article = lookup && !hurt && TryString(value, "lookup", out var title) && title.Trim() is { Length: > 1 and <= 80 } wanted
+            var article = lookup && !hurt && TryString(value, "lookup", out var name) && name.Trim() is { Length: > 1 and <= 80 } wanted
                 ? wanted : null;
             return (new(text.Trim(), request.Locale, emotion == "happy" && !hurt ? Emotion.Happy : Emotion.Neutral, hurt), article);
         }
@@ -192,7 +234,7 @@ public sealed class OllamaAiProvider(IHttpClientFactory clients, OllamaOptions o
         var settings = new Dictionary<string, object>
         {
             ["num_ctx"] = 4096, ["num_predict"] = maximumTokens, ["temperature"] = temperature,
-            ["top_p"] = 0.9, ["top_k"] = 40, ["min_p"] = 0.05
+            ["top_p"] = 0.9, ["top_k"] = 40, ["min_p"] = 0.15
         };
         if (options.GpuLayers is { } layers) settings["num_gpu"] = layers;
         var body = new Dictionary<string, object>
@@ -205,7 +247,7 @@ public sealed class OllamaAiProvider(IHttpClientFactory clients, OllamaOptions o
             body = new()
             {
                 ["messages"] = messages, ["stream"] = false, ["max_tokens"] = maximumTokens, ["temperature"] = temperature,
-                ["top_p"] = 0.9, ["top_k"] = 40, ["min_p"] = 0.05, ["cache_prompt"] = true,
+                ["top_p"] = 0.9, ["top_k"] = 40, ["min_p"] = 0.15, ["cache_prompt"] = true,
                 ["response_format"] = new { type = "json_schema", json_schema = new { name = "reply", schema } }
             };
 

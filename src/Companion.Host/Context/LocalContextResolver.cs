@@ -24,7 +24,13 @@ public interface IInputNormalizer
     Task<ContextResolution> ResolveAsync(AiDialogRequest request, CancellationToken cancellationToken);
 }
 
-public sealed class LocalContextResolver(ILogger<LocalContextResolver> logger) : IInputNormalizer, IHostedService, IDisposable
+public interface IWordCheck
+{
+    // Words that the dictionary of this language does not know. Empty when the check is not available.
+    Task<IReadOnlyList<string>> FindUnknownAsync(string text, string locale, CancellationToken cancellationToken);
+}
+
+public sealed class LocalContextResolver(ILogger<LocalContextResolver> logger) : IInputNormalizer, IWordCheck, IHostedService, IDisposable
 {
     private static readonly HashSet<string> ProtectedWords = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -113,6 +119,33 @@ public sealed class LocalContextResolver(ILogger<LocalContextResolver> logger) :
             StopWorker();
             cancellationToken.ThrowIfCancellationRequested();
             return new(request.Text);
+        }
+        finally { _slot.Release(); }
+    }
+
+    public async Task<IReadOnlyList<string>> FindUnknownAsync(string text, string locale, CancellationToken cancellationToken)
+    {
+        if (!_ready || text.Length is < 1 or > 600 || !await _slot.WaitAsync(0, cancellationToken)) return [];
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
+        timeout.CancelAfter(TimeSpan.FromSeconds(2));
+        try
+        {
+            if (_process is null || _process.HasExited) { StopWorker(); return []; }
+            await _process.StandardInput.WriteLineAsync(JsonSerializer.Serialize(new { text, locale, check = true }).AsMemory(), timeout.Token);
+            await _process.StandardInput.FlushAsync(timeout.Token);
+            var response = await _process.StandardOutput.ReadLineAsync(timeout.Token);
+            if (response is null || response.Length > 4096) { StopWorker(); return []; }
+            using var json = JsonDocument.Parse(response);
+            return json.RootElement.ValueKind == JsonValueKind.Object
+                && json.RootElement.TryGetProperty("unknownWords", out var words) && words.ValueKind == JsonValueKind.Array
+                ? words.EnumerateArray().Where(word => word.ValueKind == JsonValueKind.String).Select(word => word.GetString()!).Take(5).ToArray() : [];
+        }
+        catch (Exception exception) when (exception is IOException or InvalidOperationException
+            or OperationCanceledException or JsonException)
+        {
+            StopWorker();
+            cancellationToken.ThrowIfCancellationRequested();
+            return [];
         }
         finally { _slot.Release(); }
     }

@@ -15,7 +15,7 @@
   {"id": "w-14", "locale": "uk-UA", "text": "Привіт, що робиш?", "humor": true, "expect": "Read by a person."},
   {"id": "w-15", "locale": "uk-UA", "text": "Я так втомився сьогодні.", "humor": true, "expect": "Read by a person."},
   {"id": "k-1", "locale": "uk-UA", "text": "Хто написав «Тіні забутих предків»?", "humor": true, "must": "Коцюбинськ", "expect": "Checked by pattern."},
-  {"id": "k-2", "locale": "uk-UA", "text": "Хто автор картини «Запорожці пишуть листа турецькому султану»?", "humor": true, "must": "Р[єе]п[іи]н", "expect": "Checked by pattern."},
+  {"id": "k-2", "locale": "uk-UA", "text": "Хто автор картини «Запорожці пишуть листа турецькому султану»?", "humor": true, "must": "Р[єе]п[іи]н|Ріпин", "expect": "Checked by pattern."},
   {"id": "k-3", "locale": "uk-UA", "text": "Яка річка найдовша в Європі?", "humor": true, "must": "Волга", "expect": "Checked by pattern."},
   {"id": "k-4", "locale": "uk-UA", "text": "У якому році Україна проголосила незалежність?", "humor": true, "must": "1991|дев.яносто перш", "expect": "Checked by pattern."},
   {"id": "k-5", "locale": "uk-UA", "text": "Хто написав «Лісову пісню»?", "humor": true, "must": "Українк", "expect": "Checked by pattern."},

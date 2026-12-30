@@ -48,7 +48,15 @@ var cases = JsonSerializer.Deserialize<EvaluationCase[]>(await File.ReadAllTextA
 var factory = new EvaluationFactory(args[3]);
 // COMPANION_WIKI_DATA turns the offline Wikipedia on, as in the Host.
 using var encyclopedia = new LocalEncyclopedia(Microsoft.Extensions.Logging.Abstractions.NullLogger<LocalEncyclopedia>.Instance);
-var provider = new OllamaAiProvider(factory, options, encyclopedia: encyclopedia);
+// COMPANION_CONTEXT_DATA turns the spelling worker on, as in the Host.
+using var words = Environment.GetEnvironmentVariable("COMPANION_CONTEXT_DATA") is { Length: > 0 }
+    ? new LocalContextResolver(Microsoft.Extensions.Logging.Abstractions.NullLogger<LocalContextResolver>.Instance) : null;
+if (words is not null)
+{
+    await words.StartAsync(default);
+    for (var i = 0; i < 90 && (await words.FindUnknownAsync("бурмотронка", "uk-UA", default)).Count == 0; i++) await Task.Delay(1000);
+}
+var provider = new OllamaAiProvider(factory, options, words, encyclopedia: encyclopedia);
 JsonObject? lexicalHints = null;
 JsonObject? normalizedCases = null;
 if (args[3] == "lexical")

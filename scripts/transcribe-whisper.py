@@ -47,7 +47,7 @@ def decode_candidate(model, audio, language, options):
     return segments, sum(segment.avg_logprob for segment in segments) / len(segments)
 
 
-def transcribe(model, np, line):
+def transcribe(model, np, line, beam=1):
     if len(line) > 650000:
         raise ValueError("Request too large")
     request = json.loads(line)
@@ -67,8 +67,8 @@ def transcribe(model, np, line):
         if len(pcm) != frames * 2:
             raise ValueError("Truncated audio")
     audio = np.frombuffer(pcm, dtype="<i2").astype(np.float32) / 32768.0
-    # Use a wider search for explicit Ukrainian. Auto compares both languages on equal terms.
-    options = dict(beam_size=3 if language == "uk" else 1, vad_filter=True,
+    # A wider search hears better, for example "мій кактус" instead of "ми яктус". On the processor it is too slow for Auto.
+    options = dict(beam_size=3 if language == "uk" else beam, vad_filter=True,
                    condition_on_previous_text=False, max_new_tokens=128)
     segments, info = model.transcribe(audio, language=None if language == "auto" else language, **options)
     if language == "auto":
@@ -104,7 +104,7 @@ def main():
     import numpy as np
     from faster_whisper import WhisperModel
 
-    model = None
+    model, beam = None, 3
     if libraries and (turbo / "model.bin").is_file():
         try:
             model = WhisperModel(str(turbo), device="cuda", compute_type="int8_float16", local_files_only=True)
@@ -112,12 +112,13 @@ def main():
         except Exception:
             model = None
     if model is None:
+        beam = 1
         model = WhisperModel(str(root / "whisper-small"), device="cpu", compute_type="int8",
                              cpu_threads=4, local_files_only=True)
     print("READY", flush=True)
     for line in sys.stdin.buffer:
         try:
-            response = transcribe(model, np, line)
+            response = transcribe(model, np, line, beam)
         except Exception:
             response = {"error": True}
         del line

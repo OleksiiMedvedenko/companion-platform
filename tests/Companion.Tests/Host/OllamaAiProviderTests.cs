@@ -185,7 +185,7 @@ public sealed class OllamaAiProviderTests
         {
             using var json = JsonDocument.Parse(await message.Content!.ReadAsStringAsync(ct));
             var prompt = json.RootElement.GetProperty("messages")[0].GetProperty("content").GetString();
-            Assert.Contains("One sharp line is enough", prompt);
+            Assert.Contains("Add wit only when it suggests itself", prompt);
             Assert.DoesNotContain("without jokes or irony", prompt);
             return Response(Envelope("""{"text":"Hello","locale":"en-US","emotion":"happy"}"""));
         });
@@ -304,7 +304,7 @@ public sealed class OllamaAiProviderTests
         Assert.Contains("Explain in detail", prompts[1]);
         Assert.Contains("high spirits", prompts[1]);
         Assert.Contains("without jokes or irony", prompts[1]);
-        Assert.DoesNotContain("One sharp line is enough", prompts[1]);
+        Assert.DoesNotContain("Add wit only when it suggests itself", prompts[1]);
     }
 
     [Fact]
@@ -403,6 +403,52 @@ public sealed class OllamaAiProviderTests
         var reply = provider.GenerateAsync(Request("uk-UA"), TestContext.Current.CancellationToken);
         if (valid) Assert.Equal("Привіт.", (await reply).Text);
         else await Assert.ThrowsAsync<AiProviderException>(() => reply);
+    }
+
+    [Fact]
+    public async Task LlamaServerSearchNeedsNoReplyText()
+    {
+        var calls = 0;
+        using var handler = new Handler(async (message, ct) =>
+        {
+            using var json = JsonDocument.Parse(await message.Content!.ReadAsStringAsync(ct));
+            var first = ++calls == 1;
+            Assert.Equal(first, json.RootElement.GetProperty("response_format").GetProperty("json_schema").GetProperty("schema").TryGetProperty("anyOf", out _));
+            var content = first ? JsonSerializer.Serialize(new { thought = "Look.", lookup = "Щедрик" })
+                : JsonSerializer.Serialize(new { hurt = false, text = "Леонтович.", emotion = "neutral" });
+            return Response(JsonSerializer.Serialize(new { choices = new[] { new { finish_reason = "stop", message = new { role = "assistant", content } } } }));
+        });
+        var encyclopedia = new StubEncyclopedia(["Щедрик: твір Леонтовича."]);
+        var reply = await new OllamaAiProvider(new Factory(handler), new() { LlamaServer = true }, encyclopedia: encyclopedia)
+            .GenerateAsync(Request("uk-UA"), TestContext.Current.CancellationToken);
+        Assert.Equal("Леонтович.", reply.Text);
+        Assert.Equal(["Щедрик"], encyclopedia.Queries);
+    }
+
+    [Theory]
+    [InlineData("Працює всупереч логіці.", "Працює всупереч логіці.")]
+    [InlineData("Працює вопреки всьому.", "Працює вопреки логіці.")]
+    public async Task UnknownWordIsRewrittenOnce(string second, string expected)
+    {
+        var calls = 0;
+        using var handler = new Handler(async (message, ct) =>
+        {
+            var body = await message.Content!.ReadAsStringAsync(ct);
+            if (++calls == 2) Assert.Contains("Editor", body);
+            return Response(Envelope(JsonSerializer.Serialize(new { text = calls == 1 ? "Працює вопреки логіці." : second, emotion = "happy" })));
+        });
+        var reply = await new OllamaAiProvider(new Factory(handler), new(), new StubWords())
+            .GenerateAsync(Request("uk-UA"), TestContext.Current.CancellationToken);
+        Assert.Equal(expected, reply.Text);
+        Assert.Equal(2, calls);
+    }
+
+    private sealed class StubWords : IInputNormalizer, IWordCheck
+    {
+        public Task<ContextResolution> ResolveAsync(AiDialogRequest request, CancellationToken cancellationToken) =>
+            Task.FromResult(new ContextResolution(request.Text));
+        public Task<IReadOnlyList<string>> FindUnknownAsync(string text, string locale, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<string>>(text.Contains("вопреки", StringComparison.Ordinal) ? ["вопреки"] : []);
     }
 
     private sealed class StubEncyclopedia(IReadOnlyList<string>? notes) : IEncyclopedia

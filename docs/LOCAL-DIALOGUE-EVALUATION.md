@@ -325,6 +325,20 @@ One run each, so a difference of one or two is noise. A fact takes about 4 s bec
 In the real Host the time from the end of a synthetic phrase to the finished voice was 2.2 to 5 s for most of 12 phrases, and 7 to 9 s for
 two that needed the encyclopedia. Still weak: names of people in Ukrainian spelling, the deepest cave, jokes.
 
+### The same day, honesty and language
+
+| Set 1 | Set 2 | Set 3 | [Set 4](../scripts/dialogue-evaluation/heldout-cases-4.json) | Facts | Hurt | Median of sets 1 to 4 |
+|---|---|---|---|---|---|---|
+| 28/29 | 18/18 | 14/16 | 21/28 and 24/28, before 20/28 twice | 21/21 | 39/39 | 1.6 to 1.9 s |
+
+- Set 4 asks about things that do not exist, "are you sure" after right and wrong answers, phrases that speech recognition broke, and language.
+  Most misses are patterns that want a certain word although the reply fits. The model does not understand "ми яктус засох".
+- An explicit hint about misheard words did not help and made replies slower, so it was removed.
+- Humour, read blind by Claude: small talk 20 of 32 points for the new text, 17 for the old one, which is a small difference. For jokes on request,
+  telling known jokes got 8 of 28 and inventing them 17. Jokes stay the weakest part.
+- `min_p` 0.15 instead of 0.05: 3 unknown words in 840 instead of 9 in 828.
+- The Ukrainian Wikipedia itself writes "Ріпин", so this spelling is not an error of the model.
+
 - Full thinking is worse here: 10 to 43 s, and for jokes it ran out of 1500 tokens without an answer.
 - The model does not reliably know some Ukrainian names: it gives a wrong author for "Тіні забутих предків" in most runs.
 
