@@ -63,6 +63,8 @@ FORBIDDEN = re.compile(
 # Exact callers. A new caller must be reviewed here before it can ship.
 CALLERS = {
     "esp_camera_init": rf"^{CAMERA_RUN}|^{H3}(?:12CameraWorker|13CameraSession|16SdkCameraAdapter|12_GLOBAL__N_111BoardCamera)",
+    # Pictures of the live view, only in the camera task.
+    "fmt2jpg_cb": rf"^(?:{CAMERA_RUN}|{H3}(?:12CameraWorker|13CameraSession|16SdkCameraAdapter|12_GLOBAL__N_111BoardCamera))",
     "i2c_new_master_bus": rf"^(?:{M5_INIT}|{RAIL_BEFORE})",
     "i2c_del_master_bus": rf"^(?:_ZN4lgfx2v13i2c|{RAIL_BEFORE}|SCCB_Deinit$)",
     "i2c_master_transmit": rf"^(?:{DEVICE_WRITE}$|SCCB_(?:Read|Write|Write16)$)",
@@ -101,7 +103,7 @@ LEFTOVERS = {
     "ledcWrite": r"^_ZN4lgfx2v19Light_PWM",
     "esp_ota_mark_app_valid_cancel_rollback": r"^initArduino$",
 }
-CAMERA_ONLY = ("esp_camera_init", "i2c_master_receive", "i2c_master_probe")
+CAMERA_ONLY = ("esp_camera_init", "fmt2jpg_cb", "i2c_master_receive", "i2c_master_probe")
 # SCCB_Init would create a second bus. __wrap_SCCB_Init replaces it.
 # inspectOta accepts the old slot layout, where a failed trial starts factory firmware.
 ABSENT = ("SCCB_Init", OLD_SLOT_REVIEW)

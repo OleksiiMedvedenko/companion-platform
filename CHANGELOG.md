@@ -4,6 +4,7 @@
 
 - Robot: offended Companion turns its head away every time, also while it is still being petted. The angry part before that is short.
 - Robot: an offence lasts 50 to 90 seconds. Afterwards Companion stays wary for 15 to 30 seconds, then takes one careful stroke, and only then shows hearts again.
+- Robot, Studio: a live camera picture above the joystick, also while the head moves. It is off at first, ends when nobody looks for 5 seconds, and nothing is stored. A photo waits until it is off. The robot of today keeps the photo after each stop.
 
 ## 2026-12-30 | Memory of the owner
 

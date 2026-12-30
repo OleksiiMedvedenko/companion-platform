@@ -233,8 +233,21 @@ Built on 2026-12-28, not yet on the robot. All numbers are provisional until the
 - It needs the `motion` permission. Stop, the screen of the robot, load, stall, heat and voltage end it as any other move.
 - The servos need about a second after power on. So the power comes when the stick is touched and goes off 2 s after the last push.
 - No new frame: `gateway.scene` got `stickYaw`, `stickPitch` and `mood`. `device.state` shows the move as `steer`.
-- The Moves page gets the stick for mouse, touch and arrow keys, with the last photo beside it. A live picture is a separate later step:
-  the camera and the motors share a bus, and today a photo and a move exclude each other.
+- The Moves page gets the stick for mouse, touch and arrow keys, with the last photo beside it. The live picture
+  is [its own section](#live-camera-picture-48f).
+
+## Live camera picture (4.8f)
+
+Written 2026-12-30, tested on the PC, not yet on the robot.
+
+- One operation of the camera, `device.capture` with the profile `qvgaJpegView`. It ends with its grant of up to 5 minutes, a revoke, Stop or a
+  lost connection. The Host asks for a new grant by itself while somebody looks.
+- The camera and the motors share a bus only while the camera starts and stops. So the start waits until motor power is off, and then
+  the head may move. A photo and a move still exclude each other.
+- The camera task turns a frame into a JPEG picture (320 x 240, quality 60, at most 64 KB), at most one every 120 ms. The next one waits until the last one is sent, so a slow network gives fewer pictures, not older ones.
+- The camera mark on the robot's screen stays on the whole time.
+- The Host keeps only the newest picture, in memory. Studio reads it one by one; without a reader for 5 s the view ends.
+- To measure in the trial: internal memory with the camera, a move and the encoder together, and the time of the encoder (USB report `view pictures=`).
 
 ## Ideas for later
 
@@ -298,4 +311,4 @@ The third image (4.6b) replaces the reading with one slow move:
 | 4.8c | Done 2026-12-28. Contract, Host and simulator | PC |
 | 4.8d | Done 2026-12-28. The stick on the Moves page, tried with the simulator | PC |
 | 4.8e | Done 2026-12-29, direction and speed accepted by the owner, see [the package](HARDWARE-FOUNDATION-PLAN.md#joystick-build-of-2026-12-28) | Robot, own approval |
-| 4.8f | A live picture beside the stick: first find out if the camera can work during a move | PC, then robot |
+| 4.8f | A live picture beside the stick, also during a move: [design](#live-camera-picture-48f). Written 2026-12-30, waits for the build | PC, then robot |

@@ -215,7 +215,7 @@ B.6 became a photo after each stop of the stick, off by default. A live picture 
 possible: the stock firmware does it (`hal_ws_avatar.cpp`, a frame every 350 ms, 700 ms in a call) with the camera on all the time. The shared
 bus is busy only while the camera starts or stops; that a photo and a move exclude each other is our own choice.
 Added the same evening: a nod with every fond face, a face drawn anew for each stroke, and the face `offended` until it forgives.
-Next step of its own: camera on before the move, frames as JPEG, and first the internal memory of both together measured on the robot.
+Written on 2026-12-30: [design](H3-MOTION-PLAN.md#live-camera-picture-48f).
 
 | Task | Result | Where |
 |---|---|---|
@@ -229,7 +229,7 @@ Next step of its own: camera on before the move, frames as JPEG, and first the i
 
 After this build, in this order; the owner starts each:
 
-1. A live picture beside the joystick, also during a move. First measure the internal memory of the camera and a move together on the robot.
+1. A live picture beside the joystick, also during a move: written, goes into the next build together with the longer offence and the turn away that never fails.
 2. Kind words shorten an offence: typed or said to the PC first.
 3. Stage 5: microphone and speaker of the robot. Then the sarcastic remark may be switched on for good.
 4. The language model picks a feeling for a reply from a fixed list. Moves while talking and color lights that fit the mood.

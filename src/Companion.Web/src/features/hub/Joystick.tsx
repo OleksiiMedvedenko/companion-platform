@@ -61,6 +61,12 @@ export function Joystick({ t, device, tests, run }: Props) {
         <article className="test-card" aria-labelledby="stick-title">
             <h3 id="stick-title">{t.stickTitle}</h3>
             <p className="muted" id="stick-hint">{t.stickHint}</p>
+            {view && live && (
+                <figure className="live-view" data-state={picture.state}>
+                    {picture.url ? <img src={picture.url} alt={t.stickLiveAlt} width={320} height={240} /> : <div aria-hidden="true" />}
+                    <figcaption role="status">{picture.state === "on" ? t.stickLiveOn : picture.state === "failed" ? t.stickLiveFailed : problem ? "" : t.stickLiveWait}</figcaption>
+                </figure>
+            )}
             <div className="stick" role="application" tabIndex={0} aria-labelledby="stick-title" aria-describedby="stick-hint" aria-disabled={problem !== null}
                 onPointerDown={(event) => { if (problem) return; event.currentTarget.setPointerCapture(event.pointerId); follow(event); }}
                 onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) follow(event); }}
@@ -76,12 +82,6 @@ export function Joystick({ t, device, tests, run }: Props) {
                 <input type="checkbox" checked={view} onChange={(event) => { setTurned(false); setView(event.target.checked); }} />
                 {live ? t.stickLive : t.stickView}
             </label>
-            {view && live && (
-                <figure className="live-view" data-state={picture.state}>
-                    {picture.url ? <img src={picture.url} alt={t.stickLiveAlt} width={320} height={240} /> : <div aria-hidden="true" />}
-                    <figcaption role="status">{picture.state === "on" ? t.stickLiveOn : picture.state === "failed" ? t.stickLiveFailed : problem ? "" : t.stickLiveWait}</figcaption>
-                </figure>
-            )}
             {view && !live && <p className="muted small">{t.stickViewHint}</p>}
             <p role="status" className="muted small">{problem ?? (status?.robot?.move === "steer" ? t.moves.steer : "")}</p>
         </article>
