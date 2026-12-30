@@ -7,6 +7,7 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Companion.Application.Dialog;
 using Companion.Domain.Behavior;
+using Companion.Host.Context;
 using Companion.Host.Providers;
 
 if (args.Length == 1 && args[0] == "--self-test")
@@ -44,7 +45,9 @@ var json = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
 var cases = JsonSerializer.Deserialize<EvaluationCase[]>(await File.ReadAllTextAsync(args[2]), json)
     ?? throw new InvalidDataException("Missing cases.");
 var factory = new EvaluationFactory(args[3]);
-var provider = new OllamaAiProvider(factory, options);
+// COMPANION_WIKI_DATA turns the offline Wikipedia on, as in the Host.
+using var encyclopedia = new LocalEncyclopedia(Microsoft.Extensions.Logging.Abstractions.NullLogger<LocalEncyclopedia>.Instance);
+var provider = new OllamaAiProvider(factory, options, encyclopedia: encyclopedia);
 JsonObject? lexicalHints = null;
 JsonObject? normalizedCases = null;
 if (args[3] == "lexical")

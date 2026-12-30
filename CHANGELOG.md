@@ -12,6 +12,8 @@
 - Removed the stored jokes, the stored science notes and the word lists that chose when to think. The model decides how much to think and invents its own jokes.
 - The model reports `Hurt` when the user insults or rejects the companion.
 - A third set of questions, `heldout-cases-3.json`.
+- The model can look into an offline Ukrainian Wikipedia before it names a fact, see ADR-0028. It is off when the data is missing.
+- A hurt reply answers the words that were said instead of repeating "it hurts".
 - The Ukrainian voice skipped numbers written in digits. Its worker now turns them into words: numbers, times, dates, years, percents.
 
 ## 2026-12-29 | A smarter companion

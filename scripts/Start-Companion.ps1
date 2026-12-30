@@ -45,7 +45,7 @@ if (-not (Test-Path -LiteralPath $hostExe -PathType Leaf)) {
 $warming = $null
 $warmClient = $null
 $children = New-Object 'System.Collections.Generic.List[System.Diagnostics.Process]'
-$keys = @('COMPANION_DEVICE_GATEWAY_CONFIG', 'COMPANION_STUDIO_OPERATOR_CONFIG', 'COMPANION_HOLOS_DATA', 'COMPANION_STT_DATA', 'COMPANION_CONTEXT_DATA', 'COMPANION_PIPER_PYTHON', 'COMPANION_PIPER_MODEL_UK', 'COMPANION_PIPER_MODEL_PL', 'COMPANION_PIPER_MODEL_EN', 'COMPANION_PIPER_NAME_UK', 'COMPANION_PIPER_NAME_PL', 'COMPANION_PIPER_NAME_EN',
+$keys = @('COMPANION_DEVICE_GATEWAY_CONFIG', 'COMPANION_STUDIO_OPERATOR_CONFIG', 'COMPANION_HOLOS_DATA', 'COMPANION_STT_DATA', 'COMPANION_CONTEXT_DATA', 'COMPANION_WIKI_DATA', 'COMPANION_PIPER_PYTHON', 'COMPANION_PIPER_MODEL_UK', 'COMPANION_PIPER_MODEL_PL', 'COMPANION_PIPER_MODEL_EN', 'COMPANION_PIPER_NAME_UK', 'COMPANION_PIPER_NAME_PL', 'COMPANION_PIPER_NAME_EN',
     'COMPANION_PIPER_SPEED_UK', 'COMPANION_PIPER_SPEED_PL', 'COMPANION_PIPER_SPEED_EN', 'COMPANION_PIPER_SPEAKER_UK', 'COMPANION_PIPER_SPEAKER_PL', 'COMPANION_PIPER_SPEAKER_EN', 'ASPNETCORE_ENVIRONMENT', 'DOTNET_ENVIRONMENT', 'Ai__Provider',
     'Ai__Ollama__BaseUrl', 'Ai__Ollama__Model', 'Ai__Ollama__GpuLayers', 'OLLAMA_HOST', 'OLLAMA_MODELS', 'OLLAMA_NO_CLOUD', 'TEMP', 'TMP')
 $original = @{}
@@ -110,6 +110,7 @@ try {
         $env:COMPANION_STT_DATA = $data
         Write-Host 'Local push-to-talk transcription enabled.'
     }
+    Set-CompanionWikiEnvironment -Data $data -AiProvider $AiProvider
     Set-CompanionVoiceEnvironment -Data $data -ConfigPath $PiperConfig -Required:$PiperVoice
     $backend = Start-Process -FilePath $hostExe -WorkingDirectory $hostDir -NoNewWindow -PassThru
     $children.Add($backend)

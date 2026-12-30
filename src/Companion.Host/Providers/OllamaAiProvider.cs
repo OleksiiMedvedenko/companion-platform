@@ -11,7 +11,8 @@ using Companion.Host.Context;
 namespace Companion.Host.Providers;
 
 public sealed class OllamaAiProvider(IHttpClientFactory clients, OllamaOptions options,
-    IInputNormalizer? context = null, bool? allowAmbiguous = null, CompanionName? companion = null) : IAiProvider
+    IInputNormalizer? context = null, bool? allowAmbiguous = null, CompanionName? companion = null,
+    IEncyclopedia? encyclopedia = null) : IAiProvider
 {
     private readonly string _name = companion?.Name ?? CompanionName.Default;
     public const string ClientName = "ollama";
@@ -59,9 +60,18 @@ public sealed class OllamaAiProvider(IHttpClientFactory clients, OllamaOptions o
             }
         }
         AiDialogReply reply;
+        IReadOnlyList<string>? notes = null;
         try
         {
-            reply = await GenerateOnceAsync(request, false, cancellationToken, false, possibleReadings, selectedReading);
+            var canLookUp = encyclopedia?.Available == true;
+            (reply, var article) = await GenerateOnceAsync(request, false, cancellationToken, false, possibleReadings,
+                selectedReading, lookup: canLookUp);
+            if (article is not null)
+            {
+                notes = await encyclopedia!.FindAsync(article, cancellationToken);
+                (reply, _) = await GenerateOnceAsync(request, false, cancellationToken, false, possibleReadings,
+                    selectedReading, thought: false, notes: notes);
+            }
         }
         catch (UnusableReplyException)
         {
@@ -87,8 +97,8 @@ public sealed class OllamaAiProvider(IHttpClientFactory clients, OllamaOptions o
         {
             try
             {
-                return await GenerateOnceAsync(request, wrongLanguage, cancellationToken, incomplete,
-                    possibleReadings, selectedReading, thought: false);
+                return (await GenerateOnceAsync(request, wrongLanguage, cancellationToken, incomplete,
+                    possibleReadings, selectedReading, thought: false, notes: notes)).Reply;
             }
             catch (UnusableReplyException)
             {
@@ -109,9 +119,10 @@ public sealed class OllamaAiProvider(IHttpClientFactory clients, OllamaOptions o
         }
     }
 
-    private async Task<AiDialogReply> GenerateOnceAsync(AiDialogRequest request, bool correctLanguage,
+    private async Task<(AiDialogReply Reply, string? Article)> GenerateOnceAsync(AiDialogRequest request, bool correctLanguage,
         CancellationToken cancellationToken, bool correctIncomplete = false,
-        IReadOnlyList<string>? possibleReadings = null, bool selectedReading = false, bool thought = true)
+        IReadOnlyList<string>? possibleReadings = null, bool selectedReading = false, bool thought = true,
+        bool lookup = false, IReadOnlyList<string>? notes = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (!DialogLocales.IsSupported(request.Locale) || !request.Personality.IsValid())
@@ -122,6 +133,7 @@ public sealed class OllamaAiProvider(IHttpClientFactory clients, OllamaOptions o
         // The order matters: the model writes the thought before the answer.
         var properties = new Dictionary<string, object>();
         if (thought) properties["thought"] = new { type = "string", minLength = 1, maxLength = 1200 };
+        if (lookup) properties["lookup"] = new { type = "string", maxLength = 80 };
         properties["hurt"] = new { type = "boolean" };
         properties["text"] = new { type = "string", minLength = 1, maxLength = DialogService.MaximumReplyLength };
         properties["locale"] = new { type = "string", @enum = new[] { request.Locale } };
@@ -129,7 +141,7 @@ public sealed class OllamaAiProvider(IHttpClientFactory clients, OllamaOptions o
         var schema = new { type = "object", additionalProperties = false, required = properties.Keys.ToArray(), properties };
         var messages = new List<object>
         {
-            new { role = "system", content = CompanionPrompt.Build(_name, request, thought) + (possibleReadings is null ? "" :
+            new { role = "system", content = CompanionPrompt.Build(_name, request, thought, lookup, notes) + (possibleReadings is null ? "" :
                 selectedReading ? "\nThe current user message has a likely spelling repair. Answer correctedReading directly without discussing spelling; use originalUserText to check that meaning is preserved." :
                 "\nThe current user message includes uncertain spelling suggestions. If one clearly matches the user's request, answer it directly without discussing spelling or alternatives. Preserve negation, names and identifiers. Otherwise ask one short question.") + (correctIncomplete ? "\nFinish the answer in one or two complete sentences. End with punctuation." : "") + (correctLanguage
                 ? "\nRewrite the entire reply in the requested language. Ukrainian must use Ukrainian vocabulary and grammar, never Russian or Belarusian. Do not transliterate." : "") }
@@ -164,7 +176,9 @@ public sealed class OllamaAiProvider(IHttpClientFactory clients, OllamaOptions o
             }
 
             var hurt = value.TryGetProperty("hurt", out var judgement) && judgement.ValueKind == JsonValueKind.True;
-            return new(text.Trim(), request.Locale, emotion == "happy" && !hurt ? Emotion.Happy : Emotion.Neutral, hurt);
+            var article = lookup && !hurt && TryString(value, "lookup", out var title) && title.Trim() is { Length: > 1 and <= 80 } wanted
+                ? wanted : null;
+            return (new(text.Trim(), request.Locale, emotion == "happy" && !hurt ? Emotion.Happy : Emotion.Neutral, hurt), article);
         }
         catch (JsonException)
         {

@@ -307,6 +307,10 @@ Two of its patterns were widened after correct answers failed them.
 In a blind reading by Claude of 15 replies per version, an early form of the new prompt got 17 of 30 points for wit and the old one 9.
 A joke on request takes 4 to 12 s and is uneven. The hurt judgement agreed with 38 of 39 lines written by another session.
 
+With the [offline Wikipedia](adr/0028-offline-wikipedia.md) the sets gave 27/29, 17/18 and 13/16, median 3.4 s, and the
+[fact set](../scripts/dialogue-evaluation/fact-cases.json) 20/21 instead of 15/21. One of these misses is a correct answer that a pattern rejected.
+The hurt judgement was then 39 of 39, twice. Weak spots that remain: counting back from a time, and an earlier false claim that is defended.
+
 - Full thinking is worse here: 10 to 43 s, and for jokes it ran out of 1500 tokens without an answer.
 - The model does not reliably know some Ukrainian names: it gives a wrong author for "Тіні забутих предків" in most runs.
 

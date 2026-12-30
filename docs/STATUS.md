@@ -32,7 +32,7 @@ New since then and accepted: joystick, livelier petting, speech bubble, faces fo
 ## Open
 
 - Robot: long soak of 2 and 8 hours; an expression from the PC while drowsy; microphone and speaker (stage 5).
-- Dialogue: better since 2026-12-29, but own jokes and rare facts are still uneven; speed together with the voice is not measured. The contextual text set gave 86 of 120 exact matches with two wrong edits;
+- Dialogue: better since 2026-12-30, but own jokes and time arithmetic are still uneven; facts come from an [offline Wikipedia](adr/0028-offline-wikipedia.md), about 5 s per answer; speed together with the voice is not measured. The contextual text set gave 86 of 120 exact matches with two wrong edits;
   an independent evaluation is missing. Work resumes in stage 7, see [brain priorities](ai/brain-priorities.md).
 - No [release gate](QUALITY-GATE.md) is closed.
 
