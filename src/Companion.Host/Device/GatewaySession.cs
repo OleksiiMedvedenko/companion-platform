@@ -14,6 +14,7 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
 {
     private static readonly TimeSpan Lease = TimeSpan.FromSeconds(6);
     private static readonly TimeSpan Window = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan LongestFace = TimeSpan.FromSeconds(6);
     private readonly object _gate = new();
     private readonly HashSet<Guid> _touchIds = new(256);
     private bool _connected = true, _armRequested, _armed, _muted = true, _hasHeartbeat, _stopPending;
@@ -31,6 +32,8 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
     private PendingControl? _pendingControl;
     private PendingDisplay? _pendingDisplay;
     private RequestedExpression? _expressionRequest;
+    // The face of the newest reply, while the robot still shows the one before.
+    private (string Pose, Guid Correlation, (long Epoch, long Generation) Permission, long At)? _nextReply;
     private GatewayExpressionStatus? _lastExpression;
     private bool _dialogExpressions;
     private long _dialogEpoch;
@@ -175,7 +178,7 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
         lock (_gate)
         {
             var state = simulation.GetState();
-            return _dialogExpressions && CanRequestExpression(state) ? (_dialogEpoch, state.OutputGeneration) : null;
+            return _dialogExpressions && CanExpress(state) ? (_dialogEpoch, state.OutputGeneration) : null;
         }
     }
 
@@ -191,10 +194,23 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
             // A plain yes or no is also said with the head. A refusal only means no gesture.
             if (scene is not null && DialogGesturePolicy.Select(result) is { } yes)
                 RequestCapability(CapabilityAction.Move, DeviceCapability.Motion, yes ? HeadMove.Nod : HeadMove.Shake);
-            var accepted = RequestExpression(pose, result.CorrelationId);
-            if (accepted && _expressionRequest is { } request) _expressionRequest = request with { Dialog = true };
-            return accepted;
+            _nextReply = (pose, result.CorrelationId, permission, clock.GetTimestamp());
+            ShowReply();
+            return _expressionRequest is not null || _nextReply is not null;
         }
+    }
+
+    // Called with _gate held. Only the newest reply waits, and only as long as one face lasts.
+    private void ShowReply()
+    {
+        if (_nextReply is not { } next) return;
+        var state = simulation.GetState();
+        if (!_dialogExpressions || next.Permission != (_dialogEpoch, state.OutputGeneration) || !CanExpress(state) ||
+            clock.GetElapsedTime(next.At) >= LongestFace) { _nextReply = null; return; }
+        if (!CanRequestExpression(state)) return;
+        _nextReply = null;
+        if (RequestExpression(next.Pose, next.Correlation) && _expressionRequest is { } request)
+            _expressionRequest = request with { Dialog = true };
     }
 
     internal bool RequestExpression(string pose, Guid? correlationId = null)
@@ -211,11 +227,13 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
         }
     }
 
-    // Only evaluated under _gate. No latch may wait behind another display.
-    private bool CanRequestExpression(PetState state) => expressionsSupported && _connected && _armed &&
-        _armRequested && !_stopPending && _hasHeartbeat && _pendingControl is null &&
-        !state.IsStopped && state.OutputGeneration == _armGeneration && clock.GetElapsedTime(_heartbeatAt) < Window &&
+    // Only evaluated under _gate. No latch may wait behind another display, except the newest reply.
+    private bool CanRequestExpression(PetState state) => CanExpress(state) &&
         _expressionRequest is null && !_greetingAt.HasValue && !_displayStarted.HasValue;
+
+    private bool CanExpress(PetState state) => expressionsSupported && _connected && _armed &&
+        _armRequested && !_stopPending && _hasHeartbeat && _pendingControl is null &&
+        !state.IsStopped && state.OutputGeneration == _armGeneration && clock.GetElapsedTime(_heartbeatAt) < Window;
 
     internal void Disconnect()
     {
@@ -477,6 +495,7 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
         ExpressionFrame? frame;
         lock (_gate)
         {
+            ShowReply();
             if (_expressionRequest is not { } requested) return;
             _expressionRequest = null; // consume once; never retry
             var state = simulation.GetState();

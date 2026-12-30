@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Text.Json;
 
 // The same loopback operator API that Studio uses.
@@ -34,6 +35,15 @@ internal sealed class OperatorClient : IDisposable
         if (response.StatusCode == HttpStatusCode.Accepted) return null;
         using var json = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(token));
         return json.RootElement.TryGetProperty("reason", out var reason) ? reason.GetString() : "refused";
+    }
+
+    // A line of conversation, as Studio sends it. The test provider answers.
+    internal async Task<Guid> Chat(CancellationToken token)
+    {
+        var id = Guid.NewGuid();
+        using var response = await _http.PostAsJsonAsync("/api/chat", new { v = 1, correlationId = id, text = "Hello", mode = "english", allowHumor = true }, token);
+        response.EnsureSuccessStatusCode();
+        return id;
     }
 
     internal async Task<byte[]?> Snapshot(Guid session, CancellationToken token)

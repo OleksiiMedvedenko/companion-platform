@@ -22,6 +22,7 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log, int idle
     // One shot: used up by the next photo or, for a lost reply, the next enable or photo.
     internal SimulatedFault Fault { get => (SimulatedFault)Volatile.Read(ref _fault); set => Volatile.Write(ref _fault, (int)value); }
     internal int Photos => _photos;
+    internal Guid LastReaction { get; private set; } // correlation id
     internal int Reactions => Volatile.Read(ref _reactions);
 
     internal int Looks => Volatile.Read(ref _looks);
@@ -261,6 +262,7 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log, int idle
                     break;
                 case "device.reaction" or "device.expression":
                     var command = frame.GetProperty("command");
+                    robot.LastReaction = command.GetProperty("correlationId").GetGuid();
                     Interlocked.Increment(ref robot._reactions);
                     robot.Log("Robot shows a face reaction.");
                     await Send("device.ack", new() { ["commandId"] = command.GetProperty("id").GetGuid(), ["correlationId"] = command.GetProperty("correlationId").GetGuid(),

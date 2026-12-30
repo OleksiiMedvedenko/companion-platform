@@ -147,7 +147,7 @@ internal sealed class SelfCheck(RunFolder run, SimulatedRobot robot, OperatorCli
         Check(await operators.Post("talk-on", session, token) is null, "Voice of the PC again");
         await Reports(true);
         await Look(null, "pixel 63D9FF"); // nobody repeats it
-        Check(await operators.Post("dialog-off", session, token) is null, "Conversation faces off");
+        await Replies(session);
         Console.WriteLine("PASS look, mouth with the voice, state report");
 
         async Task Look(string? action, string face)
@@ -157,6 +157,23 @@ internal sealed class SelfCheck(RunFolder run, SimulatedRobot robot, OperatorCli
         }
         Task Reports(bool talking) => Until(async () => (await operators.Physical(token))?.GetProperty("robot") is { ValueKind: JsonValueKind.Object } report &&
             report.GetProperty("talking").GetBoolean() == talking, $"Robot reports talking {talking}");
+    }
+
+    // A quick talk: the face of the newest reply waits for the one before, those between are dropped.
+    private async Task Replies(Guid session)
+    {
+        await Until(async () => (await operators.Physical(token))!.Value.GetProperty("expressionReady").GetBoolean(), "Ready for a face", 8000);
+        var shown = robot.Reactions;
+        var first = await operators.Chat(token);
+        await Until(() => Task.FromResult(robot.Reactions == shown + 1 && robot.LastReaction == first), "Face of the first reply");
+        await operators.Chat(token);
+        var newest = await operators.Chat(token);
+        await Until(() => Task.FromResult(robot.LastReaction == newest), "Face of the newest reply", 8000);
+        Check(robot.Reactions == shown + 2, "The reply between has no face");
+        await operators.Chat(token);
+        Check(await operators.Post("dialog-off", session, token) is null, "Conversation faces off");
+        await Task.Delay(5500, token);
+        Check(robot.Reactions == shown + 2, "No waiting face after the switch is off");
     }
 
     private async Task Stick(Guid session)
