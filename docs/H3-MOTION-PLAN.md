@@ -238,7 +238,7 @@ Built on 2026-12-28, not yet on the robot. All numbers are provisional until the
 
 ## Live camera picture (4.8f)
 
-Written 2026-12-30, tested on the PC, not yet on the robot.
+Written 2026-12-30, tested on the PC, in build `77843399`, not yet on the robot.
 
 - One operation of the camera, `device.capture` with the profile `qvgaJpegView`. It ends with its grant of up to 5 minutes, a revoke, Stop or a
   lost connection. The Host asks for a new grant by itself while somebody looks.
@@ -311,4 +311,4 @@ The third image (4.6b) replaces the reading with one slow move:
 | 4.8c | Done 2026-12-28. Contract, Host and simulator | PC |
 | 4.8d | Done 2026-12-28. The stick on the Moves page, tried with the simulator | PC |
 | 4.8e | Done 2026-12-29, direction and speed accepted by the owner, see [the package](HARDWARE-FOUNDATION-PLAN.md#joystick-build-of-2026-12-28) | Robot, own approval |
-| 4.8f | A live picture beside the stick, also during a move: [design](#live-camera-picture-48f). Written 2026-12-30, waits for the build | PC, then robot |
+| 4.8f | A live picture beside the stick, also during a move: [design](#live-camera-picture-48f). Built 2026-12-30 (`77843399`), waits for the robot | PC, then robot |

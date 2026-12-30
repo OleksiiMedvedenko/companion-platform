@@ -206,6 +206,10 @@ the main plan. One package, "feelings", written on the PC first. The write needs
 
 **Build `cce34747`, "a move for each feeling", asked for by the owner after that look, is on the robot since the same evening, accepted, OTA0 VALID. The owner looked at the petting: good, the vibration too. Wishes for the next build, done in the source: an offence lasts 30 s longer, and hearts come back only after a wary time:** each face has its own move and vibration, two more strokes bring hearts, no shaking at the end. All of it: [FEELINGS](FEELINGS.md).
 
+**Build `77843399` is ready since 2026-12-30 and waits for the owner's approval:** the longer offence, the turn away every time and the
+live camera picture. Two equal builds, audit and rehearsal passed, all tests on the PC too. To look at on the robot: turning away under petting,
+the picture during a move, memory and the time of the encoder.
+
 The stock firmware has no vibration of its own: under the hand it moves by 15 to 40 degrees with a new goal every 20 ms, each to be
 reached in 20 ms. The fine vibration copies that sharpness: ±0.8 to ±1.8 degrees every 40 ms, a little different each time; the USB
 report shows the last size as `buzz`, and the owner accepted it.
