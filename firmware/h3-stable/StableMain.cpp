@@ -80,7 +80,9 @@ koko::studio::Speech speech;
 Expression shown = Expression::neutral;
 PoseSource shownBy = PoseSource::own;
 unsigned steers = 0, pets[8]{}, buzz = 0; // pets: how each kind of petting was answered; buzz: size of the last vibration
+h3::TurnAway turnAway;
 bool turnedAway = false; // offended: the head looks away until it forgives
+bool turning = false; // it turns away now, also under a hand
 int wishSpeed = 150;
 unsigned leans = 0, talks = 0, named = 0; // named: one bit for each kind of move finished
 HeadAction hubAction = HeadAction::none;
@@ -412,7 +414,18 @@ void loop() {
         answering = false;
         if (!h3::headArrived()) petting.missed();
     }
-    const auto petted = petting.step(stamp, felt, stroked, alive, pettable && (!h3::headMoving() || h3::headWaiting()));
+    // Offended: turns away when the anger is over, and back when it forgives.
+    const bool away = taste.turned(stamp) && rest.stage() == h3::Rest::Stage::awake;
+    turning = turning && h3::headMoving();
+    if (const auto to = turnAway.step(stamp, away, pettable && !h3::headMoving(), h3::headPose(), random)) {
+        auto path = h3::path_to(*to, 300);
+        path.gentle = true;
+        startMove(path, MoveState::pet);
+        turning = h3::headMoving();
+    }
+    const bool leaves = turnAway.pending();
+    if (leaves) wish.reset();
+    const auto petted = petting.step(stamp, felt, stroked, alive, pettable && !leaves && (!h3::headMoving() || h3::headWaiting()));
     if (petted == h3::Petting::Answer::lift) ++pets[static_cast<unsigned>(taste.reply())];
     if (petted == h3::Petting::Answer::lift && h3::headWaiting()) { h3::goHead(); ++leans; answering = true; }
     else if (petted != h3::Petting::Answer::none) {
@@ -425,11 +438,9 @@ void loop() {
         answering = leaning && !path.wait;
         if (!leaning && !path.wait && path.count) petting.missed();
     }
-    // Offended: turns away when the anger is over, and back when it forgives.
-    if (const bool turned = taste.turned(stamp); turned != turnedAway && alive && !hubFirst) {
-        turnedAway = turned;
-        wish = turned ? h3::PetTaste::away(random) : h3::IdleHead::home;
-        wishSpeed = turned ? 300 : 180;
+    if (away != turnedAway && alive && !hubFirst) {
+        turnedAway = away;
+        if (!away) { wish = h3::IdleHead::home; wishSpeed = 180; }
     }
     const auto nod = drowsy.step(stamp, rest.stage() == h3::Rest::Stage::resting, random);
     if (nod != h3::Drowsy::Nod::none && movable && !h3::headMoving()) {
@@ -465,7 +476,7 @@ void loop() {
         hubMove = h3::headMoving();
         if (hubMove && !pump->moveStarted(now())) pump->halt(now(), submit);
     }
-    h3::serveHeadMove(hubMove ? pump->moveActive() : steered ? steerable : movable || (leaning && pettable));
+    h3::serveHeadMove(hubMove ? pump->moveActive() : steered ? steerable : turning ? pettable : leaves && h3::headWaiting() ? false : movable || (leaning && pettable));
     if (hubMove && !h3::headMoving()) {
         hubMove = false;
         if (h3::headArrived()) named |= 1u << static_cast<unsigned>(hubAction);

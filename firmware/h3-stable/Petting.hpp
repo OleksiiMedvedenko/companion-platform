@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include <optional>
 #include "../KoKoH1/src/StudioPoses.hpp"
 #include "../h3-review/HeadMotion.hpp"
 
@@ -146,7 +147,7 @@ private:
         feeling_ = PetFeeling::offended;
         const auto sulks = sulkMin + static_cast<std::uint32_t>(random() * (sulkMax - sulkMin));
         sulkUntil_ = now + sulks;
-        crossUntil_ = now + static_cast<std::uint32_t>(sulks * (.3 + random() * .5));
+        crossUntil_ = now + static_cast<std::uint32_t>(sulks * (.1 + random() * .2));
     }
     template<class Random>
     void choose(std::uint64_t now, int mood, Random random) {
@@ -191,5 +192,32 @@ private:
     PetReply reply_ = PetReply::hearts;
     PetFeeling feeling_ = PetFeeling::pleased;
     studio::Expression fond_ = studio::Expression::affection;
+};
+
+// Offended: the head always turns away and stays there. A hand may hold it up, but not call it off.
+class TurnAway {
+public:
+    static constexpr std::uint32_t againMs = 1200;
+    static constexpr int near = 60; // tenths of a degree
+    // Where to turn now, if at all. free: no move runs, and at is where the head is.
+    template<class Random>
+    std::optional<HeadPose> step(std::uint64_t now, bool turned, bool free, HeadPose at, Random random) {
+        if (!turned) { began_ = pending_ = false; return {}; }
+        if (!began_) pending_ = true;
+        if (!free) return {};
+        if (!began_) {
+            began_ = true; next_ = now; to_ = PetTaste::away(random);
+            if ((at.yaw > 200 && to_.yaw < 0) || (at.yaw < -200 && to_.yaw > 0)) to_.yaw = -to_.yaw; // already half turned: the same way
+        }
+        pending_ = at.yaw < to_.yaw - near || at.yaw > to_.yaw + near;
+        if (!pending_ || now < next_) return {};
+        next_ = now + againMs;
+        return to_;
+    }
+    bool pending() const { return pending_; } // goes before every answer to a stroke
+private:
+    HeadPose to_{};
+    std::uint64_t next_ = 0;
+    bool began_ = false, pending_ = false;
 };
 }

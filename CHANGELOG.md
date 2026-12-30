@@ -2,6 +2,7 @@
 
 ## Next robot build
 
+- Robot: offended Companion turns its head away every time, also while it is still being petted. The angry part before that is short.
 - Robot: an offence lasts 50 to 90 seconds. Afterwards Companion stays wary for 15 to 30 seconds, then takes one careful stroke, and only then shows hearts again.
 
 ## 2026-12-30 | Memory of the owner

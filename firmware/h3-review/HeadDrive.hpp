@@ -245,9 +245,14 @@ private:
         }
         // No room that way, for example after a few nods upwards: the other way round, never no move.
         const bool room = (!up || measured_.pitch + up <= high) && (!down || measured_.pitch + down >= low);
+        bool side = true; // the same sideways, so that strokes never walk the head out of its range
+        for (int i = 0; i < path_.count; ++i) {
+            const int yaw = path_.legs[static_cast<unsigned>(i)].yaw, to = measured_.yaw + yaw;
+            side = side && !(yaw > 0 && to > idleLimits.yaw) && !(yaw < 0 && to < -idleLimits.yaw);
+        }
         for (auto& leg : path_.legs) {
             if (path_.relative) {
-                leg = {measured_.yaw + leg.yaw, measured_.pitch + (room ? leg.pitch : -leg.pitch)};
+                leg = {measured_.yaw + (side ? leg.yaw : -leg.yaw), measured_.pitch + (room ? leg.pitch : -leg.pitch)};
                 const int top = measured_.pitch > high ? measured_.pitch : high;
                 if (leg.pitch > top) leg.pitch = top;
             }

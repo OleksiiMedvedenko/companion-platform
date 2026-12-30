@@ -50,13 +50,14 @@ stateDiagram-v2
 | Pleased | Hearts, shy, smile, one open eye |
 | Enough | 75 % skeptical, otherwise still a fond one |
 | Annoyed | 60 % angry, 40 % skeptical |
-| Offended, angry part (the first 30 to 80 % of the time) | Angry |
+| Offended, angry part (the first 10 to 30 % of the time) | Angry |
 | Offended, quiet part (the head is turned away) | 70 % offended without a move, 30 % angry |
 | Wary, 15 to 30 s after an offence | Skeptical. The next stroke after that is shy or a smile, and only then hearts come back |
 
 - Each petting counts 1, each further stroke in the same petting half. A hand that stays longer than 4 s counts too.
 - Without touch one petting is forgotten every 90 s.
 - How much is too much is drawn anew after each calm period, and is more in a good mood.
+- Offended, it turns away every time, also under a hand that goes on petting: the turn goes before any answer to a stroke. A hand that holds the head is not fought. It tries again every 1.2 s.
 - While offended it does not look around. Stop, the joystick, a named move and a photo go first.
 
 ## Conversation

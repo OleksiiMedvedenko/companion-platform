@@ -1,5 +1,6 @@
 """Build and run firmware C++ tests on this PC with g++ or installed MSVC. No device I/O."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
 import runpy
@@ -50,39 +51,42 @@ def main():
         raise SystemExit("STOP: neither g++ nor Visual Studio C++ tools were found")
     cl = None if args.cxx else shutil.which("cl", path=env.get("PATH") or env.get("Path"))
     print("Compiler:", args.cxx or cl)
-    failed, count = [], 0
-    sources = sorted(TESTS.glob(args.pattern + ".cpp"))
-    with tempfile.TemporaryDirectory(prefix="native-", dir=SCRATCH if SCRATCH.is_dir() else None) as temp:
-        for source in sources:
-            for define in VARIANTS.get(source.stem, (None,)):
-                output = Path(temp) / f"{source.stem}-{count}.exe"
-                count += 1
-                if args.cxx:
-                    command = [args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
-                               "-fsanitize=undefined", "-fno-sanitize-recover=all", "-pthread",
-                               *(["-D" + define] if define else []), str(source), "-o", str(output)]
-                else:
-                    # GCC checks own the strict warnings; MSVC adds AddressSanitizer.
-                    command = [cl, "/nologo", "/std:c++17", "/permissive-", "/Zc:__cplusplus", "/utf-8", "/W3",
-                               "/EHsc", "/Zi", "/fsanitize=address", *(["/D" + define] if define else []),
-                               str(source), "/Fe:" + str(output)]
-                folders = [ROOT / "firmware", *(TESTS / name for name in INCLUDES.get(source.stem, ()))]
-                command += [("-I" if args.cxx else "/I") + str(folder) for folder in folders]
-                runs = [[str(output), str(value)] for value in SCENARIOS.get(source.stem, ())] or [[str(output)]]
-                if source.stem == "provision_packet_test":
-                    runs = [[str(output), str(provision_fixture(Path(temp)))]]
-                name = source.stem + (f" [{define}]" if define else "")
-                for step in (command, *runs):
-                    result = subprocess.run(step, cwd=temp, env=env, text=True, errors="replace",
-                                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)
-                    if result.returncode:
-                        failed.append(name)
-                        print(f"FAIL {name} ({'build' if step is command else 'run'})\n{result.stdout[-3000:]}")
-                        break
-                else:
-                    print("PASS", name)
-    print(f"{count - len(failed)}/{count} passed")
-    raise SystemExit(bool(failed) or not count)
+    jobs = [(source, define) for source in sorted(TESTS.glob(args.pattern + ".cpp")) for define in VARIANTS.get(source.stem, (None,))]
+
+    def check(job, folder):
+        source, define = job
+        folder.mkdir()
+        output = folder / f"{source.stem}.exe"
+        if args.cxx:
+            command = [args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+                       "-fsanitize=undefined", "-fno-sanitize-recover=all", "-pthread",
+                       *(["-D" + define] if define else []), str(source), "-o", str(output)]
+        else:
+            # GCC checks own the strict warnings; MSVC adds AddressSanitizer.
+            command = [cl, "/nologo", "/std:c++17", "/permissive-", "/Zc:__cplusplus", "/utf-8", "/W3",
+                       "/EHsc", "/Zi", "/fsanitize=address", *(["/D" + define] if define else []),
+                       str(source), "/Fe:" + str(output)]
+        folders = [ROOT / "firmware", *(TESTS / name for name in INCLUDES.get(source.stem, ()))]
+        command += [("-I" if args.cxx else "/I") + str(path) for path in folders]
+        runs = [[str(output), str(value)] for value in SCENARIOS.get(source.stem, ())] or [[str(output)]]
+        if source.stem == "provision_packet_test":
+            runs = [[str(output), str(provision_fixture(folder))]]
+        name = source.stem + (f" [{define}]" if define else "")
+        for step in (command, *runs):
+            result = subprocess.run(step, cwd=folder, env=env, text=True, errors="replace",
+                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)
+            if result.returncode:
+                return False, f"FAIL {name} ({'build' if step is command else 'run'})\n{result.stdout[-3000:]}"
+        return True, "PASS " + name
+
+    passed, count = 0, len(jobs)
+    with tempfile.TemporaryDirectory(prefix="native-", dir=SCRATCH if SCRATCH.is_dir() else None) as temp, \
+            ThreadPoolExecutor(min(8, max(1, (os.cpu_count() or 2) // 2))) as pool:
+        for ok, text in pool.map(check, jobs, [Path(temp) / str(i) for i in range(count)]):
+            passed += ok
+            print(text, flush=True)
+    print(f"{passed}/{count} passed")
+    raise SystemExit(passed != count or not count)
 
 
 if __name__ == "__main__":

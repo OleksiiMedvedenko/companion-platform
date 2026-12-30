@@ -41,9 +41,9 @@ struct Neck final : HeadIo {
 struct Robot {
     std::uint32_t seed;
     Neck neck; HeadWatchdog dog; HeadDrive drive{neck, dog, HeadLimits{700, -20, 600, 350}};
-    Petting petting; PetTaste taste; LocalReaction reaction;
+    Petting petting; PetTaste taste; LocalReaction reaction; TurnAway turnAway;
     std::uint64_t now = 100000;
-    bool answering = false, waiting = false, alive = true;
+    bool answering = false, waiting = false, alive = true, cut = false, reached = false;
     int mood = 60, leans = 0;
     Pose face = Pose::neutral;
     struct Sample { std::uint64_t at; double pitch; };
@@ -61,14 +61,22 @@ struct Robot {
         if (now % 20 == 0) {
             neck.now = static_cast<std::uint32_t>(now); neck.pass();
             if (!waiting) drive.go();
-            drive.step(neck.now, alive); dog.serve(neck.now, neck);
+            drive.step(neck.now, alive && !cut); cut = false; dog.serve(neck.now, neck);
             if (!drive.busy()) waiting = false;
             assert(drive.fault() == HeadFault::none);
             track.push_back({now, neck.pitch});
         }
         taste.step(now, touch, stroke, mood, chance);
         if (answering && !drive.busy()) { answering = false; if (!drive.completed()) petting.missed(); }
-        const auto answer = petting.step(now, touch, stroke, alive, alive && (!drive.busy() || waiting));
+        if (const auto to = turnAway.step(now, taste.turned(now), !drive.busy(), {static_cast<int>(neck.yaw), static_cast<int>(neck.pitch)}, chance)) {
+            auto path = path_to(*to, 300);
+            path.gentle = true;
+            start(path);
+        }
+        reached = taste.turned(now) && (reached || std::abs(neck.yaw) >= 400);
+        const bool leaves = turnAway.pending();
+        cut = cut || (leaves && waiting);
+        const auto answer = petting.step(now, touch, stroke, alive, alive && !leaves && (!drive.busy() || waiting));
         if (answer == Petting::Answer::lift) ++leans;
         if (answer == Petting::Answer::lift && waiting) { waiting = false; answering = true; }
         else if (answer != Petting::Answer::none) {
@@ -124,6 +132,25 @@ int main() {
                         assert(!robot.drive.busy() && robot.neck.pitch < 620 && robot.neck.pitch > -30);
                     }
     assert(hearts > 1000 && fond > 300);
+    // Offended: it turns away each time, also when the petting never stops or the hand holds the head for a while.
+    int turns = 0;
+    for (std::uint32_t seed = 1; seed <= 60; ++seed)
+        for (const unsigned pause : {500u, 900u, 2500u})
+            for (const unsigned hold : {200u, 900u, 2500u})
+                for (const int load : {50, 400}) {
+                    Robot robot(seed * 104729 + pause + hold, 200);
+                    robot.mood = static_cast<int>(seed * 37 % 101);
+                    const auto stroke = [&](int force) { robot.pet(hold, pause, force); };
+                    for (int i = 0; i < 80 && !robot.taste.turned(robot.now); ++i) stroke(50);
+                    assert(robot.taste.turned(robot.now));
+                    for (int i = 0; load > 300 && i < 3; ++i) stroke(load);
+                    const auto from = robot.now;
+                    while (robot.taste.turned(robot.now) && !robot.reached) stroke(50);
+                    assert(robot.now - from < 12000);
+                    while (robot.taste.turned(robot.now)) { stroke(50); assert(!robot.taste.turned(robot.now) || std::abs(robot.neck.yaw) > 250); }
+                    ++turns;
+                }
+    assert(turns == 1080);
     { // Not allowed to move: no answer, and none saved up for later.
         Robot robot(5, 200); robot.alive = false;
         robot.pet(600, 1000); robot.alive = true; robot.pet(0, 3000);
