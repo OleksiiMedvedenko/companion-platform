@@ -385,6 +385,51 @@ public sealed class OllamaAiProviderTests
         Assert.Equal(emotion, reply.Emotion);
     }
 
+    private sealed class StubEncyclopedia(IReadOnlyList<string>? notes) : IEncyclopedia
+    {
+        public List<string> Queries { get; } = [];
+        public bool Available => true;
+        public Task<IReadOnlyList<string>?> FindAsync(string query, CancellationToken cancellationToken)
+        {
+            Queries.Add(query);
+            return Task.FromResult(notes);
+        }
+    }
+
+    [Theory]
+    [InlineData("Тіні забутих предків", false, "Повість Коцюбинського.", 2)]
+    [InlineData("Тіні забутих предків", false, null, 2)]
+    [InlineData("", false, "Повість Коцюбинського.", 1)]
+    [InlineData("Робот", true, "Машина.", 1)]
+    public async Task LooksUpOnlyWhatTheModelAsksFor(string title, bool hurt, string? note, int calls)
+    {
+        var bodies = new List<JsonElement>();
+        using var handler = new Handler(async (message, ct) =>
+        {
+            using var json = JsonDocument.Parse(await message.Content!.ReadAsStringAsync(ct));
+            bodies.Add(json.RootElement.Clone());
+            return Response(Envelope(bodies.Count == 1
+                ? JsonSerializer.Serialize(new { thought = "Hm.", lookup = title, hurt, text = "Перша.", locale = "uk-UA", emotion = "neutral" })
+                : JsonSerializer.Serialize(new { hurt = false, text = "Друга.", locale = "uk-UA", emotion = "neutral" })));
+        });
+        var encyclopedia = new StubEncyclopedia(note is null ? null : [note]);
+        var reply = await new OllamaAiProvider(new Factory(handler), new(), encyclopedia: encyclopedia)
+            .GenerateAsync(Request("uk-UA"), TestContext.Current.CancellationToken);
+        Assert.Equal(calls, bodies.Count);
+        Assert.Equal(calls == 1 ? "Перша." : "Друга.", reply.Text);
+        Assert.Equal(calls == 1 ? [] : [title], encyclopedia.Queries);
+        Assert.True(bodies[0].GetProperty("format").GetProperty("properties").TryGetProperty("lookup", out _));
+        if (calls == 1) return;
+        Assert.False(bodies[1].GetProperty("format").GetProperty("properties").TryGetProperty("lookup", out _));
+        Assert.Equal(note is not null, bodies[1].GetProperty("messages")[0].GetProperty("content").GetString()!.Contains("Коцюбинського", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("""{"notes":["Перша","",5,"Друга"]}""", 2)]
+    [InlineData("""{"notes":[]}""", 0)]
+    [InlineData("""{"error":true}""", null)]
+    public void ReadsEncyclopediaNotes(string line, int? count) => Assert.Equal(count, LocalEncyclopedia.Parse(line)?.Count);
+
     [Fact]
     public async Task HurtSurvivesALanguageCorrection()
     {

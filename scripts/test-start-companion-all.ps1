@@ -39,6 +39,11 @@ param(`$AiProvider, `$LocalModel, [switch]`$NoContextualText, [switch]`$Contextu
         Set-CompanionContextEnvironment -Data $scratch -AiProvider ollama -Disabled
         if ($env:COMPANION_CONTEXT_DATA) { throw 'Disabled context was enabled.' }
     } finally { $env:COMPANION_CONTEXT_DATA = $priorData }
+    $priorWiki = $env:COMPANION_WIKI_DATA
+    try {
+        Set-CompanionWikiEnvironment -Data $dir -AiProvider ollama
+        if ($env:COMPANION_WIKI_DATA) { throw 'Missing Wikipedia was enabled.' }
+    } finally { $env:COMPANION_WIKI_DATA = $priorWiki }
     foreach ($code in 0, 1, 2) {
         [IO.File]::WriteAllText($renewal, "raise SystemExit($code)")
         $stopped = $false

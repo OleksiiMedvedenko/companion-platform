@@ -40,6 +40,7 @@ if (builder.Environment.IsDevelopment())
     builder.Services.AddSingleton<LocalPiperVoice>();
     builder.Services.AddSingleton<LocalHolosVoice>();
     builder.Services.AddSingleton<LocalTranscriber>();
+    builder.Services.AddSingleton<IEncyclopedia, LocalEncyclopedia>();
     builder.Services.AddSingleton<LocalSpeechVoice>();
     builder.Services.AddSingleton(services => new SimulationEventQueue(
         services.GetRequiredService<SimulationService>(), services.GetRequiredService<TimeProvider>()));

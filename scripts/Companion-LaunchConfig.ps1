@@ -41,6 +41,17 @@ function Get-CompanionStudioConfig {
     return $config
 }
 
+function Set-CompanionWikiEnvironment {
+    param([string]$Data, [string]$AiProvider)
+    $env:COMPANION_WIKI_DATA = $null
+    $wiki = Join-Path $Data 'offline-wiki'
+    if ($AiProvider -eq 'ollama' -and (Test-Path -LiteralPath (Join-Path $wiki 'env\Scripts\python.exe') -PathType Leaf) -and
+        (Test-Path -LiteralPath (Join-Path $wiki 'uk-mini.zim') -PathType Leaf)) {
+        $env:COMPANION_WIKI_DATA = $wiki
+        Write-Host 'Offline Wikipedia enabled.'
+    }
+}
+
 function Set-CompanionContextEnvironment {
     param([string]$Data, [string]$AiProvider, [switch]$Disabled, [switch]$Required)
     $env:COMPANION_CONTEXT_DATA = $null
