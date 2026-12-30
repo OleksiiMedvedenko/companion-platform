@@ -9,7 +9,7 @@ public interface IEncyclopedia
     bool Available { get; }
 
     // Null means that the search itself failed. An empty list means that nothing was found.
-    Task<IReadOnlyList<string>?> FindAsync(string query, CancellationToken cancellationToken);
+    Task<IReadOnlyList<string>?> FindAsync(string query, string question, CancellationToken cancellationToken);
 }
 
 // A local worker over a downloaded Wikipedia. The query never leaves the computer.
@@ -24,7 +24,7 @@ public sealed class LocalEncyclopedia(ILogger<LocalEncyclopedia> logger) : IEncy
     private string Archive => Path.Combine(_data!, "uk-mini.zim");
     public bool Available => _data is not null && File.Exists(_worker) && File.Exists(Python) && File.Exists(Archive);
 
-    public async Task<IReadOnlyList<string>?> FindAsync(string query, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<string>?> FindAsync(string query, string question, CancellationToken cancellationToken)
     {
         if (!Available || query.Length is < 1 or > 80) return null;
         await _slot.WaitAsync(cancellationToken);
@@ -33,7 +33,7 @@ public sealed class LocalEncyclopedia(ILogger<LocalEncyclopedia> logger) : IEncy
         try
         {
             if (_process is null || _process.HasExited) await StartAsync(timeout.Token);
-            await _process!.StandardInput.WriteLineAsync(JsonSerializer.Serialize(new { query }).AsMemory(), timeout.Token);
+            await _process!.StandardInput.WriteLineAsync(JsonSerializer.Serialize(new { query, question }).AsMemory(), timeout.Token);
             await _process.StandardInput.FlushAsync(timeout.Token);
             var line = await _process.StandardOutput.ReadLineAsync(timeout.Token);
             if (line is null || line.Length > 64 * 1024) throw new IOException("Invalid worker response.");

@@ -32,6 +32,13 @@ class LanguageTests(unittest.TestCase):
         self.assertIsNone(worker.select_slavic_language({"uk": -0.5, "pl": -0.55}))
         self.assertIsNone(worker.select_slavic_language({"uk": None, "pl": -0.3}))
 
+    def test_close_scores_follow_the_sound(self):
+        close = {"uk": -0.36, "pl": -0.47}
+        self.assertEqual(worker.select_slavic_language(close, [("ru", 0.56), ("uk", 0.23), ("pl", 0.04)]), "uk")
+        self.assertEqual(worker.select_slavic_language(close, [("pl", 0.97), ("ru", 0.01)]), "pl")
+        self.assertIsNone(worker.select_slavic_language(close, [("pl", 0.40), ("ru", 0.25)]))
+        self.assertIsNone(worker.select_slavic_language(close, [("id", 0.9), ("uk", 0.05)]))
+
     def test_auto_compares_candidates_when_detector_reports_russian(self):
         audio = io.BytesIO()
         with wave.open(audio, "wb") as wav:

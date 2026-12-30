@@ -47,7 +47,7 @@ $warmClient = $null
 $children = New-Object 'System.Collections.Generic.List[System.Diagnostics.Process]'
 $keys = @('COMPANION_DEVICE_GATEWAY_CONFIG', 'COMPANION_STUDIO_OPERATOR_CONFIG', 'COMPANION_HOLOS_DATA', 'COMPANION_STT_DATA', 'COMPANION_CONTEXT_DATA', 'COMPANION_WIKI_DATA', 'COMPANION_PIPER_PYTHON', 'COMPANION_PIPER_MODEL_UK', 'COMPANION_PIPER_MODEL_PL', 'COMPANION_PIPER_MODEL_EN', 'COMPANION_PIPER_NAME_UK', 'COMPANION_PIPER_NAME_PL', 'COMPANION_PIPER_NAME_EN',
     'COMPANION_PIPER_SPEED_UK', 'COMPANION_PIPER_SPEED_PL', 'COMPANION_PIPER_SPEED_EN', 'COMPANION_PIPER_SPEAKER_UK', 'COMPANION_PIPER_SPEAKER_PL', 'COMPANION_PIPER_SPEAKER_EN', 'ASPNETCORE_ENVIRONMENT', 'DOTNET_ENVIRONMENT', 'Ai__Provider',
-    'Ai__Ollama__BaseUrl', 'Ai__Ollama__Model', 'Ai__Ollama__GpuLayers', 'OLLAMA_HOST', 'OLLAMA_MODELS', 'OLLAMA_NO_CLOUD', 'TEMP', 'TMP')
+    'Ai__Ollama__BaseUrl', 'Ai__Ollama__Model', 'Ai__Ollama__GpuLayers', 'Ai__Ollama__LlamaServer', 'Ai__Ollama__ApiKey', 'LLAMA_API_KEY', 'OLLAMA_HOST', 'OLLAMA_MODELS', 'OLLAMA_NO_CLOUD', 'TEMP', 'TMP')
 $original = @{}
 foreach ($key in $keys) { $original[$key] = [Environment]::GetEnvironmentVariable($key, 'Process') }
 
@@ -65,6 +65,24 @@ try {
         if (-not (Test-Path -LiteralPath $models -PathType Container)) { throw 'Local model storage is missing on D:.' }
         New-Item -ItemType Directory -Path $runtime -Force | Out-Null
         $session = [Guid]::NewGuid().ToString('N')
+        $env:Ai__Ollama__LlamaServer = $null
+        $env:Ai__Ollama__ApiKey = $null
+        $llama = Get-CompanionLlama -Data $data -Model $LocalModel
+        if ($llama) {
+            # The key keeps web pages in the browser away from the model.
+            $llamaKey = [Guid]::NewGuid().ToString('N')
+            $env:LLAMA_API_KEY = $llamaKey
+            $modelServer = Start-Process -FilePath $llama.Server -ArgumentList $llama.Arguments -WindowStyle Hidden -RedirectStandardError (Join-Path $runtime "$session-llama-error.log") -RedirectStandardOutput (Join-Path $runtime "$session-llama-out.log") -PassThru
+            $children.Add($modelServer)
+            Restore-CompanionEnvironment
+            Start-Sleep -Seconds 1
+            if ($modelServer.HasExited) { throw 'The local model server exited. Check its D: runtime log.' }
+            $env:Ai__Ollama__LlamaServer = 'true'
+            $env:Ai__Ollama__ApiKey = $llamaKey
+            $env:Ai__Ollama__BaseUrl = 'http://127.0.0.1:11435'
+            $env:Ai__Ollama__Model = $LocalModel
+            Write-Host "Local model: $LocalModel through llama.cpp (D: storage, no cloud). It loads in about half a minute."
+        } else {
         $env:OLLAMA_HOST = '127.0.0.1:11435'
         $env:OLLAMA_MODELS = $models
         $env:OLLAMA_NO_CLOUD = '1'
@@ -100,6 +118,7 @@ try {
         $warmBody = @{ model = $LocalModel; keep_alive = '30m'; options = $modelOptions } | ConvertTo-Json
         $warmContent = New-Object System.Net.Http.StringContent($warmBody, [Text.Encoding]::UTF8, 'application/json')
         $warming = $warmClient.PostAsync('http://127.0.0.1:11435/api/generate', $warmContent)
+        }
     }
     Set-CompanionHostEnvironment -Config $config -AiProvider $AiProvider
     $data = Join-Path (Split-Path -Parent $project) 'KoKo-Temp'

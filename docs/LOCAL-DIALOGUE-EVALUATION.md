@@ -311,6 +311,20 @@ With the [offline Wikipedia](adr/0028-offline-wikipedia.md) the sets gave 27/29,
 [fact set](../scripts/dialogue-evaluation/fact-cases.json) 20/21 instead of 15/21. One of these misses is a correct answer that a pattern rejected.
 The hurt judgement was then 39 of 39, twice. Weak spots that remain: counting back from a time, and an earlier false claim that is defended.
 
+### The same day, faster
+
+llama.cpp, shorter thoughts and better article search, see [ADR-0029](adr/0029-faster-replies.md). Speech recognition was loaded on the same card.
+
+| Run | Set 1 | Set 2 | Set 3 | Facts | Hurt | Median of sets 1 to 3 |
+|---|---|---|---|---|---|---|
+| Before | 27/29 | 17/18 | 13/16 | 20/21 | 39/39 | 3.4 s |
+| Shorter thoughts | 28/29 | 18/18 | 14/16 | 18/21 | 39/39 | 1.5 to 1.7 s |
+| Final, with the new article search | 27/29 | 17/18 | 13/16 | 19/21 | 38/39 | 1.9 s |
+
+One run each, so a difference of one or two is noise. A fact takes about 4 s because the model answers twice, a joke 3 to 6 s.
+In the real Host the time from the end of a synthetic phrase to the finished voice was 2.2 to 5 s for most of 12 phrases, and 7 to 9 s for
+two that needed the encyclopedia. Still weak: names of people in Ukrainian spelling, the deepest cave, jokes.
+
 - Full thinking is worse here: 10 to 43 s, and for jokes it ran out of 1500 tokens without an answer.
 - The model does not reliably know some Ukrainian names: it gives a wrong author for "Тіні забутих предків" in most runs.
 

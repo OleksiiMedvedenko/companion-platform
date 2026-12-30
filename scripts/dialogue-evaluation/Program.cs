@@ -39,7 +39,8 @@ if (args.Length is < 4 or > 5 || args[3] is not ("baseline" or "repair" or "inte
 }
 
 var options = new OllamaOptions { BaseUrl = args[0], Model = args[1],
-    GpuLayers = int.TryParse(Environment.GetEnvironmentVariable("COMPANION_EVAL_GPU_LAYERS"), out var layers) ? layers : null };
+    GpuLayers = int.TryParse(Environment.GetEnvironmentVariable("COMPANION_EVAL_GPU_LAYERS"), out var layers) ? layers : null,
+    LlamaServer = Environment.GetEnvironmentVariable("COMPANION_EVAL_LLAMA") == "1", ApiKey = Environment.GetEnvironmentVariable("LLAMA_API_KEY") };
 options.Validate();
 var json = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
 var cases = JsonSerializer.Deserialize<EvaluationCase[]>(await File.ReadAllTextAsync(args[2]), json)

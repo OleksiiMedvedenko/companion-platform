@@ -7,6 +7,13 @@
 - Host: nice petting lifts the mood, too much lowers it, a good mood fades slowly, a bad one is over within a minute, after several insults within three, by chance. Hurtful words in a conversation lower the mood by 15; the face is angry, offended or crying, by chance and mood: never crying in a good mood, mostly in a bad one.
 - Studio: a sarcastic remark after too much petting, written by the local model and spoken by the PC, with a switch, off by default; a photo after each stop of the joystick, with a switch; the Emotions page marks which faces Companion shows by itself and which only a button shows.
 
+## 2026-12-30 | Faster replies
+
+- Speech recognition runs on the graphics card with a larger model: 0.5 s instead of 5.6 s and fewer wrong words. Short phrases such as "Добре" are no longer rejected.
+- The same Gemma model runs through llama.cpp, thinks shorter and is warmed up at start. See ADR-0029.
+- The offline Wikipedia picks articles by the words of the question.
+- Without the new files on D: everything works as before.
+
 ## 2026-12-30 | The model decides for itself
 
 - Removed the stored jokes, the stored science notes and the word lists that chose when to think. The model decides how much to think and invents its own jokes.

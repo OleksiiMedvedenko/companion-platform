@@ -11,8 +11,12 @@ public sealed class LocalTranscriber(IHostEnvironment environment) : IDisposable
     private readonly SemaphoreSlim _slot = new(1, 1);
     private Process? _process;
 
-    public bool Available => _data is not null && File.Exists(_worker) &&
-        File.Exists(Path.Combine(_data, "stt-runtime", "Scripts", "python.exe")) &&
+    // The larger model on the graphics card when it is installed, otherwise the small one on the processor.
+    private string Python => File.Exists(Path.Combine(_data!, "stt-gpu", "turbo", "model.bin"))
+        && Path.Combine(_data!, "stt-gpu", "env", "Scripts", "python.exe") is var gpu && File.Exists(gpu)
+            ? gpu : Path.Combine(_data!, "stt-runtime", "Scripts", "python.exe");
+
+    public bool Available => _data is not null && File.Exists(_worker) && File.Exists(Python) &&
         File.Exists(Path.Combine(_data, "whisper-small", "model.bin")) &&
         File.Exists(Path.Combine(_data, "whisper-small", "tokenizer.json"));
 
@@ -24,28 +28,9 @@ public sealed class LocalTranscriber(IHostEnvironment environment) : IDisposable
         timeout.CancelAfter(TimeSpan.FromSeconds(60));
         try
         {
-            if (_process is null || _process.HasExited)
-            {
-                StopWorker();
-                var start = new ProcessStartInfo(Path.Combine(_data!, "stt-runtime", "Scripts", "python.exe"))
-                {
-                    UseShellExecute = false, CreateNoWindow = true,
-                    RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
-                    StandardInputEncoding = new UTF8Encoding(false), StandardOutputEncoding = Encoding.UTF8
-                };
-                foreach (var arg in new[] { "-I", "-B", _worker, _data! }) start.ArgumentList.Add(arg);
-                var process = new Process { StartInfo = start };
-                if (!process.Start()) { process.Dispose(); return null; }
-                _process = process;
-                _ = DrainErrorsAsync(process);
-                if (await process.StandardOutput.ReadLineAsync(timeout.Token) != "READY")
-                {
-                    StopWorker();
-                    return null;
-                }
-            }
+            if (!await EnsureReadyAsync(timeout.Token)) return null;
             var request = JsonSerializer.Serialize(new { language, wav = Convert.ToBase64String(wav) });
-            await _process.StandardInput.WriteLineAsync(request.AsMemory(), timeout.Token);
+            await _process!.StandardInput.WriteLineAsync(request.AsMemory(), timeout.Token);
             await _process.StandardInput.FlushAsync(timeout.Token);
             var line = await _process.StandardOutput.ReadLineAsync(timeout.Token);
             if (line is null || line.Length > 8192) { StopWorker(); return null; }
@@ -68,6 +53,38 @@ public sealed class LocalTranscriber(IHostEnvironment environment) : IDisposable
             return null;
         }
         finally { _slot.Release(); }
+    }
+
+    // Loads the model in advance, without any sound. The first phrase then does not wait for it.
+    public async Task WarmAsync(CancellationToken cancellationToken)
+    {
+        if (!Available || _process is { HasExited: false } || !await _slot.WaitAsync(0, cancellationToken)) return;
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(60));
+        try { await EnsureReadyAsync(timeout.Token); }
+        catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or IOException
+            or InvalidOperationException or OperationCanceledException) { StopWorker(); }
+        finally { _slot.Release(); }
+    }
+
+    private async Task<bool> EnsureReadyAsync(CancellationToken token)
+    {
+        if (_process is { HasExited: false }) return true;
+        StopWorker();
+        var start = new ProcessStartInfo(Python)
+        {
+            UseShellExecute = false, CreateNoWindow = true,
+            RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
+            StandardInputEncoding = new UTF8Encoding(false), StandardOutputEncoding = Encoding.UTF8
+        };
+        foreach (var arg in new[] { "-I", "-B", _worker, _data! }) start.ArgumentList.Add(arg);
+        var process = new Process { StartInfo = start };
+        if (!process.Start()) { process.Dispose(); return false; }
+        _process = process;
+        _ = DrainErrorsAsync(process);
+        if (await process.StandardOutput.ReadLineAsync(token) == "READY") return true;
+        StopWorker();
+        return false;
     }
 
     private static async Task DrainErrorsAsync(Process process)

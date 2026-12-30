@@ -21,6 +21,16 @@ public sealed class ModelReadinessTests
         Assert.Equal(expected, await readiness.ReadAsync(TestContext.Current.CancellationToken));
     }
 
+    [Theory]
+    [InlineData(HttpStatusCode.OK, "ready")]
+    [InlineData(HttpStatusCode.ServiceUnavailable, "notLoaded")]
+    [InlineData(HttpStatusCode.NotFound, "offline")]
+    public async Task ReportsLlamaServerHealth(HttpStatusCode status, string expected)
+    {
+        using var readiness = new ModelReadiness(new() { LlamaServer = true }, new Handler(path => path == "/health" ? "{}" : null, status));
+        Assert.Equal(expected, await readiness.ReadAsync(TestContext.Current.CancellationToken));
+    }
+
     [Fact]
     public async Task TestRepliesNeedNoModel()
     {
@@ -28,11 +38,11 @@ public sealed class ModelReadinessTests
         Assert.Equal("test", await readiness.ReadAsync(TestContext.Current.CancellationToken));
     }
 
-    private sealed class Handler(Func<string, string?> body) : HttpMessageHandler
+    private sealed class Handler(Func<string, string?> body, HttpStatusCode status = HttpStatusCode.OK) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
             Task.FromResult(body(request.RequestUri!.AbsolutePath) is { } text
-                ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(text) }
+                ? new HttpResponseMessage(status) { Content = new StringContent(text) }
                 : new HttpResponseMessage(HttpStatusCode.InternalServerError));
     }
 }

@@ -68,7 +68,7 @@ public sealed class OllamaAiProvider(IHttpClientFactory clients, OllamaOptions o
                 selectedReading, lookup: canLookUp);
             if (article is not null)
             {
-                notes = await encyclopedia!.FindAsync(article, cancellationToken);
+                notes = await encyclopedia!.FindAsync(article, request.Text, cancellationToken);
                 (reply, _) = await GenerateOnceAsync(request, false, cancellationToken, false, possibleReadings,
                     selectedReading, thought: false, notes: notes);
             }
@@ -132,11 +132,10 @@ public sealed class OllamaAiProvider(IHttpClientFactory clients, OllamaOptions o
 
         // The order matters: the model writes the thought before the answer.
         var properties = new Dictionary<string, object>();
-        if (thought) properties["thought"] = new { type = "string", minLength = 1, maxLength = 1200 };
+        if (thought) properties["thought"] = new { type = "string", minLength = 1, maxLength = 900 };
         if (lookup) properties["lookup"] = new { type = "string", maxLength = 80 };
         properties["hurt"] = new { type = "boolean" };
         properties["text"] = new { type = "string", minLength = 1, maxLength = DialogService.MaximumReplyLength };
-        properties["locale"] = new { type = "string", @enum = new[] { request.Locale } };
         properties["emotion"] = new { type = "string", @enum = new[] { "neutral", "happy" } };
         var schema = new { type = "object", additionalProperties = false, required = properties.Keys.ToArray(), properties };
         var messages = new List<object>
@@ -160,16 +159,16 @@ public sealed class OllamaAiProvider(IHttpClientFactory clients, OllamaOptions o
             }, QuotedHistoryJson);
         messages.Add(new { role = "user", content = contentText });
         var content = await SendAsync(messages, schema,
-            request.AllowHumor ? 0.7 : 0.4, thought ? 700 : 256, cancellationToken);
+            notes is not null ? 0.3 : request.AllowHumor ? 0.7 : 0.4, thought ? 550 : 256, cancellationToken);
         try
         {
             using var payload = JsonDocument.Parse(content);
             var value = payload.RootElement;
-            if (value.ValueKind != JsonValueKind.Object || value.EnumerateObject().Any(item => !properties.ContainsKey(item.Name))
+            if (value.ValueKind != JsonValueKind.Object || value.EnumerateObject().Any(item => !properties.ContainsKey(item.Name)
+                    && !(item.Name == "locale" && item.Value.ValueKind == JsonValueKind.String && item.Value.GetString() == request.Locale))
                 || value.EnumerateObject().GroupBy(item => item.Name).Any(group => group.Count() > 1)
                 || !TryString(value, "text", out var text) || string.IsNullOrWhiteSpace(text)
                 || text.Length > DialogService.MaximumReplyLength
-                || !TryString(value, "locale", out var locale) || locale != request.Locale
                 || !TryString(value, "emotion", out var emotion) || emotion is not ("neutral" or "happy"))
             {
                 throw new UnusableReplyException();
@@ -202,13 +201,22 @@ public sealed class OllamaAiProvider(IHttpClientFactory clients, OllamaOptions o
             ["options"] = settings, ["keep_alive"] = "30m"
         };
 
+        if (options.LlamaServer)
+            body = new()
+            {
+                ["messages"] = messages, ["stream"] = false, ["max_tokens"] = maximumTokens, ["temperature"] = temperature,
+                ["top_p"] = 0.9, ["top_k"] = 40, ["min_p"] = 0.05, ["cache_prompt"] = true,
+                ["response_format"] = new { type = "json_schema", json_schema = new { name = "reply", schema } }
+            };
+
         try
         {
             using var client = clients.CreateClient(ClientName);
-            using var message = new HttpRequestMessage(HttpMethod.Post, new Uri(address, "/api/chat"))
+            using var message = new HttpRequestMessage(HttpMethod.Post, new Uri(address, options.LlamaServer ? "/v1/chat/completions" : "/api/chat"))
             {
                 Content = JsonContent.Create(body)
             };
+            if (options.LlamaServer && options.ApiKey is { Length: > 0 } key) message.Headers.Authorization = new("Bearer", key);
             using var response = await client.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
             if (!response.IsSuccessStatusCode || response.Content.Headers.ContentLength > MaximumResponseBytes)
             {
@@ -225,11 +233,18 @@ public sealed class OllamaAiProvider(IHttpClientFactory clients, OllamaOptions o
 
             using var envelope = JsonDocument.Parse(bytes.AsMemory(0, count));
             var root = envelope.RootElement;
-            if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("done", out var done)
-                || done.ValueKind != JsonValueKind.True || !root.TryGetProperty("message", out var reply)
+            if (options.LlamaServer)
+            {
+                if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("choices", out var choices)
+                    || choices.ValueKind != JsonValueKind.Array || choices.GetArrayLength() != 1) throw new UnusableReplyException();
+                root = choices[0];
+            }
+            else if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("done", out var done)
+                || done.ValueKind != JsonValueKind.True) throw new UnusableReplyException();
+            if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("message", out var reply)
                 || reply.ValueKind != JsonValueKind.Object || !TryString(reply, "role", out var role)
                 || role != "assistant" || !TryString(reply, "content", out var content)
-                || (root.TryGetProperty("done_reason", out var reason)
+                || (root.TryGetProperty(options.LlamaServer ? "finish_reason" : "done_reason", out var reason)
                     && (reason.ValueKind != JsonValueKind.String || reason.GetString() != "stop"))
                 || (reply.TryGetProperty("tool_calls", out var tools)
                     && tools.ValueKind != JsonValueKind.Null

@@ -40,6 +40,7 @@ if (builder.Environment.IsDevelopment())
     builder.Services.AddSingleton<LocalPiperVoice>();
     builder.Services.AddSingleton<LocalHolosVoice>();
     builder.Services.AddSingleton<LocalTranscriber>();
+    builder.Services.AddHostedService<TranscriberWarmup>();
     builder.Services.AddSingleton<IEncyclopedia, LocalEncyclopedia>();
     builder.Services.AddSingleton<LocalSpeechVoice>();
     builder.Services.AddSingleton(services => new SimulationEventQueue(
@@ -85,6 +86,7 @@ if (builder.Environment.IsDevelopment())
                 UseCookies = false
             });
             builder.Services.AddSingleton<IAiProvider, OllamaAiProvider>();
+            builder.Services.AddHostedService<ModelWarmup>();
             break;
         default:
             throw new InvalidOperationException("Unsupported AI provider.");

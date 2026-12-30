@@ -41,6 +41,22 @@ function Get-CompanionStudioConfig {
     return $config
 }
 
+# llama.cpp keeps the attention of every layer on the GPU and only the experts of some layers in RAM. It reads the file that Ollama downloaded.
+function Get-CompanionLlama {
+    param([string]$Data, [string]$Model)
+    $server = Join-Path $Data 'llama-runtime\b13810\llama-server.exe'
+    $manifest = Join-Path $Data 'ollama-models\manifests\registry.ollama.ai\library\gemma4\26b-a4b-it-qat'
+    if ($Model -ne 'gemma4:26b-a4b-it-qat' -or !(Test-Path -LiteralPath $server -PathType Leaf) -or
+        !(Test-Path -LiteralPath $manifest -PathType Leaf)) { return $null }
+    $layer = @((Get-Content -Raw -LiteralPath $manifest | ConvertFrom-Json).layers | Where-Object { $_.mediaType -eq 'application/vnd.ollama.image.model' })
+    if ($layer.Count -ne 1 -or $layer[0].digest -notmatch '^sha256:[0-9a-f]{64}$') { return $null }
+    $file = Join-Path $Data ('ollama-models\blobs\' + $layer[0].digest.Replace(':', '-'))
+    if (!(Test-Path -LiteralPath $file -PathType Leaf)) { return $null }
+    # 15 layers of experts in RAM leave room for speech recognition and the desktop. A full card makes replies three times slower.
+    return @{ Server = $server; Arguments = @('-m', "`"$file`"", '--host', '127.0.0.1', '--port', '11435', '-c', '4096', '-np', '1',
+        '-ngl', '99', '--n-cpu-moe', '15', '-fa', 'on', '-t', '8', '--no-webui', '-rea', 'off') }
+}
+
 function Set-CompanionWikiEnvironment {
     param([string]$Data, [string]$AiProvider)
     $env:COMPANION_WIKI_DATA = $null
