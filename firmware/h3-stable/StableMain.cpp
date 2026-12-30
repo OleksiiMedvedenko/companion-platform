@@ -292,6 +292,8 @@ void report(std::uint64_t at, bool pressed) {
     const auto& photo = cameraSlot.exposure();
     Serial.printf(KOKO_FIRMWARE_LABEL " photo frames=%u luma_first=%u luma_last=%u settle_ms=%u\n",
         photo.frames.load(), photo.first.load(), photo.last.load(), photo.settleMs.load());
+    Serial.printf(KOKO_FIRMWARE_LABEL " view pictures=%u bytes=%u encode_ms=%u longest_ms=%u skipped=%u\n", photo.pictures.load(),
+        photo.bytes.load(), photo.encodeMs.load(), photo.longestMs.load(), photo.skipped.load());
     printRail();
 }
 }
@@ -379,7 +381,7 @@ void loop() {
     if (running && action == Action::networkTap && eventSeq != UINT32_MAX) tap = nextEvent();
     // Companion looks around by itself, also without the PC. Holding the screen or Stop in Studio ends that.
     // Any touch or photo ends a move, and the wait for the next one starts again.
-    const bool still = raw || lcd.stablePressed() || head.touching() || pump->indicator();
+    const bool still = raw || lcd.stablePressed() || head.touching() || pump->shooting();
     using Mode = h3::Aliveness::Mode;
     alive = aliveness.step({lifecycle.state() == State::locked ? Mode::alone : running ? Mode::paired : Mode::still,
                             ota == koko::h1::Review::trial, action == Action::offlineTap, pump->connected(),
@@ -408,7 +410,7 @@ void loop() {
     // Petted: into the hand, every time a little different. The screen, a photo and Stop still end it.
     const bool felt = realTouch.felt(asleep()), stroked = felt && head.stroked();
     taste.step(stamp, felt, stroked, pump->mood(), random);
-    const bool pettable = alive && !hubFirst && !raw && !lcd.stablePressed() && !pump->indicator();
+    const bool pettable = alive && !hubFirst && !raw && !lcd.stablePressed() && !pump->shooting();
     leaning = leaning && h3::headMoving();
     if (answering && !h3::headMoving()) {
         answering = false;
@@ -461,7 +463,7 @@ void loop() {
         startMove(h3::path_to(look, h3::idle_speed(h3::headPose(), look, random())), MoveState::look);
     // The hub: starts as soon as the motors of the last own move are off again. A photo waits for its end.
     // The joystick: power comes with the first push, and goes when it rested for a while.
-    const bool steerable = running && pump->steerable() && !pump->moveWaiting() && !raw && !lcd.stablePressed() && !pump->indicator() && !pump->lockedOut();
+    const bool steerable = running && pump->steerable() && !pump->moveWaiting() && !raw && !lcd.stablePressed() && !pump->shooting() && !pump->lockedOut();
     if (pushed && steerable && !h3::headMoving()) {
         h3::HeadPath path;
         path.steer = true;
@@ -470,7 +472,7 @@ void loop() {
         steers += steered;
     }
     if (steered) h3::steerHead(pushed ? h3::ownLeft * pump->stickYaw() : 0, pushed ? pump->stickPitch() : 0);
-    if (running && pump->moveWaiting() && !h3::headMoving() && !pump->indicator() && !pump->lockedOut()) {
+    if (running && pump->moveWaiting() && !h3::headMoving() && !pump->shooting() && !pump->lockedOut()) {
         hubAction = pump->order().action;
         startMove(h3::hub_path(pump->order()), moveState(hubAction));
         hubMove = h3::headMoving();

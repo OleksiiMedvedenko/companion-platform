@@ -98,11 +98,11 @@
       },
       "allOf": [
         {
-          "if": { "properties": { "capability": { "enum": ["camera", "motion", "microphone"] } } },
+          "if": { "properties": { "capability": { "enum": ["motion", "microphone"] } } },
           "then": { "properties": { "durationMs": { "maximum": 60000 } } }
         },
         {
-          "if": { "properties": { "capability": { "enum": ["headTouch", "speaker"] } } },
+          "if": { "properties": { "capability": { "enum": ["camera", "headTouch", "speaker"] } } },
           "then": { "properties": { "durationMs": { "maximum": 300000 } } }
         }
       ]
@@ -140,7 +140,7 @@
       "properties": {
         "type": { "const": "device.capture" },
         "grantId": { "$ref": "#/$defs/id" },
-        "profile": { "const": "qvgaRgb565" }
+        "profile": { "enum": ["qvgaRgb565", "qvgaJpegView"] }
       }
     },
     "playCommand": {

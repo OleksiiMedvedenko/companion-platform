@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 model = importlib.import_module("verify-h3-contract")
 HEADER = Path(__file__).with_name("h3_capability_fixtures.hpp")
 COMPILED = ["headTouch", "camera", "motion", "idleMotion"]
-REQUESTS = ["grant", "recover", "nod", "shake", "turn", "center", "capture", "play", "listen", "revoke", "release"]
+REQUESTS = ["grant", "recover", "nod", "shake", "turn", "center", "capture", "view", "play", "listen", "revoke", "release"]
 OPS = ["heartbeat", "tick", "touch", "lcdTouch", "mediaOpen", "mediaLost", "mediaDone", "cameraReady", "cameraStopped", "moveDone",
        "fault", "disconnect", "connect", "reboot", "arm", "stop", "mute", *REQUESTS]
 FIELDS = {"at", "local", "send", "expect", "repeat", "indicator", "capability", "id", "grant", "target", "duration", "set",

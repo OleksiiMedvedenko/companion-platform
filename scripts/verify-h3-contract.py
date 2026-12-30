@@ -27,7 +27,7 @@ MEDIA = {"camera": 1, "speaker": 2, "microphone": 3}
 MUTED = {"motion", "idleMotion", "speaker", "microphone"}
 COMMAND = {"device.motion": "motion", "device.capture": "camera", "device.play": "speaker", "device.listen": "microphone"}
 GESTURES = {"nod", "shake"}
-FROM_GATEWAY = {"scene", "sceneQuiet", "grant", "recover", "nod", "shake", "turn", "center", "capture", "play", "listen", "revoke", "release", "control",
+FROM_GATEWAY = {"scene", "sceneQuiet", "grant", "recover", "nod", "shake", "turn", "center", "capture", "view", "play", "listen", "revoke", "release", "control",
                 "mediaWelcome"}
 MARGIN, LEASE, LEDGER, WINDOW = 10, 6000, 256, 2000
 TOUCH_GAP = 2000

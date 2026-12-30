@@ -8,7 +8,10 @@ namespace koko::h3 {
 // so the plain fields never have two users.
 class MediaLink {
 public:
-    struct Job { device::Uuid command{}; const std::uint8_t* data = nullptr; std::uint32_t size = 0; };
+    struct Job {
+        device::Uuid command{}; const std::uint8_t* data = nullptr; std::uint32_t size = 0;
+        device::MediaKind kind = device::MediaKind::camera; std::uint32_t index = 0; // of its first chunk
+    };
 
     // Control thread.
     bool idle() const { return closed_.load(std::memory_order_acquire) == issued_; }

@@ -81,6 +81,7 @@ struct CapabilityRequest {
     std::uint32_t value = 0; // durationMs, totalBytes or maxMs
     std::uint64_t generation = 0;
     HeadOrder order{};
+    bool view = false; // a capture that goes on as a live view
 };
 
 class CapabilityDecoder {
@@ -135,13 +136,16 @@ private:
         using Type = CapabilityRequest::Type;
         if (out.type == Type::grant) {
             if (!json_.object(c, 9) || !capability(c, out.capability)) return false;
-            const bool longer = out.capability == Capability::headTouch || out.capability == Capability::speaker;
+            const bool longer = out.capability == Capability::headTouch || out.capability == Capability::speaker || out.capability == Capability::camera;
             const std::uint64_t limit = out.capability == Capability::idleMotion ? 3600000 : longer ? 300000 : 60000;
             return u32(c, "durationMs", 1000, limit, out.value);
         }
         if (out.type == Type::recover) return json_.object(c, 8) && capability(c, out.capability);
         if (!id(c, "grantId", out.reference)) return false;
-        if (out.type == Type::capture) return json_.object(c, 9) && match(c, "profile", "qvgaRgb565");
+        if (out.type == Type::capture) {
+            out.view = match(c, "profile", "qvgaJpegView");
+            return json_.object(c, 9) && (out.view || match(c, "profile", "qvgaRgb565"));
+        }
         if (out.type == Type::motion) return motion(c, out.order);
         if (!json_.object(c, 10) || !match(c, "format", "pcm16le16kMono")) return false;
         if (out.type == Type::play) return u32(c, "totalBytes", 2, 960000, out.value) && out.value % 2 == 0;

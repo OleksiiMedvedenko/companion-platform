@@ -103,6 +103,7 @@ struct Gateway {
     }
     std::string recover(Capability capability, unsigned id) { return command("gateway.recover", id, field(capability)); }
     std::string capture(unsigned id, unsigned grant) { return command("device.capture", id, held(grant) + ",\"profile\":\"qvgaRgb565\""); }
+    std::string view(unsigned id, unsigned grant) { return command("device.capture", id, held(grant) + ",\"profile\":\"qvgaJpegView\""); }
     std::string motion(std::string_view action, unsigned id, unsigned grant) {
         const std::string rest = action == "center" ? "" : action == "turn" ? ",\"direction\":\"left\",\"amount\":\"small\"" : ",\"amount\":\"small\"";
         return command("device.motion", id, held(grant) + ",\"action\":\"" + std::string(action) + "\"" + rest);

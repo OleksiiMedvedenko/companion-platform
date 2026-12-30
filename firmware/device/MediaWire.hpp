@@ -30,10 +30,12 @@ private:
     DeviceJson json_;
 };
 
-enum class MediaKind : std::uint8_t { camera = 1, speaker = 2, microphone = 3 };
+enum class MediaKind : std::uint8_t { camera = 1, speaker = 2, microphone = 3, view = 4 };
 inline constexpr std::size_t mediaHeaderBytes = 24, mediaMessageBytes = 4096;
 inline constexpr std::size_t cameraPayloadBytes = mediaMessageBytes - mediaHeaderBytes;
 inline constexpr std::uint32_t cameraFrameBytes = 320 * 240 * 2;
+inline constexpr std::uint32_t viewPictureBytes = 65536; // the largest JPEG picture of a live view
+constexpr std::uint32_t cameraChunks(std::uint32_t size) { return (size + cameraPayloadBytes - 1) / cameraPayloadBytes; }
 static_assert(cameraPayloadBytes == 4072 && cameraFrameBytes == 153600);
 
 constexpr std::array<std::uint8_t, mediaHeaderBytes> mediaHeader(MediaKind kind, bool final, std::uint32_t index, const Uuid& command) {
@@ -53,13 +55,14 @@ constexpr bool mediaHeaderCheck() {
 }
 static_assert(mediaHeaderCheck());
 
-// Splits one snapshot into binary messages. A message stays unchanged until
+// Splits one snapshot or one picture of a live view into binary messages. A message stays unchanged until
 // advance(), so a nonblocking socket can be offered the same bytes again.
 class ChunkPump {
 public:
-    void begin(const Uuid& command, const std::uint8_t* data, std::uint32_t size) {
+    void begin(const Uuid& command, const std::uint8_t* data, std::uint32_t size, MediaKind kind = MediaKind::camera, std::uint32_t index = 0) {
         command_ = command; data_ = data; size_ = data ? size : 0;
-        sent_ = index_ = 0; length_ = 0;
+        kind_ = kind; index_ = index;
+        sent_ = 0; length_ = 0;
     }
     bool done() const { return sent_ == size_; }
     std::uint32_t sent() const { return sent_; }
@@ -68,7 +71,7 @@ public:
         if (!length_) {
             const auto left = static_cast<std::size_t>(size_ - sent_);
             length_ = left < cameraPayloadBytes ? left : cameraPayloadBytes;
-            const auto header = mediaHeader(MediaKind::camera, length_ == left, index_, command_);
+            const auto header = mediaHeader(kind_, length_ == left, index_, command_);
             std::memcpy(buffer_.data(), header.data(), header.size());
             std::memcpy(buffer_.data() + header.size(), data_ + sent_, length_);
         }
@@ -81,6 +84,7 @@ private:
     std::array<char, mediaMessageBytes> buffer_{};
     Uuid command_{};
     const std::uint8_t* data_ = nullptr;
+    MediaKind kind_ = MediaKind::camera;
     std::uint32_t size_ = 0, sent_ = 0, index_ = 0;
     std::size_t length_ = 0;
 };

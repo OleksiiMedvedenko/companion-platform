@@ -3,6 +3,8 @@
 #include "CameraSession.hpp"
 #include "K151Pins.hpp"
 #include <esp_camera.h>
+#include <img_converters.h>
+#include <cstring>
 
 namespace koko::h3 {
 // Describe a candidate only. The numeric port does not establish bus ownership.
@@ -35,6 +37,8 @@ inline bool describe_camera_config(int shared_port, camera_config_t& config) {
     return true;
 }
 
+inline constexpr std::uint8_t viewQuality = 60; // about 10 KB for a room
+
 // Thin SDK binding. The h3-stable image wraps it with a bus check.
 class SdkCameraAdapter {
 public:
@@ -45,6 +49,21 @@ public:
         auto* frame = esp_camera_fb_get();
         if (!frame) return {};
         return {frame, frame->buf, frame->len, frame->width, frame->height, frame->format == PIXFORMAT_RGB565};
+    }
+    // 0 when it does not fit. The encoder writes in small pieces and reads the high byte first, as the driver delivers it.
+    std::size_t encode(const CameraFrame& frame, std::uint8_t* destination, std::size_t capacity) {
+        struct Out { std::uint8_t* data; std::size_t capacity, size; bool ok; } out{destination, capacity, 0, true};
+        const auto write = [](void* argument, std::size_t, const void* data, std::size_t length) -> std::size_t {
+            auto& to = *static_cast<Out*>(argument);
+            if (!data || !length) return 0;
+            if (length > to.capacity - to.size) { to.ok = false; return 0; }
+            std::memcpy(to.data + to.size, data, length);
+            to.size += length;
+            return length;
+        };
+        const bool done = fmt2jpg_cb(const_cast<std::uint8_t*>(frame.data), frame.length, static_cast<std::uint16_t>(frame.width),
+            static_cast<std::uint16_t>(frame.height), PIXFORMAT_RGB565, viewQuality, write, &out);
+        return done && out.ok ? out.size : 0;
     }
     void release(void* token) { esp_camera_fb_return(static_cast<camera_fb_t*>(token)); }
 private:

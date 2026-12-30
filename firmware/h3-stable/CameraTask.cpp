@@ -57,6 +57,7 @@ public:
     }
     bool deinit() { return sdk_.deinit(); }
     CameraFrame acquire() { return sdk_.acquire(); }
+    std::size_t encode(const CameraFrame& frame, std::uint8_t* to, std::size_t capacity) { return sdk_.encode(frame, to, capacity); }
     void release(void* token) { sdk_.release(token); }
 private:
     // The driver lets the automatic exposure of the GC0308 use at most 480 lines, which leaves

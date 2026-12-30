@@ -3,12 +3,12 @@
 #include <cstdint>
 
 namespace fixture {
-inline constexpr char revision[] = "36278fc32d8ad6e42e5941260d617e6aa7a13d791980a0ae8056c57f06175789";
+inline constexpr char revision[] = "29d07760ebea0abf3d644bfdad9e65b485d61fdd752b330054c7dfca197a45d5";
 struct Frame { const char* name; const char* json; };
 inline constexpr Frame frames[] = {
-    {"hello", R"j({"v":1,"type":"device.hello","seq":1,"deviceId":"11111111-2222-4333-8444-555555555555","bootId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","contractHash":"36278fc32d8ad6e42e5941260d617e6aa7a13d791980a0ae8056c57f06175789","capabilities":["lcd","lcdTouch","headTouch","camera","motion","idleMotion","speaker","microphone"]})j"},
-    {"helloInert", R"j({"v":1,"type":"device.hello","seq":1,"deviceId":"11111111-2222-4333-8444-555555555555","bootId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","contractHash":"36278fc32d8ad6e42e5941260d617e6aa7a13d791980a0ae8056c57f06175789","capabilities":["lcd","lcdTouch"]})j"},
-    {"helloStage2", R"j({"v":1,"type":"device.hello","seq":1,"deviceId":"11111111-2222-4333-8444-555555555555","bootId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","contractHash":"36278fc32d8ad6e42e5941260d617e6aa7a13d791980a0ae8056c57f06175789","capabilities":["lcd","lcdTouch","headTouch","camera","speaker","microphone"]})j"},
+    {"hello", R"j({"v":1,"type":"device.hello","seq":1,"deviceId":"11111111-2222-4333-8444-555555555555","bootId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","contractHash":"29d07760ebea0abf3d644bfdad9e65b485d61fdd752b330054c7dfca197a45d5","capabilities":["lcd","lcdTouch","headTouch","camera","motion","idleMotion","speaker","microphone"]})j"},
+    {"helloInert", R"j({"v":1,"type":"device.hello","seq":1,"deviceId":"11111111-2222-4333-8444-555555555555","bootId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","contractHash":"29d07760ebea0abf3d644bfdad9e65b485d61fdd752b330054c7dfca197a45d5","capabilities":["lcd","lcdTouch"]})j"},
+    {"helloStage2", R"j({"v":1,"type":"device.hello","seq":1,"deviceId":"11111111-2222-4333-8444-555555555555","bootId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","contractHash":"29d07760ebea0abf3d644bfdad9e65b485d61fdd752b330054c7dfca197a45d5","capabilities":["lcd","lcdTouch","headTouch","camera","speaker","microphone"]})j"},
     {"control", R"j({"v":1,"type":"gateway.control","sessionId":"93db54b9-8839-4051-977a-4a46ec649263","seq":4,"controlRevision":1,"outputGeneration":0,"armed":true,"stopped":false,"muted":false})j"},
     {"grant", R"j({"v":1,"type":"gateway.grant","sessionId":"93db54b9-8839-4051-977a-4a46ec649263","seq":4,"anchorSeq":2,"remainingMs":2000,"command":{"v":1,"type":"gateway.grant","id":"7971a6df-7014-42f4-9984-69657fb65e38","correlationId":"0672c2d4-44ae-47cc-870c-2c3cad78c499","issuedAt":"2026-12-22T12:00:00Z","ttlMs":2000,"outputGeneration":0,"capability":"camera","durationMs":60000}})j"},
     {"recover", R"j({"v":1,"type":"gateway.recover","sessionId":"93db54b9-8839-4051-977a-4a46ec649263","seq":4,"anchorSeq":2,"remainingMs":2000,"command":{"v":1,"type":"gateway.recover","id":"7971a6df-7014-42f4-9984-69657fb65e38","correlationId":"0672c2d4-44ae-47cc-870c-2c3cad78c499","issuedAt":"2026-12-22T12:00:00Z","ttlMs":2000,"outputGeneration":0,"capability":"motion"}})j"},
@@ -17,6 +17,7 @@ inline constexpr Frame frames[] = {
     {"turn", R"j({"v":1,"type":"device.motion","sessionId":"93db54b9-8839-4051-977a-4a46ec649263","seq":4,"anchorSeq":2,"remainingMs":2000,"command":{"v":1,"type":"device.motion","id":"7971a6df-7014-42f4-9984-69657fb65e38","correlationId":"0672c2d4-44ae-47cc-870c-2c3cad78c499","issuedAt":"2026-12-22T12:00:00Z","ttlMs":2000,"outputGeneration":0,"grantId":"2f0d3a52-6d0b-4a5e-9a39-0b8d5d1f7c01","action":"turn","direction":"left","amount":"small"}})j"},
     {"center", R"j({"v":1,"type":"device.motion","sessionId":"93db54b9-8839-4051-977a-4a46ec649263","seq":4,"anchorSeq":2,"remainingMs":2000,"command":{"v":1,"type":"device.motion","id":"7971a6df-7014-42f4-9984-69657fb65e38","correlationId":"0672c2d4-44ae-47cc-870c-2c3cad78c499","issuedAt":"2026-12-22T12:00:00Z","ttlMs":2000,"outputGeneration":0,"grantId":"2f0d3a52-6d0b-4a5e-9a39-0b8d5d1f7c01","action":"center"}})j"},
     {"capture", R"j({"v":1,"type":"device.capture","sessionId":"93db54b9-8839-4051-977a-4a46ec649263","seq":4,"anchorSeq":2,"remainingMs":2000,"command":{"v":1,"type":"device.capture","id":"7971a6df-7014-42f4-9984-69657fb65e38","correlationId":"0672c2d4-44ae-47cc-870c-2c3cad78c499","issuedAt":"2026-12-22T12:00:00Z","ttlMs":2000,"outputGeneration":0,"grantId":"2f0d3a52-6d0b-4a5e-9a39-0b8d5d1f7c01","profile":"qvgaRgb565"}})j"},
+    {"view", R"j({"v":1,"type":"device.capture","sessionId":"93db54b9-8839-4051-977a-4a46ec649263","seq":4,"anchorSeq":2,"remainingMs":2000,"command":{"v":1,"type":"device.capture","id":"7971a6df-7014-42f4-9984-69657fb65e38","correlationId":"0672c2d4-44ae-47cc-870c-2c3cad78c499","issuedAt":"2026-12-22T12:00:00Z","ttlMs":2000,"outputGeneration":0,"grantId":"2f0d3a52-6d0b-4a5e-9a39-0b8d5d1f7c01","profile":"qvgaJpegView"}})j"},
     {"play", R"j({"v":1,"type":"device.play","sessionId":"93db54b9-8839-4051-977a-4a46ec649263","seq":4,"anchorSeq":2,"remainingMs":2000,"command":{"v":1,"type":"device.play","id":"7971a6df-7014-42f4-9984-69657fb65e38","correlationId":"0672c2d4-44ae-47cc-870c-2c3cad78c499","issuedAt":"2026-12-22T12:00:00Z","ttlMs":2000,"outputGeneration":0,"grantId":"2f0d3a52-6d0b-4a5e-9a39-0b8d5d1f7c01","format":"pcm16le16kMono","totalBytes":64000}})j"},
     {"listen", R"j({"v":1,"type":"device.listen","sessionId":"93db54b9-8839-4051-977a-4a46ec649263","seq":4,"anchorSeq":2,"remainingMs":2000,"command":{"v":1,"type":"device.listen","id":"7971a6df-7014-42f4-9984-69657fb65e38","correlationId":"0672c2d4-44ae-47cc-870c-2c3cad78c499","issuedAt":"2026-12-22T12:00:00Z","ttlMs":2000,"outputGeneration":0,"grantId":"2f0d3a52-6d0b-4a5e-9a39-0b8d5d1f7c01","format":"pcm16le16kMono","maxMs":5000}})j"},
     {"revoke", R"j({"v":1,"type":"gateway.revoke","sessionId":"93db54b9-8839-4051-977a-4a46ec649263","seq":4,"id":"7971a6df-7014-42f4-9984-69657fb65e38","correlationId":"0672c2d4-44ae-47cc-870c-2c3cad78c499","capability":"camera","grantId":"2f0d3a52-6d0b-4a5e-9a39-0b8d5d1f7c01"})j"},
@@ -31,8 +32,8 @@ inline constexpr Frame frames[] = {
     {"scene", R"j({"v":1,"type":"gateway.scene","sessionId":"93db54b9-8839-4051-977a-4a46ec649263","seq":4,"sceneRevision":1,"outputGeneration":0,"color":6543871,"style":"pixel","talking":true,"pose":"happy","holdMs":4000,"mood":70,"stickYaw":100,"stickPitch":100})j"},
     {"sceneQuiet", R"j({"v":1,"type":"gateway.scene","sessionId":"93db54b9-8839-4051-977a-4a46ec649263","seq":4,"sceneRevision":2,"outputGeneration":0,"color":16751046,"style":"soft","talking":false,"pose":"neutral","holdMs":0,"mood":50,"stickYaw":200,"stickPitch":65})j"},
     {"state", R"j({"v":1,"type":"device.state","sessionId":"93db54b9-8839-4051-977a-4a46ec649263","seq":4,"sceneRevision":1,"pose":"happy","source":"hub","talking":true,"rest":"awake","move":"nod","feeling":"enough","pets":3,"uptimeMs":120})j"},
-    {"mediaHello", R"j({"v":1,"type":"media.hello","seq":1,"sessionId":"93db54b9-8839-4051-977a-4a46ec649263","deviceId":"11111111-2222-4333-8444-555555555555","bootId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","grantId":"2f0d3a52-6d0b-4a5e-9a39-0b8d5d1f7c01","contractHash":"36278fc32d8ad6e42e5941260d617e6aa7a13d791980a0ae8056c57f06175789"})j"},
-    {"mediaWelcome", R"j({"v":1,"type":"media.welcome","seq":1,"sessionId":"93db54b9-8839-4051-977a-4a46ec649263","deviceId":"11111111-2222-4333-8444-555555555555","bootId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","grantId":"2f0d3a52-6d0b-4a5e-9a39-0b8d5d1f7c01","contractHash":"36278fc32d8ad6e42e5941260d617e6aa7a13d791980a0ae8056c57f06175789"})j"},
+    {"mediaHello", R"j({"v":1,"type":"media.hello","seq":1,"sessionId":"93db54b9-8839-4051-977a-4a46ec649263","deviceId":"11111111-2222-4333-8444-555555555555","bootId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","grantId":"2f0d3a52-6d0b-4a5e-9a39-0b8d5d1f7c01","contractHash":"29d07760ebea0abf3d644bfdad9e65b485d61fdd752b330054c7dfca197a45d5"})j"},
+    {"mediaWelcome", R"j({"v":1,"type":"media.welcome","seq":1,"sessionId":"93db54b9-8839-4051-977a-4a46ec649263","deviceId":"11111111-2222-4333-8444-555555555555","bootId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","grantId":"2f0d3a52-6d0b-4a5e-9a39-0b8d5d1f7c01","contractHash":"29d07760ebea0abf3d644bfdad9e65b485d61fdd752b330054c7dfca197a45d5"})j"},
     {"mediaReady", R"j({"v":1,"type":"media.ready","seq":2,"sessionId":"93db54b9-8839-4051-977a-4a46ec649263","commandId":"7971a6df-7014-42f4-9984-69657fb65e38"})j"},
 };
 // Replace `remove` bytes of frames[frame] at `at` with `insert`. Every result must be refused.
@@ -45,7 +46,7 @@ inline constexpr Mutation mutations[] = {
     {4, 343, 6, R"j(all)j"}, // command.capability
     {4, 364, 4, R"j()j"}, // command.durationMs
     {4, 364, 5, R"j(999)j"}, // command.durationMs
-    {4, 368, 1, R"j(1)j"}, // command.durationMs
+    {4, 364, 5, R"j(300001)j"}, // command.durationMs
     {4, 343, 26, R"j(headTouch","durationMs":300001)j"}, // command
     {4, 343, 26, R"j(idleMotion","durationMs":3600001)j"}, // command
     {4, 350, 19, R"j()j"}, // command.durationMs
@@ -79,52 +80,52 @@ inline constexpr Mutation mutations[] = {
     {10, 402, 0, R"j(,"stream":true)j"}, // command.stream
     {10, 402, 0, R"j(,"save":true)j"}, // command.save
     {10, 342, 36, R"j(none)j"}, // command.grantId
-    {11, 413, 4, R"j()j"}, // command.totalBytes
-    {11, 413, 5, R"j(3)j"}, // command.totalBytes
-    {11, 413, 5, R"j(960002)j"}, // command.totalBytes
-    {11, 384, 14, R"j(opus)j"}, // command.format
-    {11, 418, 0, R"j(,"volume":100)j"}, // command.volume
-    {11, 418, 0, R"j(,"url":"https://example.invalid/a.wav")j"}, // command.url
-    {12, 412, 4, R"j(15001)j"}, // command.maxMs
-    {12, 412, 4, R"j(499)j"}, // command.maxMs
-    {12, 403, 13, R"j()j"}, // command.maxMs
-    {12, 416, 0, R"j(,"continuous":true)j"}, // command.continuous
-    {12, 416, 0, R"j(,"wakeWord":"koko")j"}, // command.wakeWord
-    {13, 210, 49, R"j()j"}, // grantId
-    {13, 259, 0, R"j(,"remainingMs":2000)j"}, // remainingMs
-    {14, 201, 36, R"j(00000000-0000-0000-0000-000000000000)j"}, // targetId
-    {22, 105, 1, R"j(0)j"}, // sceneRevision
-    {22, 136, 7, R"j(16777216)j"}, // color
-    {22, 136, 7, R"j("63d9ff")j"}, // color
-    {22, 153, 5, R"j(round)j"}, // style
-    {22, 183, 5, R"j(wide)j"}, // pose
-    {22, 170, 4, R"j(1)j"}, // talking
-    {22, 200, 3, R"j(99)j"}, // holdMs
-    {22, 199, 4, R"j(5001)j"}, // holdMs
-    {22, 108, 21, R"j()j"}, // outputGeneration
-    {22, 245, 0, R"j(,"text":"hello")j"}, // text
-    {22, 211, 2, R"j(101)j"}, // mood
-    {22, 205, 10, R"j()j"}, // mood
-    {22, 225, 3, R"j(201)j"}, // stickYaw
-    {22, 242, 3, R"j("100")j"}, // stickPitch
-    {23, 228, 16, R"j()j"}, // stickPitch
-    {23, 202, 0, R"j(100)j"}, // holdMs
-    {23, 184, 7, R"j(happy)j"}, // pose
-    {26, 36, 1, R"j(2)j"}, // seq
-    {26, 90, 50, R"j()j"}, // deviceId
-    {26, 140, 48, R"j()j"}, // bootId
-    {26, 51, 36, R"j(0672c2d4-44ae-47cc-870c-2c3cad78c499)j"}, // sessionId
-    {26, 101, 36, R"j(0672c2d4-44ae-47cc-870c-2c3cad78c499)j"}, // deviceId
-    {26, 149, 36, R"j(0672c2d4-44ae-47cc-870c-2c3cad78c499)j"}, // bootId
-    {26, 198, 36, R"j(0672c2d4-44ae-47cc-870c-2c3cad78c499)j"}, // grantId
-    {26, 252, 64, R"j(1111111111111111111111111111111111111111111111111111111111111111)j"}, // contractHash
+    {12, 413, 4, R"j()j"}, // command.totalBytes
+    {12, 413, 5, R"j(3)j"}, // command.totalBytes
+    {12, 413, 5, R"j(960002)j"}, // command.totalBytes
+    {12, 384, 14, R"j(opus)j"}, // command.format
+    {12, 418, 0, R"j(,"volume":100)j"}, // command.volume
+    {12, 418, 0, R"j(,"url":"https://example.invalid/a.wav")j"}, // command.url
+    {13, 412, 4, R"j(15001)j"}, // command.maxMs
+    {13, 412, 4, R"j(499)j"}, // command.maxMs
+    {13, 403, 13, R"j()j"}, // command.maxMs
+    {13, 416, 0, R"j(,"continuous":true)j"}, // command.continuous
+    {13, 416, 0, R"j(,"wakeWord":"koko")j"}, // command.wakeWord
+    {14, 210, 49, R"j()j"}, // grantId
+    {14, 259, 0, R"j(,"remainingMs":2000)j"}, // remainingMs
+    {15, 201, 36, R"j(00000000-0000-0000-0000-000000000000)j"}, // targetId
+    {23, 105, 1, R"j(0)j"}, // sceneRevision
+    {23, 136, 7, R"j(16777216)j"}, // color
+    {23, 136, 7, R"j("63d9ff")j"}, // color
+    {23, 153, 5, R"j(round)j"}, // style
+    {23, 183, 5, R"j(wide)j"}, // pose
+    {23, 170, 4, R"j(1)j"}, // talking
+    {23, 200, 3, R"j(99)j"}, // holdMs
+    {23, 199, 4, R"j(5001)j"}, // holdMs
+    {23, 108, 21, R"j()j"}, // outputGeneration
+    {23, 245, 0, R"j(,"text":"hello")j"}, // text
+    {23, 211, 2, R"j(101)j"}, // mood
+    {23, 205, 10, R"j()j"}, // mood
+    {23, 225, 3, R"j(201)j"}, // stickYaw
+    {23, 242, 3, R"j("100")j"}, // stickPitch
+    {24, 228, 16, R"j()j"}, // stickPitch
+    {24, 202, 0, R"j(100)j"}, // holdMs
+    {24, 184, 7, R"j(happy)j"}, // pose
+    {27, 36, 1, R"j(2)j"}, // seq
+    {27, 90, 50, R"j()j"}, // deviceId
+    {27, 140, 48, R"j()j"}, // bootId
+    {27, 51, 36, R"j(0672c2d4-44ae-47cc-870c-2c3cad78c499)j"}, // sessionId
+    {27, 101, 36, R"j(0672c2d4-44ae-47cc-870c-2c3cad78c499)j"}, // deviceId
+    {27, 149, 36, R"j(0672c2d4-44ae-47cc-870c-2c3cad78c499)j"}, // bootId
+    {27, 198, 36, R"j(0672c2d4-44ae-47cc-870c-2c3cad78c499)j"}, // grantId
+    {27, 252, 64, R"j(1111111111111111111111111111111111111111111111111111111111111111)j"}, // contractHash
 };
 struct Media { const char* header; std::uint32_t length, index, received, total; bool last; };
 inline constexpr Media media[] = {
     {"01010000000000007971a6df701442f4998469657fb65e38", 4072, 0, 0, 153600, false},
     {"01010100000000257971a6df701442f4998469657fb65e38", 2936, 37, 150664, 153600, true},
 };
-enum class Op : std::uint8_t { heartbeat, tick, touch, lcdTouch, mediaOpen, mediaLost, mediaDone, cameraReady, cameraStopped, moveDone, fault, disconnect, connect, reboot, arm, stop, mute, grant, recover, nod, shake, turn, center, capture, play, listen, revoke, release };
+enum class Op : std::uint8_t { heartbeat, tick, touch, lcdTouch, mediaOpen, mediaLost, mediaDone, cameraReady, cameraStopped, moveDone, fault, disconnect, connect, reboot, arm, stop, mute, grant, recover, nod, shake, turn, center, capture, view, play, listen, revoke, release };
 enum Cap : std::uint8_t { headTouch, camera, motion, idleMotion, speaker, microphone };
 // id and ref are labels. seq and anchor are 0 unless the scenario overrides them.
 struct Step { std::uint32_t at; Op op; std::uint16_t repeat; Cap cap; std::uint16_t id, ref; std::uint32_t seq, anchor, remaining, value; std::uint8_t generation; bool foreign, indicator; const char* expect; };
@@ -493,6 +494,19 @@ inline constexpr Step steps[] = {
     {50, Op::cameraStopped, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     {60, Op::recover, 1, camera, 1002, 2, 0, 0, 2000, 0, 0, false, false, "applied"},
     {61, Op::capture, 1, camera, 1003, 1, 0, 0, 2000, 0, 0, false, false, "rejected:disabled"},
+    // live view ends with its grant
+    {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
+    {5, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
+    {10, Op::grant, 1, camera, 1, 2, 0, 0, 2000, 300000, 0, false, false, "applied"},
+    {15, Op::mediaOpen, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
+    {16, Op::grant, 1, motion, 3, 2, 0, 0, 2000, 60000, 0, false, false, "applied"},
+    {20, Op::view, 1, camera, 4, 1, 0, 0, 2000, 0, 0, false, true, ""},
+    {25, Op::cameraReady, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, true, "applied"},
+    {30, Op::capture, 1, camera, 1000, 1, 0, 0, 2000, 0, 0, false, true, "rejected:busy"},
+    {40, Op::nod, 1, camera, 1001, 3, 0, 0, 2000, 0, 0, false, true, "applied"},
+    {50, Op::revoke, 1, camera, 1002, 1, 0, 0, 2000, 0, 0, false, true, "applied end:canceled:revoked"},
+    {60, Op::cameraStopped, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
+    {70, Op::moveDone, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "end:completed"},
     // grant does not start the camera
     {0, Op::heartbeat, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, ""},
     {5, Op::arm, 1, camera, 0, 0, 0, 0, 2000, 0, 0, false, false, "control"},
@@ -641,20 +655,21 @@ inline constexpr Scenario scenarios[] = {
     {"camera stops while disconnected", 287, 12},
     {"reboot clears drain", 299, 11},
     {"camera recovery waits for drain", 310, 11},
-    {"grant does not start the camera", 321, 5},
-    {"camera start failure", 326, 6},
-    {"camera start expires", 332, 7},
-    {"fault before playback starts", 339, 4},
-    {"all faults fit one frame", 343, 9},
-    {"grant deadline already past", 352, 6},
-    {"reduced remaining time shortens a grant", 358, 4},
-    {"playback threshold", 362, 6},
-    {"playback underrun is cumulative", 368, 6},
-    {"playback overflow", 374, 4},
-    {"two playbacks on one media connection", 378, 7},
-    {"touch ledger is shared", 385, 6},
-    {"request ledger", 391, 3},
-    {"restrictive refusal order", 394, 9},
-    {"revoke works on a faulted capability", 403, 5},
+    {"live view ends with its grant", 321, 12},
+    {"grant does not start the camera", 333, 5},
+    {"camera start failure", 338, 6},
+    {"camera start expires", 344, 7},
+    {"fault before playback starts", 351, 4},
+    {"all faults fit one frame", 355, 9},
+    {"grant deadline already past", 364, 6},
+    {"reduced remaining time shortens a grant", 370, 4},
+    {"playback threshold", 374, 6},
+    {"playback underrun is cumulative", 380, 6},
+    {"playback overflow", 386, 4},
+    {"two playbacks on one media connection", 390, 7},
+    {"touch ledger is shared", 397, 6},
+    {"request ledger", 403, 3},
+    {"restrictive refusal order", 406, 9},
+    {"revoke works on a faulted capability", 415, 5},
 };
 }

@@ -98,6 +98,26 @@ public:
         return result;
     }
 
+    // One frame as a JPEG picture. taken() is called when the frame is there, before the encoder starts.
+    template<class Taken>
+    CameraResult picture(std::uint8_t* destination, std::size_t capacity, std::size_t& written, Taken taken) {
+        written = 0;
+        if (!destination || !capacity) return CameraResult::invalid_buffer;
+        SharedBusGate::Lease operation(operation_gate_);
+        if (!operation) return CameraResult::busy;
+        if (state_ != CameraState::active) return CameraResult::invalid_state;
+        if (stop_pending()) return CameraResult::cancelled;
+        const CameraFrame frame = adapter_.acquire();
+        if (!frame.token) return stop_pending() ? CameraResult::cancelled : CameraResult::no_frame;
+        taken();
+        const bool valid = frame.data && frame.rgb565 && valid_rgb565_size(frame.width, frame.height, frame.length) &&
+            frame.length == frame.width * frame.height * 2;
+        if (valid && !stop_pending()) written = adapter_.encode(frame, destination, capacity);
+        adapter_.release(frame.token);
+        if (stop_pending()) { written = 0; return CameraResult::cancelled; }
+        return written ? CameraResult::ok : CameraResult::invalid_frame;
+    }
+
     CameraResult stop() {
         // A busy stop must be retried by the owner after the operation returns.
         stop_epoch_.fetch_add(1, std::memory_order_acq_rel);

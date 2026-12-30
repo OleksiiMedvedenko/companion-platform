@@ -155,7 +155,8 @@ public:
         }
         // Capture. Its only ACK follows cameraStarted() or a refusal.
         op_ = {State::pending, r.id, r.correlation, r.generation, startDeadline(s.anchorSent, r.remaining), 0};
-        cameraOn_ = true; launched_ = false;
+        cameraOn_ = true; launched_ = viewRuns_ = false;
+        view_ = r.view;
         return true;
     }
 
@@ -206,7 +207,8 @@ public:
     bool cameraStarted(std::uint64_t now) {
         if (op_.state != State::pending) return true;
         op_.state = State::applied;
-        op_.deadline = now + provisionalCaptureMs;
+        op_.deadline = view_ ? UINT64_MAX : now + provisionalCaptureMs; // a view ends with its grant
+        viewRuns_ = view_;
         return ack(Capability::camera, op_.id, op_.correlation, op_.generation, AckResult::applied);
     }
     // Not started for lack of memory. Nothing is latched, a later try may work.
@@ -216,7 +218,7 @@ public:
         finish(now);
         return ok;
     }
-    void cameraStopped() { cameraOn_ = launched_ = false; }
+    void cameraStopped() { cameraOn_ = launched_ = viewRuns_ = false; }
     bool captureFailed(EndReason reason, std::uint64_t now) { return op_.state != State::applied || end(reason, now); }
     bool transferDone(std::uint32_t bytes, std::uint64_t now) {
         if (op_.state != State::applied) return true;
@@ -273,6 +275,9 @@ public:
     bool indicator() const { return cameraOn_; }
     bool operating() const { return op_.state != State::none; }
     bool applied() const { return op_.state == State::applied; }
+    bool viewWanted() const { return view_; }
+    // From the start of the camera until it is off again: the head may move meanwhile.
+    bool viewing() const { return viewRuns_; }
     bool media() const { return media_; }
     bool mediaWanted() const { return grants_[device::slot(Capability::camera)].active; }
     bool granted(Capability capability) const { return grants_[device::slot(capability)].active; }
@@ -345,6 +350,7 @@ private:
     CapabilityOutbox outbox_;
     std::uint64_t drainSince_ = 0, touchedAt_ = 0, generation_ = 0;
     std::uint32_t touches_ = 0;
-    bool open_ = false, reported_ = false, media_ = false, cameraOn_ = false, launched_ = false, touched_ = false, locked_ = false;
+    bool open_ = false, reported_ = false, media_ = false, cameraOn_ = false, launched_ = false, touched_ = false, locked_ = false,
+         view_ = false, viewRuns_ = false;
 };
 }

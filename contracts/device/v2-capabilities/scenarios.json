@@ -421,6 +421,20 @@
     {"at": 60, "send": "recover", "capability": "camera", "expect": ["applied"]},
     {"at": 61, "send": "capture", "grant": "g1", "expect": ["rejected:disabled"]}
   ]},
+  {"name": "live view ends with its grant", "steps": [
+    {"at": 0, "local": "heartbeat", "expect": []},
+    {"at": 5, "send": "arm", "expect": ["control"]},
+    {"at": 10, "send": "grant", "capability": "camera", "id": "g1", "duration": 300000, "expect": ["applied"]},
+    {"at": 15, "local": "mediaOpen", "expect": []},
+    {"at": 16, "send": "grant", "capability": "motion", "id": "g2", "expect": ["applied"]},
+    {"at": 20, "send": "view", "id": "c1", "grant": "g1", "indicator": true, "expect": []},
+    {"at": 25, "local": "cameraReady", "expect": ["applied"]},
+    {"at": 30, "send": "capture", "grant": "g1", "expect": ["rejected:busy"]},
+    {"at": 40, "send": "nod", "grant": "g2", "indicator": true, "expect": ["applied"]},
+    {"at": 50, "send": "revoke", "capability": "camera", "grant": "g1", "indicator": true, "expect": ["applied", "end:canceled:revoked"]},
+    {"at": 60, "local": "cameraStopped", "indicator": false, "expect": []},
+    {"at": 70, "local": "moveDone", "expect": ["end:completed"]}
+  ]},
   {"name": "grant does not start the camera", "steps": [
     {"at": 0, "local": "heartbeat", "expect": []},
     {"at": 5, "send": "arm", "expect": ["control"]},

@@ -69,7 +69,7 @@ private:
             if (link_.jobWanted() == job_) return false;
             job_ = link_.jobWanted();
             const auto& job = link_.job();
-            chunks_.begin(job.command, job.data, job.size);
+            chunks_.begin(job.command, job.data, job.size, job.kind, job.index);
             sending_ = true; partial_ = false;
         }
         const auto message = chunks_.message();

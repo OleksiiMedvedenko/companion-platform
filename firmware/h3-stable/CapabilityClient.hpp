@@ -91,7 +91,7 @@ public:
     }
 
     // While motor power is on: a photo would keep the bus that switches it off.
-    // An accepted capture waits, and indicator() tells the owner loop to end the move.
+    // An accepted capture waits, and shooting() tells the owner loop to end the move.
     void holdCamera(bool held) { held_ = held; }
 
     // Sent when it changed, not more often than every stateGapMs, and never before the first echo.
@@ -142,7 +142,7 @@ private:
 
     template<class Submit> bool fail(std::uint64_t now, Submit submit) { disconnect(now, submit); return false; }
     bool advance(std::uint64_t now) {
-        if (transferring_) core_.progress(media_.sentBytes());
+        if (transferring_ && !core_.viewWanted()) core_.progress(media_.sentBytes());
         const bool ok = core_.tick(now);
         enforce();
         return ok;
@@ -164,10 +164,16 @@ private:
         if (fresh & CameraSlot::noFrame) ok = core_.captureFailed(EndReason::noFrame, now) && ok;
         if (fresh & CameraSlot::invalidFrame) ok = core_.captureFailed(EndReason::invalidFrame, now) && ok;
         if (fresh & CameraSlot::stopFailed) ok = core_.fault(Capability::camera, FaultReason::hardware, EndReason::hardware, now) && ok;
+        if (core_.viewing() && core_.applied() && !transferring_ && camera_.picture()) {
+            const auto size = camera_.picture();
+            media_.send({core_.operation(), frame_, size, device::MediaKind::view, viewIndex_});
+            viewIndex_ += device::cameraChunks(size);
+            transferring_ = true;
+        }
         if (!(fresh & CameraSlot::stopped)) return ok;
         launched_ = false;
         core_.cameraStopped();
-        if ((fresh & CameraSlot::frame) && core_.applied()) {
+        if ((fresh & CameraSlot::frame) && core_.applied() && !core_.viewWanted()) {
             media_.send({core_.operation(), frame_, device::cameraFrameBytes});
             transferring_ = true;
         }
@@ -177,7 +183,8 @@ private:
         bool ok = true;
         if (transferring_ && media_.transferIdle()) {
             transferring_ = false;
-            if (media_.transferSent()) ok = core_.transferDone(device::cameraFrameBytes, now);
+            if (core_.viewWanted()) camera_.taken();
+            else if (media_.transferSent()) ok = core_.transferDone(device::cameraFrameBytes, now);
         }
         if (media_.lost()) {
             // Losing an open connection ends the grant. A failed attempt does not.
@@ -203,9 +210,9 @@ private:
                 shown_ = true;
             }
         }
-        if (shown_ && !held_ && core_.captureWaiting() && camera_.begin()) {
+        if (shown_ && !held_ && core_.captureWaiting() && camera_.begin(core_.viewWanted())) {
             launched_ = dirty_ = true;
-            seen_ = 0;
+            seen_ = viewIndex_ = 0;
             core_.cameraLaunched();
         }
         return ok;
@@ -221,7 +228,7 @@ private:
     std::uint64_t retryAt_ = 0, stateAt_ = 0;
     device::DeviceState state_{};
     bool stateSent_ = false;
-    std::uint32_t seen_ = 0;
+    std::uint32_t seen_ = 0, viewIndex_ = 0;
     // launched_: the worker owns the camera and the buffer.
     // transferring_: the media task reads the buffer.
     bool launched_ = false, transferring_ = false, dirty_ = false, shown_ = false, held_ = false;

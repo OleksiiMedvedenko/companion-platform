@@ -76,6 +76,7 @@ struct Replay {
         case Op::turn: return host.motion("turn", id, s.ref);
         case Op::center: return host.motion("center", id, s.ref);
         case Op::capture: return host.capture(id, s.ref);
+        case Op::view: return host.view(id, s.ref);
         case Op::play: return host.play(id, s.ref, s.value);
         case Op::listen: return host.listen(id, s.ref, s.value);
         case Op::revoke: return host.revoke(capability, id, s.ref);

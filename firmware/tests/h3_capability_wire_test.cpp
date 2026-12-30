@@ -18,17 +18,19 @@ inline int gateway() {
     CapabilityRequest r;
     const auto grantId = parse("2f0d3a52-6d0b-4a5e-9a39-0b8d5d1f7c01");
     struct Expected { std::string_view name; Type type; Capability capability; std::uint32_t value; bool held; };
-    constexpr std::array<Expected, 11> expected{{
+    constexpr std::array<Expected, 12> expected{{
         {"grant", Type::grant, Capability::camera, 60000, false}, {"recover", Type::recover, Capability::motion, 0, false},
         {"nod", Type::motion, Capability::motion, 0, true},
         {"shake", Type::motion, Capability::motion, 0, true}, {"turn", Type::motion, Capability::motion, 0, true},
         {"center", Type::motion, Capability::motion, 0, true}, {"capture", Type::capture, Capability::camera, 0, true},
+        {"view", Type::capture, Capability::camera, 0, true},
         {"play", Type::play, Capability::speaker, 64000, true}, {"listen", Type::listen, Capability::microphone, 5000, true},
         {"revoke", Type::revoke, Capability::camera, 0, true}, {"release", Type::release, Capability::microphone, 0, true}}};
     for (const auto& e : expected) {
         const auto json = frame(e.name);
         assert(decoder.read(json, r) == Read::request);
         assert(r.type == e.type && r.capability == e.capability && r.value == e.value && r.seq == 4 && r.generation == 0);
+        assert(r.view == (e.name == "view"));
         assert(r.reference == (e.held ? grantId : Uuid{}));
         assert(r.session == field(json, "sessionId") && r.id == field(json, "id") && r.correlation == field(json, "correlationId"));
         if (!CapabilityDecoder::restrictive(e.type)) assert(r.anchor == 2 && r.remaining == 2000);

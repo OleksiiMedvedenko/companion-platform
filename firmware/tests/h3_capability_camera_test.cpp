@@ -5,7 +5,7 @@
 #include <cstdio>
 using namespace support;
 
-enum class Phase { none, init, discard, acquire, deinit, chunk, partial };
+enum class Phase { none, init, discard, acquire, deinit, chunk, partial, encode };
 struct Bench;
 struct FakeCamera {
     Bench& bench;
@@ -16,12 +16,15 @@ struct FakeCamera {
     bool deinit();
     CameraFrame acquire();
     void release(void* token) { assert(token == this); ++returned; }
+    std::size_t picture = 9000, encoded = 0;
+    std::size_t encode(const CameraFrame&, std::uint8_t* to, std::size_t capacity);
 };
 struct FakeSocket {
     Bench& bench;
     bool openOk = true, answer = true, wrong = false, live = false, binary = false;
     unsigned opens = 0, chunks = 0, failAt = UINT32_MAX;
     std::uint32_t bytes = 0;
+    unsigned pictures = 0, index = 0, of = 0; // of a live view
     std::string hello{}, incoming{};
     bool open() { ++opens; live = openOk; return openOk; }
     bool poll(void* context, bool (*text)(void*, std::string_view)) {
@@ -126,6 +129,7 @@ struct Bench {
         assert(media.connected() && socket.live);
         return id;
     }
+    void view(unsigned grantId) { inbound(host.view(++ids, grantId)); }
     void capture(unsigned grantId) { inbound(host.capture(++ids, grantId)); }
     bool wiped() const { for (const auto byte : frame) if (byte) return false; return true; }
     void clean() { assert(!lit && !pump.indicator() && wiped() && camera.acquired == camera.returned && camera.inits == camera.deinits); }
@@ -155,12 +159,34 @@ inline CameraFrame FakeCamera::acquire() {
     return {this, pixels.data(), sizeOk ? pixels.size() : 100, 320, 240, true};
 }
 inline SendResult FakeSocket::sendBinary(std::string_view message) {
-    assert(live && message.size() > 24 && message[24] == 0x5a);
+    assert(live && message.size() > 24);
+    if (message[1] == 4) { // every picture whole and from one frame, the index never starts again
+        const auto byte = [&](std::size_t at) { return static_cast<std::uint8_t>(message[at]); };
+        const unsigned at = byte(4) << 24 | byte(5) << 16 | byte(6) << 8 | byte(7);
+        assert(at == index++);
+        const auto body = message.substr(24);
+        if (!of) of = byte(24);
+        for (const char c : body) assert(static_cast<std::uint8_t>(c) == of);
+        if (message[2] == 1) { ++pictures; of = 0; }
+        else assert(body.size() == koko::device::cameraPayloadBytes);
+        bytes += static_cast<std::uint32_t>(body.size());
+        bench.hit(Phase::chunk);
+        return SendResult::sent;
+    }
+    assert(message[24] == 0x5a);
     if (chunks == failAt) return SendResult::failed;
     if (bench.trigger == Phase::partial && bench.action) { bench.hit(Phase::partial); return SendResult::pending; }
     ++chunks; bytes += static_cast<std::uint32_t>(message.size() - 24);
     bench.hit(Phase::chunk);
     return SendResult::sent;
+}
+
+inline std::size_t FakeCamera::encode(const CameraFrame& frame, std::uint8_t* to, std::size_t capacity) {
+    assert(frame.data == pixels.data());
+    bench.hit(Phase::encode);
+    if (!picture || picture > capacity) return 0;
+    std::fill_n(to, picture, static_cast<std::uint8_t>(1 + encoded++ % 250));
+    return picture;
 }
 
 // Stop while the SDK or the socket is busy: ACK first, no wait, no more media.
@@ -494,6 +520,74 @@ inline int mediaCases() {
     return 4;
 }
 
+inline int views() {
+    // The worker is inside the camera all the time, so the network runs in its waits and SDK calls.
+    const auto run = [](Bench& b, unsigned waits) {
+        unsigned done = 0;
+        b.worker.run([&] {
+            b.control(1); b.media.step([&b] { return b.time; });
+            if (++done == waits && b.action) { const auto end = b.action; b.action = nullptr; end(b); }
+            assert(done < waits + 900);
+        }, [&b] { return static_cast<std::uint32_t>(b.time); });
+        b.spin(8);
+    };
+    struct End { void (*how)(Bench&); std::string_view log; };
+    const End ends[] = {
+        {[](Bench& b) { b.inbound(b.host.revoke(Capability::camera, ++b.ids, 101)); }, "applied applied end:canceled:revoked"},
+        {[](Bench& b) { b.inbound(b.host.stop()); }, "applied control end:canceled:stop"},
+        {[](Bench& b) { b.socket.live = false; }, "applied end:failed:mediaLost"},
+        {[](Bench& b) { b.camera.frameOk = false; }, "applied end:failed:noFrame"},
+        {[](Bench& b) { b.camera.picture = 0; }, "applied end:failed:invalidFrame"},
+        {[](Bench& b) { b.camera.picture = koko::device::viewPictureBytes + 1; }, "applied end:failed:invalidFrame"},
+        {[](Bench& b) { b.pipe.close(b.epoch); }, "applied"}};
+    for (const auto& end : ends) {
+        Bench b; const auto grant = b.ready();
+        assert(!b.pump.shooting());
+        b.view(grant); b.control(2);
+        assert(b.lit && b.pump.shooting() && !b.pump.client().core().viewing()); // the head stops for the start
+        b.action = end.how;
+        run(b, 900);
+        const auto result = b.take();
+        if (result != end.log) std::printf("view: \"%s\", expected \"%s\"\n", result.c_str(), std::string(end.log).c_str()), std::fflush(stdout);
+        assert(result == end.log);
+        assert(b.socket.pictures >= 10 && b.socket.bytes >= b.socket.pictures * 9000 && b.camera.acquired > b.socket.pictures);
+        b.clean();
+        assert(!b.pump.client().core().viewing());
+    }
+    { // The head may move in between, a photo is busy, and the photo works afterwards.
+        Bench b; const auto grant = b.ready();
+        b.view(grant); b.control(2);
+        b.action = [](Bench& x) {
+            assert(x.lit && !x.pump.shooting() && x.pump.client().core().viewing());
+            x.log.clear();
+            const auto refused = x.ask(x.host.capture(++x.ids, 101));
+            assert(refused == "rejected:busy" && x.pump.client().core().viewing());
+            x.inbound(x.host.revoke(Capability::camera, ++x.ids, 101)); x.control(1);
+            assert(x.lit && !x.pump.shooting() && x.pump.client().core().viewing()); // until the camera is off
+        };
+        run(b, 300);
+        b.clean(); b.take();
+        b.again();
+    }
+    { // The grant ends the view, not the time of a photo.
+        Bench b; b.connect(); b.arm();
+        const auto granted = b.ask(b.host.grant(Capability::camera, 1, 300000));
+        assert(granted == "applied");
+        b.spin(4);
+        b.view(1); b.control(2);
+        b.action = [](Bench& x) {
+            while (x.time < 298500) x.control(1, 100);
+            const auto open = x.take();
+            assert(open == "applied");
+        };
+        run(b, 100);
+        const auto result = b.take();
+        assert(result == "end:canceled:grantExpired");
+        b.clean();
+    }
+    return 9;
+}
+
 inline int queue() {
     { // Contract worst case with a stalled network worker.
         Bench b; b.ready(); b.grant(Capability::headTouch);
@@ -690,7 +784,7 @@ static_assert(refusals());
 
 #ifndef KOKO_CONSTANT_EVALUATION
 int main() {
-    const int cases = stops() + interruptions() + failures() + mediaCases() + queue() + touches();
+    const int cases = stops() + interruptions() + failures() + mediaCases() + views() + queue() + touches();
     std::printf("PASS %d camera, Stop, disconnect, media, queue and touch cases\n", cases);
 }
 #endif

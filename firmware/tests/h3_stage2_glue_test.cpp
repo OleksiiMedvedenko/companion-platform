@@ -25,6 +25,7 @@ struct FakeCamera {
     bool deinit();
     CameraFrame acquire();
     void release(void*) {}
+    std::size_t encode(const CameraFrame&, std::uint8_t* to, std::size_t) { *to = 0xff; return 1; }
 };
 struct Robot {
     DevicePipe pipe; CameraSlot slot; MediaLink link; SharedBusGate gate;
