@@ -74,17 +74,22 @@ int main() {
         assert((cold == PetReply::angry || (cold == PetReply::ignore && taste.turned(now) && !taste.path(random).count)));
         // Angry first, then only offended, a minute at most, never in tears.
         std::uint64_t angry = 0, hurt = 0;
-        for (const auto end = now + PetTaste::sulkMax; now < end; now += 100) {
-            taste.step(now, false, false, mood, random);
-            if (taste.feeling() != PetFeeling::offended) continue;
+        while (taste.feeling() == PetFeeling::offended) {
+            taste.step(now += 100, false, false, mood, random);
+            if (taste.feeling() != PetFeeling::offended) break;
             assert(taste.sulk(now) == Pose::offended || (taste.sulk(now) == Pose::angry && !hurt));
             assert(taste.turned(now) == (taste.sulk(now) == Pose::offended));
             (taste.sulk(now) == Pose::angry ? angry : hurt) += 100;
         }
         assert(angry + hurt <= PetTaste::sulkMax && hurt && angry + hurt >= PetTaste::sulkMin - 10500);
         assert(taste.feeling() == PetFeeling::pleased && !taste.turned(now));
-        const auto made = pet(taste, mood, 4000);
-        assert((made == PetReply::shy && taste.fond() == Pose::shy) || (made == PetReply::hearts && taste.fond() == Pose::affection));
+        // Wary, one careful stroke, and only then hearts.
+        const auto forgiven = now;
+        auto made = pet(taste, mood, 9000);
+        assert(made == PetReply::aside && taste.fond() == Pose::skeptical);
+        while (made == PetReply::aside) made = pet(taste, mood, 9000);
+        assert((made == PetReply::shy && taste.fond() == Pose::shy) || (made == PetReply::smile && taste.fond() == Pose::happy));
+        assert(now - forgiven >= PetTaste::waryMin && now - forgiven <= PetTaste::waryMax + 21000);
         return annoyed;
     };
     std::set<int> fast;

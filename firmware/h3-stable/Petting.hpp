@@ -49,7 +49,8 @@ public:
     static constexpr std::uint32_t missedMs = 600000; // so long without petting: joy
     static constexpr std::uint32_t freshMs = 180000;  // so long: hearts for sure again
     static constexpr std::uint32_t holdMs = 4000;     // a longer hold gets tiring
-    static constexpr std::uint32_t sulkMin = 20000, sulkMax = 60000;
+    static constexpr std::uint32_t sulkMin = 50000, sulkMax = 90000;
+    static constexpr std::uint32_t waryMin = 15000, waryMax = 30000; // after an offence: no fond face yet
     template<class Random>
     void step(std::uint64_t now, bool touching, bool stroked, int mood, Random random) {
         const double passed = begun_ ? static_cast<double>(now - seen_) : 0;
@@ -59,6 +60,7 @@ public:
             level_ = limit_ * .3;
             feeling_ = PetFeeling::pleased;
             sorry_ = true;
+            waryUntil_ = now + waryMin + static_cast<std::uint32_t>(random() * (waryMax - waryMin));
         }
         if (!touching) {
             if (open_ && now - last_ >= Petting::apartMs) open_ = false;
@@ -164,10 +166,11 @@ private:
             break; // still likes it once more
         case PetFeeling::pleased: break;
         }
-        if (sorry_) { // made up again
+        if (sorry_) { // not friends at once: wary for a while, then one careful stroke, only then hearts
+            if (now < waryUntil_) { answer(Expression::skeptical, PetReply::aside); return; }
             sorry_ = false;
             if (random() < .5) answer(Expression::shy, PetReply::shy);
-            else answer(Expression::affection, PetReply::hearts);
+            else answer(Expression::happy, PetReply::smile);
             return;
         }
         if (!ever_ || now - petted_ >= freshMs) hearts_ = 2 + static_cast<int>(random() * 2);
@@ -180,7 +183,7 @@ private:
         if (hearts_) --hearts_;
         answer(face, face == Expression::affection ? PetReply::hearts : face == Expression::wink ? PetReply::wink : face == Expression::shy ? PetReply::shy : PetReply::smile);
     }
-    std::uint64_t last_ = 0, petted_ = 0, seen_ = 0, since_ = 0, sulkUntil_ = 0, crossUntil_ = 0;
+    std::uint64_t last_ = 0, petted_ = 0, seen_ = 0, since_ = 0, sulkUntil_ = 0, crossUntil_ = 0, waryUntil_ = 0;
     std::uint32_t count_ = 0;
     int hearts_ = 0; // strokes that surely bring hearts
     double level_ = 0, limit_ = 4, spread_ = 1.5;

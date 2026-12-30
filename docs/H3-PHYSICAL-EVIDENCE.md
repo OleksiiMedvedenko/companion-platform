@@ -424,4 +424,10 @@ Image `cce34747`, approved by the owner for the write and for keeping it. Accept
 - Trial by the owner, done 4 minutes after the start: connected, activated, display tap, one photo (15 frames, brightness 20 to 59,
   3.7 s), Stop, hold. No fault, no guard denial, nothing refused for memory.
 - Internal memory 112 KB free while connected, at least 37 KB during the photo. `stack_loop` at least 3920 bytes.
-- Logs: `KoKo-Temp/keep-cce3/write.log`, `accept.log`. The look at the feelings follows.
+- Logs: `KoKo-Temp/keep-cce3/write.log`, `accept.log`.
+
+### Look at the feelings, 2026-12-30
+
+- About 30 answered strokes in 6 minutes: hearts 11, joy 1, shy 2, skeptical 2, angry 10, offended twice and forgiven twice. No fault.
+- The owner: the vibration is good (sizes 12 to 17), all fine except that the offence passes too fast and hearts come back at once.
+  Both are changed in the source for the next build. A smile and one open eye did not come up. Log: `KoKo-Temp/keep-cce3/H3-look.log`.

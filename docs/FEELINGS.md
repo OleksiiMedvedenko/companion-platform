@@ -41,7 +41,8 @@ stateDiagram-v2
     Annoyed --> Offended: 2 to 3 more
     Enough --> Pleased: rest
     Annoyed --> Enough: rest
-    Offended --> Pleased: 20 to 60 s
+    Offended --> Wary: 50 to 90 s
+    Wary --> Pleased: 15 to 30 s, then one careful stroke
 ```
 
 | State | Answer to a stroke |
@@ -51,7 +52,7 @@ stateDiagram-v2
 | Annoyed | 60 % angry, 40 % skeptical |
 | Offended, angry part (the first 30 to 80 % of the time) | Angry |
 | Offended, quiet part (the head is turned away) | 70 % offended without a move, 30 % angry |
-| Forgiven | The first stroke brings shy or hearts |
+| Wary, 15 to 30 s after an offence | Skeptical. The next stroke after that is shy or a smile, and only then hearts come back |
 
 - Each petting counts 1, each further stroke in the same petting half. A hand that stays longer than 4 s counts too.
 - Without touch one petting is forgotten every 90 s.
@@ -104,8 +105,8 @@ There is no vibration motor. Both are small moves of the head by the servos.
 | Rough shake | ±2.5° up and down with ±1.5° to the sides every 60 ms, after the slight turn | `shakeMs` |
 
 The USB report shows the size of the last fine vibration in tenths of a degree as `buzz`, and the count of each answer as `pets` in the
-order hearts, joy, shy, one open eye, smile, skeptical, angry, none. The owner picks the size by feel, see
-[the next build](HARDWARE-FOUNDATION-PLAN.md#next-robot-build).
+order hearts, joy, shy, one open eye, smile, skeptical, angry, none. The owner felt sizes from 12 to 17 on
+2026-12-30 and said good: they stay.
 
 ## Where it is in the code
 

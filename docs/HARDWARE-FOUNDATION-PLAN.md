@@ -204,11 +204,11 @@ the main plan. One package, "feelings", written on the PC first. The write needs
 
 **B.1 to B.6 are done. Build `150eb7bb` was on the robot on 2026-12-30, accepted. The owner looked at the petting on 2026-12-30, see below; the other parts are still to be seen.**
 
-**Build `cce34747`, "a move for each feeling", asked for by the owner after that look, is on the robot since the same evening, accepted, OTA0 VALID. The look at it is open:** each face has its own move and vibration, two more strokes bring hearts, no shaking at the end. All of it: [FEELINGS](FEELINGS.md).
+**Build `cce34747`, "a move for each feeling", asked for by the owner after that look, is on the robot since the same evening, accepted, OTA0 VALID. The owner looked at the petting: good, the vibration too. Wishes for the next build, done in the source: an offence lasts 30 s longer, and hearts come back only after a wary time:** each face has its own move and vibration, two more strokes bring hearts, no shaking at the end. All of it: [FEELINGS](FEELINGS.md).
 
 The stock firmware has no vibration of its own: under the hand it moves by 15 to 40 degrees with a new goal every 20 ms, each to be
 reached in 20 ms. The fine vibration copies that sharpness: ±0.8 to ±1.8 degrees every 40 ms, a little different each time; the USB
-report shows the last size as `buzz`, so the owner can choose.
+report shows the last size as `buzz`, and the owner accepted it.
 
 B.4 is off by default, the owner wants it later. The language model writes each remark ahead of time (`/api/remark`), the voice of the PC speaks it. Fixed lines in three languages replace a late or unusable one.
 B.6 became a photo after each stop of the stick, off by default. A live picture during a move is
