@@ -204,16 +204,7 @@ the main plan. One package, "feelings", written on the PC first. The write needs
 
 **B.1 to B.6 are done. Build `150eb7bb` is on the robot since 2026-12-30, accepted, OTA0 VALID. The owner looked at the petting on 2026-12-30, see below; the other parts are still to be seen.**
 
-**Next build, "a move for each feeling", asked for by the owner on 2026-12-30 after that look:**
-
-| Face | Move | Vibration |
-|---|---|---|
-| Hearts | One or two nods | Fine, during the move |
-| Shy | A little down and up, once or twice | Fine, during the move |
-| One open eye, smile | At most one small lift, 6 times in 10 | Weakest, always |
-| Angry | A slight turn | The rough shake of the build before |
-| Skeptical | A slight turn | None |
-| Offended | Fully left or right, sometimes a little up, until it forgives, then back to the middle | None |
+**Next build, "a move for each feeling", asked for by the owner on 2026-12-30 after that look:** each face has its own move and vibration, two more strokes bring hearts, no shaking at the end. All of it: [FEELINGS](FEELINGS.md).
 
 The stock firmware has no vibration of its own: under the hand it moves by 15 to 40 degrees with a new goal every 20 ms, each to be
 reached in 20 ms. The fine vibration copies that sharpness: ±0.8 to ±1.8 degrees every 40 ms, a little different each time; the USB

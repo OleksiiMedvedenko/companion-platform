@@ -32,6 +32,7 @@ One topic has one document. `scripts/check-doc-links.py` checks that this list i
 | [H3-PHYSICAL-EVIDENCE](H3-PHYSICAL-EVIDENCE.md) | Every H3 trial on the robot |
 | [H3-HARDWARE-REVIEW](H3-HARDWARE-REVIEW.md) | Review of pins, camera, touch and SDK |
 | [HARDWARE-SETUP](HARDWARE-SETUP.md) | The unit, its parts and first setup |
+| [FEELINGS](FEELINGS.md) | Every feeling: its face, its move, its vibration and what causes it |
 | [FACE-DESIGN](FACE-DESIGN.md) | How the face is drawn |
 | [Firmware](../firmware/README.md) | Firmware folders and builds |
 | [H2-STABLE](H2-STABLE.md), [H213-EFFECTS](H213-EFFECTS.md), [H2-STUDIO](H2-STUDIO.md) | H2 builds; H2.13 is the fallback on the robot |
