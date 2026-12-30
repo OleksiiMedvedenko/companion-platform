@@ -128,3 +128,7 @@
     position: absolute; inset: calc(50% - 30px); border-radius: 50%; background: var(--accent);
     box-shadow: 0 6px 16px rgb(0 0 0 / .35); pointer-events: none;
 }
+.live-view { margin: 0; }
+.live-view img, .live-view div { display: block; width: 100%; max-width: 400px; height: auto; aspect-ratio: 4 / 3; border-radius: 10px; }
+.live-view div { background: var(--line); }
+.live-view figcaption { margin-top: 6px; font-size: 14px; }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import type { HubMessages } from "../../localization/hubMessages";
 import type { usePhysicalDevice } from "../device/usePhysicalDevice";
+import { useLiveView } from "./useLiveView";
 import { keyPush, toRobot } from "./stick";
 import type { Stick } from "./stick";
 import { blocker } from "../tests/robotTests";
@@ -20,6 +21,10 @@ export function Joystick({ t, device, tests, run }: Props) {
     const [turned, setTurned] = useState(false);
     const keys = useRef(new Set<string>());
     const problem = !status?.connected ? t.stickOffline : !status.stickSupported ? t.stickOld : !status.armed || status.muted ? t.stickOff : null;
+    const camera = tests.status?.connected ? tests.status.camera.view : null;
+    // An older robot takes a new photo after each stop instead.
+    const live = camera !== null && camera !== "unsupported";
+    const picture = useLiveView(view && live && !problem && tests.running !== "photo" ? status?.sessionId ?? null : null);
     const move = (next: Stick) => {
         const held = next.x !== 0 || next.y !== 0;
         setStick(next);
@@ -30,7 +35,7 @@ export function Joystick({ t, device, tests, run }: Props) {
     useEffect(() => () => steer(null), [steer]);
     useEffect(() => { if (problem) { keys.current.clear(); setStick(middle); steer(null); } }, [problem, steer]);
 
-    const still = view && turned && stick.x === 0 && stick.y === 0 && !problem && status?.robot?.move === "none" &&
+    const still = view && !live && turned && stick.x === 0 && stick.y === 0 && !problem && status?.robot?.move === "none" &&
         tests.running === null && blocker(tests, "photo") === null;
     useEffect(() => {
         if (!still) return;
@@ -69,9 +74,15 @@ export function Joystick({ t, device, tests, run }: Props) {
             </label>
             <label className="toggle">
                 <input type="checkbox" checked={view} onChange={(event) => { setTurned(false); setView(event.target.checked); }} />
-                {t.stickView}
+                {live ? t.stickLive : t.stickView}
             </label>
-            {view && <p className="muted small">{t.stickViewHint}</p>}
+            {view && live && (
+                <figure className="live-view" data-state={picture.state}>
+                    {picture.url ? <img src={picture.url} alt={t.stickLiveAlt} width={320} height={240} /> : <div aria-hidden="true" />}
+                    <figcaption role="status">{picture.state === "on" ? t.stickLiveOn : picture.state === "failed" ? t.stickLiveFailed : problem ? "" : t.stickLiveWait}</figcaption>
+                </figure>
+            )}
+            {view && !live && <p className="muted small">{t.stickViewHint}</p>}
             <p role="status" className="muted small">{problem ?? (status?.robot?.move === "steer" ? t.moves.steer : "")}</p>
         </article>
     );

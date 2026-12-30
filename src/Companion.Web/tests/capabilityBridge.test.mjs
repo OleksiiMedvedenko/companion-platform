@@ -17,7 +17,7 @@ const wire = () => ({
         name, advertised: index < 2, implemented: index < 2, state: index === 1 ? "on" : "off", secondsLeft: index === 1 ? 42 : null,
         busy: false, fault: null, lastResult: index === 1 ? { id, action: "enable", result: "applied", reason: null } : null })),
     headTouch: { count: 1, lastZone: 2, lastHeldMs: 180 },
-    camera: { mediaConnected: true, snapshotId: null, snapshotSecondsLeft: null },
+    camera: { mediaConnected: true, snapshotId: null, snapshotSecondsLeft: null, view: "off", viewReason: null },
 });
 function photo() {
     const bytes = Buffer.alloc(230454);
@@ -26,8 +26,8 @@ function photo() {
     return { status: 200, type: "image/bmp", id, bytes };
 }
 
-async function fixture(t, call, view) {
-    const middleware = createPhysicalMiddleware(token, call, view);
+async function fixture(t, call, view, watch) {
+    const middleware = createPhysicalMiddleware(token, call, view, watch);
     const server = createServer((req, res) => void middleware(req, res, () => { res.writeHead(404); res.end(); }));
     await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
     t.after(() => new Promise((resolve) => server.close(resolve)));
@@ -55,6 +55,7 @@ test("capability overview is projected and strictly validated", async (t) => {
         (s) => { s.capabilities.pop(); }, (s) => { s.capabilities[0].state = "active"; }, (s) => { s.capabilities[1].secondsLeft = null; },
         (s) => { s.capabilities[1].fault = "<b>"; }, (s) => { s.capabilities[1].lastResult.reason = "free text"; },
         (s) => { s.headTouch.lastZone = 4; }, (s) => { s.camera.snapshotId = id; }, (s) => { s.camera = null; },
+        (s) => { s.camera.view = "live"; }, (s) => { delete s.camera.view; }, (s) => { s.camera.viewReason = "free text"; },
     ];
     for (const change of broken) {
         body = wire(); change(body);
@@ -67,7 +68,7 @@ test("only the exact capability operations are forwarded, with the observed sess
     const send = await fixture(t, async (_, action, id_) => { calls.push([action, id_]); return { status: 202, body: { accepted: true, reason: null, requestId: id } }; },
         () => assert.fail("no photo request expected"));
     const allowed = ["headTouch", "camera", "motion", "idleMotion"].flatMap((name) => ["enable", "disable", "recover"].map((verb) => `capability/${name}/${verb}`))
-        .concat("camera/capture", "motion/nod", "motion/shake", "motion/left", "motion/right", "motion/center");
+        .concat("camera/capture", "camera/view/start", "camera/view/stop", "motion/nod", "motion/shake", "motion/left", "motion/right", "motion/center");
     for (const action of allowed) {
         assert.equal(isCapabilityRequest(action), true);
         const reply = await send(action, "POST", mutation);
@@ -130,4 +131,33 @@ test("Stop is not delayed by a photo download and the photo is dropped", async (
     finish();
     const dropped = await download;
     assert.equal(dropped.code, 409); assert.deepEqual(dropped.json(), { accepted: false });
+});
+
+test("live pictures pass one at a time, beside commands, and Stop drops them", async (t) => {
+    const jpeg = Buffer.from([0xff, 0xd8, 1, 2, 3, 0xff, 0xd9]);
+    const good = () => ({ status: 200, type: "image/jpeg", number: "7", bytes: jpeg });
+    let result = good();
+    const asked = [];
+    let gate = null;
+    const send = await fixture(t, async () => ({ status: 202, body: { accepted: true, reason: null, requestId: id } }), () => assert.fail("no photo"),
+        async (credential, session_, after) => { assert.equal(credential, token); asked.push([session_, after]); if (gate) await gate.promise; return result; });
+    const first = await send("camera/frame", "GET", { ...bound, "X-Companion-Frame": "6" });
+    assert.equal(first.code, 200); assert.deepEqual(first.bytes, jpeg);
+    assert.equal(first.headers["content-type"], "image/jpeg"); assert.equal(first.headers["cache-control"], "no-store"); assert.equal(first.headers["x-companion-frame"], "7");
+    assert.deepEqual(asked, [[session, "6"]]);
+    for (const [bad, code] of [[{ status: 204 }, 204], [{ status: 409 }, 410], [{ status: 401 }, 502], [{ ...good(), type: "image/bmp" }, 502], [{ ...good(), number: "x" }, 502],
+        [{ ...good(), bytes: Buffer.alloc(9) }, 502], [{ ...good(), bytes: Buffer.concat([jpeg.subarray(0, 2), Buffer.alloc(65536), jpeg.subarray(5)]) }, 502]]) {
+        result = bad;
+        assert.equal((await send("camera/frame", "GET", bound)).code, code);
+    }
+    for (const [method, headers, code] of [["POST", mutation, 400], ["GET", browser, 400], ["GET", { ...bound, "X-Companion-Frame": "-1" }, 400],
+        ["GET", { ...bound, "Sec-Fetch-Site": "cross-site" }, 403]]) assert.equal((await send("camera/frame", method, headers)).code, code);
+    result = good(); gate = Promise.withResolvers();
+    const waiting = send("camera/frame", "GET", bound);
+    while (asked.length < 9) await new Promise((resolve) => setTimeout(resolve, 5));
+    assert.equal((await send("camera/frame", "GET", bound)).code, 409);
+    assert.equal((await send("motion/nod", "POST", mutation)).code, 202);
+    assert.equal((await send("stop", "POST", mutation)).code, 202);
+    gate.resolve();
+    assert.equal((await waiting).code, 409);
 });

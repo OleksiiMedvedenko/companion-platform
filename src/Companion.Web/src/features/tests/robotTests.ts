@@ -115,7 +115,8 @@ export function blocker(snapshot: TestsSnapshot, id: TestId): Problem | null {
     if (snapshot.link !== "ready" || !snapshot.status) return "offline";
     if (!snapshot.status.connected) return "disconnected";
     const capability = needs[id];
-    return capability && !isSupported(snapshot.status, capability) ? "unsupported" : null;
+    if (capability && !isSupported(snapshot.status, capability)) return "unsupported";
+    return id === "photo" && ["starting", "on"].includes(snapshot.status.camera.view) ? "busy" : null;
 }
 
 function refusal(reason: string | null): Problem {

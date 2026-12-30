@@ -2,7 +2,7 @@ import { isSessionId } from "./physicalDevice.ts";
 
 export type TestedCapability = "headTouch" | "camera" | "motion" | "idleMotion";
 export type HeadMove = "nod" | "shake" | "left" | "right" | "center";
-export type CapabilityRequest = `capability/${TestedCapability}/${"enable" | "disable" | "recover"}` | "camera/capture" | `motion/${HeadMove}`;
+export type CapabilityRequest = `capability/${TestedCapability}/${"enable" | "disable" | "recover"}` | "camera/capture" | "camera/view/start" | "camera/view/stop" | `motion/${HeadMove}`;
 export type Outcome = { id: string; action: string; result: string; reason: string | null };
 export type CapabilityState = {
     name: string;
@@ -24,13 +24,16 @@ export type CapabilityStatus = {
     stop: "none" | "pending" | "confirmed";
     capabilities: CapabilityState[];
     headTouch: { count: number; lastZone: number | null; lastHeldMs: number | null };
-    camera: { mediaConnected: boolean; snapshotId: string | null; snapshotSecondsLeft: number | null };
+    camera: { mediaConnected: boolean; snapshotId: string | null; snapshotSecondsLeft: number | null;
+        // A robot with an older build has no live view.
+        view: "unsupported" | "off" | "starting" | "on"; viewReason: string | null };
 };
 export type Receipt = { accepted: boolean; reason: string | null; requestId: string | null };
 
 export const photoBytes = 230454;
+export const frameBytes = 65536;
 const names = ["headTouch", "camera", "motion", "idleMotion", "speaker", "microphone"];
-const requests = ["camera/capture", "motion/nod", "motion/shake", "motion/left", "motion/right", "motion/center",
+const requests = ["camera/capture", "camera/view/start", "camera/view/stop", "motion/nod", "motion/shake", "motion/left", "motion/right", "motion/center",
     ...["headTouch", "camera", "motion", "idleMotion"].flatMap((name) =>
     ["enable", "disable", "recover"].map((action) => `capability/${name}/${action}`))];
 
@@ -64,7 +67,7 @@ function isCapabilityState(value: unknown, name: string | undefined): value is C
 export function isCapabilityStatus(value: unknown): value is CapabilityStatus {
     const s = shape(value, ["simulated", "connected", "sessionId", "supported", "armed", "stop", "capabilities", "headTouch", "camera"]);
     const touch = shape(s?.headTouch, ["count", "lastZone", "lastHeldMs"]);
-    const camera = shape(s?.camera, ["mediaConnected", "snapshotId", "snapshotSecondsLeft"]);
+    const camera = shape(s?.camera, ["mediaConnected", "snapshotId", "snapshotSecondsLeft", "view", "viewReason"]);
     return s !== null && touch !== null && camera !== null &&
         flag(s.simulated) && flag(s.connected) && flag(s.supported) && flag(s.armed) &&
         (s.connected ? isSessionId(s.sessionId) : s.sessionId === null && !s.supported && !s.armed) &&
@@ -74,7 +77,8 @@ export function isCapabilityStatus(value: unknown): value is CapabilityStatus {
         integer(touch.count, 256) && (touch.lastZone === null || (integer(touch.lastZone, 3) && touch.lastZone !== 0)) &&
         (touch.lastHeldMs === null || integer(touch.lastHeldMs, 10000)) && flag(camera.mediaConnected) &&
         (camera.snapshotId === null ? camera.snapshotSecondsLeft === null
-            : isSessionId(camera.snapshotId) && integer(camera.snapshotSecondsLeft, 60));
+            : isSessionId(camera.snapshotId) && integer(camera.snapshotSecondsLeft, 60)) &&
+        ["unsupported", "off", "starting", "on"].some((view) => view === camera.view) && (camera.viewReason === null || text(camera.viewReason));
 }
 
 export function isReceipt(value: unknown, accepted: boolean): value is Receipt {

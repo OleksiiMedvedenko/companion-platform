@@ -1,4 +1,4 @@
-import { isCapabilityRequest, isCapabilityStatus, isReceipt, photoBytes } from "../contracts/capabilities.ts";
+import { isCapabilityRequest, isCapabilityStatus, isReceipt, frameBytes, photoBytes } from "../contracts/capabilities.ts";
 import type { CapabilityRequest, CapabilityStatus, Receipt } from "../contracts/capabilities.ts";
 import { isSessionId } from "../contracts/physicalDevice.ts";
 import { PhysicalUnavailable, sendDeviceAction } from "./physicalDeviceApi.ts";
@@ -57,4 +57,20 @@ export async function readPhoto(session: string, id: string, signal: AbortSignal
     const photo = await response.blob();
     if (photo.size !== photoBytes) throw new Error("Invalid photo");
     return photo;
+}
+
+// The next picture of the live view. The Host waits up to a second for one.
+export async function nextFrame(session: string, after: number, signal: AbortSignal): Promise<{ number: number; picture: Blob } | null | "off"> {
+    if (!isSessionId(session)) throw new Error("Invalid view request");
+    const response = await fetch(base + "camera/frame", {
+        signal: limit(signal, 4000), cache: "no-store", redirect: "error",
+        headers: { Accept: "image/jpeg", "X-Companion-Studio": "1", "X-Companion-Session": session, "X-Companion-Frame": String(after) },
+    });
+    if (response.status === 204) return null;
+    if (response.status === 410) return "off";
+    const number = Number(response.headers.get("X-Companion-Frame"));
+    if (!response.ok || response.headers.get("Content-Type") !== "image/jpeg" || !Number.isSafeInteger(number) || number < 1) throw new Error("Picture unavailable");
+    const picture = await response.blob();
+    if (picture.size < 4 || picture.size > frameBytes) throw new Error("Invalid picture");
+    return { number, picture };
 }

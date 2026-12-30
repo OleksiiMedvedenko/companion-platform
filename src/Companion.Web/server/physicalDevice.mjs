@@ -1,12 +1,12 @@
 import { readFileSync, statSync } from "node:fs";
 import { request } from "node:http";
 import { isAbsolute } from "node:path";
-import { capabilityActions, isSnapshot, projectCapabilities, projectReceipt, requestSnapshot, uuid } from "./capabilities.mjs";
+import { capabilityActions, frameNumber, isFrame, isSnapshot, projectCapabilities, projectReceipt, requestFrame, requestSnapshot, uuid } from "./capabilities.mjs";
 
 const origin = "http://127.0.0.1:5173";
 const prefix = "/api/physical-device/";
 const poses = ["neutral", "happy", "affection", "sad", "angry", "sleepy", "surprised", "curious", "shy", "wink", "skeptical", "thinking", "crying", "offended"];
-const snapshotPath = "camera/snapshot";
+const snapshotPath = "camera/snapshot", framePath = "camera/frame";
 const reads = new Map([["status", "physical-status"], ["capabilities", "capabilities"]]);
 const capabilityRequests = new Set(capabilityActions);
 const actions = new Set([...reads.keys(), "arm", "greet", "stop", "dialog-on", "dialog-off",
@@ -106,12 +106,13 @@ function replyPhoto(res, photo) {
     res.end(photo.bytes);
 }
 
-export function createPhysicalMiddleware(token, call = requestOperator, view = requestSnapshot) {
+export function createPhysicalMiddleware(token, call = requestOperator, view = requestSnapshot, watch = requestFrame) {
     let pending = null;
     let stopping = false;
     let dressing = false;
     let stops = 0;
     let viewing = false;
+    let watching = false;
     // A photo that was on its way when Stop arrived is dropped, not shown.
     async function sendPhoto(res, session) {
         if (stopping || viewing) { reply(res, 409, { accepted: false }); return; }
@@ -124,6 +125,26 @@ export function createPhysicalMiddleware(token, call = requestOperator, view = r
         else if (photo?.status === 404) reply(res, 404, { error: "no_photo" });
         else if (isSnapshot(photo)) replyPhoto(res, photo);
         else reply(res, 502, { error: "gateway_unavailable" });
+    }
+    // Live pictures never wait for or hold up a command.
+    async function sendFrame(res, session, after) {
+        if (stopping || watching) { reply(res, 409, { accepted: false }); return; }
+        const before = stops;
+        watching = true;
+        let frame = null;
+        try { frame = await watch(token, session, after); } catch { /* No upstream details. */ }
+        finally { watching = false; }
+        if (stops !== before) reply(res, 409, { accepted: false });
+        else if (frame?.status === 409) reply(res, 410, { error: "no_view" });
+        else if (frame?.status === 204) { if (!res.destroyed) { res.writeHead(204, { "Cache-Control": "no-store" }); res.end(); } }
+        else if (isFrame(frame)) {
+            if (res.destroyed || res.writableEnded) return;
+            res.writeHead(200, {
+                "Content-Type": "image/jpeg", "Content-Length": frame.bytes.length, "Cache-Control": "no-store",
+                "X-Content-Type-Options": "nosniff", "X-Companion-Frame": frame.number,
+            });
+            res.end(frame.bytes);
+        } else reply(res, 502, { error: "gateway_unavailable" });
     }
     async function forward(action, session) {
         try {
@@ -172,9 +193,9 @@ export function createPhysicalMiddleware(token, call = requestOperator, view = r
     return async (req, res, next) => {
         if (!req.url?.startsWith(prefix)) { next(); return; }
         const action = req.url.slice(prefix.length);
-        const photo = action === snapshotPath;
-        const reading = photo || reads.has(action);
-        if (!photo && !isAction(action)) { reply(res, 404, { error: "not_found" }); return; }
+        const photo = action === snapshotPath, frame = action === framePath;
+        const reading = photo || frame || reads.has(action);
+        if (!photo && !frame && !isAction(action)) { reply(res, 404, { error: "not_found" }); return; }
         const h = req.headers;
         if (!isStudioRequest(req, reading)) { reply(res, 403, { error: "forbidden" }); return; }
         if (req.method !== (reading ? "GET" : "POST") ||
@@ -187,6 +208,11 @@ export function createPhysicalMiddleware(token, call = requestOperator, view = r
         }
         if (!token) { reply(res, 503, { error: "physical_disabled" }); return; }
         if (photo) { await sendPhoto(res, session); return; }
+        if (frame) {
+            const after = h["x-companion-frame"] ?? "0";
+            if (!frameNumber.test(after)) { reply(res, 400, { error: "invalid_request" }); return; }
+            await sendFrame(res, session, after); return;
+        }
         if (reading) {
             const result = await forward(action, undefined); reply(res, result.status, result.body); return;
         }

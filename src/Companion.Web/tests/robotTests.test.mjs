@@ -61,7 +61,7 @@ function fixture(t, { simulated = true, supported = true } = {}) {
                     fault: robot.faults[name] ?? null, lastResult: robot.last[name] ?? null,
                 })),
                 headTouch: { count: robot.touches, lastZone: robot.touches ? 2 : null, lastHeldMs: robot.touches ? 180 : null },
-                camera: { mediaConnected: robot.media, snapshotId: robot.snapshot?.id ?? null,
+                camera: { mediaConnected: robot.media, view: robot.view ?? "off", viewReason: null, snapshotId: robot.snapshot?.id ?? null,
                     snapshotSecondsLeft: robot.snapshot ? Math.ceil((60000 - age) / 1000) : null },
             };
         },
