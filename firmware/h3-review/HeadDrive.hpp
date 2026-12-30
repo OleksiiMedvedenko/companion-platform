@@ -87,14 +87,13 @@ private:
 class HeadDrive {
 public:
     static constexpr std::uint32_t wakeMs = 1500, wakingMs = 200, lateMs = 100, busyMs = 500, arriveMs = 500, offMs = 500;
-    static constexpr std::uint16_t goalMs = 40;
+    static constexpr std::uint16_t goalMs = 40, sharpMs = 20; // sharp: a vibration, as the vendor firmware moves
     static constexpr int exact = 5, arrived = 40, waitMs = 2500; // tenths of a degree: ends at once, good enough after arriveMs (friction left 2.6 degrees)
 
     static constexpr std::uint32_t steerRestMs = 2000; // power stays on this long after the last push
-    // Tenths of a degree each way; the tremble itself needs force. It comes in waves, which a finger
-    // feels better than an even one. PROVISIONAL: one degree every 40 ms was hardly felt.
-    static constexpr int purrSize = 25, purrSide = 15, purrLoad = 450;
-    static constexpr std::uint32_t purrHalfMs = 60, purrWaveMs = 900, purrPauseMs = 180;
+    // Tenths of a degree each way; both need force themselves. The owner sees the shake as anger, not as a vibration.
+    static constexpr int shakeSize = 25, shakeSide = 15, shakeLoad = 450;
+    static constexpr std::uint32_t shakeHalfMs = 60, buzzHalfMs = 40;
     static constexpr int gentleLoad = 300; // of 1000, for about 60 ms. Free moves needed up to 165
 
     HeadDrive(HeadIo& io, HeadWatchdog& watchdog, HeadLimits limits = {}, HeadGuardLimits guard = {}) noexcept
@@ -116,7 +115,7 @@ public:
         pressed_ = 0;
         steer_ = HeadSteer(idleLimits);
         if (path.steer) steer_.order(now, 0, 0);
-        completed_ = purring_ = false;
+        completed_ = shaking_ = false;
         speed_ = path.steer ? HeadSteer::fastest : path.speed > 0 ? path.speed : limits_.speed;
         seen_[0] = seen_[1] = {};
         wokeMs_ = 0;
@@ -226,7 +225,10 @@ private:
             if (!twice([&] { return io_.goal(servos[i], seen[i].raw, goalMs); }) || !twice([&] { return io_.hold(servos[i]); })) { fail(HeadFault::silent, now); return; }
         }
         if (path_.steer) { steer_.start(now, measured_); pushedAt_ = now; enter(State::moving, now); return; }
-        if (!next(now, measured_)) { completed_ = true; release(now); } // already there
+        startedAt_ = now;
+        if (next(now, measured_)) return;
+        if (path_.buzzMs > 0) { target_ = measured_; enter(State::moving, now); return; }
+        completed_ = true; release(now); // already there
     }
 
     // Turns the legs into positions of the servos.
@@ -234,6 +236,13 @@ private:
         const auto [low, high] = std::pair{idleLimits.pitchLow, idleLimits.pitchHigh};
         int up = 0, down = 0;
         for (const auto& leg : path_.legs) { if (leg.pitch > up) up = leg.pitch; if (leg.pitch < down) down = leg.pitch; }
+        if (path_.bow && path_.relative && measured_.pitch + down < low && path_.count < static_cast<int>(path_.legs.size())) {
+            const int rise = low - down - measured_.pitch;
+            for (int i = path_.count++; i > 0; --i) path_.legs[static_cast<unsigned>(i)] = path_.legs[static_cast<unsigned>(i - 1)];
+            path_.legs[0] = {};
+            for (auto& leg : path_.legs) leg.pitch += rise;
+            up = down = 0;
+        }
         // No room that way, for example after a few nods upwards: the other way round, never no move.
         const bool room = (!up || measured_.pitch + up <= high) && (!down || measured_.pitch + down >= low);
         for (auto& leg : path_.legs) {
@@ -256,15 +265,17 @@ private:
 
     void follow(std::uint32_t now) noexcept {
         auto wanted = path_.steer ? steer_.step(now) : move_.at(now);
-        if (const auto passed = now - purredAt_; purring_ && passed % purrWaveMs < purrWaveMs - purrPauseMs) {
-            const int way = passed / purrHalfMs % 2 ? -1 : 1;
-            wanted.pitch += way * purrSize;
-            wanted.yaw += way * purrSide;
-        }
+        const bool buzzing = path_.buzz > 0 && !shaking_ && (move_.moving() || leg_ < path_.count || now - startedAt_ < static_cast<std::uint32_t>(path_.buzzMs));
+        if (shaking_) {
+            const int way = (now - shookAt_) / shakeHalfMs % 2 ? -1 : 1;
+            wanted.pitch += way * shakeSize;
+            wanted.yaw += way * shakeSide;
+        } else if (buzzing) wanted.pitch += (now - startedAt_) / buzzHalfMs % 2 ? -path_.buzz : path_.buzz;
+        const int firm = shaking_ || buzzing ? shakeLoad : gentleLoad;
         int seen[2]{measured_.yaw, measured_.pitch}, resisting = 0;
         bool there = !move_.moving();
         const bool waited = now - since_ >= move_.duration() + arriveMs;
-        const int close = waited ? arrived : exact;
+        const int close = waited || path_.buzz ? arrived : exact;
         for (int i = 0; i < 2; ++i) {
             ServoFeedback f;
             auto bad = HeadFault::none;
@@ -276,7 +287,7 @@ private:
                 const int behind = part(wanted, i) - seen[i];
                 if (behind > lag_ || -behind > lag_) lag_ = behind < 0 ? -behind : behind;
                 bad = guards_[i].check(f, part(wanted, i), seen[i], speed_);
-                if (path_.gentle && (f.load >= (purring_ ? purrLoad : gentleLoad) || -f.load >= (purring_ ? purrLoad : gentleLoad))) ++resisting;
+                if (path_.gentle && (f.load >= firm || -f.load >= firm)) ++resisting;
                 const int off = part(target_, i) - seen[i];
                 there = there && off <= close && off >= -close;
             }
@@ -290,17 +301,17 @@ private:
         if (path_.steer) {
             if (!steer_.resting()) pushedAt_ = now;
             else if (now - pushedAt_ >= steerRestMs) { completed_ = true; release(now); return; }
-        } else if (purring_) {
-            if (now - purredAt_ >= static_cast<std::uint32_t>(path_.purrMs)) { completed_ = true; release(now); return; }
-        } else {
-            if (!move_.moving() && next(now, target_)) return; // no rest between the legs
-            if (there && path_.purrMs > 0) { purring_ = true; purredAt_ = now; return; }
+        } else if (shaking_) {
+            if (now - shookAt_ >= static_cast<std::uint32_t>(path_.shakeMs)) { completed_ = true; release(now); return; }
+        } else if (!move_.moving() && next(now, target_)) return; // no rest between the legs
+        else if (!buzzing) {
+            if (there && path_.shakeMs > 0) { shaking_ = true; shookAt_ = now; return; }
             if (there) { completed_ = true; release(now); return; }
             if (waited && path_.gentle) { release(now); return; }
             if (waited) { fail(HeadFault::stall, now); return; }
         }
         for (int i = 0; i < 2; ++i)
-            if (!io_.goal(servos[i], servo_raw(servos[i], part(wanted, i)), goalMs))
+            if (!io_.goal(servos[i], servo_raw(servos[i], part(wanted, i)), buzzing ? sharpMs : goalMs))
                 if (const auto bad = guards_[i].missing(); bad != HeadFault::none) { fail(bad, now); return; }
     }
 
@@ -335,10 +346,10 @@ private:
     HeadPath path_{};
     HeadPose target_{}, measured_{}, from_{};
     ServoReading seen_[2]{};
-    std::uint32_t since_ = 0, last_ = 0, wokeMs_ = 0, awakeAt_ = 0, pushedAt_ = 0, purredAt_ = 0;
+    std::uint32_t since_ = 0, last_ = 0, wokeMs_ = 0, awakeAt_ = 0, pushedAt_ = 0, shookAt_ = 0, startedAt_ = 0;
     int lag_ = 0, speed_ = 0, pressed_ = 0, leg_ = 0;
     State state_ = State::off;
     HeadFault fault_ = HeadFault::none;
-    bool completed_ = false, awake_ = false, purring_ = false;
+    bool completed_ = false, awake_ = false, shaking_ = false;
 };
 }

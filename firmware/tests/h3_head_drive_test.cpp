@@ -1,6 +1,7 @@
 // The protected head move against a fake head with faults. Proves the rules, not the hardware.
 #include "../h3-review/HeadDrive.hpp"
 #include "../h3-stable/HubMove.hpp"
+#include <algorithm>
 #include <cassert>
 #include <cstdio>
 #include <cstdlib>
@@ -362,10 +363,10 @@ int main() {
         assert(b.begin({0, 150}));
         assert(b.run() < 1700 && b.control.fault() == HeadFault::silent);
     }
-    { // Purring: the head trembles in waves for the given time, then lets go. A firm hand ends it.
+    { // Anger: the head shakes for the given time, then lets go. A firm hand ends it.
         const HeadLimits start{700, -20, 600, 350};
         HeadPath path;
-        path.legs[0] = {0, 70}; path.speed = 250; path.relative = path.gentle = true; path.purrMs = 2000;
+        path.legs[0] = {0, 70}; path.speed = 250; path.relative = path.gentle = true; path.shakeMs = 2000;
         for (const bool pressed : {false, true}) {
             Bench b(start);
             const bool ok = b.control.begin(b.now, path); assert(ok);
@@ -383,6 +384,44 @@ int main() {
             if (pressed) assert(turns < 10);
             else assert(turns > 20 && last - first > 1500 && last - first < 2100 && std::abs(b.control.pose().pitch - b.control.from().pitch - 70) <= 30);
         }
+    }
+    { // The fine vibration runs during the legs, not after them, and also without a leg.
+        const HeadLimits start{700, -20, 600, 350};
+        for (const bool moves : {true, false}) {
+            HeadPath path;
+            path.legs = {{{0, 130}, {0, 30}}}; path.count = moves ? 2 : 1;
+            if (!moves) path.legs[0] = {};
+            path.speed = 280; path.relative = path.gentle = true; path.buzz = 14; path.buzzMs = 800;
+            Bench b(start);
+            const bool ok = b.control.begin(b.now, path); assert(ok);
+            int turns = 0, before = -1, way = 0; double low = 9999, high = -9999;
+            std::uint32_t begun = 0, last = 0;
+            while (b.control.busy()) {
+                b.step();
+                const auto& pitch = b.head.axis[1];
+                if (!pitch.torque) continue;
+                if (!begun) begun = b.now;
+                last = b.now;
+                const int at = static_cast<int>(pitch.goal), next = before < 0 || at == before ? way : at > before ? 1 : -1;
+                turns += way && next != way; way = next; before = at;
+                low = std::min(low, pitch.raw); high = std::max(high, pitch.raw);
+            }
+            const double span = (high - low) * 300 / 1024 * 10;
+            assert(b.control.fault() == HeadFault::none && b.control.completed() && turns >= 15);
+            if (moves) assert(last - begun > 1000 && last - begun < 2600 && span > 90 && std::abs(b.control.pose().pitch - b.control.from().pitch - 30) <= 40);
+            else assert(last - begun >= 780 && last - begun < 1100 && span < 45 && std::abs(b.control.pose().pitch - b.control.from().pitch) <= 25);
+        }
+    }
+    { // Shy: the head goes down also when there is no room below; it rises first.
+        const HeadLimits start{700, -20, 600, 350};
+        HeadPath path;
+        path.legs = {{{0, -60}, {0, 0}}}; path.count = 2; path.speed = 160; path.relative = path.gentle = path.bow = true;
+        Bench b(start);
+        assert(b.begin({0, 60})); (void)b.run();
+        const bool ok = b.control.begin(b.now, path); assert(ok);
+        int top = -999, after = 999;
+        while (b.control.busy()) { b.step(); const int at = b.control.pose().pitch; if (at > top) { top = at; after = 999; } after = std::min(after, at); }
+        assert(b.control.completed() && top >= 95 && after <= 65);
     }
     { // Joystick: moves while held, stays where it was let go, then power goes off by itself.
         HeadPath stick; stick.steer = true;

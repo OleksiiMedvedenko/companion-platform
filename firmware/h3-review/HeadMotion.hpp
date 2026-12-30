@@ -68,7 +68,10 @@ struct HeadPath {
     bool keepPitch = false; // only yaw moves
     bool gentle = false;    // a hand is on the head: any resistance ends it without a fault
     bool wait = false;      // power on now, move when told
-    int purrMs = 0;         // after the last leg: a fine tremble, like a cat under the hand
+    int shakeMs = 0;        // after the last leg: a rough shake, for anger
+    int buzz = 0;           // during the legs: a fine vibration of so many tenths each way
+    int buzzMs = 0;         // it lasts at least this long, also without any leg to go
+    bool bow = false;       // the legs go down: without room below it rises first
     bool steer = false;     // no legs: the joystick leads until it rests
 };
 constexpr HeadPath path_to(HeadPose target, int speed) {

@@ -2,6 +2,7 @@
 #include "../h3-review/HeadDrive.hpp"
 #include "../h3-stable/LocalReaction.hpp"
 #include "../h3-stable/Petting.hpp"
+#include <algorithm>
 #include <cassert>
 #include <cstdio>
 #include <cstdlib>
@@ -50,6 +51,7 @@ struct Robot {
     struct Stroke { std::uint64_t at; Pose face; bool during, fond; }; // during: the head still answers the one before
     std::vector<Stroke> strokes;
     bool before = false;
+    double lowest = 9999;
     explicit Robot(std::uint32_t s, double pitch) : seed(s) { neck.pitch = pitch; }
     double random() { seed = seed * 1664525 + 1013904223; return seed / 4294967296.0; }
     void start(const HeadPath& path) { if (drive.begin(static_cast<std::uint32_t>(now), path)) waiting = path.wait; }
@@ -72,13 +74,13 @@ struct Robot {
         else if (answer != Petting::Answer::none) {
             auto path = taste.path(chance);
             path.wait = answer == Petting::Answer::wake;
-            start(path);
-            answering = !path.wait;
+            if (path.count) { start(path); answering = !path.wait; }
         }
         LocalReaction::Input in;
         in.allowed = true; in.head = touch; in.stroke = stroke; in.greet = taste.greet(); in.fond = taste.fond();
         reaction.step(now, in, [&](Pose pose) { face = pose; });
-        if (stroke && !before) strokes.push_back({now, face, answering, taste.reply() < PetReply::annoyed});
+        if (drive.busy() && taste.reply() == PetReply::shy) lowest = std::min(lowest, neck.pitch);
+        if (stroke && !before) strokes.push_back({now, face, answering, taste.reply() <= PetReply::joy});
         before = stroke;
     }
     // The finger needs a moment before it counts as a stroke.
@@ -89,7 +91,7 @@ struct Robot {
         neck.load = 50;
         for (unsigned i = 0; i < pause; i += 5) step(false, false);
     }
-    // Every stroke with a fond face: the head goes at least five degrees up or down, and comes back some.
+    // Every stroke with hearts: the head goes at least five degrees up or down, and comes back some.
     int silent() const {
         int bad = 0;
         for (const auto& stroke : strokes) {
@@ -118,7 +120,7 @@ int main() {
                             std::printf("seed=%u pitch=%.0f pause=%u hold=%u load=%d: %d of %zu\n", seed, pitch, pause, hold, load, bad, robot.strokes.size());
                             return 1;
                         }
-                        for (const auto& s : robot.strokes) { ++all; hearts += s.face == Pose::affection; fond += s.fond && s.face != Pose::affection; }
+                        for (const auto& s : robot.strokes) { ++all; hearts += s.face == Pose::affection; fond += s.face == Pose::shy || s.face == Pose::wink || s.face == Pose::happy; }
                         assert(!robot.drive.busy() && robot.neck.pitch < 620 && robot.neck.pitch > -30);
                     }
     assert(hearts > 1000 && fond > 300);

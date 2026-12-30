@@ -79,7 +79,9 @@ bool talking = false; // the PC speaks now, so the mouth moves
 koko::studio::Speech speech;
 Expression shown = Expression::neutral;
 PoseSource shownBy = PoseSource::own;
-unsigned steers = 0, pets[8]{}; // pets: how each kind of petting was answered
+unsigned steers = 0, pets[8]{}, buzz = 0; // pets: how each kind of petting was answered; buzz: size of the last vibration
+bool turnedAway = false; // offended: the head looks away until it forgives
+int wishSpeed = 150;
 unsigned leans = 0, talks = 0, named = 0; // named: one bit for each kind of move finished
 HeadAction hubAction = HeadAction::none;
 std::optional<h3::HeadPose> wish; // one move for falling asleep or waking up
@@ -266,9 +268,9 @@ void report(std::uint64_t at, bool pressed) {
                 i + 1, r.good, r.missing, r.low, r.high, r.first, r.last, r.decivoltsLow, r.decivoltsHigh, r.celsius, r.load, r.current, r.errors);
         }
     }
-    Serial.printf(KOKO_FIRMWARE_LABEL " hub color=%06lx talks=%u named=%02x steers=%u mood=%d pets=%u/%u/%u/%u/%u/%u/%u/%u feel=%u\n",
+    Serial.printf(KOKO_FIRMWARE_LABEL " hub color=%06lx talks=%u named=%02x steers=%u mood=%d pets=%u/%u/%u/%u/%u/%u/%u/%u feel=%u buzz=%u\n",
         static_cast<unsigned long>(pump->look().color), talks, named, steers, pump->mood(), pets[0], pets[1], pets[2], pets[3], pets[4], pets[5], pets[6], pets[7],
-        static_cast<unsigned>(taste.feeling()));
+        static_cast<unsigned>(taste.feeling()), buzz);
     Serial.printf(KOKO_FIRMWARE_LABEL " wakes=%u by=%c at=%lu touches=%u", wakes, wokeBy, static_cast<unsigned long>(wokeAt), touchLog.count());
     for (unsigned i = 0; i < touchLog.count() && i + 1 < h3::TouchLog::size; ++i) {
         const auto& touch = touchLog.last(i);
@@ -384,14 +386,14 @@ void loop() {
     const auto random = chance;
     const bool pushed = running && pump->steering(stamp) && !pump->lockedOut();
     const bool hubFirst = hubMove || steered || pushed || (running && pump->moveWaiting());
-    if (hubFirst) wish.reset();
+    if (hubFirst || !alive) { wish.reset(); wishSpeed = 150; }
     if (still) lastStill = stamp;
-    if (!alive) wish.reset();
     const bool movable = alive && !still && !hubFirst;
     // Waking up: the hand goes away first.
     if (wish && movable && stamp - lastStill >= 800 && !h3::headMoving()) {
-        startMove(h3::path_to(*wish, 150), MoveState::drowsy);
+        startMove(h3::path_to(*wish, wishSpeed), MoveState::drowsy);
         wish.reset();
+        wishSpeed = 150;
     }
     // Sad: the head hangs, crying turns it away too. It comes up again slowly afterwards.
     const auto low = shownBy == PoseSource::hub && (shown == Expression::sad || shown == Expression::crying) ? shown : Expression::neutral;
@@ -415,12 +417,19 @@ void loop() {
     if (petted == h3::Petting::Answer::lift && h3::headWaiting()) { h3::goHead(); ++leans; answering = true; }
     else if (petted != h3::Petting::Answer::none) {
         auto path = taste.path(random);
+        if (path.buzz) buzz = static_cast<unsigned>(path.buzz);
         path.wait = petted == h3::Petting::Answer::wake;
-        startMove(path, MoveState::pet);
+        if (path.count) startMove(path, MoveState::pet);
         leaning = h3::headMoving();
         leans += leaning && !path.wait;
         answering = leaning && !path.wait;
-        if (!leaning && !path.wait) petting.missed();
+        if (!leaning && !path.wait && path.count) petting.missed();
+    }
+    // Offended: turns away when the anger is over, and back when it forgives.
+    if (const bool turned = taste.turned(stamp); turned != turnedAway && alive && !hubFirst) {
+        turnedAway = turned;
+        wish = turned ? h3::PetTaste::away(random) : h3::IdleHead::home;
+        wishSpeed = turned ? 300 : 180;
     }
     const auto nod = drowsy.step(stamp, rest.stage() == h3::Rest::Stage::resting, random);
     if (nod != h3::Drowsy::Nod::none && movable && !h3::headMoving()) {
