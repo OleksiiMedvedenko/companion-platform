@@ -586,4 +586,147 @@ public sealed class CapabilitySessionTests
         End(capture, "completed", bytes: 153_600);
         Assert.Null(_session.TakeSnapshotView());
     }
+
+    private static byte[] Jpeg(int size, byte fill = 7)
+    {
+        var data = new byte[size];
+        Array.Fill(data, fill);
+        (data[0], data[1], data[^2], data[^1]) = (0xFF, 0xD8, 0xFF, 0xD9);
+        return data;
+    }
+
+    private bool SendPicture(MediaConnection media, object view, byte[] picture, ref uint index)
+    {
+        for (var at = 0; at < picture.Length; at += 4072)
+        {
+            var size = Math.Min(4072, picture.Length - at);
+            var chunk = CapabilityContract.Chunk(4, index++, Ids(view).Id, size, at + size == picture.Length);
+            picture.AsSpan(at, size).CopyTo(chunk.AsSpan(24));
+            if (!_session.Deliver(media, chunk)) return false;
+        }
+        return true;
+    }
+
+    private (MediaConnection Media, object View, Guid Grant) StartView()
+    {
+        Assert.True(_session.StartView(Link()).Accepted);
+        var (media, view, grant) = FollowView();
+        return (media, view, grant);
+    }
+
+    private (MediaConnection Media, object View, Guid Grant) FollowView()
+    {
+        var grant = Next()!;
+        Assert.Equal(300_000, Assert.IsType<GrantCommand>(((CapabilityFrame)grant).Command).DurationMs);
+        Ack(grant);
+        Assert.Null(Next()); // waits for the media connection
+        var media = OpenMedia(Ids(grant).Id);
+        var view = Next()!;
+        Assert.Equal("qvgaJpegView", Assert.IsType<CaptureCommand>(((CapabilityFrame)view).Command).Profile);
+        Ack(view);
+        Assert.Null(Next());
+        return (media, view, Ids(grant).Id);
+    }
+
+    [Fact]
+    public void AViewKeepsOnlyTheNewestPictureUntilNobodyLooks()
+    {
+        Assert.Equal("off", _session.Status().Camera.View);
+        Assert.Null(_session.Picture(0));
+        var (media, view, grant) = StartView();
+        Assert.Equal(("starting", true), (_session.Status().Camera.View, _session.StartView(Link()).Accepted));
+        var index = 0u;
+        Assert.True(SendPicture(media, view, Jpeg(9_001, 1), ref index));
+        Assert.True(SendPicture(media, view, Jpeg(4_072, 2), ref index));
+        Assert.Equal("on", _session.Status().Camera.View);
+        var newest = _session.Picture(0)!.Value;
+        Assert.Equal((2u, 4_072, (byte)2), (newest.Number, newest.Jpeg!.Length, newest.Jpeg[5]));
+        Assert.Null(_session.Picture(2)!.Value.Jpeg);
+        Assert.Equal("busy", Ask(CapabilityAction.Capture).Reason);
+        // Longer than a photo may take, then the page is gone.
+        for (var second = 0; second < 40; second++) { Wait(1_000); Assert.False(_session.CheckDeadlines()); _session.Picture(2); Assert.Null(Next()); }
+        Wait(5_000);
+        Assert.Equal(grant, Assert.IsType<RevokeFrame>(Next()).GrantId);
+        Assert.Equal(("off", "notWatched"), (_session.Status().Camera.View, _session.Status().Camera.ViewReason));
+        Assert.Null(_session.Picture(0));
+    }
+
+    [Fact]
+    public void AViewGoesOnWithANewGrantAfterTheOldConnectionClosed()
+    {
+        var (media, view, _) = StartView();
+        var index = 0u;
+        SendPicture(media, view, Jpeg(5_000), ref index);
+        for (var second = 0; second < 299; second++) { Wait(1_000); _session.Picture(1); Assert.False(_session.CheckDeadlines()); }
+        End(view, "canceled", "grantExpired");
+        Assert.Null(Next());
+        Assert.Equal("on", _session.Status().Camera.View);
+        _session.Detach(media);
+        (media, view, _) = FollowView();
+        index = 0;
+        Assert.True(SendPicture(media, view, Jpeg(6_000), ref index));
+        Assert.Equal(2u, _session.Picture(1)!.Value.Number);
+        Assert.True(_session.StopView().Accepted);
+        var revoke = Assert.IsType<RevokeFrame>(Next());
+        Ack(revoke);
+        End(view, "canceled", "revoked");
+        Assert.Equal(("off", "off", null), (State().State, _session.Status().Camera.View, _session.Status().Camera.ViewReason));
+        Assert.Equal("off", _session.StopView().Reason);
+        Assert.Null(Next());
+    }
+
+    [Fact]
+    public void StopAFaultAndEndlessFailuresEndTheView()
+    {
+        StartView();
+        _session.Cancel();
+        Assert.Equal("off", _session.Status().Camera.View);
+        Assert.Null(_session.Picture(0));
+
+        _session.StopAcknowledged();
+        var (media, view, _) = StartViewAfter();
+        var tries = 0;
+        while (_session.Status().Camera.View != "off")
+        {
+            End(view, "failed", "noFrame");
+            if (Next() is not CapabilityFrame next) break;
+            Assert.True(++tries < 10);
+            Ack(view = next);
+        }
+        Assert.Equal(("off", "noFrame"), (_session.Status().Camera.View, _session.Status().Camera.ViewReason));
+        _session.SetFaults(new(3, _id, new Dictionary<DeviceCapability, string> { [DeviceCapability.Camera] = "hardware" }, 1));
+        Assert.False(_session.StartView(Link()).Accepted);
+        _session.Detach(media);
+
+        (MediaConnection, object, Guid) StartViewAfter()
+        {
+            Assert.True(_session.StartView(Link()).Accepted);
+            Wait(5_000); _session.CheckDeadlines(); Wait(1); // the first connection closes by the backstop
+            _session.CheckDeadlines(); _session.Picture(0);
+            for (var i = 0; i < 6; i++) { Wait(1_000); _session.CheckDeadlines(); _session.Picture(0); }
+            return FollowView();
+        }
+    }
+
+    [Theory]
+    [InlineData("kind")]
+    [InlineData("index")]
+    [InlineData("not a picture")]
+    [InlineData("too large")]
+    public void AWrongPictureClosesTheConnection(string wrong)
+    {
+        var (media, view, _) = StartView();
+        var index = wrong == "index" ? 1u : 0;
+        if (wrong == "kind") Assert.False(_session.Deliver(media, CapabilityContract.Chunk(1, 0, Ids(view).Id, 4072, false)));
+        else Assert.False(SendPicture(media, view, wrong switch { "too large" => Jpeg(65_537), "index" => Jpeg(5_000), _ => new byte[5_000] }, ref index));
+        Assert.Null(_session.Picture(0)!.Value.Jpeg);
+    }
+
+    [Fact]
+    public void ARobotWithoutTheViewSaysSo()
+    {
+        var hello = _hello with { ContractHash = GatewaySettings.PreviousCapabilityWireRevision };
+        var session = new CapabilitySession(hello, _id, _clock);
+        Assert.Equal(("unsupported", "notSupported"), (session.Status().Camera.View, session.StartView(Link()).Reason));
+    }
 }

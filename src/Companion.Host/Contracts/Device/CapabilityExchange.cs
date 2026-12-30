@@ -22,12 +22,12 @@ public sealed record RecoverCommand(Guid Id, Guid CorrelationId, DateTimeOffset 
 }
 
 public sealed record CaptureCommand(Guid Id, Guid CorrelationId, DateTimeOffset IssuedAt, long OutputGeneration,
-    Guid GrantId)
+    Guid GrantId, [property: JsonIgnore] bool View = false)
 {
     public int V => 1;
     public string Type => "device.capture";
     public int TtlMs => CapabilityExchange.TtlMs;
-    public string Profile => "qvgaRgb565";
+    public string Profile => View ? "qvgaJpegView" : "qvgaRgb565";
 }
 
 public enum HeadMove { Nod, Shake, Left, Right, Center }
@@ -71,6 +71,9 @@ public static class CapabilityExchange
 
     // Mute ends these on the device without a message.
     public static bool EndsOnMute(DeviceCapability capability) => capability is not (DeviceCapability.HeadTouch or DeviceCapability.Camera);
+
+    // A live view ends with its grant, so it asks for more than a photo.
+    public const int ViewGrantMs = 300_000;
 
     public static int GrantMs(DeviceCapability capability) => capability switch
     {

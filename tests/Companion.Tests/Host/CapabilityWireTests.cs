@@ -75,15 +75,15 @@ public sealed class CapabilityWireTests
     }
 
     [Fact]
-    public void TheRevisionOnTheRobotStillWorksWithoutFeelings()
+    public void TheRevisionOnTheRobotStillWorksWithoutTheView()
     {
         var frame = CapabilityContract.Frame("hello");
         frame["contractHash"] = GatewaySettings.PreviousCapabilityWireRevision;
         Assert.True(CapabilityContract.Read(frame, out _));
         Assert.True(GatewaySettings.SupportsRevision(GatewaySettings.PreviousCapabilityWireRevision));
         Assert.True(GatewaySettings.HasCapabilities(GatewaySettings.PreviousCapabilityWireRevision));
-        Assert.False(GatewaySettings.HasFeelings(GatewaySettings.PreviousCapabilityWireRevision));
-        Assert.True(GatewaySettings.HasFeelings(GatewaySettings.CapabilityWireRevision));
+        Assert.False(GatewaySettings.HasView(GatewaySettings.PreviousCapabilityWireRevision));
+        Assert.True(GatewaySettings.HasView(GatewaySettings.CapabilityWireRevision));
         var report = CapabilityContract.Frame("state");
         Assert.True(CapabilityContract.Read(report, out var felt) && felt is DeviceState { Feeling: "enough", Pets: 3 });
         report.Remove("feeling");
@@ -113,6 +113,7 @@ public sealed class CapabilityWireTests
             ["grant"] = new CapabilityFrame("gateway.grant", id, 4, 2, 2000, new GrantCommand(id, id, now, 0, DeviceCapability.Camera, 60_000)),
             ["recover"] = new CapabilityFrame("gateway.recover", id, 4, 2, 2000, new RecoverCommand(id, id, now, 0, DeviceCapability.Camera)),
             ["capture"] = new CapabilityFrame("device.capture", id, 4, 2, 2000, new CaptureCommand(id, id, now, 0, id)),
+            ["view"] = new CapabilityFrame("device.capture", id, 4, 2, 2000, new CaptureCommand(id, id, now, 0, id, true)),
             ["nod"] = new CapabilityFrame("device.motion", id, 4, 2, 2000, new MotionCommand(id, id, now, 0, id, HeadMove.Nod)),
             ["shake"] = new CapabilityFrame("device.motion", id, 4, 2, 2000, new MotionCommand(id, id, now, 0, id, HeadMove.Shake)),
             ["scene"] = new SceneFrame(id, 4, 1, 0, 0x63D9FF, "pixel", true, "happy", 4000, new(70, 100, 100)),
@@ -130,6 +131,7 @@ public sealed class CapabilityWireTests
             if (expected["command"] is not JsonObject command) { Assert.Equal("headTouch", actual["capability"]!.GetValue<string>()); continue; }
             Assert.Equal(Names(command), Names(actual["command"]!.AsObject()));
             Assert.Equal(command["type"]!.GetValue<string>(), actual["command"]!["type"]!.GetValue<string>());
+            if (command["profile"] is { } profile) Assert.Equal(profile.GetValue<string>(), actual["command"]!["profile"]!.GetValue<string>());
             Assert.Equal(2000, actual["command"]!["ttlMs"]!.GetValue<int>());
         }
         static IEnumerable<string> Names(JsonObject value) => value.Select(p => p.Key).Order();

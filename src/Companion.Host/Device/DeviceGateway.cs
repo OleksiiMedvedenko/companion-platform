@@ -86,7 +86,7 @@ public sealed class DeviceGateway(GatewaySettings settings, SimulationService si
                 _active = session = new(socket, ingress, id, simulation, clock, hello.ContractHash != GatewaySettings.WireRevision,
                     extended || hello.ContractHash == GatewaySettings.EffectsWireRevision,
                     extended ? new CapabilitySession(hello, id, clock) : null,
-                    extended ? new SceneSession(id, _look, clock, extended, GatewaySettings.HasFeelings(hello.ContractHash)) : null);
+                    extended ? new SceneSession(id, _look, clock, extended, extended) : null);
             }
             await session.RunAsync(context.RequestAborted);
         }

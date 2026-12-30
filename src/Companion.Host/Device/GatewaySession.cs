@@ -110,6 +110,15 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
         }
     }
 
+    internal CapabilityReply RequestView(bool on)
+    {
+        lock (_gate)
+        {
+            if (capabilities is null) return new(false, "notSupported", null);
+            return on ? _commands >= 250 ? new(false, "sessionLimit", null) : capabilities.StartView(Link()) : capabilities.StopView();
+        }
+    }
+
     // Called with _gate held.
     private CapabilityLink Link()
     {
@@ -117,7 +126,7 @@ internal sealed class GatewaySession(WebSocket socket, DeviceIngress ingress, Gu
         var ready = _connected && _hasHeartbeat && !_stopPending && _pendingControl is null &&
             _sent is { } sent && sent.Generation == state.OutputGeneration && clock.GetElapsedTime(_heartbeatAt) < Window;
         return new(_armed && _armRequested && !state.IsStopped && state.OutputGeneration == _armGeneration, ready,
-            _sent?.Generation ?? 0, _anchor, _heartbeatAt, state.IsMuted);
+            _sent?.Generation ?? 0, _anchor, _heartbeatAt, state.IsMuted, _commands < 240);
     }
 
     internal bool RequestArm()

@@ -3,17 +3,18 @@ using Companion.Host.Contracts.Device;
 
 namespace Companion.Host.Device;
 
-internal enum CapabilityAction { Enable, Disable, Recover, Capture, Move }
+internal enum CapabilityAction { Enable, Disable, Recover, Capture, Move, View }
 
 // What the control session knows at the moment of a request or a send.
-internal sealed record CapabilityLink(bool Armed, bool Ready, long Generation, uint Anchor, long AnchorAt, bool Muted = false);
+internal sealed record CapabilityLink(bool Armed, bool Ready, long Generation, uint Anchor, long AnchorAt, bool Muted = false, bool Room = true);
 internal sealed record CapabilityReply(bool Accepted, string? Reason, Guid? RequestId);
 
 public sealed record CapabilityOutcome(Guid Id, string Action, string Result, string? Reason);
 public sealed record CapabilityState(string Name, bool Advertised, bool Implemented, string State, int? SecondsLeft,
     bool Busy, string? Fault, CapabilityOutcome? LastResult);
 public sealed record HeadTouchState(long Count, int? LastZone, int? LastHeldMs);
-public sealed record CameraState(bool MediaConnected, Guid? SnapshotId, int? SnapshotSecondsLeft);
+// View: unsupported, off, starting or on. ViewReason: why the last one ended by itself.
+public sealed record CameraState(bool MediaConnected, Guid? SnapshotId, int? SnapshotSecondsLeft, string View = "unsupported", string? ViewReason = null);
 
 internal enum MediaBinding { Rejected, Wait, Ready }
 
@@ -35,6 +36,9 @@ internal sealed class CapabilitySession(DeviceHello hello, Guid sessionId, TimeP
     internal static readonly TimeSpan MoveLimit = TimeSpan.FromSeconds(5) + Window;
     internal static readonly TimeSpan SnapshotLifetime = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan MediaIdle = TimeSpan.FromSeconds(5);
+    // Nobody looks: the page is closed or hidden.
+    internal static readonly TimeSpan ViewIdle = TimeSpan.FromSeconds(5);
+    private const int ViewTries = 6;
     private readonly object _gate = new();
     private readonly Slot[] _slots = [.. Enum.GetValues<DeviceCapability>().Select(c => new Slot(c, hello.Advertised.Contains(c)))];
     private MediaConnection? _media;
@@ -45,6 +49,14 @@ internal sealed class CapabilitySession(DeviceHello hello, Guid sessionId, TimeP
     private long _headTouches;
     private int? _lastZone, _lastHeldMs;
 
+    // A live view is a wish: the grant and the command follow from it, again after every grant.
+    private long? _viewReadAt, _viewWaitsAt;
+    private int _viewTries;
+    private uint _pictures;
+    private byte[]? _picture;
+    private string? _viewReason;
+
+    private bool HasView => GatewaySettings.HasView(hello.ContractHash) && Camera.Advertised;
     private Slot Camera => _slots[(int)DeviceCapability.Camera];
 
     // Reached only from the authenticated operator API. The only other grant is LookAround.
@@ -57,15 +69,98 @@ internal sealed class CapabilitySession(DeviceHello hello, Guid sessionId, TimeP
             if (capability == DeviceCapability.IdleMotion && action == CapabilityAction.Disable) _lookAround = false;
             if (Refusal(action, slot, link, move) is { } reason) return new(false, reason, null);
             if (capability == DeviceCapability.IdleMotion && action == CapabilityAction.Enable) WantLookAround();
-            if (action == CapabilityAction.Disable) return new(true, null, Disable(slot));
+            if (action == CapabilityAction.Disable)
+            {
+                if (slot == Camera) ForgetView(null);
+                return new(true, null, Disable(slot));
+            }
             if (action == CapabilityAction.Capture) _snapshot = null;
             return new(true, null, Queue(slot, action, link, move));
         }
     }
 
+    internal CapabilityReply StartView(CapabilityLink link)
+    {
+        lock (_gate)
+        {
+            if (!HasView) return new(false, "notSupported", null);
+            if (_viewReadAt is null)
+            {
+                if (IsBusy(Camera)) return new(false, "busy", null);
+                if (Camera.Grant is null && Refusal(CapabilityAction.Enable, Camera, link) is { } reason) return new(false, reason, null);
+                if (!link.Armed) return new(false, "disarmed", null);
+                ForgetView(null);
+            }
+            _viewReadAt = clock.GetTimestamp();
+            return new(true, null, null);
+        }
+    }
+
+    internal CapabilityReply StopView()
+    {
+        lock (_gate)
+        {
+            if (_viewReadAt is null) return new(false, "off", null);
+            EndView(null);
+            return new(true, null, null);
+        }
+    }
+
+    // The newest picture after `after`. Reading keeps the view alive. Null without a view.
+    internal (uint Number, byte[]? Jpeg)? Picture(uint after)
+    {
+        lock (_gate)
+        {
+            if (_viewReadAt is null) return null;
+            _viewReadAt = clock.GetTimestamp();
+            return (_pictures, _pictures != after ? _picture : null);
+        }
+    }
+
+    private void ForgetView(string? reason)
+    {
+        _viewReadAt = _viewWaitsAt = null;
+        _viewTries = 0;
+        _picture = null;
+        _viewReason = reason;
+    }
+
+    private void EndView(string? reason)
+    {
+        ForgetView(reason);
+        // A photo that was asked for in the meantime keeps its grant.
+        if (Camera.Operation is { Request.Action: CapabilityAction.Capture } || Camera.Pending is { Action: CapabilityAction.Capture }) return;
+        if (Camera.Grant is not null || Camera.Pending is { Action: CapabilityAction.Enable or CapabilityAction.View }) Disable(Camera);
+    }
+
+    // The next step towards the wished view. Called before every frame.
+    private void FollowView(CapabilityLink link)
+    {
+        if (_viewReadAt is not { } read) return;
+        if (clock.GetElapsedTime(read) >= ViewIdle) { EndView("notWatched"); return; }
+        var slot = Camera;
+        if (slot.Fault is not null) { ForgetView("faulted"); return; }
+        if (!link.Armed) { EndView("disarmed"); return; }
+        if (IsBusy(slot) || slot.Pending is not null || slot.Revoke is not null || slot.Uncertain || !link.Ready) return;
+        var action = slot.Grant is null ? CapabilityAction.Enable : CapabilityAction.View;
+        // The connection of the last grant closes first: its end would take the new grant with it.
+        if (action == CapabilityAction.Enable && _media is not null) return;
+        if (action == CapabilityAction.View && _media is null)
+        {
+            _viewWaitsAt ??= clock.GetTimestamp();
+            if (clock.GetElapsedTime(_viewWaitsAt.Value) >= CaptureLimit) EndView("mediaUnavailable");
+            return;
+        }
+        _viewWaitsAt = null;
+        if (!link.Room) { EndView("sessionLimit"); return; }
+        if (++_viewTries > ViewTries) { EndView(slot.Last?.Reason ?? "failed"); return; }
+        Queue(slot, action, link);
+    }
+
     private Guid Queue(Slot slot, CapabilityAction action, CapabilityLink link, HeadMove move = HeadMove.Center)
     {
-        var request = new PendingRequest(Guid.NewGuid(), Guid.NewGuid(), action, clock.GetUtcNow(), clock.GetTimestamp(), link.Generation) { Move = move };
+        var request = new PendingRequest(Guid.NewGuid(), Guid.NewGuid(), action, clock.GetUtcNow(), clock.GetTimestamp(), link.Generation)
+        { Move = move, GrantMs = slot == Camera && _viewReadAt is not null ? CapabilityExchange.ViewGrantMs : CapabilityExchange.GrantMs(slot.Capability) };
         slot.Pending = request;
         slot.Last = new(request.Id, Name(action), "pending", null);
         return request.Id;
@@ -162,6 +257,7 @@ internal sealed class CapabilitySession(DeviceHello hello, Guid sessionId, TimeP
         lock (_gate)
         {
             if (_closed) return null;
+            FollowView(link);
             foreach (var slot in _slots)
             {
                 if (slot.Revoke is not { SentAt: null } revoke) continue;
@@ -172,7 +268,7 @@ internal sealed class CapabilitySession(DeviceHello hello, Guid sessionId, TimeP
             foreach (var slot in _slots)
             {
                 if (slot.Pending is not { SentAt: null } request) continue;
-                var capture = request.Action == CapabilityAction.Capture;
+                var capture = request.Action is CapabilityAction.Capture or CapabilityAction.View;
                 if (!link.Ready || link.Generation != request.Generation ||
                     (request.Action != CapabilityAction.Recover && !link.Armed) ||
                     (IsOperation(request.Action) && Permit(slot, request.Action, request.Move) is null) || (capture && _media is null))
@@ -191,17 +287,17 @@ internal sealed class CapabilitySession(DeviceHello hello, Guid sessionId, TimeP
                 if (IsOperation(request.Action)) request.GrantId = Permit(slot, request.Action, request.Move)!.Id;
                 if (capture)
                 {
-                    request.Stream = new(slot.Capability, SnapshotImage.Bytes, clock);
+                    request.Stream = request.Action == CapabilityAction.View ? new PictureStream(clock) : new MediaStream(slot.Capability, SnapshotImage.Bytes, clock);
                     request.Media = _media;
                     _media!.Receiver.Open(request.Id, request.Stream);
                 }
                 object command = request.Action switch
                 {
                     CapabilityAction.Enable => new GrantCommand(request.Id, request.CorrelationId, request.IssuedAt, request.Generation,
-                        slot.Capability, CapabilityExchange.GrantMs(slot.Capability)),
+                        slot.Capability, request.GrantMs),
                     CapabilityAction.Recover => new RecoverCommand(request.Id, request.CorrelationId, request.IssuedAt, request.Generation, slot.Capability),
                     CapabilityAction.Move => new MotionCommand(request.Id, request.CorrelationId, request.IssuedAt, request.Generation, request.GrantId, request.Move),
-                    _ => new CaptureCommand(request.Id, request.CorrelationId, request.IssuedAt, request.Generation, request.GrantId)
+                    _ => new CaptureCommand(request.Id, request.CorrelationId, request.IssuedAt, request.Generation, request.GrantId, request.Action == CapabilityAction.View)
                 };
                 var type = request.Action switch
                 {
@@ -246,7 +342,7 @@ internal sealed class CapabilitySession(DeviceHello hello, Guid sessionId, TimeP
             {
                 case CapabilityAction.Enable:
                     slot.Grant = new(request.Id, request.AnchorAt, TimeSpan.FromMilliseconds(
-                        CapabilityExchange.GrantMs(slot.Capability) - (CapabilityExchange.TtlMs - request.Remaining) - 10));
+                        request.GrantMs - (CapabilityExchange.TtlMs - request.Remaining) - 10));
                     break;
                 case CapabilityAction.Recover:
                     slot.Fault = null;
@@ -279,7 +375,8 @@ internal sealed class CapabilitySession(DeviceHello hello, Guid sessionId, TimeP
                 return;
             }
             if (operation.VoidReason is { } reason) { FinishOperation(slot, "canceled", reason); return; }
-            if (operation.Request.Stream is not { } stream) { FinishOperation(slot, "completed", null); return; }
+            if (operation.Request.Stream is PictureStream) { FailTransfer("byteCount"); return; } // a view never completes
+            if (operation.Request.Stream is not MediaStream stream) { FinishOperation(slot, "completed", null); return; }
             switch (stream.Complete(end.MediaBytes))
             {
                 case StreamResult.Done: Keep(operation); break;
@@ -334,7 +431,7 @@ internal sealed class CapabilitySession(DeviceHello hello, Guid sessionId, TimeP
             {
                 if (slot.Operation is not { } operation) continue;
                 if (operation.Ended && operation.Request.Stream is { IsOverdue: true }) FailTransfer("mediaIncomplete");
-                else if (!operation.Ended && clock.GetElapsedTime(operation.StartedAt) >= (slot == Camera ? CaptureLimit : MoveLimit))
+                else if (!operation.Ended && clock.GetElapsedTime(operation.StartedAt) >= Limit(operation.Request))
                 {
                     FinishOperation(slot, "failed", "noEnd");
                     _stopRequired = true;
@@ -355,6 +452,7 @@ internal sealed class CapabilitySession(DeviceHello hello, Guid sessionId, TimeP
         lock (_gate)
         {
             _snapshot = null;
+            ForgetView(null);
             _lookAround = false;
             foreach (var slot in _slots)
             {
@@ -476,6 +574,12 @@ internal sealed class CapabilitySession(DeviceHello hello, Guid sessionId, TimeP
             if (!ReferenceEquals(_media, connection)) return false;
             switch (connection.Receiver.Accept(message))
             {
+                case ChunkResult.Final when (Camera.Operation?.Request ?? Camera.Pending)?.Stream is PictureStream { Newest: { } picture }:
+                    if (_viewReadAt is null) break;
+                    _picture = picture;
+                    _pictures++;
+                    _viewTries = 0;
+                    break;
                 case ChunkResult.Invalid: return false;
                 case ChunkResult.Done when Camera.Operation is { } operation: Keep(operation); break;
                 case ChunkResult.Failed when Camera.Operation is { } operation: FailTransfer("byteCount"); break;
@@ -497,7 +601,8 @@ internal sealed class CapabilitySession(DeviceHello hello, Guid sessionId, TimeP
         lock (_gate)
         {
             return ([.. _slots.Select(State)], new(_headTouches, _lastZone, _lastHeldMs), new(_media is not null, _snapshot?.Id,
-                _snapshot is { } snapshot ? Seconds(SnapshotLifetime - clock.GetElapsedTime(snapshot.At)) : null));
+                _snapshot is { } snapshot ? Seconds(SnapshotLifetime - clock.GetElapsedTime(snapshot.At)) : null,
+                !HasView ? "unsupported" : _viewReadAt is null ? "off" : _picture is null ? "starting" : "on", _viewReason));
         }
     }
 
@@ -519,7 +624,13 @@ internal sealed class CapabilitySession(DeviceHello hello, Guid sessionId, TimeP
     private static int Seconds(TimeSpan left) => Math.Max(0, (int)Math.Ceiling(left.TotalSeconds));
 
     private static bool IsBusy(Slot slot) => slot.Operation is not null;
-    private static bool IsOperation(CapabilityAction action) => action is CapabilityAction.Capture or CapabilityAction.Move;
+    private static bool IsOperation(CapabilityAction action) => action is CapabilityAction.Capture or CapabilityAction.Move or CapabilityAction.View;
+    private static TimeSpan Limit(PendingRequest request) => request.Action switch
+    {
+        CapabilityAction.View => TimeSpan.FromMilliseconds(CapabilityExchange.ViewGrantMs) + Window,
+        CapabilityAction.Capture => CaptureLimit,
+        _ => MoveLimit
+    };
 
     private static bool Matches(DeviceCapabilityAck ack, Guid id, Guid correlation, long generation) =>
         ack.CommandId == id && ack.CorrelationId == correlation && ack.OutputGeneration == generation;
@@ -551,7 +662,7 @@ internal sealed class CapabilitySession(DeviceHello hello, Guid sessionId, TimeP
 
     private void Keep(Operation operation)
     {
-        var pixels = operation.Request.Stream!.Take();
+        var pixels = (operation.Request.Stream as MediaStream)?.Take();
         FinishOperation(Camera, "completed", null);
         if (pixels is not null) _snapshot = new(operation.Request.Id, pixels, clock.GetTimestamp());
     }
@@ -596,6 +707,7 @@ internal sealed class CapabilitySession(DeviceHello hello, Guid sessionId, TimeP
         CapabilityAction.Disable => "disable",
         CapabilityAction.Recover => "recover",
         CapabilityAction.Move => "move",
+        CapabilityAction.View => "view",
         _ => "capture"
     };
 
@@ -621,11 +733,12 @@ internal sealed class CapabilitySession(DeviceHello hello, Guid sessionId, TimeP
         internal long RequestedAt { get; } = requestedAt;
         internal long Generation { get; } = generation;
         internal HeadMove Move { get; init; }
+        internal int GrantMs { get; init; }
         internal long? SentAt { get; set; }
         internal long AnchorAt { get; set; }
         internal int Remaining { get; set; }
         internal Guid GrantId { get; set; }
-        internal MediaStream? Stream { get; set; }
+        internal MediaTransfer? Stream { get; set; }
         internal MediaConnection? Media { get; set; }
     }
 
