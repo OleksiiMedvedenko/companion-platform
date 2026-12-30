@@ -52,9 +52,18 @@ internal sealed class OperatorClient : IDisposable
         return response.StatusCode == HttpStatusCode.OK ? await response.Content.ReadAsByteArrayAsync(token) : null;
     }
 
-    private async Task<HttpResponseMessage> Send(HttpMethod method, string path, Guid session, CancellationToken token)
+    // The next picture of the live view, or null while there is none.
+    internal async Task<(uint Number, byte[] Jpeg)?> Picture(Guid session, uint after, CancellationToken token)
+    {
+        using var response = await Send(HttpMethod.Get, "camera/frame", session, token, after);
+        return response.StatusCode == HttpStatusCode.OK
+            ? (uint.Parse(response.Headers.GetValues("X-Companion-Frame").Single()), await response.Content.ReadAsByteArrayAsync(token)) : null;
+    }
+
+    private async Task<HttpResponseMessage> Send(HttpMethod method, string path, Guid session, CancellationToken token, uint? after = null)
     {
         using var request = new HttpRequestMessage(method, path);
+        if (after is { } known) request.Headers.Add("X-Companion-Frame", known.ToString());
         request.Headers.Add("X-Companion-Session", session.ToString("D"));
         return await _http.SendAsync(request, token);
     }

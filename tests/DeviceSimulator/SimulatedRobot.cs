@@ -73,6 +73,7 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log, int idle
     private sealed class Capture(JsonElement command, bool slow, bool fail, bool disconnect)
     {
         internal JsonElement Command { get; } = command;
+        internal bool View { get; } = command.GetProperty("profile").GetString() == "qvgaJpegView";
         internal bool Slow { get; } = slow;
         internal bool Fail { get; } = fail;
         internal bool Disconnect { get; } = disconnect;
@@ -218,7 +219,7 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log, int idle
             {
                 PlanLook();
                 // A look that is not possible now is dropped, not made up for.
-                if (_move is null && _capture is null)
+                if (_move is null && _capture is not { View: false })
                 {
                     Interlocked.Increment(ref robot._looks);
                     robot.Log("Companion looks around by itself.");
@@ -350,7 +351,8 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log, int idle
 
             if (result == "applied" && type == "device.capture")
             {
-                robot.Log("Camera indicator on, taking a photo.");
+                var view = command.GetProperty("profile").GetString() == "qvgaJpegView";
+                robot.Log(view ? "Camera indicator on, live view." : "Camera indicator on, taking a photo.");
                 _capture = new(command, robot.Use(SimulatedFault.SlowCamera), robot.Use(SimulatedFault.CameraFailure), robot.Use(SimulatedFault.Disconnect));
                 _ = Prepare(_capture);
                 return;
@@ -414,7 +416,34 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log, int idle
             capture.Started = true;
             if (robot.Use(SimulatedFault.LostReply)) robot.Log("Simulated: the reply was lost.");
             else await Ack(capture.Command, "camera", _generation, "applied", null);
-            _ = Transfer(capture, _media!, TestCard.Draw(robot._photos + 1));
+            _ = capture.View ? Stream(capture, _media!) : Transfer(capture, _media!, TestCard.Draw(robot._photos + 1));
+        }
+
+        private async Task Stream(Capture capture, ClientWebSocket media)
+        {
+            var chunk = new byte[4096];
+            (chunk[0], chunk[1]) = (1, 4);
+            capture.Command.GetProperty("id").GetGuid().TryWriteBytes(chunk.AsSpan(8), bigEndian: true, out _);
+            var index = 0u;
+            try
+            {
+                for (var number = 0; !capture.Canceled; number++)
+                {
+                    if (number == 10 && capture.Disconnect) { Post(new TransferEnded(capture, "disconnect")); return; }
+                    if (number == 10 && capture.Fail) { Post(new TransferEnded(capture, "hardware")); return; }
+                    var picture = TestCard.Live[number % TestCard.Live.Length];
+                    for (var at = 0; at < picture.Length; at += 4072)
+                    {
+                        var length = Math.Min(4072, picture.Length - at);
+                        BinaryPrimitives.WriteUInt32BigEndian(chunk.AsSpan(4), index++);
+                        chunk[2] = at + length == picture.Length ? (byte)1 : (byte)0;
+                        picture.AsSpan(at, length).CopyTo(chunk.AsSpan(24));
+                        await media.SendAsync(chunk.AsMemory(0, 24 + length), WebSocketMessageType.Binary, true, _lifetime.Token);
+                    }
+                    await Task.Delay(capture.Slow ? 1000 : 120, _lifetime.Token);
+                }
+            }
+            catch (Exception error) when (error is WebSocketException or IOException or OperationCanceledException or ObjectDisposedException) { Post(new MediaLost(media)); }
         }
 
         private async Task Transfer(Capture capture, ClientWebSocket media, byte[] pixels)
@@ -469,7 +498,7 @@ internal sealed class SimulatedRobot(RunFolder run, Action<string> log, int idle
             if (_capture is not { } capture) return;
             capture.Canceled = true;
             _capture = null;
-            robot.Log($"Photo ended: {reason}.");
+            robot.Log($"{(capture.View ? "Live view" : "Photo")} ended: {reason}.");
             if (capture.Started) await SendEnd(capture.Command, "camera", capture.SentBytes, result, reason);
             else await Ack(capture.Command, "camera", capture.Command.GetProperty("outputGeneration").GetInt64(), "rejected",
                 reason switch { "stop" => "disarmed", "generation" => "staleGeneration", "mediaLost" => "mediaUnavailable", _ => "disabled" });

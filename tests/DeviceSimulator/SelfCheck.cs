@@ -38,6 +38,9 @@ internal sealed class SelfCheck(RunFolder run, SimulatedRobot robot, OperatorCli
         Check(await operators.Snapshot(Guid.NewGuid(), token) is null, "Snapshot needs the exact session");
         Console.WriteLine("PASS photo matches the test card pixel by pixel");
 
+        await View(session);
+        await Camera(session);
+
         robot.Fault = SimulatedFault.SlowCamera;
         await Accepted("camera/capture", session);
         await Result("running");
@@ -193,6 +196,44 @@ internal sealed class SelfCheck(RunFolder run, SimulatedRobot robot, OperatorCli
             Check(await operators.Post("stick/160/100", session, token) is null, "Joystick push");
             return (await operators.Physical(token))?.GetProperty("robot") is { ValueKind: JsonValueKind.Object } report && report.GetProperty("move").GetString() == "steer";
         }, "Robot reports the joystick", 8000);
+    }
+
+    private async Task View(Guid session)
+    {
+        await Accepted("capability/camera/disable", session);
+        await Accepted("camera/view/start", session);
+        var last = 0u;
+        await Pictures(5);
+        await Refused("camera/capture", session, "busy");
+        // The head moves while the pictures go on.
+        await Until(async () =>
+        {
+            Check(await operators.Post("stick/160/100", session, token) is null, "Joystick push during the view");
+            await Pictures(1);
+            return (await operators.Physical(token))?.GetProperty("robot") is { ValueKind: JsonValueKind.Object } report && report.GetProperty("move").GetString() == "steer";
+        }, "The head moves during the view", 8000);
+        await Accepted("camera/view/stop", session);
+        await Reaches("camera", "off");
+        Check(await operators.Picture(session, 0, token) is null, "No picture after the end");
+        // The old connection has to close first, then the view comes back.
+        last = 0;
+        await Accepted("camera/view/start", session);
+        await Until(async () => await operators.Picture(session, last, token) is not null, "The view starts again", 15_000);
+        await Until(async () => (await Overview()).GetProperty("camera").GetProperty("view").GetString() == "off", "Nobody looks", 8000);
+        Check((await Overview()).GetProperty("camera").GetProperty("viewReason").GetString() == "notWatched", "The reason");
+        await Reaches("camera", "off");
+        Console.WriteLine("PASS live view during a move, its end, and the end without anyone looking");
+
+        async Task Pictures(int count)
+        {
+            for (var tries = 0; count > 0; tries++)
+            {
+                Check(tries < 20, "Pictures arrive");
+                if (await operators.Picture(session, last, token) is not { } picture) continue;
+                Check(picture.Number > last && TestCard.Live.Any(live => live.AsSpan().SequenceEqual(picture.Jpeg)), "A whole and newer picture");
+                (last, count) = (picture.Number, count - 1);
+            }
+        }
     }
 
     private Task Moved(string result, string? reason) => Until(async () =>

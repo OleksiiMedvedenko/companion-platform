@@ -92,7 +92,7 @@ internal sealed class CapabilitySession(DeviceHello hello, Guid sessionId, TimeP
                 ForgetView(null);
             }
             _viewReadAt = clock.GetTimestamp();
-            return new(true, null, null);
+            return new(true, null, Guid.NewGuid());
         }
     }
 
@@ -102,7 +102,7 @@ internal sealed class CapabilitySession(DeviceHello hello, Guid sessionId, TimeP
         {
             if (_viewReadAt is null) return new(false, "off", null);
             EndView(null);
-            return new(true, null, null);
+            return new(true, null, Guid.NewGuid());
         }
     }
 

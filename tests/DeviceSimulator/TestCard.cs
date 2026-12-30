@@ -20,6 +20,15 @@ internal static class TestCard
         return y is >= 176 and < 192 && x % 20 < 12 && square < (number - 1) % 16 + 1 ? ((byte)255, (byte)255, (byte)255) : ((byte)0, (byte)0, (byte)255);
     }
 
+    // A live view: eight small JPEG pictures of a moving ball, over and over.
+    internal static readonly byte[][] Live = [.. Enumerable.Range(1, 8).Select(number =>
+    {
+        using var file = typeof(TestCard).Assembly.GetManifestResourceStream($"{number}.jpg")!;
+        var bytes = new byte[file.Length];
+        file.ReadExactly(bytes);
+        return bytes;
+    })];
+
     internal static byte[] Draw(int number)
     {
         var pixels = new byte[Bytes];
