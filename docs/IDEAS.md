@@ -44,7 +44,7 @@ plans. New ideas go here first. Done means seen on the robot or used on the PC; 
 | Character | Witty, a little sarcastic, serious when needed | Partly, quality goes on |
 | Character | Starts a conversation by itself, quiet hours | Open, AC-032 |
 | Character | Sliders for humor, sarcasm and talkativeness | Open |
-| Memory | Remembers facts and shared jokes between conversations | Open, AC-030/034 |
+| Memory | Remembers facts and shared jokes between conversations | Facts: built, [ADR-0030](adr/0030-local-memory.md). Shared jokes: open |
 | Memory | Profiles, guest mode, private memories stay private | Open, AC-033 |
 | Memory | Teaches English and Polish, own dictionary | Open, AC-035 |
 | PC | Greets at login or when somebody comes | Open, simulated only |

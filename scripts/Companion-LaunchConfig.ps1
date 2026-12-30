@@ -53,7 +53,7 @@ function Get-CompanionLlama {
     $file = Join-Path $Data ('ollama-models\blobs\' + $layer[0].digest.Replace(':', '-'))
     if (!(Test-Path -LiteralPath $file -PathType Leaf)) { return $null }
     # 15 layers of experts in RAM leave room for speech recognition and the desktop. A full card makes replies three times slower.
-    return @{ Server = $server; Arguments = @('-m', "`"$file`"", '--host', '127.0.0.1', '--port', '11435', '-c', '4096', '-np', '1',
+    return @{ Server = $server; Arguments = @('-m', "`"$file`"", '--host', '127.0.0.1', '--port', '11435', '-c', '6144', '-np', '1',
         '-ngl', '99', '--n-cpu-moe', '15', '-fa', 'on', '-t', '8', '--no-webui', '-rea', 'off') }
 }
 

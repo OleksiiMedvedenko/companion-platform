@@ -338,6 +338,10 @@ two that needed the encyclopedia. Still weak: names of people in Ukrainian spell
   telling known jokes got 8 of 28 and inventing them 17. Jokes stay the weakest part.
 - `min_p` 0.15 instead of 0.05: 3 unknown words in 840 instead of 9 in 828.
 - The Ukrainian Wikipedia itself writes "Ріпин", so this spelling is not an error of the model.
+- With memory on and three invented facts: 27/29, 18/18, 13/16, 23/28, facts 21/21, hurt 39/39. The difference from the run without memory is within the usual spread.
+- Memory through the real Host with an invented person: name, cat, job, interview and coffee were saved, small talk and make-believe were not. High blood pressure waited
+  for confirmation. After a restart all were recalled, "I am a teacher now" replaced the old job, and an unknown car was not invented. It once missed the dislike of meetings.
+- Voice to voice with memory on: 2.4 to 5 s for 12 phrases, card 10.8 of 12 GB.
 
 - Full thinking is worse here: 10 to 43 s, and for jokes it ran out of 1500 tokens without an answer.
 - The model does not reliably know some Ukrainian names: it gives a wrong author for "Тіні забутих предків" in most runs.

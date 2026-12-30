@@ -130,6 +130,14 @@ public sealed class OllamaAiProvider(IHttpClientFactory clients, OllamaOptions o
     // The runtime answered, but not with a complete reply in the agreed shape.
     private sealed class UnusableReplyException : Exception;
 
+    // The oldest turns go in blocks, so the model does not read the whole history again on every turn.
+    private static IEnumerable<DialogTurn> FitHistory(IReadOnlyList<DialogTurn> history)
+    {
+        var skip = 0;
+        while (skip < history.Count - 1 && history.Skip(skip).Sum(turn => turn.User.Length + turn.Assistant.Length) > 2400) skip += 2;
+        return history.Skip(Math.Min(skip, Math.Max(0, history.Count - 1)));
+    }
+
     private static void AddHistory(List<object> messages, IEnumerable<DialogTurn> history)
     {
         foreach (var turn in history)
@@ -157,6 +165,16 @@ public sealed class OllamaAiProvider(IHttpClientFactory clients, OllamaOptions o
         properties["hurt"] = new { type = "boolean" };
         properties["text"] = new { type = "string", minLength = 1, maxLength = DialogService.MaximumReplyLength };
         properties["emotion"] = new { type = "string", @enum = new[] { "neutral", "happy" } };
+        var remembers = request.Memories is not null && rewrite is null;
+        if (remembers) properties["memory"] = new { anyOf = new object[] { new { type = "null" }, new
+        {
+            type = "object", additionalProperties = false, required = new[] { "save", "private", "forget" },
+            properties = new
+            {
+                save = new { anyOf = new object[] { new { type = "null" }, new { type = "string", minLength = 5, maxLength = 120 } } }, @private = new { type = "boolean" },
+                forget = new { type = "integer", minimum = 0 }
+            }
+        } } };
         object Shape(Dictionary<string, object> fields) =>
             new { type = "object", additionalProperties = false, required = fields.Keys.ToArray(), properties = fields };
         var schema = Shape(properties);
@@ -178,7 +196,7 @@ public sealed class OllamaAiProvider(IHttpClientFactory clients, OllamaOptions o
                 "\nThe current user message includes uncertain spelling suggestions. If one clearly matches the user's request, answer it directly without discussing spelling or alternatives. Preserve negation, names and identifiers. Otherwise ask one short question.") + (correctIncomplete ? "\nFinish the answer in one or two complete sentences. End with punctuation." : "") + (correctLanguage
                 ? "\nRewrite the entire reply in the requested language. Ukrainian must use Ukrainian vocabulary and grammar, never Russian or Belarusian. Do not transliterate." : "") }
         };
-        AddHistory(messages, request.History ?? []);
+        AddHistory(messages, FitHistory(request.History ?? []));
         var contentText = possibleReadings is null ? request.Text : selectedReading ? JsonSerializer.Serialize(new
             {
                 correctedReading = possibleReadings[0],
@@ -198,7 +216,7 @@ public sealed class OllamaAiProvider(IHttpClientFactory clients, OllamaOptions o
                 + "Return the same reply with ordinary Ukrainian words in their place. Change nothing else." });
         }
         var content = await SendAsync(messages, schema,
-            notes is not null ? 0.3 : request.AllowHumor ? 0.7 : 0.4, thought ? 550 : 256, cancellationToken);
+            notes is not null ? 0.3 : request.AllowHumor ? 0.7 : 0.4, (thought ? 550 : 256) + (remembers ? 80 : 0), cancellationToken);
         try
         {
             using var payload = JsonDocument.Parse(content);
@@ -219,12 +237,24 @@ public sealed class OllamaAiProvider(IHttpClientFactory clients, OllamaOptions o
             var hurt = value.TryGetProperty("hurt", out var judgement) && judgement.ValueKind == JsonValueKind.True;
             var article = lookup && !hurt && TryString(value, "lookup", out var name) && name.Trim() is { Length: > 1 and <= 80 } wanted
                 ? wanted : null;
-            return (new(text.Trim(), request.Locale, emotion == "happy" && !hurt ? Emotion.Happy : Emotion.Neutral, hurt), article);
+            return (new(text.Trim(), request.Locale, emotion == "happy" && !hurt ? Emotion.Happy : Emotion.Neutral, hurt,
+                remembers ? ReadMemory(value, request.Memories!) : null), article);
         }
         catch (JsonException)
         {
             throw new UnusableReplyException();
         }
+    }
+
+    // Only a fact that the model saw can be removed. Anything odd is ignored: the reply matters more.
+    private static MemoryChange? ReadMemory(JsonElement value, IReadOnlyList<MemoryFact> known)
+    {
+        if (!value.TryGetProperty("memory", out var memory) || memory.ValueKind != JsonValueKind.Object) return null;
+        var save = TryString(memory, "save", out var text) && !string.IsNullOrWhiteSpace(text) ? text.Trim() : null;
+        long? forget = memory.TryGetProperty("forget", out var number) && number.ValueKind == JsonValueKind.Number
+            && number.TryGetInt64(out var id) && known.Any(fact => fact.Id == id) ? id : null;
+        return save is null && forget is null ? null
+            : new(save, !memory.TryGetProperty("private", out var secret) || secret.ValueKind != JsonValueKind.False, forget);
     }
 
     private async Task<string> SendAsync(List<object> messages, object schema, double temperature,

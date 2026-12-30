@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" />
     <InternalsVisibleTo Include="Companion.Tests" />
     <ProjectReference Include="../Companion.Application/Companion.Application.csproj" />
     <Content Include="../../scripts/synthesize-holos.py;../../scripts/synthesize-piper.py;../../scripts/offline-wiki.py" Link="%(Filename)%(Extension)"

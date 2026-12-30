@@ -91,6 +91,8 @@ if (builder.Environment.IsDevelopment())
         default:
             throw new InvalidOperationException("Unsupported AI provider.");
     }
+    builder.Services.AddSingleton(services => new LocalMemory(services.GetRequiredService<TimeProvider>(), services.GetRequiredService<ILogger<LocalMemory>>()));
+    builder.Services.AddSingleton<ICompanionMemory>(services => services.GetRequiredService<LocalMemory>());
     builder.Services.AddSingleton<DialogService>();
 }
 
@@ -117,6 +119,7 @@ if (app.Environment.IsDevelopment())
 {
     app.MapSimulationEndpoints();
     app.MapDialogEndpoints();
+    app.MapMemoryEndpoints();
     app.MapRemarkEndpoints();
     app.MapTranscriptionEndpoints();
     app.MapGet("/api/voice", (LocalSpeechVoice voice, CompanionName name, HttpContext context) =>

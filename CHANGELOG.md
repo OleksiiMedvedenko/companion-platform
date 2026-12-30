@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-30 | Memory of the owner
+
+- Studio, page "Character and look": the companion can remember short facts that the owner states. Off at first. Every fact can be seen,
+  confirmed, forgotten or saved as a copy. The file stays on this computer. See [ADR-0030](docs/adr/0030-local-memory.md).
+- The conversation keeps eight turns instead of three.
+
 ## 2026-12-30 | Honest, better at listening and at Ukrainian
 
 - When the offline Wikipedia finds nothing, the companion says so instead of guessing. The article with the exact title comes first, and the words of the question are searched too.

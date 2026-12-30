@@ -105,7 +105,7 @@ export function App() {
                     {page === "emotions" && <EmotionsPage t={hub} locale={locale} look={look} device={device} open={open} />}
                     {page === "moves" && <MovesPage t={hub} locale={locale} tests={tests.snapshot} run={tests.run} device={device} />}
                     {page === "checks" && <ChecksPage locale={locale} tests={tests.snapshot} run={tests.run} runDaily={tests.runDaily} own={own} setOwn={setOwn} />}
-                    {page === "character" && <CharacterPage t={hub} text={t} dialog={dialogMessages[locale]} online={online} look={look} change={change}
+                    {page === "character" && <CharacterPage t={hub} text={t} dialog={dialogMessages[locale]} online={online} locale={locale} look={look} change={change}
                         remarks={remarks} setRemarks={(on) => { setRemarks(on); saveRemarks(on); }} />}
                     {page === "settings" && <SettingsPage t={hub} locale={locale} setLocale={setLocale} look={look} device={device} host={host} />}
                 </main>

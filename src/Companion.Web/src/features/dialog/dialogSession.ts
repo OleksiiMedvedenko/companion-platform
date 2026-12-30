@@ -11,6 +11,9 @@ export type DialogSnapshot = {
     notice: "idle" | "cancelled" | "failed" | "suppressed" | "busy";
 };
 export const DIALOG_TIMEOUT_MS = 35_000;
+export const MAXIMUM_CONTEXT_TURNS = 8;
+// The Host accepts 32 KB for one conversation turn.
+const MAXIMUM_BODY = 30_000;
 
 export const initialDialog: DialogSnapshot = {
     turns: [], lastReliableLocale: null, pending: false, notice: "idle",
@@ -72,13 +75,14 @@ export class DialogSession {
             lastReliableLocale: this.snapshot.lastReliableLocale,
         };
         if (settings.useContext) {
-            const history = this.snapshot.turns.filter(({ result }) => result.outcome === "completed")
-                .slice(-3).map(({ request: prior, result }) => ({
+            const completed = this.snapshot.turns.filter(({ result }) => result.outcome === "completed");
+            // The oldest turns go four at a time, so the local model does not read the whole context again each time.
+            const skip = Math.ceil(Math.max(0, completed.length - MAXIMUM_CONTEXT_TURNS) / 4) * 4;
+            const history = completed.slice(skip).map(({ request: prior, result }) => ({
                     user: prior.text.slice(0, 400), assistant: (result.text ?? "").slice(0, 400),
                 })).filter((turn) => turn.user.trim() && turn.assistant.trim());
-            // Keep the existing HTTP body limit, including multibyte text.
             request.history = history;
-            while (history.length && new TextEncoder().encode(JSON.stringify(request)).length > 3800) history.shift();
+            while (history.length && new TextEncoder().encode(JSON.stringify(request)).length > MAXIMUM_BODY) history.shift();
         }
         const controller = new AbortController();
         this.active = controller;

@@ -443,6 +443,24 @@ public sealed class OllamaAiProviderTests
         Assert.Equal(2, calls);
     }
 
+    [Fact]
+    public async Task MemoryIsInThePromptAndOnlyKnownLinesCanBeForgotten()
+    {
+        foreach (var (forget, expected) in new (long, long?)[] { (7, 7), (8, null) })
+        {
+            using var handler = new Handler(async (message, ct) =>
+            {
+                using var json = JsonDocument.Parse(await message.Content!.ReadAsStringAsync(ct));
+                Assert.Contains("7. Має кота Бублика.", json.RootElement.GetProperty("messages")[0].GetProperty("content").GetString());
+                return Response(Envelope(JsonSerializer.Serialize(new { text = "Добре.", emotion = "neutral",
+                    memory = new { save = "Має кота Рудька.", @private = false, forget } })));
+            });
+            var reply = await new OllamaAiProvider(new Factory(handler), new()).GenerateAsync(Request("uk-UA") with
+                { Memories = [new(7, "Має кота Бублика.", "x", DateTimeOffset.UtcNow, false)] }, TestContext.Current.CancellationToken);
+            Assert.Equal(new MemoryChange("Має кота Рудька.", false, expected), reply.Memory);
+        }
+    }
+
     private sealed class StubWords : IInputNormalizer, IWordCheck
     {
         public Task<ContextResolution> ResolveAsync(AiDialogRequest request, CancellationToken cancellationToken) =>

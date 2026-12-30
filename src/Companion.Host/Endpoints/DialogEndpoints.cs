@@ -2,6 +2,7 @@ using Companion.Application.Dialog;
 using Companion.Host.Contracts;
 using Companion.Host.Device;
 using Companion.Domain.Dialog;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Companion.Host.Endpoints;
 
@@ -9,7 +10,7 @@ public static class DialogEndpoints
 {
     public static void MapDialogEndpoints(this WebApplication app)
     {
-        app.MapPost("/api/chat", Reply);
+        app.MapPost("/api/chat", Reply).WithMetadata(new RequestSizeLimitAttribute(DialogRequestValidator.MaximumBodySize));
         app.MapGet("/api/personality", GetPersonality);
     }
 

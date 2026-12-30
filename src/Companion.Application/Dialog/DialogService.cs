@@ -5,7 +5,8 @@ using Companion.Domain.Dialog;
 namespace Companion.Application.Dialog;
 
 public sealed class DialogService(IAiProvider provider, LanguageRouter router,
-    PersonalityProfile personality, SimulationService simulation, DialogDeadline? deadline = null, Random? random = null) : IDisposable
+    PersonalityProfile personality, SimulationService simulation, DialogDeadline? deadline = null, Random? random = null,
+    ICompanionMemory? memory = null) : IDisposable
 {
     public const int MaximumInputLength = 600;
     public const int MaximumReplyLength = 600;
@@ -40,7 +41,8 @@ public sealed class DialogService(IAiProvider provider, LanguageRouter router,
             try
             {
                 reply = await provider.GenerateAsync(new(input.Text, selection.Locale, personality,
-                    input.AllowHumor && input.TutorLocale is null, input.History, simulation.GetState().Mood), timeout.Token);
+                    input.AllowHumor && input.TutorLocale is null, input.History, simulation.GetState().Mood,
+                    memory?.Recall(input.Text)), timeout.Token);
             }
             catch (AiProviderException)
             {
@@ -69,6 +71,7 @@ public sealed class DialogService(IAiProvider provider, LanguageRouter router,
                 return Result(DialogOutcome.Fallback, fallback, Emotion.Neutral);
             }
 
+            if (reply.Memory is { } change && !reply.Hurt) memory?.Apply(change, input.Text);
             return Result(DialogOutcome.Completed, reply.Text, reply.Hurt ? Hurt() : reply.Emotion);
         }
         finally

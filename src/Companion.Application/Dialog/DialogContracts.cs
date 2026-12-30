@@ -9,9 +9,9 @@ public sealed record DialogInput(Guid CorrelationId, string Text, LanguageMode M
 public sealed record DialogTurn(string User, string Assistant);
 
 public sealed record AiDialogRequest(string Text, string Locale, PersonalityProfile Personality, bool AllowHumor,
-    IReadOnlyList<DialogTurn>? History = null, int Mood = 50);
+    IReadOnlyList<DialogTurn>? History = null, int Mood = 50, IReadOnlyList<MemoryFact>? Memories = null);
 
-public sealed record AiDialogReply(string Text, string Locale, Emotion Emotion, bool Hurt = false);
+public sealed record AiDialogReply(string Text, string Locale, Emotion Emotion, bool Hurt = false, MemoryChange? Memory = null);
 
 public interface IAiProvider
 {

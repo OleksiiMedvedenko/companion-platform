@@ -45,7 +45,7 @@ export function DialogPanel({ t, text, dialog, look, active, allowed, hub, devic
                     <h2 id="dialog-title" className="sr-only">{t.title}</h2>
                     <p className="muted">{t.hint}</p>
                 </div>
-                <span className="tag">LOCAL / GUEST</span>
+                <span className="tag">LOCAL</span>
             </div>
             <div className="dialog-grid">
                 <div className="dialog-main">

@@ -26,7 +26,8 @@ New since then and accepted: joystick, livelier petting, speech bubble, faces fo
 - [Companion Studio](STUDIO-HUB.md) is the control panel: seven pages, four themes, one Stop, trials of a new build.
   The new look of 2026-12-28 passed the simulator tour; the owner has not used it with the robot yet.
 - The start of Companion renews the pairing certificate by itself. Tested on temporary folders; the first real renewal is due from 2027-01-01.
-- Conversation: local `gemma4:26b-a4b-it-qat` through a private llama.cpp server (Ollama if it is missing, [ADR-0029](adr/0029-faster-replies.md)), no cloud, see the [comparison](LOCAL-DIALOGUE-EVALUATION.md#2026-12-29-new-model-prompt-and-a-short-thought). Not yet heard by the owner. Never answers in Russian or Belarusian. Push-to-talk with local faster-whisper small.
+- Conversation: local `gemma4:26b-a4b-it-qat` through a private llama.cpp server (Ollama if it is missing, [ADR-0029](adr/0029-faster-replies.md)), no cloud, see the [comparison](LOCAL-DIALOGUE-EVALUATION.md#2026-12-29-new-model-prompt-and-a-short-thought). Not yet heard by the owner. Never answers in Russian or Belarusian. Push-to-talk with local faster-whisper large-v3-turbo on the graphics card.
+- Memory of the owner: short facts in one local file, off until the owner turns it on ([ADR-0030](adr/0030-local-memory.md)). Tested with the real model and an invented person, not yet by the owner.
 - Voices: HolosTTS Speaker_84 (Ukrainian), MC Speech (Polish), Kusal (English).
 
 ## Open

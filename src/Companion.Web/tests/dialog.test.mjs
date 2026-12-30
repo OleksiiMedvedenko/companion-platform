@@ -93,6 +93,13 @@ test("session sends bounded recent completed turns only with consent and clears 
     await session.send("Hello again", { ...settings, useContext: true });
     assert.deepEqual(sent[2].history, []);
 });
+test("context keeps up to eight turns and drops the oldest in blocks of four", async () => {
+    const sent = [];
+    const { session } = setup(async (r) => { sent.push(r); return reply(r); });
+    for (let i = 0; i < 14; i++) await session.send(`Hello ${i}`, { ...settings, useContext: true });
+    assert.deepEqual(sent.map((r) => r.history.length), [0, 1, 2, 3, 4, 5, 6, 7, 8, 5, 6, 7, 8, 5]);
+    assert.equal(sent[13].history.at(-1).user, "Hello 12");
+});
 test("blocked and concurrent sends never reach transport", async () => {
     const pending = deferred();
     let calls = 0;

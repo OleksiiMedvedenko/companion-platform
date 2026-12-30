@@ -1,6 +1,8 @@
 import type { DialogMessages } from "../../localization/dialogMessages";
 import type { HubMessages } from "../../localization/hubMessages";
-import type { messages } from "../../localization/messages";
+import type { Locale, messages } from "../../localization/messages";
+import { MemoryPanel } from "../dialog/MemoryPanel";
+import { memoryMessages } from "../../localization/memoryMessages";
 import { PersonalityPanel } from "../dialog/PersonalityPanel";
 import { isColor, palette } from "../face/faceModel";
 import { RobotFace } from "../face/RobotFace";
@@ -9,12 +11,12 @@ import type { Look } from "./look";
 import { ThemePicker } from "./ThemePicker";
 
 type Props = {
-    t: HubMessages; text: (typeof messages)["en-US"]; dialog: DialogMessages; online: boolean;
+    t: HubMessages; text: (typeof messages)["en-US"]; dialog: DialogMessages; online: boolean; locale: Locale;
     look: Look; change: (look: Look) => void;
     remarks: boolean; setRemarks: (on: boolean) => void;
 };
 
-export function CharacterPage({ t, text, dialog, online, look, change, remarks, setRemarks }: Props) {
+export function CharacterPage({ t, text, dialog, online, locale, look, change, remarks, setRemarks }: Props) {
     return (
         <div className="hub-columns">
             <div className="hub-column">
@@ -55,6 +57,7 @@ export function CharacterPage({ t, text, dialog, online, look, change, remarks, 
             </div>
             <div className="hub-column">
                 <ThemePicker t={t} />
+                <MemoryPanel key={online ? "memory-online" : "memory-offline"} t={memoryMessages[locale]} online={online} locale={locale} />
                 <PersonalityPanel key={online ? "online" : "offline"} t={dialog} online={online} />
                 <section className="panel" aria-labelledby="remarks-title">
                     <h2 id="remarks-title">{t.remarksTitle}</h2>

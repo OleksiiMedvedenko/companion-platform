@@ -57,6 +57,11 @@ if (words is not null)
     for (var i = 0; i < 90 && (await words.FindUnknownAsync("бурмотронка", "uk-UA", default)).Count == 0; i++) await Task.Delay(1000);
 }
 var provider = new OllamaAiProvider(factory, options, words, encyclopedia: encyclopedia);
+// COMPANION_EVAL_MEMORY=1 answers with memory on and a few invented facts, as in the Host.
+MemoryFact[]? memories = Environment.GetEnvironmentVariable("COMPANION_EVAL_MEMORY") == "1" ? [
+    new(1, "Любить каву без цукру.", "", DateTimeOffset.UtcNow.AddDays(-3), false),
+    new(2, "Має кішку Мурку, їй три роки.", "", DateTimeOffset.UtcNow.AddDays(-3), false),
+    new(3, "Працює вчителем фізики.", "", DateTimeOffset.UtcNow.AddDays(-20), false)] : null;
 JsonObject? lexicalHints = null;
 JsonObject? normalizedCases = null;
 if (args[3] == "lexical")
@@ -91,7 +96,7 @@ foreach (var item in cases)
     {
         var history = item.Session is not null && sessions.TryGetValue(item.Session, out var previous)
             ? previous.ToArray() : item.History;
-        var request = new AiDialogRequest(item.Text, item.Locale, new(), item.Humor, history, item.Mood);
+        var request = new AiDialogRequest(item.Text, item.Locale, new(), item.Humor, history, item.Mood, memories);
         var repair = new RepairResult(item.Text, "disabled");
         if (normalizedCases?[item.Id] is JsonObject normalized)
         {

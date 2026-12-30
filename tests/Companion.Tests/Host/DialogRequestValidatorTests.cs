@@ -42,7 +42,7 @@ public sealed class DialogRequestValidatorTests
         Assert.True(DialogRequestValidator.TryNormalize(Valid() with { History = [new("Hello", "Hi")] }, out var input, out _));
         Assert.Single(input!.History!);
         Assert.False(DialogRequestValidator.TryNormalize(Valid() with { History = [new("Hello", new string('x', 401))] }, out _, out _));
-        Assert.False(DialogRequestValidator.TryNormalize(Valid() with { History = Enumerable.Repeat(new Companion.Application.Dialog.DialogTurn("Hi", "Hello"), 4).ToArray() }, out _, out _));
+        Assert.False(DialogRequestValidator.TryNormalize(Valid() with { History = Enumerable.Repeat(new Companion.Application.Dialog.DialogTurn("Hi", "Hello"), 9).ToArray() }, out _, out _));
     }
 
     [Fact]
