@@ -207,7 +207,7 @@ the main plan. One package, "feelings", written on the PC first. The write needs
 **Build `cce34747`, "a move for each feeling", asked for by the owner after that look, is on the robot since the same evening, accepted, OTA0 VALID. The owner looked at the petting: good, the vibration too. Wishes for the next build, done in the source: an offence lasts 30 s longer, and hearts come back only after a wary time:** each face has its own move and vibration, two more strokes bring hearts, no shaking at the end. All of it: [FEELINGS](FEELINGS.md).
 
 **Build `77843399` is on the robot since 2026-12-31, accepted, OTA0 VALID:** the longer offence, the turn away every time and the
-live camera picture. The owner likes the picture. Still to look at: turning away under petting and the longer offence.
+live camera picture. The owner likes the picture, and the turn away with the longer offence is right too (same day).
 The owner's wishes from that look, for later: more pictures a second and less delay; a better looking joystick in Studio (they do not like the present one).
 
 The stock firmware has no vibration of its own: under the hand it moves by 15 to 40 degrees with a new goal every 20 ms, each to be
