@@ -15,7 +15,8 @@ for (const line of source) {
         frames.at(-1).actual.push(line.split(" ").map(Number));
     }
 }
-assert.equal(frames.length, 12 * 12 * 3);
+assert.ok(expressions.length >= 14);
+assert.equal(frames.length, expressions.length * 12 * 3);
 function expected(frame) {
     const groups = [];
     let points = [];
@@ -52,4 +53,4 @@ for (const frame of frames) {
         if(want[i][3] !== null)for(const shift of [16,8,0]) assert.ok(Math.abs(((frame.actual[i][3]>>shift)&255)-((want[i][3]>>shift)&255))<=1,label+" color");
     }
 }
-console.log("PASS 432 full-face samples against actual Studio pixel Canvas (all 12 expressions, positions, timing, alpha-to-background color).");
+console.log(`PASS ${frames.length} full-face samples against actual Studio pixel Canvas (all ${expressions.length} expressions, positions, timing, alpha-to-background color).`);
