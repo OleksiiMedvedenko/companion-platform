@@ -9,6 +9,8 @@ from jsonschema import Draft202012Validator, FormatChecker
 ROOT = Path(__file__).resolve().parents[1]
 LEGACY = ROOT / "contracts/device/v1"
 EXTENSION = ROOT / "contracts/device/v1-expressions"
+# Faces of the H3 contract. An H2 robot must get a face that it knows in their place.
+LATER = {"crying": "sad", "offended": "skeptical"}
 
 
 def revision(folder, paths):
@@ -36,12 +38,16 @@ def main():
     host = (ROOT / "src/Companion.Host/Contracts/Device/ExpressionExchange.cs").read_text(encoding="utf-8")
     host_poses = re.findall(r'"([a-z]+)"', host.split("IsPose(string? pose) =>", 1)[1].split(";", 1)[0])
     settings = (ROOT / "src/Companion.Host/Device/GatewaySettings.cs").read_text(encoding="utf-8")
-    if host_poses != poses or f'ExpressionWireRevision = "{current}"' not in settings:
+    if host_poses != [*poses, *LATER] or f'ExpressionWireRevision = "{current}"' not in settings:
         raise ValueError("Host expression contract drift")
+    session = (ROOT / "src/Companion.Host/Device/GatewaySession.cs").read_text(encoding="utf-8")
+    swap = "if (scene is not { Feels: true }) pose = pose switch { " + "".join(f'"{new}" => "{old_pose}", ' for new, old_pose in LATER.items()) + "_ => pose };"
+    if swap not in session or not set(LATER.values()) <= set(poses):
+        raise ValueError("A later face could reach an H2 robot")
     web = (ROOT / "src/Companion.Web/server/physicalDevice.mjs").read_text(encoding="utf-8")
-    if re.findall(r'"([a-z]+)"', web.split("const poses = [", 1)[1].split("];", 1)[0]) != poses:
+    if re.findall(r'"([a-z]+)"', web.split("const poses = [", 1)[1].split("];", 1)[0]) != [*poses, *LATER]:
         raise ValueError("Studio allowlist drift")
-    if len(poses) != 12 or table != [(pose, pose) for pose in poses] or len(set(poses)) != 12:
+    if len(poses) != 12 or table != [(pose, pose) for pose in [*poses, *LATER]] or len(set(poses)) != 12:
         raise ValueError("Pose table drift")
     frame = {"v": 1, "type": "device.expression", "sessionId": "93db54b9-8839-4051-977a-4a46ec649263",
              "seq": 4, "anchorSeq": 2, "remainingMs": 1890,
