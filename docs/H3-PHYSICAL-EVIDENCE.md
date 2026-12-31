@@ -431,3 +431,14 @@ Image `cce34747`, approved by the owner for the write and for keeping it. Accept
 - About 30 answered strokes in 6 minutes: hearts 11, joy 1, shy 2, skeptical 2, angry 10, offended twice and forgiven twice. No fault.
 - The owner: the vibration is good (sizes 12 to 17), all fine except that the offence passes too fast and hearts come back at once.
   Both are changed in the source for the next build. A smile and one open eye did not come up. Log: `KoKo-Temp/keep-cce3/H3-look.log`.
+
+## Live camera picture, 2026-12-31
+
+Image `77843399`, approved by the owner for the write and for keeping it. Accepted after a good trial, OTA0 VALID; H2.13 stays in OTA1.
+
+- Written over `cce34747` after the return to H2.13; all 16 MiB verified after each write.
+- Trial by the owner, done 4 minutes after the start: connected, activated, display tap, live picture during head moves, Stop, hold.
+- Live picture: 95 pictures in 35 s, 2.7 a second, 3.3 to 4.2 KB each, encoder 119 to 149 ms (longest 155), none skipped. No fault, nothing refused for memory.
+- Internal memory at least 24 KB free with camera, move and encoder together, largest block 16 KB. Stack never below 3888 (loop), 5832 (camera), 8588 (media) bytes.
+- The owner: great; 3 pictures a second is few and there is some delay, good enough for now. The look of the joystick in Studio is not to their liking.
+- Logs: `KoKo-Temp/keep-7784/write.log`, `accept.log`.

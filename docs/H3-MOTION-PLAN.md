@@ -238,7 +238,8 @@ Built on 2026-12-28, not yet on the robot. All numbers are provisional until the
 
 ## Live camera picture (4.8f)
 
-Written 2026-12-30, tested on the PC, in build `77843399`, not yet on the robot.
+Written 2026-12-30, tested on the PC, on the robot since 2026-12-31 (`77843399`): about 3 pictures a second, also during a move; the owner is satisfied for now.
+For later: more pictures a second and less delay. The encoder takes 120 to 155 ms of each picture; the rest is not measured yet.
 
 - One operation of the camera, `device.capture` with the profile `qvgaJpegView`. It ends with its grant of up to 5 minutes, a revoke, Stop or a
   lost connection. The Host asks for a new grant by itself while somebody looks.
@@ -311,4 +312,4 @@ The third image (4.6b) replaces the reading with one slow move:
 | 4.8c | Done 2026-12-28. Contract, Host and simulator | PC |
 | 4.8d | Done 2026-12-28. The stick on the Moves page, tried with the simulator | PC |
 | 4.8e | Done 2026-12-29, direction and speed accepted by the owner, see [the package](HARDWARE-FOUNDATION-PLAN.md#joystick-build-of-2026-12-28) | Robot, own approval |
-| 4.8f | A live picture beside the stick, also during a move: [design](#live-camera-picture-48f). Built 2026-12-30 (`77843399`), waits for the robot | PC, then robot |
+| 4.8f | A live picture beside the stick, also during a move: [design](#live-camera-picture-48f). On the robot since 2026-12-31 (`77843399`), accepted by the owner | PC, then robot |

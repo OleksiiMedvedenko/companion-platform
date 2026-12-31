@@ -34,7 +34,7 @@ plans. New ideas go here first. Done means seen on the robot or used on the PC; 
 | Moves | A matching face on the display during yes and no | On the robot since 2026-12-29, accepted by the owner |
 | Moves | Moves while talking | Open |
 | Moves | "Look left, right, up, down", spoken degrees | Open |
-| Moves | Joystick in Studio with the camera picture | Joystick with a single photo beside it: on the robot since 2026-12-29, accepted by the owner. A live picture, also during a move: written 2026-12-30, waits for the next build |
+| Moves | Joystick in Studio with the camera picture | Joystick with a single photo beside it: on the robot since 2026-12-29, accepted by the owner. A live picture, also during a move: on the robot since 2026-12-31. Later: more pictures a second, less delay, a better looking joystick |
 | Moves | Turns to a face | Open, AC-044 |
 | Speech | Push to talk and local voices on the PC | Done |
 | Speech | Companion hears and speaks by itself, mouth follows the voice | Open, stage 5 |
